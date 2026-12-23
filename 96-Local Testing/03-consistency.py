@@ -7,6 +7,7 @@
   03-consistency.py --braces FILE...   the per-file rules on any files: braces, comment cap, preprocessor, free functions, access
                                        labels and profile; on a .py file of 08-Python or 09-Contest Testing the Python 3.10 parse
                                        alone (--comments: also the comment shapes of converted headers)
+  03-consistency.py --layout FILE...   the order, spacing and group labels of converted headers alone, on any headers
   03-consistency.py --sources SOURCES INVENTORY...   the source-key rules alone: each key's kind, and a contest key in every
                                        planned row of the inventories (09-sources.md, Source Keys)
   03-consistency.py --rows SOURCES INVENTORY...   the status-cell rules (status word, entries, a source, tracked legacy:
@@ -43,6 +44,12 @@ strip_cpp = deps.strip_cpp
 spec = importlib.util.spec_from_file_location('library_extraction_check', ROOT / '96-Local Testing/05-extraction.py')
 extraction = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(extraction)
+overview_spec = importlib.util.spec_from_file_location('library_overview_check', ROOT / '96-Local Testing/09-overview.py')
+overview = importlib.util.module_from_spec(overview_spec)
+sys.modules[overview_spec.name] = overview
+overview_spec.loader.exec_module(overview)
+layout = overview.layout  # _00_layout.py
+SCOPE, declaration = layout.SCOPE, layout.declaration
 errors = []
 counts = {}
 
@@ -197,6 +204,49 @@ CONVERTED = ('01-Core/01-template.hpp', '01-Core/02-debug.hpp', '01-Core/02-debu
              '07-Strings/029-bwt_lite.hpp', '07-Strings/998-basic.hpp', '07-Strings/999-all.hpp',
              )  # files under the comment shapes of 2026-12-04 (03-cpp.md, Comments, Conversion): a package adds what it converts
 
+# converted headers that wait for SUP51 (07-modint.hpp: SUP36): order, spacing, labels (03-cpp.md, Style, Comments) and the document (02-structure.md, Header Documents)
+LAYOUT_PENDING = ('01-Core/07-modint.hpp', '01-Core/08-modintmini.hpp', '03-Geometry/001-point.hpp',
+                  '03-Geometry/001-point_lite.hpp', '03-Geometry/002-line_segment.hpp',
+                  '03-Geometry/002-line_segment_lite.hpp', '03-Geometry/003-polygon.hpp',
+                  '03-Geometry/003-polygon_lite.hpp', '03-Geometry/004-convexhull.hpp',
+                  '03-Geometry/004-convexhull_lite.hpp', '03-Geometry/005-closestpair.hpp',
+                  '03-Geometry/005-closestpair_lite.hpp', '03-Geometry/007-rotatingcalipers.hpp',
+                  '03-Geometry/007-rotatingcalipers_lite.hpp', '03-Geometry/008-coordinate_transform.hpp',
+                  '03-Geometry/008-coordinate_transform_lite.hpp', '03-Geometry/009-triangle.hpp',
+                  '03-Geometry/009-triangle_lite.hpp', '03-Geometry/011-minkowskisum.hpp',
+                  '03-Geometry/011-minkowskisum_lite.hpp', '03-Geometry/014-minimumenclosingcircle.hpp',
+                  '03-Geometry/014-minimumenclosingcircle_lite.hpp', '03-Geometry/016-circle_polygon.hpp',
+                  '03-Geometry/016-circle_polygon_lite.hpp', '03-Geometry/054-fixed_radius_queries.hpp',
+                  '03-Geometry/054-fixed_radius_queries_lite.hpp', '04-Graphs/001-graph.hpp',
+                  '04-Graphs/001-graph_lite.hpp', '04-Graphs/002-traversal.hpp', '04-Graphs/002-traversal_lite.hpp',
+                  '04-Graphs/003-toposort.hpp', '04-Graphs/003-toposort_lite.hpp', '04-Graphs/004-dsu.hpp',
+                  '04-Graphs/005-shortest_path.hpp', '04-Graphs/005-shortest_path_lite.hpp', '04-Graphs/006-mst.hpp',
+                  '04-Graphs/006-mst_lite.hpp', '04-Graphs/007-lca.hpp', '04-Graphs/007-lca_lite.hpp',
+                  '04-Graphs/008-scc.hpp', '04-Graphs/008-scc_lite.hpp', '04-Graphs/009-bridges_articulation.hpp',
+                  '04-Graphs/009-bridges_articulation_lite.hpp', '04-Graphs/010-euleriantrail.hpp',
+                  '04-Graphs/010-euleriantrail_lite.hpp', '04-Graphs/017-treeisomorphism.hpp',
+                  '04-Graphs/017-treeisomorphism_lite.hpp', '04-Graphs/028-cycle_basis.hpp',
+                  '04-Graphs/028-cycle_basis_lite.hpp', '04-Graphs/029-planar_graph.hpp',
+                  '04-Graphs/029-planar_graph_lite.hpp', '05-Mathematics/001-mod_arithmetic.hpp',
+                  '05-Mathematics/003-equation_solvers.hpp', '06-Miscellaneous/001-random.hpp',
+                  '06-Miscellaneous/002-customhash.hpp', '06-Miscellaneous/004-compression.hpp',
+                  '06-Miscellaneous/014-cyclefinding.hpp', '06-Miscellaneous/050-interactive.hpp',
+                  '06-Miscellaneous/055-fractional_programming.hpp',
+                  '06-Miscellaneous/055-fractional_programming_lite.hpp', '07-Strings/002-z.hpp',
+                  '07-Strings/004-trie.hpp', '07-Strings/004-trie_lite.hpp', '07-Strings/005-manacher.hpp',
+                  '07-Strings/007-suffixarray.hpp', '07-Strings/007-suffixarray_lite.hpp',
+                  '07-Strings/009-runlength.hpp', '07-Strings/010-suffixautomaton.hpp',
+                  '07-Strings/010-suffixautomaton_lite.hpp', '07-Strings/011-suffixtree.hpp',
+                  '07-Strings/011-suffixtree_lite.hpp', '07-Strings/012-sais.hpp',
+                  '07-Strings/013-palindromictree.hpp', '07-Strings/013-palindromictree_lite.hpp',
+                  '07-Strings/014-lyndon.hpp', '07-Strings/014-lyndon_lite.hpp', '07-Strings/015-minrotation.hpp',
+                  '07-Strings/016-string_matching.hpp', '07-Strings/016-string_matching_lite.hpp',
+                  '07-Strings/017-bitap.hpp', '07-Strings/021-wildcardmatching.hpp',
+                  '07-Strings/021-wildcardmatching_lite.hpp', '07-Strings/023-dynamicstringhash.hpp',
+                  '07-Strings/023-dynamicstringhash_lite.hpp', '07-Strings/029-bwt.hpp',
+                  '07-Strings/029-bwt_lite.hpp',)
+UNGROUPED = re.compile(r'01-Core/(?:01-template|02-debug(?:_lite)?)\.hpp|0\d-[^/]+/99[89]-[^/]+')  # never held to the layout: no groups of functions
+
 def comment_of(line, mark='//'):
     """(code, comment text or None) of a C++ line: the first `//` (or `mark`, `/*`) outside a string or character literal."""
     i, quote = 0, None
@@ -337,7 +387,6 @@ def bounded(path, seen=None):
             out.append((decl, line.strip()[len(mark) + 1:]))
     return out
 
-SCOPE = re.compile(r'(?:^|[>\s])(?:namespace|struct|class|union|enum)\b[^(){};=]*$')  # the text before a `{` that opens a namespace or a type
 NAMED = r'[A-Za-z_]\w*\*?(?:<\w+>)?(?:\.\w+)?(?:\[[^=]*?\])*(?: bit \w+)?'  # what a data line defines: a name, `PREFIX_*`, a member, an entry, a bit
 CLAUSE = re.compile(rf'{NAMED}(?:, {NAMED})* = ')
 
@@ -369,7 +418,7 @@ def list_depth(code, depth):
 
 def comment_rule_violations(path):
     """03-cpp.md (Comments, Complexity Comments; user decisions 2026-12-04) for a converted header. A comment is the trailing tag `// guard`, the
-    namespace closer, or one `//` line (never a block comment) directly above a declaration outside every function body: a complexity line in the strict notation, each reference `X: as name`
+    namespace closer, a group label `// --- NAME ---` alone on its line, or one `//` line (never a block comment) directly above a declaration outside every function body: a complexity line in the strict notation, each reference `X: as name`
     naming a declaration whose complexity line in the header or its includes holds the component X; a contract line of `; `-separated clauses labelled D, R, E, N in that
     order, alone or directly below the complexity line; or a data line of `; `-separated equations `name = ...` whose first name the next line
     declares (outside every parenthesis and function body: a parameter or a use is no declaration of it). A line holds at most 120 characters; contract and data lines write `^(-1)`, multiply with ` * ` and end without a full stop; no comment
@@ -432,6 +481,10 @@ def comment_rule_violations(path):
             out.append(f'Comment shape: {at}: a function body{bracket} holds no comment but the trailing `{mark} guard`')
         if (size := len(mark) + 1 + len(text)) > 120:
             out.append(f'Comment length: {at}: {size} characters (max 120); shorten it or move the fact to the evidence document')
+        if text.startswith('---'):
+            if not (m := re.fullmatch(r'--- (.*?) ---', text)) or not layout.NAME.fullmatch(m[1]):
+                out.append(f'Comment shape: {at}: a group label is `{mark} --- NAME ---`, one to four words of capitals, digits and hyphens')
+            continue
         contract = lambda t: t is not None and re.match(r'[DREN]: ', t)
         if below[0].strip()[:1] in ('', '}', '#') and not (BOUND.match(text) and contract(below[1])):
             out.append(f'Comment shape: {at}: a comment stands directly above its declaration, a complexity line above it or its contract line')
@@ -607,45 +660,6 @@ def preprocessor_violations(path):
 
 
 PROTOCOL = {'begin', 'end', 'rbegin', 'rend', 'size', 'empty', 'data', 'swap', 'get', 'hash', 'debugView'}  # 03-cpp.md, API Contracts, Access; Printing
-
-
-def declaration(head):
-    """A member or namespace-scope declaration's text without attributes, template parameter lists and requires-clauses: (kind, name),
-    kind one of 'friend', 'using', 'alias', 'type', 'function', 'data', 'other'; name the declared name where it has one."""
-    text = re.sub(r'\s+', ' ', head).strip()
-    for pattern in (r'\[\[', r'__attribute__\s*\(\(', r'\btemplate\s*<', r'\brequires\s*\(', r'\balignas\s*\('):
-        if 'requires' in pattern and text.startswith('requires'):  # requires (A<T>) && B<T> struct X
-            depth = 0
-            for m in re.finditer(r'[(\[{]|[)\]}]|\b(?:struct|class|union)\b', text):
-                depth += (m[0] in '([{') - (m[0] in ')]}')
-                if m[0].isalpha() and not depth:
-                    text = text[m.start():]
-                    break
-        while m := re.search(pattern, text):
-            opener = text[m.end() - 1]
-            depth, close = 0, {'[': ']', '(': ')', '<': '>'}[opener]
-            for j in range(m.end() - 1 - (text[m.end() - 2] == opener), len(text)):  # `[[` and `((` count both brackets
-                depth += (text[j] == opener) - (text[j] == close)
-                if not depth:
-                    break
-            text = (text[:m.start()] + ' ' + text[j + 1:]).strip()
-    if not text or re.match(r'static_assert\b', text):
-        return 'other', None
-    if re.match(r'friend\b', text):
-        name = re.search(r'(\boperator\b[^(]*|~?\w+)\s*\(', text)
-        return 'friend', name and ('operator' if name[1].startswith('operator') else name[1])
-    if m := re.match(r'(?:typedef\b.*?(\w+)$|using (\w+) =)', text):
-        return 'alias', m[1] or m[2]
-    if re.match(r'using\b', text):
-        return 'using', None
-    if m := re.match(r'(?:(?:static|constexpr|inline|const|mutable|extern)\s+)*(?:struct|class|union|enum)\b(?:\s+(?:class|struct)\b)?\s*(\w*)', text):
-        return ('type', m[1] or None) if re.fullmatch(r'\s*(?:<.*>)?\s*(?:final\b.*|:.*)?', text[m.end():]) else ('data', None)
-    before = text.split('(')[0]
-    if '(' in text and '=' not in before and not re.search(r'\boperator\b', before):
-        return 'function', re.search(r'(~?\w+)\s*$', before)[1] if re.search(r'\w\s*$', before) else None
-    if re.search(r'\boperator\b', before):
-        return 'function', 'operator'
-    return 'data', None
 
 
 def struct_scopes(path):
@@ -998,6 +1012,11 @@ def header_violations(path):
     return access_violations(path) + profile_violations(path) if path.suffix == '.hpp' else []
 
 
+def grouped_violations(path, rel):
+    """The order, spacing and group labels of a header (_00_layout.py), but for the template, debug and the aggregates."""
+    return layout.layout_violations(path, rel) if path.suffix == '.hpp' and not UNGROUPED.fullmatch(rel) else []
+
+
 def python_violations(path):
     """Python of 08-Python and 09-Contest Testing parses as Python 3.10, the floor of the judges' interpreters (04-python.md, Baseline;
     08-contest-tools.md); ast's feature_version rejects newer syntax, not newer library calls."""
@@ -1125,7 +1144,8 @@ def link_errors(p, rel):
     """Local links of a Markdown file whose file is missing or whose #fragment names no heading of the target; and their count."""
     out, count = [], 0
     for i, line in fenced_lines(p):
-        for _, url in re.findall(r'\[([^\]]+)\]\((<[^>]+>|[^\s)]+)\)', re.sub(r'`[^`]*`', '', line)):
+        text = re.sub(r'`[^`]*`', '', line)
+        for url in [u for _, u in re.findall(r'\[([^\]]+)\]\((<[^>]+>|[^\s)]+)\)', text)] + re.findall(r'<a href="([^"]+)"', text):  # Markdown links and those of HTML tables
             url, _, frag = unquote(url.strip('<>')).partition('#')
             if '://' in url or url.startswith('mailto:'):
                 continue
@@ -1260,9 +1280,14 @@ if len(sys.argv) > 1 and sys.argv[1] in ('--braces', '--comments'):  # --comment
         shapes = comment_rule_violations if sys.argv[1] == '--comments' or rel in CONVERTED else comment_violations
         found += python_violations(f) + (shapes(f) if shapes is comment_rule_violations else []) if f.suffix == '.py' else (
             brace_violations(f) + preprocessor_violations(f) + (free_function_violations(f) if type_header(f) else [])
-            + shapes(f) + header_violations(f))
-    print('\n'.join(found) if found else 'no closing-brace, comment-cap, preprocessor, integer-spelling, free-function, access-label, profile '
-                                       'or Python-version violations')
+            + shapes(f) + header_violations(f) + (grouped_violations(f, rel) if rel in CONVERTED and rel not in LAYOUT_PENDING else []))
+    print('\n'.join(found) if found else 'no closing-brace, comment-cap, preprocessor, integer-spelling, free-function, access-label, profile, '
+                                       'layout or Python-version violations')
+    raise SystemExit(bool(found))
+
+if len(sys.argv) > 2 and sys.argv[1] == '--layout':
+    found = [e for f in map(Path, sys.argv[2:]) for e in grouped_violations(f, str(f.resolve().relative_to(ROOT) if f.resolve().is_relative_to(ROOT) else f))]
+    print('\n'.join(found) if found else 'no layout violations')
     raise SystemExit(bool(found))
 
 inventories = {}
@@ -1291,6 +1316,12 @@ support_targets = {t for p in package_map['packages'] for t in p['support_target
 
 for target in CONVERTED:  # whatever its status: a converted header keeps the comment shapes, which replace the cap
     errors.extend(comment_rule_violations(ROOT / target) if (ROOT / target).is_file() else [])  # a package's file not yet landed
+    if target not in LAYOUT_PENDING and (ROOT / target).is_file():  # with the document its rows and line numbers stand in
+        errors.extend(grouped_violations(ROOT / target, target))
+        if target.endswith('.hpp') and not UNGROUPED.fullmatch(target) and not target.endswith('_lite.hpp'):
+            errors.extend(overview.violations((ROOT / target).parent / 'Docs' / f'{Path(target).stem}.md'))
+for target in LAYOUT_PENDING:
+    require(target in CONVERTED and not UNGROUPED.fullmatch(target) and (ROOT / target).is_file(), f'LAYOUT_PENDING lists {target}, which is no converted header with groups of functions; remove it')
 # Closing-brace rule for headers whose inventory row and owning package are both verified, and their C++ testers.
 owner = {t: p['id'] for p in package_map['packages'] for t in p['targets']}
 package_status = {p['id']: p['status'] for p in package_map['packages']}

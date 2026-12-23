@@ -1,40 +1,149 @@
 # 004-sparsetable.hpp — Evidence
 
-Package DS01 (rows 01–04; DS02 owns rows 05–08). The contracts common to rows 01–08 (indices, preconditions, algebra, moved-from state, braced-list construction, `T = bool`) are in [00-notes.md](00-notes.md#foundations-rows-0108-ds01ds02). C01 supplies the verified template, integer aliases and PBDS imports.
+## Overview
+
+This header combines the elements of a range in a list that does not change. For example, it finds the smallest element between two positions. After one preparation, `prod` takes only a fixed number of steps, however long the range is. It works for the minimum, the maximum, the greatest common divisor, and similar operations. `SparseTable2D` does the same for rectangles of a grid. If the values change, use [`SegmentTree`](003-segmenttree.md) instead.
+
+**Terms:**
+
+- **Range `[l, r)`:** the positions from `l` up to `r - 1`. The position `r` itself is not included. The range `[1, 4)` holds the positions 1, 2, and 3.
+
+### Which One to Use
+
+<table class="overview">
+<tr><th>You Want To</th><th>Use</th><th>Example</th></tr>
+<tr><td>Find the smallest element of a range</td><td><code>SparseTable&lt;Min&lt;int&gt;&gt; t(a)</code><br><code>t.prod(l, r)</code></td><td class=mid><a href="#sparsetable">SparseTable</a></td></tr>
+<tr><td>Combine a range with an operation such as <code>Sum</code>, where each element counts once</td><td><code>t.associativeProd(l, r)</code></td><td class=mid><a href="#sparsetable">SparseTable</a></td></tr>
+<tr><td>Find the longest range from <code>l</code> on that still satisfies a condition</td><td><code>t.maxRight(l, pred)</code></td><td class=mid><a href="#sparsetable">SparseTable</a></td></tr>
+<tr><td>Find the smallest element of a rectangle in a grid</td><td><code>SparseTable2D&lt;Min&lt;int&gt;&gt; t2(grid)</code><br><code>t2.prod(x1, y1, x2, y2)</code></td><td class=mid><a href="#sparsetable2d">SparseTable2D</a></td></tr>
+</table>
+
+### How to Use It
+
+A comment with `=` shows the result of its line.
+
+#### SparseTable
+
+```cpp
+// Include one more header. It holds Min, Max, Gcd, Sum, and many other operations.
+#include "02-Data Structures/000-monoids.hpp"
+
+// Prepare a list for questions about the smallest element of a range.
+vector<int> a = {5, 2, 7, 3, 6};
+SparseTable<Min<int>> t(a);
+t.prod(0, 3);                                    // = 2
+t.prod(2, 5);                                    // = 3
+
+// Add up the positions 1, 2, and 3. For `Sum`, `prod` would count some elements twice.
+SparseTable<Sum<int>> u(a);
+u.associativeProd(1, 4);                         // = 12
+
+// Start at position 0 and go right while the sum is at most 14. The answer is the range [0, 3).
+u.maxRight(0, [](int x) { return x <= 14; });    // = 3
+
+// Start behind the last element and go left while all elements are at least 3.
+t.minLeft(5, [](int x) { return x >= 3; });      // = 2
+```
+
+#### SparseTable2D
+
+```cpp
+// Find the smallest element of the first row, and that of the columns 1 and 2.
+vector<vector<int>> grid = {{4, 2, 8}, {6, 1, 5}};
+SparseTable2D<Min<int>> t2(grid);
+t2.prod(0, 0, 1, 3);    // = 2
+t2.prod(0, 1, 2, 3);    // = 1
+```
+
+### Good to Know
+
+- **Valid ranges:** a range must hold at least one element and lie inside the list. Otherwise the program stops at an `assert`. The same holds for a rectangle.
+- **Which operations:** `prod` counts some elements twice. It is right only if combining a value with itself changes nothing, as for `Min`, `Max`, `Gcd`, `And`, and `Or`. With `Sum`, it gives wrong answers without a warning.
+- **The condition:** `maxRight` and `minLeft` work only with a certain kind of condition. If it fails a range, it must also fail every longer range that contains that range.
+- **No such range:** `t.maxRight(l, pred)` returns `l` if even the element at `l` fails. `t.minLeft(r, pred)` returns `r` if even the element at `r - 1` fails.
+- **Memory:** the table keeps up to log *n* + 1 values for each element. A million values of type `int` need about 76 MB.
+- **Printing:** `cout << t` writes the values of the list, separated by spaces. A `SparseTable2D` writes one row per line.
+
+### Functions
+
+`M` is the operation that combines values, such as `Min<int>`. `S` is the type of these values, here `int`.
+
+**Symbols:** *n* is the length of the list. *rows* and *cols* are the numbers of rows and columns of the grid.
+
+**Type:** the paler text under a call is the type of its result.
+
+**Time and Memory:** the last column shows time, with memory below it. Both are for one call, and memory does not count the input. The row of a constructor shows the time to build the struct and the memory it keeps.
+
+<table class="overview">
+<tr><th></th><th>Call</th><th>Gives</th><th>Time<br><span class="more">Memory</span></th></tr>
+<tr data-seen="74b96fab"><th rowspan="5">SparseTable</th><td><code>SparseTable&lt;M&gt; t(a)</code></td><td>Answers questions about the ranges of the list <code>a</code></td><td class=time>O(<i>n</i> log&nbsp;<i>n</i>)<br><span class="more">O(<i>n</i> log&nbsp;<i>n</i>)</span></td></tr>
+<tr data-seen="ba86a80c" data-bound="Q; O(1)"><td><code>t.prod(l, r)</code><br><code class="more">S</code></td><td>The elements at the positions <code>l</code> to <code>r - 1</code>, combined<br><span class="more">Use it when elements may count twice, as for <code>Min</code>, <code>Max</code>, and <code>Gcd</code></span></td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="813c7089"><td><code>t.associativeProd(l, r)</code><br><code class="more">S</code></td><td>The elements at the positions <code>l</code> to <code>r - 1</code>, combined from left to right<br><span class="more">Use it when each element must count exactly once, as for <code>Sum</code></span></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="9ad4f10e"><td><code>t.maxRight(l, pred)</code><br><code class="more">int</code></td><td>The greatest <code>r</code> for which <code>pred</code> accepts the combined elements from <code>l</code> to <code>r - 1</code><br><code>l</code> if <code>pred</code> does not accept the element at <code>l</code></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="eaa95441"><td><code>t.minLeft(r, pred)</code><br><code class="more">int</code></td><td>The smallest <code>l</code> for which <code>pred</code> accepts the combined elements from <code>l</code> to <code>r - 1</code><br><code>r</code> if <code>pred</code> does not accept the element at <code>r - 1</code></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="ce894832"><th rowspan="2">SparseTable2D</th><td><code>SparseTable2D&lt;M&gt; t2(grid)</code></td><td>Answers questions about the rectangles of a grid, whose rows must be equally long</td><td class=time>O(<i>rows</i> <i>cols</i> log&nbsp;<i>rows</i> log&nbsp;<i>cols</i>)<br><span class="more">O(<i>rows</i> <i>cols</i> log&nbsp;<i>rows</i> log&nbsp;<i>cols</i>)</span></td></tr>
+<tr data-seen="b10b7dac" data-bound="Q; O(1)"><td><code>t2.prod(x1, y1, x2, y2)</code><br><code class="more">S</code></td><td>The cells in the rows <code>x1</code> to <code>x2 - 1</code> and the columns <code>y1</code> to <code>y2 - 1</code>, combined<br>The operation must allow that cells count twice, and their order must not matter</td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
+</table>
+
+### Copying by Hand
+
+You only need this if you cannot run `grab`.
+
+1. Paste `01-Core/01-template.hpp`.
+2. Find your function in the list and paste its pieces from top to bottom. The numbers behind a name are its first and last line.
+3. Paste every piece only once, even if two functions need it.
+
+<details>
+<summary>Show the List</summary>
+
+<table class="overview">
+<tr><th>To Use</th><th>Paste From Top to Bottom</th></tr>
+<tr><td><code>SparseTable</code><br><code>SparseTable2D</code></td><td><ol><li><code>SparseTable</code> <span class="more">7–69</span> or <code>SparseTable2D</code> <span class="more">73–115</span></li></ol></td></tr>
+</table>
+
+</details>
 
 ## Contracts
 
+### Scope
+
+Package DS01 (rows 01–04; DS02 owns rows 05–08). The contracts common to rows 01–08 (indices, preconditions, algebra, moved-from state, braced-list construction, `T = bool`) are in [00-notes.md](00-notes.md#foundations-rows-0108-ds01ds02). C01 supplies the verified template, integer aliases and PBDS imports.
+
+- Disjoint sparse tables (row 28), Cartesian trees (row 27) and linear-preprocessing RMQ (row 54) are separate rows. No claim is made that ordinary sparse-table preprocessing is the theoretical minimum for RMQ.
+
 ### SparseTable
 
-An immutable sequence with `0 <= n <= INT_MAX`; empty construction is valid. `M` supplies `S` and an associative `op` under the stored-object contract of [000-monoids.md](000-monoids.md#monoid-contract) (kept as `m`, passed as `SparseTable(vector<S> a = {}, M mon = {})`). `e` is never called, so a semigroup works and `S` need not be default-constructible.
-
-- `prod(l, r)` is O(1) on a nonempty `[l, r)` and also requires idempotence. Noncommutative idempotent operations (rectangular bands) are valid, because the two overlapping blocks are combined in order.
-- `associativeProd(l, r)` is O(log(n + 1)), needs only associativity, and combines disjoint blocks left to right.
-- `maxRight(l, pred)` (`0 <= l <= n`) returns the largest `r` in `[l, n]` with `r == l` or `pred(associativeProd(l, r))`; `minLeft(r, pred)` (`0 <= r <= n`) returns the smallest `l` in `[0, r]` with `l == r` or `pred(associativeProd(l, r))`. Both need only associativity. `pred` must be deterministic and stay false once a growing range fails it. It is never called on an empty range, so no identity is needed, and it is called at most `bit_width(n)` times, each time on a nonempty range starting at `l` (ending at `r`).
-- `os << t` writes the values `a[0..n)` in order, separated by single spaces (nothing for `n = 0`), in O(n); it needs `os << S`. It replaced the earlier diagnostic layout of every level with inclusive block bounds, which the `debugView` hook (`03-cpp.md`, Printing) now covers: it records the levels `v` as one nested sequence, level `i` holding the folds of the blocks `[j, j + 2^i)`.
-- The public `v` holds only valid blocks: level `i` has `n - 2^i + 1` entries. The capacities of `v` and of its levels are unspecified, in both tables (user decision 2026-11-12).
+- **Input:** An immutable sequence with `0 <= n <= INT_MAX`; empty construction is valid. `M` supplies `S` and an associative `op` under the stored-object contract of [000-monoids.md](000-monoids.md#monoid-contract) (kept as `m`, passed as `SparseTable(vector<S> a = {}, M mon = {})`). `e` is never called, so a semigroup works and `S` need not be default-constructible.
+- **Fields:** The public `v` holds only valid blocks: level `i` has `n - 2^i + 1` entries. The capacities of `v` and of its levels are unspecified, in both tables (user decision 2026-11-12).
+- **Methods:**
+  - `prod(l, r)` is O(1) on a nonempty `[l, r)` and also requires idempotence. Noncommutative idempotent operations (rectangular bands) are valid, because the two overlapping blocks are combined in order.
+  - `associativeProd(l, r)` is O(log(n + 1)), needs only associativity, and combines disjoint blocks left to right.
+  - `maxRight(l, pred)` (`0 <= l <= n`) returns the largest `r` in `[l, n]` with `r == l` or `pred(associativeProd(l, r))`; `minLeft(r, pred)` (`0 <= r <= n`) returns the smallest `l` in `[0, r]` with `l == r` or `pred(associativeProd(l, r))`. Both need only associativity.
+  - `maxRight` and `minLeft`: `pred` must be deterministic and stay false once a growing range fails it. It is never called on an empty range, so no identity is needed, and it is called at most `bit_width(n)` times, each time on a nonempty range starting at `l` (ending at `r`).
+- **Cost:** Build and storage are O(n log(n+1)), `prod` O(1), `associativeProd` O(log(n+1)).
+- **Algorithm:**
+  - `maxRight` finds the largest length `L <= n - l` with `g(L)`, where `g(L) = L == 0 or pred(associativeProd(l, l + L))` is true on a prefix of lengths. It tries `2^i` for `i` from `bit_width(n) - 1` down, with `acc` the product of the accepted blocks; a step to `L + 2^i` costs one `op` with block `v[i][l + L]`.
+  - A failed `2^i` leaves less than `2^i` to gain, so the greedy result is the binary expansion of the largest true length. `minLeft` mirrors it with `v[i][l - 2^i]` on the left of `acc`. Each costs O(log(n + 1)) `op` and `pred` calls. maspypy binary-searches the endpoint over the idempotent `prod` and asserts `check(e)`; the descent needs neither.
+- **Why It Works:** Dyadic blocks preserve input order. The overlap duplicates a contiguous aggregate B, so associativity and B·B = B suffice, even without commutativity. `associativeProd` partitions the range into disjoint blocks in order.
 
 ### SparseTable2D
 
-A rectangular `rows x cols` grid (fields `rows`, `cols`; `m` is the stored monoid) with `rows * cols <= INT_MAX`. Equal row lengths are asserted once at build, before the empty-grid return, and the size product is checked before narrowing. Grids with zero rows or zero columns are valid and admit no query. `M::op` must be associative, commutative and idempotent (min, max, gcd, and, or), because a 2D rectangle has no canonical operand order and the four overlapping corner blocks repeat cells. `prod(x1, y1, x2, y2)` folds the nonempty half-open rectangle `[x1, x2) x [y1, y2)` in O(1) and asserts its bounds once. No identity or default-constructible `S` is needed. Level `(i, j)` stores the `2^i x 2^j` block folds for every valid top-left corner, row-major with width `cols - 2^j + 1`; total storage is at most `rows * cols * bit_width(rows) * bit_width(cols)` values. The input grid is copied.
+- **Input:**
+  - A rectangular `rows x cols` grid (fields `rows`, `cols`; `m` is the stored monoid) with `rows * cols <= INT_MAX`. Equal row lengths are asserted once at build, before the empty-grid return, and the size product is checked before narrowing. Grids with zero rows or zero columns are valid and admit no query.
+  - `M::op` must be associative, commutative and idempotent (min, max, gcd, and, or), because a 2D rectangle has no canonical operand order and the four overlapping corner blocks repeat cells. No identity or default-constructible `S` is needed. The input grid is copied.
+- **Methods:** `prod(x1, y1, x2, y2)` folds the nonempty half-open rectangle `[x1, x2) x [y1, y2)` in O(1) and asserts its bounds once.
+- **Cost:** Level `(i, j)` stores the `2^i x 2^j` block folds for every valid top-left corner, row-major with width `cols - 2^j + 1`; total storage is at most `rows * cols * bit_width(rows) * bit_width(cols)` values. Build and storage are `sum over (i, j) of (rows - 2^i + 1) * (cols - 2^j + 1)`, which is O(rows * cols * log(rows + 1) * log(cols + 1)); a query is O(1).
+- **Algorithm:** level `(i, j)` folds the `2^i x 2^j` block at each corner. It is built from `(i, j - 1)` by joining two horizontally adjacent halves, or for `j = 0` from `(i - 1, 0)` by joining two vertical halves, so each entry costs one `op` call.
+- **Why It Works:** For `2^i <= x2 - x1 < 2^(i + 1)` the row intervals `[x1, x1 + 2^i)` and `[x2 - 2^i, x2)` cover `[x1, x2)`, and the same holds for columns, so the four corner blocks cover the rectangle exactly, with overlaps that idempotence absorbs. Commutativity and associativity make the combination order irrelevant.
 
-`os << g` writes the grid, each row's values separated by single spaces and rows separated by newlines, with no final newline (nothing when `rows` is 0, and `rows - 1` newlines when only `cols` is 0, as the grids of `005-prefix_sum.hpp` print), in O(rows * cols). The `debugView` hook records the grid as one nested sequence of rows (`{{}, {}}` for two rows of no columns).
+### Printing
 
-### Correctness and Cost
-
-Dyadic blocks preserve input order. The overlap duplicates a contiguous aggregate B, so associativity and B·B = B suffice, even without commutativity. `associativeProd` partitions the range into disjoint blocks in order. Build and storage are O(n log(n+1)), `prod` O(1), `associativeProd` O(log(n+1)). Only valid blocks are stored.
-
-`maxRight` finds the largest length `L <= n - l` with `g(L)`, where `g(L) = L == 0 or pred(associativeProd(l, l + L))` is true on a prefix of lengths. It tries `2^i` for `i` from `bit_width(n) - 1` down, with `acc` the product of the accepted blocks; a step to `L + 2^i` costs one `op` with block `v[i][l + L]`. A failed `2^i` leaves less than `2^i` to gain, so the greedy result is the binary expansion of the largest true length. `minLeft` mirrors it with `v[i][l - 2^i]` on the left of `acc`. Each costs O(log(n + 1)) `op` and `pred` calls. maspypy binary-searches the endpoint over the idempotent `prod` and asserts `check(e)`; the descent needs neither.
-
-SparseTable2D: level `(i, j)` folds the `2^i x 2^j` block at each corner. It is built from `(i, j - 1)` by joining two horizontally adjacent halves, or for `j = 0` from `(i - 1, 0)` by joining two vertical halves, so each entry costs one `op` call. For `2^i <= x2 - x1 < 2^(i + 1)` the row intervals `[x1, x1 + 2^i)` and `[x2 - 2^i, x2)` cover `[x1, x2)`, and the same holds for columns, so the four corner blocks cover the rectangle exactly, with overlaps that idempotence absorbs. Commutativity and associativity make the combination order irrelevant. Build and storage are `sum over (i, j) of (rows - 2^i + 1) * (cols - 2^j + 1)`, which is O(rows * cols * log(rows + 1) * log(cols + 1)); a query is O(1).
-
-### Scope
-
-Disjoint sparse tables (row 28), Cartesian trees (row 27) and linear-preprocessing RMQ (row 54) are separate rows. No claim is made that ordinary sparse-table preprocessing is the theoretical minimum for RMQ.
+- `SparseTable`: `os << t` writes the values `a[0..n)` in order, separated by single spaces (nothing for `n = 0`), in O(n); it needs `os << S`. It replaced the earlier diagnostic layout of every level with inclusive block bounds, which the `debugView` hook (`03-cpp.md`, Printing) now covers: it records the levels `v` as one nested sequence, level `i` holding the folds of the blocks `[j, j + 2^i)`.
+- `SparseTable2D`: `os << g` writes the grid, each row's values separated by single spaces and rows separated by newlines, with no final newline (nothing when `rows` is 0, and `rows - 1` newlines when only `cols` is 0, as the grids of `005-prefix_sum.hpp` print), in O(rows * cols). The `debugView` hook records the grid as one nested sequence of rows (`{{}, {}}` for two rows of no columns).
 
 ### Legacy Mapping
 
-| Legacy | Replacement |
+| Removed | Replacement |
 |---|---|
 | `queryFast(l, r)` over inclusive `[l, r]` (removed by the 2026-10-13 prune) | `prod(l, r + 1)` |
 | `querySlow(l, r)` over inclusive `[l, r]` (removed by the 2026-10-13 prune) | `associativeProd(l, r + 1)` |
@@ -43,9 +152,9 @@ Disjoint sparse tables (row 28), Cartesian trees (row 27) and linear-preprocessi
 
 ## Feature-to-Test Map
 
-The Python entry and the C++ oracle suite share the stem under `96-Local Testing/02-Data Structures`; the runner, configurations and failure reporting are described in [00-notes.md](00-notes.md#foundations-rows-0108-ds01ds02).
+`96-Local Testing/02-Data Structures/004-sparsetable_tester.py` runs the oracle suite `004-sparsetable_tester.cpp`, whose groups the table names; the runner, configurations and failure reporting are described in [00-notes.md](00-notes.md#foundations-rows-0108-ds01ds02). There are 25 assertion probes in total. Quick mode uses length 4, 2D n * m <= 4 and 10 search rounds; stress uses length 9, 2D n * m <= 9, 150 grids and 300 search rounds.
 
-| Operation | Test (`004-sparsetable_tester.cpp` group) | Oracle |
+| Operation | Test | Oracle |
 |---|---|---|
 | `prod`, `associativeProd`, `<<`, `debugView` | `exhaustive` | Ternary arrays through length 7, all min/max/sum folds, the exact `<<` text and the levels the hook records against direct block minima |
 | `<<`, `debugView` (both tables) | `printing` | Literal text of a 3-value table, the empty table, a 2 x 3 grid, a grid of two rows and no columns, and the empty grid |
@@ -55,36 +164,24 @@ The Python entry and the C++ oracle suite share the stem under `96-Local Testing
 | Cost and size | `opCount` | `associativeProd` on every range of `n` in {0, 1, 2, 3, 7, 8, 9, 63, 64, 65, 300} (80 quick) with an `op`-counting sum: the value and exactly `popcount(r - l) - 1` calls; every table holds `h` levels; `n = 2^16 + 3` against a direct minimum on 200 random ranges (20 quick); probe `oversize` (`2^31` `bool` values) |
 | `SparseTable2D::prod` | `grids` | Every ternary grid with n * m <= 8 (all shapes, including 0 x m and n x 0) and every rectangle for min/max/gcd against incremental brute force; 40 random grids up to 20 x 20 with input ownership; shapes 1x33, 33x1, 8x9, 16x16, 17x15, 2x64; `lng` extremes; nondefault payload and the stateful key-array monoid; 10 `grid-*` probes, including `grid-ragged-empty-first` (a ragged grid whose first row is empty), `grid-reversed-rows`, `grid-reversed-columns` and `grid-oversize` (2 rows of `2^30` `bool` values, past `rows * cols <= INT_MAX`) |
 
-There are 25 assertion probes in total. Quick mode uses length 4, 2D n * m <= 4 and 10 search rounds; stress uses length 9, 2D n * m <= 9, 150 grids and 300 search rounds.
-
 ## Commands and Results
 
-Machine: Linux 7.2 x86-64, Intel Core i9-11900H, GNU++20, CPython 3.14.8; the runner's optimized, checked and ASan/UBSan builds.
+2026-12-20 to 2026-12-21 (SUP35), Linux 7.2 x86-64, Intel Core i9-11900H, GNU++20, CPython 3.14.8, GCC 16.2.1 and GCC 14.4.1; the runner's optimized, checked, and ASan/UBSan builds. The counts of checks come from the runs of 2026-11-12 (DS01).
 
-Library-wide runs of 2026-11-10 (SUP25; seed 42, beside the other suites, build cache emptied before each cold run), all passed. Times are compile + run seconds for this suite.
-
-| Command | Pre-flight quick peak | Optimized | Checked | ASan-UBSan | MEMORY peak |
-|---|---|---|---|---|---|
-| `python3 '96-Local Testing/01-run.py' --mode full` (GCC 16.2.1) | 862 MB | 0.3 + 4.2 | 23.3 + 4.8 | 25.5 + 48.2 | 1067 MB |
-| `CXX=g++-14 python3 '96-Local Testing/01-run.py' --mode full` (GCC 14.4.1) | 935 MB | 0.2 + 3.6 | 21.9 + 4.1 | 23.1 + 18.5 | 1044 MB |
-| `python3 '96-Local Testing/01-run.py' --mode quick` | | 25.8 + 0.3 | 22.7 + 1.9 | | 864 MB |
-| `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | 871 MB | 0.1 + 4.4 | 9.7 + 5.5 | 9.7 + 59.3 | 564 MB |
-
-Package runs of 2026-11-12 (DS01; experiment `none`):
-
-| Command | Result |
+| Run | Result |
 |---|---|
-| `python3 '96-Local Testing/02-Data Structures/004-sparsetable_tester.py' --mode full --seed 20261111` (GCC 16.2.1) | PASS, 3 configurations, 25 assertion probes, 12,500,736 checks per configuration, MEMORY peak 1242 MB |
-| `CXX=g++-14 python3 '96-Local Testing/02-Data Structures/004-sparsetable_tester.py' --mode full --seed 20261111` (GCC 14.4.1, floor) | PASS, 3 configurations, 25 assertion probes, MEMORY peak 1248 MB |
-| `python3 '96-Local Testing/02-Data Structures/004-sparsetable_tester.py' --mode stress --seed 7` | PASS, 3 configurations, 88,311,413 checks per configuration, MEMORY peak 785 MB |
-| `python3 '96-Local Testing/05-extraction.py' ops --filter '02-Data Structures/004-sparsetable.hpp'`; `python3 '96-Local Testing/05-extraction.py' testers --mode full --filter '02-Data Structures/0'` | PASS on g++ and g++-14; the tester's quick run passes on the extracted build |
-| `python3 '96-Local Testing/01-run.py' --mode quick` (after the death-check change in `_00_contest_runner.py`) | PASS, 187 suites |
-| `python3 '96-Local Testing/02-integration.py'` (after the descent loops changed) | PASS: 190 standalone and aggregate headers, scalar and available-AVX2 multi-TU, workspace; MEMORY peak 2817 MB |
-| `python3 '96-Local Testing/03-consistency.py'` | no errors |
+| full, GCC 16.2.1 | PASS, 3 configurations, 25 assertion probes; peak 419 MB. On 2026-11-12 (seed 20261111): 12,500,736 checks per configuration |
+| full, GCC 14.4.1 | PASS, 25 assertion probes; peak 419 MB |
+| stress, one round | PASS; peak 884 MB. On 2026-11-12 (seed 7): 88,311,413 checks per configuration |
+| extraction `ops`, `testers`, and `lite` | PASS |
+| `02-integration.py` | PASS, 840 s; peak 6836 MB |
+| the quick runs of the 40 testers that include a converted header, the tool testers, the workspace check, the validator, and the brace check | PASS |
 
-SUP35 conversion (2026-12-20 to 2026-12-21; `03-cpp.md`, Comments, Conversion), in its four steps. Comments and layout: on the header as that step left it, `python3 '96-Local Testing/06-compare.py' tokens` against commit e3d16c3, the last before the conversion, gave IDENTICAL. Access: no struct of the header has a helper member function, so it holds no `protected:`. Printing: `<<` and the `debugView` hook, with the printing test of the tester. Contracts: `## Contracts` above. Then `python3 '96-Local Testing/07-checks.py' --headers <the 17 converted headers of this folder> --jobs 6` passed every stage of this header: the tester in full mode on g++ 16.2.1 (peak 419 MB) and g++-14 (peak 419 MB), one stress round (peak 884 MB), extraction `ops`, `testers` and `lite`, and the coverage run below. The shared stages passed in the same run: `02-integration.py` (840 s, peak 6836 MB), the quick runs of the 40 testers that include a converted header, the testers of the plan, hook, grab and migration tools, the workspace check, the validator and the brace check; the consistency tool's tester, which had counted rows while the tree changed, passed on its rerun of 2026-12-21.
-
-Review (2026-12-21): three `@reviewer` passes over the folder's conversion, each on a third of its headers, led to these changes here: `SparseTable2D`'s `<<` prints its rows - 1 line breaks for a grid of zero columns, as one row per line asks, with its test. `python3 '96-Local Testing/07-checks.py' --headers <the 14 headers the review changed> --jobs 6` (190 stages) then passed the full runs on g++ 16.2.1 and g++-14, the stress round, extraction `ops`, `testers` and `lite`, and the printing stage, whose `Machine code` line above stands for the coverage run.
+```bash
+python3 '96-Local Testing/07-checks.py' --headers <the 17 converted headers of this folder> --jobs 6
+python3 '96-Local Testing/02-Data Structures/004-sparsetable_tester.py' --mode full --seed 20261111      # CXX=g++-14 for the floor
+python3 '96-Local Testing/02-Data Structures/004-sparsetable_tester.py' --mode stress --seed 7
+```
 
 Coverage run (2026-12-20, header blob `7902badcf540`; `05-testing.md`, Coverage), the stage `004-sparsetable coverage`:
 
@@ -103,13 +200,13 @@ Machine code (2026-12-21, header blob `cc67e48a299c`, base blob `7902badcf540`):
 
 ## Sources
 
-| Source | Actual reading and use |
+References inspected on 2026-09-27. Bibliographic mentions of Fischer–Heun are not claims that the original proofs were inspected.
+
+| Source | Use |
 |---|---|
 | [maspypy sparse_table](https://raw.githubusercontent.com/maspypy/library/main/ds/sparse_table/sparse_table.hpp) | Fetched 2026-11-11: `max_right`/`min_left` by binary search over the idempotent `prod` with `check(e)`; this header descends the levels instead, needing neither idempotence nor `e`. |
 | [cp-algorithms: Sparse Table](https://cp-algorithms.com/data_structures/sparse-table.html) | Dyadic preprocessing, disjoint logarithmic folds, overlapping idempotent O(1) query, alternative static RMQ structures. |
 | [KACTL](https://github.com/kth-competitive-programming/kactl), saved repository PDF | RMQ reference. |
-
-References inspected on 2026-09-27. Bibliographic mentions of Fischer–Heun are not claims that the original proofs were inspected.
 
 ## Limits and Handoffs
 
@@ -117,7 +214,7 @@ None.
 
 ## Aliases
 
-Search aliases (SUP24, grab --find): ST table (OI Wiki: ST 表), RMQ (range minimum query); Library Checker `staticrmq`; 倍增, 稀疏表, 静态区间最值, 区间最值查询, 二维ST表, 可重复贡献.
+ST table (OI Wiki: ST 表), RMQ (range minimum query); Library Checker `staticrmq`; 倍增, 稀疏表, 静态区间最值, 区间最值查询, 二维ST表, 可重复贡献.
 
 ## History
 
@@ -126,7 +223,10 @@ Search aliases (SUP24, grab --find): ST table (OI Wiki: ST 表), RMQ (range mini
 - 2026-10-13: prune removed `queryFast` and `querySlow` (cases moved to `query` and `fold`); full passed on g++ and g++-14.
 - 2026-10-17: DS04/DS05/DS06/DS47 monoid pass (stored-object monoid contract, `query`/`fold` renamed `prod`/`associativeProd`, stateful-monoid tests); full (seed 20261017) on g++ and g++-14 and stress (seed 7) passed, MEMORY peak 540/548/573 MB.
 - 2026-11-07: SUP24 added the search aliases, including OI Wiki's page titles and common Chinese names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs passed.
 - 2026-11-12: DS01: `maxRight` and `minLeft` added (descent over the levels, no identity); tests added (probes `grid-reversed-rows`, `grid-reversed-columns`, `oversize`, `grid-oversize`, the exact `op` count, the n = 0 level count, `n = 2^16 + 3`) and the descents became `for (int i = h; i-- > 0;)` (user decision); full on g++ and g++-14, stress, extraction and integration passed.
 - 2026-11-12: DS01 `/finish`: the capacity of `v` declared unspecified (user decisions), the maspypy source row added; header and tests unchanged.
 - 2026-11-27: DS01 limits recheck: the scope boundaries moved from Limits and Handoffs to Contracts (Scope), the diagnostic-format sentence dropped as already stated there; headers and tests unchanged.
+- 2026-12-20: SUP35 conversion (2026-12-20 to 2026-12-21; `03-cpp.md`, Comments, Conversion), in its four steps. Comments and layout: on the header as that step left it, `python3 '96-Local Testing/06-compare.py' tokens` against commit e3d16c3, the last before the conversion, gave IDENTICAL. Access: no struct of the header has a helper member function, so it holds no `protected:`. Printing: `<<` and the `debugView` hook, with the printing test of the tester. Contracts: `## Contracts` above. Then `python3 '96-Local Testing/07-checks.py' --headers <the 17 converted headers of this folder> --jobs 6` passed every stage of this header: the tester in full mode on g++ 16.2.1 (peak 419 MB) and g++-14 (peak 419 MB), one stress round (peak 884 MB), extraction `ops`, `testers` and `lite`, and the coverage run. The shared stages passed in the same run: `02-integration.py` (840 s, peak 6836 MB), the quick runs of the 40 testers that include a converted header, the testers of the plan, hook, grab and migration tools, the workspace check, the validator and the brace check; the consistency tool's tester, which had counted rows while the tree changed, passed on its rerun of 2026-12-21.
+- 2026-12-21: SUP35 review: three `@reviewer` passes over the folder's conversion, each on a third of its headers, led to these changes here: `SparseTable2D`'s `<<` prints its rows - 1 line breaks for a grid of zero columns, as one row per line asks, with its test. `python3 '96-Local Testing/07-checks.py' --headers <the 14 headers the review changed> --jobs 6` (190 stages) then passed the full runs on g++ 16.2.1 and g++-14, the stress round, extraction `ops`, `testers` and `lite`, and the printing stage, whose `Machine code` line above stands for the coverage run.
+- 2026-12-23: SUP51: the Overview, and the rest of this document in the shape of `02-structure.md` (Header Documents); the header is unchanged. The run tables of 2026-11-10 (SUP25) and 2026-11-12 (DS01) left Commands and Results, which keeps the latest run; git holds them.

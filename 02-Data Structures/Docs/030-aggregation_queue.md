@@ -1,30 +1,225 @@
 # 030-aggregation_queue.hpp — Evidence
 
-Package DS26. New header; no legacy source. No indices are exposed; every structure owns its storage and copies as an independent snapshot. Each operation asserts its preconditions once.
+## Overview
+
+This header has a queue, a deque, and a stack. Each always knows the combined value of all its elements, such as their minimum or their sum. You can add and remove elements at the ends, and ask for the combined value at any time. All of this takes a few steps on average. It works for every operation that does not depend on how the elements are grouped, such as `Min`, `Gcd`, and `Sum`. A typical use is a window that moves over a list.
+
+**Terms:**
+
+- **Combined value:** the result when the operation joins all elements into one value, from the first to the last. With `Min`, it is the smallest element. With `Sum`, it is the sum. The call `allProd()` returns it.
+- **SWAG:** short for sliding window aggregation. It means that you keep the combined value of a window while the window moves over a list.
+
+### Which One to Use
+
+<table class="overview">
+<tr><th>You Want To</th><th>Use</th><th>Example</th></tr>
+<tr><td>Add elements at the end, remove them at the front, and read the combined value</td><td><code>SWAGQueue&lt;Min&lt;int&gt;&gt; q</code><br><code>q.allProd()</code></td><td class=mid><a href="#swagqueue">SWAGQueue</a></td></tr>
+<tr><td>Add and remove elements at both ends</td><td><code>SWAGDeque&lt;Min&lt;int&gt;&gt; d</code><br><code>d.allProd()</code></td><td class=mid><a href="#swagdeque">SWAGDeque</a></td></tr>
+<tr><td>Add and remove elements at one end only</td><td><code>SWAGStack&lt;Min&lt;int&gt;&gt; s</code><br><code>s.allProd()</code></td><td class=mid><a href="#swagstack">SWAGStack</a></td></tr>
+</table>
+
+### How to Use It
+
+A comment with `=` shows the result of its line.
+
+#### SWAGQueue
+
+```cpp
+// Include one more header. It holds Min, Max, Sum, Gcd, and many other operations.
+#include "02-Data Structures/000-monoids.hpp"
+
+// Put three elements into a queue, and ask for the smallest one.
+SWAGQueue<Min<int>> q;
+q.push(5);
+q.push(2);
+q.push(7);
+q.allProd();    // = 2
+
+// Look at the oldest and at the newest element. Then remove the two oldest ones.
+q.front();      // = 5
+q.back();       // = 7
+q.pop();
+q.pop();
+q.allProd();    // = 7
+q.size();       // = 1
+
+// Remove all elements.
+q.clear();
+q.empty();      // = true
+
+// Find the smallest element of each window of two neighbours in the list 4, 1, 3, 5.
+vector<int> res;
+for (int x : {4, 1, 3, 5}) {
+    q.push(x);
+    if (q.size() > 2) { q.pop(); }
+    if (q.size() == 2) { res.push_back(q.allProd()); }
+}
+res;            // = {1, 1, 3}
+```
+
+#### SWAGDeque
+
+```cpp
+// Build the elements 5, 3, 1 from both ends, and ask for their sum.
+SWAGDeque<Sum<int>> d;
+d.pushBack(3);
+d.pushBack(1);
+d.pushFront(5);
+d.allProd();    // = 9
+d.front();      // = 5
+d.back();       // = 1
+
+// Remove one element at each end.
+d.popFront();
+d.popBack();
+d.allProd();    // = 3
+d.size();       // = 1
+
+// Remove all elements.
+d.clear();
+d.empty();      // = true
+```
+
+#### SWAGStack
+
+```cpp
+// Put 3, 8, and 5 on a stack, and ask for the greatest one.
+SWAGStack<Max<int>> s;
+s.push(3);
+s.push(8);
+s.push(5);
+s.top();        // = 5
+s.allProd();    // = 8
+
+// Remove the two topmost elements.
+s.pop();
+s.pop();
+s.allProd();    // = 3
+s.size();       // = 1
+
+// Remove all elements.
+s.clear();
+s.empty();      // = true
+```
+
+### Good to Know
+
+- **Nothing inside:** removing or reading an element of an empty queue, deque, or stack stops the program at an `assert`.
+- **Empty result:** `allProd()` of an empty structure is the neutral value of the operation. It is 0 for `Sum`, and the greatest possible number for `Min`.
+- **References:** `front()`, `back()`, and `top()` return references, which the next change makes invalid. Store the value if you need it longer.
+- **Order:** the elements are combined from the front to the back, and in a stack from the bottom to the top. So operations whose order matters work too.
+- **Fixed windows:** if all windows of a list have the same length, `slidingMinimum` in [`008-monotone_stack.hpp`](008-monotone_stack.md) finds their minimums in one call.
+- **Printing:** `cout << q` writes the elements in the same order, separated by spaces.
+
+### Functions
+
+`M` is the operation that combines values, such as `Min<int>`. `S` is the type of these values, here `int`.
+
+**Symbols:** *n* is the number of elements.
+
+**Type:** the paler text under a call is the type of its result.
+
+**Time and Memory:** the last column shows time, with memory below it. Both are for one call, and memory does not count the input. The row of a constructor shows the time to build the struct and the memory it keeps. *Amortized* means on average over all calls, so a single call can take longer.
+
+<table class="overview">
+<tr><th></th><th>Call</th><th>Gives</th><th>Time<br><span class="more">Memory</span></th></tr>
+<tr data-seen="efca6a4f"><th rowspan="9">SWAGQueue</th><td><code>SWAGQueue&lt;M&gt; q</code></td><td>An empty queue<br><span class="more">Use it when the element that came in first goes out first</span></td><td class=time>O(1)<br><span class="more">O(<i>n</i>)</span></td></tr>
+<tr data-seen="8963ec90" data-bound="U; O(1)"><td><code>q.push(x)</code><br><code class="more">void</code></td><td>Adds <code>x</code> at the back</td><td class=time>O(1)&nbsp;amortized<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="feb98129" data-bound="U; O(n)"><td><code>q.pop()</code><br><code class="more">void</code></td><td>Removes the front element, which is the oldest one</td><td class=time>O(1)&nbsp;amortized<br><span class="more">O(<i>n</i>)</span></td></tr>
+<tr data-seen="c30d235d" data-bound="Q; O(1)"><td><code>q.allProd()</code><br><code class="more">S</code></td><td>The combined value of all elements, from the front to the back</td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="80eeffcf" data-bound="Q; O(1)"><td><code>q.front()</code><br><code class="more">S</code></td><td>The oldest element</td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="5719fcf2" data-bound="Q; O(1)"><td><code>q.back()</code><br><code class="more">S</code></td><td>The newest element</td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="8682d387" data-bound="Q; O(1)"><td><code>q.size()</code><br><code class="more">int</code></td><td>The number of elements</td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="7f1eec59" data-bound="Q; O(1)"><td><code>q.empty()</code><br><code class="more">bool</code></td><td>Whether there are no elements</td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="200559e1" data-bound="O(n); O(1)"><td><code>q.clear()</code><br><code class="more">void</code></td><td>Removes all elements</td><td class=time>O(<i>n</i>)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="2e113740"><th rowspan="11">SWAGDeque</th><td><code>SWAGDeque&lt;M&gt; d</code></td><td>An empty deque<br><span class="more">Use it when elements come and go at both ends</span></td><td class=time>O(1)<br><span class="more">O(<i>n</i>)</span></td></tr>
+<tr data-seen="a5afee49" data-bound="U; O(1)"><td><code>d.pushFront(x)</code><br><code class="more">void</code></td><td>Adds <code>x</code> at the front</td><td class=time>O(1)&nbsp;amortized<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="7e4f2358" data-bound="U; O(1)"><td><code>d.pushBack(x)</code><br><code class="more">void</code></td><td>Adds <code>x</code> at the back</td><td class=time>O(1)&nbsp;amortized<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="1ad82564" data-bound="U; O(n)"><td><code>d.popFront()</code><br><code class="more">void</code></td><td>Removes the front element</td><td class=time>O(1)&nbsp;amortized<br><span class="more">O(<i>n</i>)</span></td></tr>
+<tr data-seen="9278545a" data-bound="U; O(n)"><td><code>d.popBack()</code><br><code class="more">void</code></td><td>Removes the back element</td><td class=time>O(1)&nbsp;amortized<br><span class="more">O(<i>n</i>)</span></td></tr>
+<tr data-seen="1c1b8493" data-bound="Q; O(1)"><td><code>d.allProd()</code><br><code class="more">S</code></td><td>The combined value of all elements, from the front to the back</td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="3f983e2a" data-bound="Q; O(1)"><td><code>d.front()</code><br><code class="more">S</code></td><td>The front element</td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="d8fdb726" data-bound="Q; O(1)"><td><code>d.back()</code><br><code class="more">S</code></td><td>The back element</td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="8682d387" data-bound="Q; O(1)"><td><code>d.size()</code><br><code class="more">int</code></td><td>The number of elements</td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="7f1eec59" data-bound="Q; O(1)"><td><code>d.empty()</code><br><code class="more">bool</code></td><td>Whether there are no elements</td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="35631f40" data-bound="O(n); O(1)"><td><code>d.clear()</code><br><code class="more">void</code></td><td>Removes all elements</td><td class=time>O(<i>n</i>)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="2fe96b1e"><th rowspan="8">SWAGStack</th><td><code>SWAGStack&lt;M&gt; s</code></td><td>An empty stack<br><span class="more">Use it when the element that came in last goes out first</span></td><td class=time>O(1)<br><span class="more">O(<i>n</i>)</span></td></tr>
+<tr data-seen="5453e523" data-bound="U; O(1)"><td><code>s.push(x)</code><br><code class="more">void</code></td><td>Puts <code>x</code> on top</td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="e915dcad" data-bound="U; O(1)"><td><code>s.pop()</code><br><code class="more">void</code></td><td>Removes the topmost element</td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="72c60de7" data-bound="Q; O(1)"><td><code>s.allProd()</code><br><code class="more">S</code></td><td>The combined value of all elements, from the bottom to the top</td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="c98b4a24" data-bound="Q; O(1)"><td><code>s.top()</code><br><code class="more">S</code></td><td>The topmost element</td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="966e1f7d" data-bound="Q; O(1)"><td><code>s.size()</code><br><code class="more">int</code></td><td>The number of elements</td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="762b117c" data-bound="Q; O(1)"><td><code>s.empty()</code><br><code class="more">bool</code></td><td>Whether there are no elements</td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="d02afc54" data-bound="O(n); O(1)"><td><code>s.clear()</code><br><code class="more">void</code></td><td>Removes all elements</td><td class=time>O(<i>n</i>)<br><span class="more">O(1)</span></td></tr>
+</table>
+
+### Copying by Hand
+
+You only need this if you cannot run `grab`.
+
+1. Paste `01-Core/01-template.hpp`.
+2. Find your function in the list and paste its pieces from top to bottom. The numbers behind a name are its first and last line.
+3. "In `aggregation_queue_detail`" means that the pieces go inside that namespace. Write the namespace around them yourself, as shown below.
+4. Paste every piece only once, even if two functions need it.
+
+```cpp
+namespace aggregation_queue_detail {
+    // Paste print here.
+} // namespace aggregation_queue_detail
+```
+
+<details>
+<summary>Show the List</summary>
+
+<table class="overview">
+<tr><th>To Use</th><th>Paste From Top to Bottom</th></tr>
+<tr><td><code>SWAGQueue</code><br><code>SWAGDeque</code><br><code>SWAGStack</code></td><td><ol><li>In <code>aggregation_queue_detail</code>: <code>print</code> <span class="more">7–10</span></li><li><code>SWAGQueue</code> <span class="more">14–52</span> or <code>SWAGDeque</code> <span class="more">55–102</span> or <code>SWAGStack</code> <span class="more">105–134</span></li></ol></td></tr>
+</table>
+
+</details>
 
 ## Contracts
 
+### Scope
+
+Package DS26 owns this header. New header; no legacy source. No indices are exposed; every structure owns its storage and copies as an independent snapshot. Each operation asserts its preconditions once.
+
+- `008-monotone_stack.hpp` keeps the idempotent sliding minimum; `047-persistentqueue.hpp` and `063-offline_deletion.hpp` (queue undo) are separate rows.
+- Left out with reasons in [00-notes.md](00-notes.md#ds07ds08ds26-omissions): random access `operator[]`, separate front and back folds (`lprod`/`rprod`), pop returning the value, iterator constructors, separate value and product types.
+
 ### Monoid Contract
 
-`M` provides `S`, an associative `op(a, b)` that need not be commutative, and a two-sided identity `e()`, under the stored-object contract of [000-monoids.md](000-monoids.md#monoid-contract): each structure keeps it as `m` and takes it in its only constructor `X(M mon = {})`. `allProd()` of an empty structure returns `e()`, so by design an empty structure and an identity product look the same; both Library Checker composite problems print `x` for an empty queue.
-
-### SWAGQueue<M>
-
-`push(x)` appends at the back and `pop()` removes the front (asserts nonempty). `front()` and `back()` assert nonempty and return references valid until the next mutation. `allProd()` returns `op(oldest, ..., newest)`; `size()`, `empty()` and `clear()` complete the interface. The back stack keeps raw values and their running product `acc`; the front stack keeps pairs of a value and the product of it and every newer front element. When `pop` finds the front stack empty, it moves the back stack across in O(k) and resets `acc`. Each element moves at most once, so `pop` is O(1) amortized and every other operation O(1) worst case.
-
-Printing (`03-cpp.md`, Printing), the same for all three structures: `os << x` writes the elements in the order `allProd` multiplies them (here oldest to newest), apart by single spaces and each by `S`'s own `<<`, nothing when empty; the `debugView` hook records them as one sequence with `out(elements)`. Both take a `const` structure, leave it unchanged and cost O(n) time and memory. The queue's protected `elements()` lists them, the front stack from its top down and then the back values, and `aggregation_queue_detail::print` writes such a list.
-
-### SWAGDeque<M>
-
-`pushFront`, `pushBack`, `popFront`, `popBack` (pops assert nonempty), `front`, `back`, `allProd` (front to back), `size`, `empty`, `clear`. Both sides store pairs of a value and the product toward the middle. A pop on an empty side rebuilds both sides from the other side and gives the side that ran out `ceil(k / 2)` elements (`(k + fr.empty()) / 2` to the front). With potential `|size(front) - size(back)|`, which is `k` when a rebuild of `k` elements happens, at most 1 after it, and changes by at most 1 per push or pop, every operation is O(1) amortized. Moving everything to one side instead would let alternating pops cost O(n) each. The protected helpers are `frProd()` and `bkProd()` (the product of each side toward the middle, `e()` when the side is empty), `elements()` (front to back, which printing writes) and `rebalance()`, which rebuilds both sides from `elements()`.
-
-### SWAGStack<M>
-
-`push`, `pop` (asserts nonempty), `top`, `allProd` (bottom to top), `size`, `empty`, `clear`; all O(1) worst case. Printing writes the elements bottom to top; the protected `elements()` collects them.
+- `M` provides `S`, an associative `op(a, b)` that need not be commutative, and a two-sided identity `e()`, under the stored-object contract of [000-monoids.md](000-monoids.md#monoid-contract): each structure keeps it as `m` and takes it in its only constructor `X(M mon = {})`.
+- `allProd()` of an empty structure returns `e()`, so by design an empty structure and an identity product look the same; both Library Checker composite problems print `x` for an empty queue.
 
 ### Violated Preconditions
 
-Under `NDEBUG`, popping an empty structure is a no-op, because the pops never move the vector end below its start; `front`, `back` and `top` on an empty structure read invalid memory. All calls stay O(1) amortized.
+- Under `NDEBUG`, popping an empty structure is a no-op, because the pops never move the vector end below its start; `front`, `back` and `top` on an empty structure read invalid memory.
+- All calls stay O(1) amortized.
+
+### SWAGQueue
+
+- **Methods:** `push(x)` appends at the back and `pop()` removes the front (asserts nonempty). `front()` and `back()` assert nonempty and return references valid until the next mutation. `allProd()` returns `op(oldest, ..., newest)`; `size()`, `empty()` and `clear()` complete the interface.
+- **Cost:** Each element moves at most once, so `pop` is O(1) amortized and every other operation O(1) worst case.
+- **Algorithm:** The back stack keeps raw values and their running product `acc`; the front stack keeps pairs of a value and the product of it and every newer front element. When `pop` finds the front stack empty, it moves the back stack across in O(k) and resets `acc`.
+
+### SWAGDeque
+
+- **Methods:** `pushFront`, `pushBack`, `popFront`, `popBack` (pops assert nonempty), `front`, `back`, `allProd` (front to back), `size`, `empty`, `clear`.
+- **Algorithm:**
+  - Both sides store pairs of a value and the product toward the middle. A pop on an empty side rebuilds both sides from the other side and gives the side that ran out `ceil(k / 2)` elements (`(k + fr.empty()) / 2` to the front).
+  - The protected helpers are `frProd()` and `bkProd()` (the product of each side toward the middle, `e()` when the side is empty), `elements()` (front to back, which printing writes) and `rebalance()`, which rebuilds both sides from `elements()`.
+- **Why It Works:** With potential `|size(front) - size(back)|`, which is `k` when a rebuild of `k` elements happens, at most 1 after it, and changes by at most 1 per push or pop, every operation is O(1) amortized. Moving everything to one side instead would let alternating pops cost O(n) each.
+
+### SWAGStack
+
+- **Methods:** `push`, `pop` (asserts nonempty), `top`, `allProd` (bottom to top), `size`, `empty`, `clear`; all O(1) worst case.
+
+### Printing
+
+- All three structures: `os << x` writes the elements in the order `allProd` multiplies them (here oldest to newest), apart by single spaces and each by `S`'s own `<<`, nothing when empty; the `debugView` hook records them as one sequence with `out(elements)`. Both take a `const` structure, leave it unchanged and cost O(n) time and memory.
+- `SWAGQueue`: The queue's protected `elements()` lists them, the front stack from its top down and then the back values, and `aggregation_queue_detail::print` writes such a list.
+- `SWAGStack`: Printing writes the elements bottom to top; the protected `elements()` collects them.
 
 ### Internals
 
@@ -41,15 +236,15 @@ Notes on the internals the header's comments no longer hold, by declaration (`03
 
 ### Legacy Mapping
 
-| Renamed (DS04/DS05/DS06/DS47 monoid pass, 2026-10-17) | Replacement |
+| Removed | Replacement |
 |---|---|
-| `fold()` | `allProd()` |
+| `fold()` (DS04/DS05/DS06/DS47 monoid pass, 2026-10-17) | `allProd()` |
 
 ## Feature-to-Test Map
 
 Tester `96-Local Testing/02-Data Structures/030-aggregation_queue_tester.cpp`, entry `030-aggregation_queue_tester.py` (driver `_00_contest_runner.py`; three builds; 9 assertion probes).
 
-| Operation | Group | Oracle |
+| Operation | Test | Oracle |
 |---|---|---|
 | SWAGQueue `push`, `pop`, `front`, `back`, `allProd`, `size`, `empty`, `clear` | `queueRandom<Affine>`, `queueRandom<Concat>` | `std::deque` plus a left-to-right fold after every step; affine maps mod 998244353 (Library Checker composite order) and string concatenation are both noncommutative |
 | SWAGDeque `pushFront`, `pushBack`, `popFront`, `popBack`, `front`, `back`, `allProd`, `size`, `empty`, `clear` | `dequeRandom<Affine>`, `dequeRandom<Concat>` | Same |
@@ -61,36 +256,24 @@ Tester `96-Local Testing/02-Data Structures/030-aggregation_queue_tester.cpp`, e
 
 ## Commands and Results
 
-Library-wide runs of 2026-11-10 (SUP25) on an Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, with the build cache emptied before each cold run. Each passed; the times are this tester's compile + run.
+2026-12-20 to 2026-12-21 (SUP35), Linux x86-64, Intel Core i9-11900H, GNU++20, GCC 16.2.1 and GCC 14.4.1; the optimized, checked, and ASan/UBSan builds. The counts of checks come from the runs of 2026-10-17 (DS04/DS05/DS06/DS47, CPython 3.14.7).
 
-| Command (2026-11-10) | Result |
+| Run | Result |
 |---|---|
-| `01-run.py --mode full` (GCC 16.2.1) | Pre-flight quick peak 751 MB; optimized 0.3 + 0.8 s, checked 17.4 + 2.0 s, ASan-UBSan 21.4 + 9.4 s; MEMORY peak 902 MB |
-| `CXX=g++-14 01-run.py --mode full` (GCC 14.4.1) | Pre-flight quick peak 797 MB; optimized 0.2 + 1.0 s, checked 20.5 + 1.7 s, ASan-UBSan 26.2 + 7.2 s; MEMORY peak 935 MB |
-| `01-run.py --mode quick` | Optimized 24.8 + 0.0 s, checked 20.8 + 0.2 s; MEMORY peak 743 MB |
-| `01-run.py --mode stress --rounds 1` | Pre-flight quick peak 751 MB; optimized 0.1 + 3.4 s, checked 6.4 + 14.6 s, ASan-UBSan 7.0 + 34.9 s; MEMORY peak 618 MB |
-
-Latest per-header run 2026-10-17 (DS04/DS05/DS06/DS47 monoid pass) on the same machine with CPython 3.14.7, in the optimized, checked and ASan/UBSan builds:
-
-| Command (2026-10-17) | Result |
-|---|---|
-| `030-aggregation_queue_tester.py --mode full --seed 20261017` (GCC 16.2.1) | PASS, 3 configurations, 1,446,854 checks per configuration, 9 assertion probes, MEMORY peak 463 MB |
-| `CXX=g++-14 030-aggregation_queue_tester.py --mode full --seed 20261017` (GCC 14.4.1, floor) | PASS, 1,446,854 checks per configuration, MEMORY peak 473 MB |
-| `030-aggregation_queue_tester.py --mode stress --seed 7` | PASS, 8,673,704 checks per configuration, MEMORY peak 640 MB |
-| `02-integration.py --sanitizers` | PASS: 156 standalone/aggregate headers, scalar/available AVX2 multi-TU, workspace, sanitizer self-tests, MEMORY peak 1834 MB |
-| `03-consistency.py` | No errors |
+| full, GCC 16.2.1 | PASS, 3 configurations, 9 assertion probes; peak 78 MB. On 2026-10-17 (seed 20261017): 1,446,854 checks per configuration |
+| full, GCC 14.4.1 | PASS; peak 1075 MB. On 2026-10-17 (seed 20261017): 1,446,854 checks per configuration |
+| stress, one round | PASS; peak 645 MB. On 2026-10-17 (seed 7): 8,673,704 checks per configuration |
+| extraction `ops`, `testers`, and `lite` | PASS |
+| `02-integration.py` | PASS, 840 s; peak 6836 MB |
+| the quick runs of the 40 testers that include a converted header, the tool testers, the workspace check, the validator, and the brace check | PASS |
 
 ```bash
 python3 '96-Local Testing/02-Data Structures/030-aggregation_queue_tester.py' --mode full --seed 20261017
-CXX=g++-14 python3 '96-Local Testing/02-Data Structures/030-aggregation_queue_tester.py' --mode full --seed 20261017
 python3 '96-Local Testing/02-Data Structures/030-aggregation_queue_tester.py' --mode stress --seed 7
 python3 '96-Local Testing/02-integration.py' --sanitizers
 python3 '96-Local Testing/03-consistency.py'
+python3 '96-Local Testing/07-checks.py' --headers <the 17 converted headers of this folder> --jobs 6
 ```
-
-SUP35 conversion (2026-12-20 to 2026-12-21; `03-cpp.md`, Comments, Conversion), in its four steps. Comments and layout: on the header as that step left it, `python3 '96-Local Testing/06-compare.py' tokens` against commit e3d16c3, the last before the conversion, gave IDENTICAL. Access: the helpers stand under `protected:` (3 structs). Printing: `<<` and the `debugView` hook, with the printing test of the tester. Contracts: `## Contracts` above and the guards under `### Internals`. Then `python3 '96-Local Testing/07-checks.py' --headers <the 17 converted headers of this folder> --jobs 6` passed every stage of this header: the tester in full mode on g++ 16.2.1 (peak 78 MB) and g++-14 (peak 1075 MB), one stress round (peak 645 MB), extraction `ops`, `testers` and `lite`, and the coverage run below. The shared stages passed in the same run: `02-integration.py` (840 s, peak 6836 MB), the quick runs of the 40 testers that include a converted header, the testers of the plan, hook, grab and migration tools, the workspace check, the validator and the brace check; the consistency tool's tester, which had counted rows while the tree changed, passed on its rerun of 2026-12-21. On 2026-12-21 the four `if (!...empty())` guards of the `pop` operations got their `// guard` tags and Internals items; `06-compare.py same --printing` then gave the `Machine code` line below, which stands for the coverage run of the blob before it.
-
-Review (2026-12-21): three `@reviewer` passes over the folder's conversion, each on a third of its headers, led to these changes here: `SWAGDeque` has the data line of its two sides. `python3 '96-Local Testing/07-checks.py' --headers <the 14 headers the review changed> --jobs 6` (190 stages) then passed the full runs on g++ 16.2.1 and g++-14, the stress round, extraction `ops`, `testers` and `lite`, and the printing stage, whose `Machine code` line above stands for the coverage run.
 
 Coverage run (2026-12-20, header blob `b85a4ed1702e`; `05-testing.md`, Coverage), the stage `030-aggregation_queue coverage`:
 
@@ -109,23 +292,22 @@ Machine code (2026-12-21, header blob `5ac86dc701a5`, base blob `b85a4ed1702e`):
 
 ## Sources
 
-| Source | Actual reading and use |
+Fetched 2026-10-10 by the completeness sweep ([00-sources.md](00-sources.md)); the implementation was written from the contract.
+
+| Source | Use |
 |---|---|
 | Library Checker `queue_operate_all_composite`, `deque_operate_all_composite` task statements | Fold order (oldest map applied first) and the empty-fold answer. |
 | noshi91 `stack_aggregation`, `queue_aggregation` | `top`, `empty` and the two-stack queue layout. |
 | ei1333 `deque-operate-aggregation`, suisen `deque_aggregation`/`queue_aggregation`, Nyaan `slide-window-aggregation-deque`, tko919 `dequeswag`, maspypy `sliding_window_aggregation` | `size`, `empty`, `front`, `back`, `clear` and the half-split rebuild with its potential argument. |
 | cp-algorithms, Minimum stack / Minimum queue | Two-stack queue reduction. |
 
-Fetched 2026-10-10 by the completeness sweep ([00-sources.md](00-sources.md)); the implementation was written from the contract.
-
 ## Limits and Handoffs
 
-- Left out with reasons in [00-notes.md](00-notes.md#ds07ds08ds26-omissions): random access `operator[]`, separate front and back folds (`lprod`/`rprod`), pop returning the value, iterator constructors, separate value and product types.
-- `008-monotone_stack.hpp` keeps the idempotent sliding minimum; `047-persistentqueue.hpp` and `063-offline_deletion.hpp` (queue undo) are separate rows.
+None.
 
 ## Aliases
 
-Search aliases (SUP24, grab --find): 双栈模拟队列, 双栈队列, 滑动窗口聚合, 双栈双端队列.
+sliding window aggregation, SWAG, two-stack queue, minimum queue, minimum stack; 双栈模拟队列, 双栈队列, 滑动窗口聚合, 双栈双端队列.
 
 ## History
 
@@ -133,4 +315,7 @@ Search aliases (SUP24, grab --find): 双栈模拟队列, 双栈队列, 滑动窗
 - 2026-10-10: DS26 review: no defects; the deque's per-side helper folds became `frFold`/`bkFold` to mark them internal.
 - 2026-10-17: DS04/DS05/DS06/DS47 monoid pass (stored-object contract, `allProd` name, stateful tests). Review fix: `SWAGQueue::push` read its argument after `push_back` could reallocate, so `push(back())` used freed memory (ASan); it now combines first, with a regression test, and the constructors stay implicit so default members still copy-list-initialize. Full (seed 20261017) on g++ and g++-14 and stress (seed 7) passed.
 - 2026-11-07: SUP24 follow-up added the Chinese search aliases (`grab --find`); no code or test change.
-- 2026-11-10: SUP25 test speed (SUP25): builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs passed.
+- 2026-12-20: SUP35 conversion (2026-12-20 to 2026-12-21; `03-cpp.md`, Comments, Conversion), in its four steps. Comments and layout: on the header as that step left it, `python3 '96-Local Testing/06-compare.py' tokens` against commit e3d16c3, the last before the conversion, gave IDENTICAL. Access: the helpers stand under `protected:` (3 structs). Printing: `<<` and the `debugView` hook, with the printing test of the tester. Contracts: `## Contracts` above and the guards under `### Internals`. Then `python3 '96-Local Testing/07-checks.py' --headers <the 17 converted headers of this folder> --jobs 6` passed every stage of this header: the tester in full mode on g++ 16.2.1 (peak 78 MB) and g++-14 (peak 1075 MB), one stress round (peak 645 MB), extraction `ops`, `testers` and `lite`, and the coverage run. The shared stages passed in the same run: `02-integration.py` (840 s, peak 6836 MB), the quick runs of the 40 testers that include a converted header, the testers of the plan, hook, grab and migration tools, the workspace check, the validator and the brace check; the consistency tool's tester, which had counted rows while the tree changed, passed on its rerun of 2026-12-21. On 2026-12-21 the four `if (!...empty())` guards of the `pop` operations got their `// guard` tags and Internals items; `06-compare.py same --printing` then gave the `Machine code` line, which stands for the coverage run of the blob before it.
+- 2026-12-21: SUP35 review: three `@reviewer` passes over the folder's conversion, each on a third of its headers, led to these changes here: `SWAGDeque` has the data line of its two sides. `python3 '96-Local Testing/07-checks.py' --headers <the 14 headers the review changed> --jobs 6` (190 stages) then passed the full runs on g++ 16.2.1 and g++-14, the stress round, extraction `ops`, `testers` and `lite`, and the printing stage, whose `Machine code` line above stands for the coverage run.
+- 2026-12-23: SUP51: the Overview, and the rest of this document in the shape of `02-structure.md` (Header Documents); the header is unchanged. The run tables of 2026-11-10 (SUP25) and 2026-10-17 left Commands and Results, which keeps the latest run; git holds them.

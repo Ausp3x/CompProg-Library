@@ -4,7 +4,9 @@
 
 namespace persistentsegmenttree_detail {
     struct NoAction {};
+
     template<typename A> struct Action { using type = NoAction; };
+
     template<typename A> requires requires { typename A::F; } struct Action<A> { using type = typename A::F; };
 } // namespace persistentsegmenttree_detail
 
@@ -20,6 +22,8 @@ struct PersistentSegmentTree {
     lng n;
     vector<Node> t;
     vector<int> roots;
+
+    // --- CONSTRUCTION ---
 
     explicit PersistentSegmentTree(lng N = 0, A mon = {})
         : m(std::move(mon)), n(max(N, lng(0))), t{{m.e(), id(), 0, 0}}, roots{0} { // guard
@@ -42,6 +46,8 @@ struct PersistentSegmentTree {
         if (n) { roots[0] = build(build, 0, n); }}
     void reserve(int nodes) { t.reserve(size_t(nodes) + 1); }
     void reset() { t.erase(t.begin() + 1, t.end()); roots.assign(1, 0); }
+
+    // --- ACCESS ---
 
     int nodeCount() const { return int(t.size()) - 1; }
     int versionCount() const { return int(roots.size()); }
@@ -69,6 +75,8 @@ struct PersistentSegmentTree {
         dfs(dfs, roots[v], id(), 0, n);
         return res;}
 
+    // --- MUTATION ---
+
     int set(int v, lng i, S x) {
         assert(0 <= v && v < versionCount() && 0 <= i && i < n);
         return commit(point(roots[v], id(), 0, n, i, x));}
@@ -88,6 +96,8 @@ struct PersistentSegmentTree {
         assert(0 <= v && v < versionCount() && 0 <= w && w < versionCount());
         return commit(meld(roots[v], id(), roots[w], id(), n));}
 
+    // --- QUERIES ---
+
     S prod(int v, lng l, lng r) const {
         assert(0 <= v && v < versionCount() && 0 <= l && l <= r && r <= n);
         return fold(roots[v], 0, n, l, r);}
@@ -105,6 +115,8 @@ struct PersistentSegmentTree {
         lng res = 0;
         descendLeft(roots[v], id(), 0, n, r, pred, acc, res);
         return res;}
+
+    // --- OPERATORS ---
 
     // T: O(n); M: O(n)
     friend ostream &operator<<(ostream &os, const PersistentSegmentTree &a) {

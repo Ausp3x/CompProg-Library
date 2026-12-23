@@ -1,112 +1,593 @@
 # 005-prefix_sum.hpp — Evidence
 
-Package DS02 (rows 05–08; DS01 owns rows 01–04). The contracts common to rows 01–08 (indices, preconditions, algebra, moved-from state, braced-list construction, `T = bool`) are in [00-notes.md](00-notes.md#foundations-rows-0108-ds01ds02). C01 supplies the verified template, integer aliases and PBDS imports.
+## Overview
+
+This header adds up parts of lists and grids that do not change. After one pass over the values, each answer takes a few steps, however large the part is. It also does the reverse: you add a number to many ranges, and read the finished list at the end. There are versions for two, three, and more dimensions, for products, for lists that repeat, and for triangles and diamonds in a grid. Short versions for typing by hand are under [Lite Forms](#lite-forms).
+
+**Terms:**
+
+- **Range `[l, r)`:** the positions from `l` up to `r - 1`. The position `r` itself is not included. The range `[1, 4)` holds the positions 1, 2, and 3.
+- **Prefix:** the first few elements of a list. The prefix of length 2 of 3, 1, 4 is 3, 1.
+- **Product:** the result of any operation that combines values, not only of a multiplication. You choose the operation with a struct, such as `Xor<int>` or `Gcd<lng>` from [`000-monoids.hpp`](000-monoids.md).
+- **`lng`:** the library's name for a whole number with 64 bits, the same as `int64_t`.
+
+### Which One to Use
+
+<table class="overview">
+<tr><th>You Want To</th><th>Use</th><th>Example</th></tr>
+<tr><td>Add up parts of a list</td><td><code>PrefixSum&lt;lng&gt; p(a)</code><br><code>p.sum(l, r)</code></td><td class=mid><a href="#prefix-sums">Prefix Sums</a></td></tr>
+<tr><td>Add up rectangles of a grid</td><td><code>PrefixSum2D&lt;lng&gt; p2(grid)</code><br><code>p2.sum(x1, y1, x2, y2)</code></td><td class=mid><a href="#prefix-sums">Prefix Sums</a></td></tr>
+<tr><td>Add numbers to many ranges, then read the whole list</td><td><code>DifferenceArray&lt;lng&gt; d(n)</code><br><code>d.add(l, r, x)</code></td><td class=mid><a href="#difference-arrays">Difference Arrays</a></td></tr>
+<tr><td>Read a list from left to right, and add numbers to ranges you have not reached yet</td><td><code>OnlineDifferenceArray&lt;lng&gt; o(n)</code><br><code>o.add(l, r, x)</code></td><td class=mid><a href="#difference-arrays">Difference Arrays</a></td></tr>
+<tr><td>Add amounts that grow step by step, such as 5, 7, 9</td><td><code>DifferenceArray&lt;lng&gt; d(n)</code><br><code>d.addArithmetic(l, r, x, step)</code></td><td class=mid><a href="#difference-arrays">Difference Arrays</a></td></tr>
+<tr><td>Combine all elements except one, without dividing</td><td><code>PrefixProductCompanion::productsExceptSelf&lt;M&gt;(a)</code></td><td class=mid><a href="#prefix-products">Prefix Products</a></td></tr>
+<tr><td>Add up every second element of a range, or all positions <code>i</code> with <code>i % step == k</code></td><td><code>StepSum&lt;lng&gt; s(a, step)</code><br><code>s.sum(k, l, r)</code></td><td class=mid><a href="#periodic-and-subarray-sums">Periodic and Subarray Sums</a></td></tr>
+<tr><td>Add up a range of a list that repeats forever</td><td><code>PeriodicPrefixSum&lt;lng&gt; c(a)</code><br><code>c.sum(l, r)</code></td><td class=mid><a href="#periodic-and-subarray-sums">Periodic and Subarray Sums</a></td></tr>
+<tr><td>Add up a pyramid in a grid, with one cell in its first row, then three, then five</td><td><code>TrianglePrefixSum&lt;lng&gt; t(grid)</code><br><code>t.pyramidSum(x, y, r)</code></td><td class=mid><a href="#grid-shapes">Grid Shapes</a></td></tr>
+<tr><td>Add up the cells within some distance of a cell</td><td><code>RhombusSum&lt;lng&gt; h(grid)</code><br><code>h.sum(x, y, r)</code></td><td class=mid><a href="#grid-shapes">Grid Shapes</a></td></tr>
+</table>
+
+### How to Use It
+
+`a`, `grid`, `cube`, and `shape` stay the same throughout. A comment with `=` shows the result of its line.
+
+#### Prefix Sums
+
+```cpp
+// Make the lists and grids that the examples use.
+vector<lng> a = {3, 1, 4, 1, 5};
+vector<vector<lng>> grid = {{1, 2, 3}, {4, 5, 6}, {7, 8, 9}};
+vector<vector<vector<lng>>> cube = {{{1, 2}, {3, 4}}, {{5, 6}, {7, 8}}};
+vector<int> shape = {2, 3};
+
+// Add up the positions 1, 2, and 3. Then add up the first 3 positions.
+PrefixSum<lng> p(a);
+p.sum(1, 4);           // = 6
+p.prefixSum(3);        // = 8
+
+// Put one more value at the end.
+p.push(9);
+p.sum(4, 6);           // = 14
+
+// Add up the rows 0 and 1 of a grid, in the columns 1 and 2.
+PrefixSum2D<lng> p2(grid);
+p2.sum(0, 1, 2, 3);    // = 16
+
+// Add up the first row in its first 2 columns.
+p2.prefixSum(1, 2);    // = 3
+```
+
+```cpp
+// Add up a box of a 3D array. The lower corner comes first, then the upper corner.
+PrefixSum3D<lng> p3(cube);
+p3.sum(0, 0, 1, 2, 2, 2);    // = 20
+p3.prefixSum(1, 2, 2);       // = 10
+
+// Use any number of dimensions. The cells stand in one list, row after row.
+vector<lng> cells = {1, 2, 3, 4, 5, 6};
+PrefixSumND<lng> pn(cells, shape);
+pn.sum({0, 1}, {2, 3});      // = 16
+pn.prefixSum({1, 2});        // = 3
+```
+
+#### Difference Arrays
+
+```cpp
+// Start with five zeros and add 10 to the positions 1, 2, and 3.
+DifferenceArray<lng> d(5);
+d.add(1, 4, 10);
+
+// Add 1 to position 0, 3 to position 1, 5 to position 2, and so on.
+d.addArithmetic(0, 5, 1, 2);
+d.values();    // = {1, 13, 15, 17, 9}
+
+// Set all values back to zero.
+d.clear();
+d.values();    // = {0, 0, 0, 0, 0}
+
+// Start with the values of a list instead.
+DifferenceArray<lng> e(a);
+e.add(0, 2, 1);
+e.values();    // = {4, 2, 4, 1, 5}
+```
+
+```cpp
+// Read each value once it is final. After that, updates may only change the positions after it.
+OnlineDifferenceArray<lng> o(4);
+o.add(0, 3, 2);
+o.get(0);      // = 2
+o.add(1, 4, 5);
+o.get(1);      // = 7
+o.addArithmetic(2, 4, 1, 1);
+o.values();    // = {2, 7, 8, 7}
+
+// Add i * i + 1 for i = 0, 1, 2, 3 to the positions 1 to 4. The 2 is the degree of i * i + 1.
+PolynomialDifferenceArray<lng> q(5, 2);
+q.addPolynomial(1, 5, 2, [](lng i) { return i * i + 1; });
+q.values();    // = {0, 1, 2, 5, 10}
+
+// Add the binomials C(1, 1), C(2, 1), and C(3, 1) to the positions 0, 1, and 2.
+q.addBinomial(0, 3, 1);
+q.values();    // = {1, 3, 5, 5, 10}
+```
+
+```cpp
+// Add 5 to the columns 1 and 2 of both rows.
+DifferenceArray2D<lng> d2(2, 3);
+d2.add(0, 1, 2, 3, 5);
+d2.values();    // = {{0, 5, 5}, {0, 5, 5}}
+
+// Add 1 to a triangle: cell (0, 0) and 2 more rows below it, each one cell wider than the last.
+TriangleDifferenceArray<lng> w(3, 3);
+w.add(0, 0, 2, 1);
+w.values();     // = {{1, 0, 0}, {1, 1, 0}, {1, 1, 1}}
+
+// Add 4 to a box of a 3D array.
+DifferenceArray3D<lng> d3(2, 1, 2);
+d3.add(0, 0, 1, 2, 1, 2, 4);
+d3.values();    // = {{{0, 4}}, {{0, 4}}}
+
+// Add 7 to the columns 1 and 2 of a grid with 2 rows and 3 columns, stored as one list.
+DifferenceArrayND<lng> dn(shape);
+dn.add({0, 1}, {2, 3}, 7);
+dn.values();    // = {0, 7, 7, 0, 7, 7}
+```
+
+#### Prefix Products
+
+```cpp
+// Include one more header. It holds Xor, Mul, Gcd, and many other operations.
+#include "02-Data Structures/000-monoids.hpp"
+
+// Combine the positions 1 and 2 with XOR. Then combine the first 2 positions.
+PrefixProduct<Xor<int>> g({5, 1, 7});
+g.prod(1, 3);                                                       // = 6
+g.prefixProd(2);                                                    // = 4
+
+// Put one more value at the end, at position 3. Then combine the positions 2 and 3.
+g.push(2);
+g.prod(2, 4);                                                       // = 5
+
+// Multiply all elements except one, for each position. Zeros are fine.
+PrefixProductCompanion::productsExceptSelf<Mul<lng>>({2, 3, 0});    // = {0, 0, 6}
+
+// Find the greatest common divisor of everything outside the positions 1 and 2.
+PrefixSuffixProduct<Gcd<lng>> b({12, 18, 8, 20});
+b.prodExcept(1, 3);                                                 // = 4
+```
+
+#### Periodic and Subarray Sums
+
+```cpp
+// Add up the positions 0, 2, and 4. These are the ones with i % 2 == 0.
+StepSum<lng> s(a, 2);
+s.sum(0, 0, 5);        // = 12
+
+// Repeat the list forever and add up the positions 3 to 11.
+PeriodicPrefixSum<lng> c(a);
+c.sum(3, 12);          // = 24
+
+// Repeat a grid in both directions and add up 6 rows and 6 columns.
+PeriodicPrefixSum2D<lng> c2(grid);
+c2.sum(0, 0, 6, 6);    // = 180
+
+// Take the list 3, 1, 4. Add up the sums of 3, of 1, of 4, of 3 1, of 1 4, and of 3 1 4.
+SubarraySums<lng> v(a);
+v.sum(0, 3);           // = 25
+```
+
+#### Grid Shapes
+
+```cpp
+// Add up the cell (1, 1) and its four neighbours.
+RhombusSum<lng> h(grid);
+h.sum(1, 1, 1);                   // = 25
+
+// Follow a diagonal down to the right, and one down to the left.
+DiagonalPrefixSum<lng> f(grid);
+f.diagonalSum(0, 0, 3);           // = 15
+f.antiDiagonalSum(0, 2, 2);       // = 8
+
+// Add up only the cells that are exactly 1 step away from (1, 1).
+f.rhombusBorderSum(1, 1, 1);      // = 20
+
+// Add up a triangle from its right angle at (0, 0), 2 cells down (first 1) and right (second 1).
+TrianglePrefixSum<lng> t(grid);
+t.triangleSum(0, 0, 2, 1, 1);     // = 22
+
+// Add up a pyramid with its top at (0, 1), and one that stands on its tip at (2, 1).
+t.pyramidSum(0, 1, 1);            // = 17
+t.invertedPyramidSum(2, 1, 1);    // = 23
+
+// Use a cell at the border. Cells outside the grid count as zero.
+t.rhombusSum(0, 0, 1);            // = 7
+```
+
+```cpp
+// Ask the same questions with the struct that needs less memory.
+TrianglePrefixSumSimple<lng> u(grid);
+u.triangleSum(0, 0, 2, 1, 1);     // = 22
+u.pyramidSum(0, 1, 1);            // = 17
+u.invertedPyramidSum(2, 1, 1);    // = 23
+u.rhombusSum(0, 0, 1);            // = 7
+```
+
+### Good to Know
+
+- **Overflow:** every sum must fit the type you choose, not only the answers. Take `lng` for the sums even if the values are `int`. A `SubarraySums` stores larger numbers: about `n * n * n` times the greatest value must fit.
+- **Valid ranges:** `l` must be at least 0 and at most `r`. `r` must be at most the length, except in the two periodic structs. Otherwise the program stops at an `assert`. An empty range such as `[2, 2)` is allowed, and its sum is 0.
+- **Reading in between:** `d.values()` goes through the whole list each time. If you must update and read in any order, use a [Fenwick tree](011-fenwick_tree_advanced.md) or a [segment tree](012-lazysegmenttree.md).
+- **Read values:** after `o.get(i)`, an update that starts at `i` or before it stops the program at an `assert`.
+- **Undoing an operation:** `g.prod(l, r)` must be able to undo the operation. `Sum` and `Xor` can do that, but `Min`, `Max`, and `Gcd` cannot.
+- **Copies:** each struct copies your values. A later change of your list does not change the answers.
+- **Printing:** `cout << x` writes the values, one row of a grid per line. A `PrefixSuffixProduct` writes its products of prefixes and of suffixes instead.
+
+### Functions
+
+`T` is the type of the values, such as `lng`. `S` is the type that the operation combines, such as `int` for `Xor<int>`.
+
+**Symbols:** *n* is the length of the list or the number of rows, *m* the number of columns, and *k* the number of layers. *K* is the greatest degree that a `PolynomialDifferenceArray` takes, and *p* is the degree of one update. *d* is the number of dimensions of a `PrefixSumND` or a `DifferenceArrayND`. *N* is the number of its cells, counted as if each dimension were one longer. *r* is the size of a shape in a grid.
+
+**Type:** the paler text under a call is the type of its result.
+
+**Time and Memory:** the last column shows time, with memory below it. Both are for one call, and memory does not count the input. The row of a constructor shows the time to build the struct and the memory it keeps. *Amortized* means on average over all calls, so a single call can take longer.
+
+<table class="overview">
+<tr><th></th><th>Call</th><th>Gives</th><th>Time<br><span class="more">Memory</span></th></tr>
+<tr data-seen="0dcf36d1"><th rowspan="17">Prefix Sums</th><td><code>PrefixSum&lt;lng&gt; p(a)</code><br><code>PrefixSum&lt;lng&gt; p = {3, 1, 4}</code></td><td>Answers questions about the sums of a list</td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
+<tr data-seen="0dcf36d1"><td><code>PrefixSum&lt;lng&gt; p(n)</code></td><td>Starts with <code>n</code> zeros<br><span class="more">Use it with <code>n</code> = 0 when the values arrive one by one through <code>p.push(x)</code></span></td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
+<tr data-seen="306b31e9" data-bound="Q; O(1)"><td><code>p.sum(l, r)</code><br><code class="more">T</code></td><td>The sum of the positions <code>l</code> to <code>r - 1</code></td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="6e2f1fed" data-bound="Q; O(1)"><td><code>p.prefixSum(r)</code><br><code class="more">T</code></td><td>The sum of the first <code>r</code> values</td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="dc2326a2" data-bound="U; O(1)"><td><code>p.push(x)</code><br><code class="more">void</code></td><td>Puts <code>x</code> behind the last value</td><td class=time>O(1)&nbsp;amortized<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="8aff7b01"><td><code>PrefixSum2D&lt;lng&gt; p2(grid)</code></td><td>Answers questions about the sums of a grid, whose rows must be equally long</td><td class=time>O((<i>n</i> + 1) (<i>m</i> + 1))<br><span class="more">O((<i>n</i> + 1) (<i>m</i> + 1))</span></td></tr>
+<tr data-seen="8aff7b01"><td><code>PrefixSum2D&lt;lng&gt; p2(n, m)</code></td><td>A grid of zeros with <code>n</code> rows and <code>m</code> columns</td><td class=time>O((<i>n</i> + 1) (<i>m</i> + 1))<br><span class="more">O((<i>n</i> + 1) (<i>m</i> + 1))</span></td></tr>
+<tr data-seen="5d90b9e9" data-bound="Q; O(1)"><td><code>p2.sum(x1, y1, x2, y2)</code><br><code class="more">T</code></td><td>The sum of the rows <code>x1</code> to <code>x2 - 1</code>, in the columns <code>y1</code> to <code>y2 - 1</code></td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="e70398e4" data-bound="Q; O(1)"><td><code>p2.prefixSum(x, y)</code><br><code class="more">T</code></td><td>The sum of the first <code>x</code> rows, in their first <code>y</code> columns</td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="75767966"><td><code>PrefixSum3D&lt;lng&gt; p3(cube)</code></td><td>Answers questions about the sums of a 3D array</td><td class=time>O((<i>n</i> + 1) (<i>m</i> + 1) (<i>k</i> + 1))<br><span class="more">O((<i>n</i> + 1) (<i>m</i> + 1) (<i>k</i> + 1))</span></td></tr>
+<tr data-seen="75767966"><td><code>PrefixSum3D&lt;lng&gt; p3(n, m, k)</code></td><td>A 3D array of zeros</td><td class=time>O((<i>n</i> + 1) (<i>m</i> + 1) (<i>k</i> + 1))<br><span class="more">O((<i>n</i> + 1) (<i>m</i> + 1) (<i>k</i> + 1))</span></td></tr>
+<tr data-seen="5e6f17af" data-bound="Q; O(1)"><td><code>p3.sum(x1, y1, z1, x2, y2, z2)</code><br><code class="more">T</code></td><td>The sum of the cells <code>(x, y, z)</code> in a box<br><code>x</code> goes from <code>x1</code> to <code>x2 - 1</code>, <code>y</code> from <code>y1</code> to <code>y2 - 1</code>, and <code>z</code> from <code>z1</code> to <code>z2 - 1</code></td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="616bb1ef" data-bound="Q; O(1)"><td><code>p3.prefixSum(x, y, z)</code><br><code class="more">T</code></td><td>The sum of the box from <code>(0, 0, 0)</code> to <code>(x - 1, y - 1, z - 1)</code></td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="f025b80c" data-bound="S; M; k -&gt; d"><td><code>PrefixSumND&lt;lng&gt; pn(cells, shape)</code></td><td>Answers questions about the sums of an array with any number of dimensions<br><code>shape</code> holds the length of each dimension<br><code>cells</code> holds all values in one list, in which the last coordinate changes fastest<br>Each dimension takes at most <i>N</i> steps, and only log <i>N</i> of them are longer than 1</td><td class=time>O(<i>N</i> log&nbsp;<i>N</i> + <i>d</i>)<br><span class="more">O(<i>N</i> + <i>d</i>)</span></td></tr>
+<tr data-seen="f025b80c" data-bound="S; M; k -&gt; d"><td><code>PrefixSumND&lt;lng&gt; pn(shape)</code></td><td>An array of zeros with these lengths</td><td class=time>O(<i>N</i> log&nbsp;<i>N</i> + <i>d</i>)<br><span class="more">O(<i>N</i> + <i>d</i>)</span></td></tr>
+<tr data-seen="94dd3874" data-bound="O(2^d); O(d)"><td><code>pn.sum(lo, hi)</code><br><code class="more">T</code></td><td>The sum of the cells whose coordinate <code>i</code> goes from <code>lo[i]</code> to <code>hi[i] - 1</code>, for each <code>i</code></td><td class=time>O(2<sup><i>d</i></sup>)<br><span class="more">O(<i>d</i>)</span></td></tr>
+<tr data-seen="c4c310ed" data-bound="O(d); O(1)"><td><code>pn.prefixSum(c)</code><br><code class="more">T</code></td><td>The sum of the cells whose coordinate <code>i</code> goes from 0 to <code>c[i] - 1</code>, for each <code>i</code></td><td class=time>O(<i>d</i>)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="05ec5633"><th rowspan="36">Difference Arrays</th><td><code>DifferenceArray&lt;lng&gt; d(a)</code><br><code>DifferenceArray&lt;lng&gt; d = {3, 1, 4}</code></td><td>Starts with the values of a list</td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
+<tr data-seen="05ec5633"><td><code>DifferenceArray&lt;lng&gt; d(n)</code></td><td><code>n</code> zeros to which you add numbers</td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
+<tr data-seen="31d55d45" data-bound="O(1); O(1)"><td><code>d.add(l, r, x)</code><br><code class="more">void</code></td><td>Adds <code>x</code> to the positions <code>l</code> to <code>r - 1</code></td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="8def7540" data-bound="O(1), O(n) for the first call; O(1), O(n) for the first call"><td><code>d.addArithmetic(l, r, x, step)</code><br><code class="more">void</code></td><td>Adds <code>x</code> to position <code>l</code>, <code>x + step</code> to position <code>l + 1</code>, and so on up to position <code>r - 1</code></td><td class=time>O(1)<br>O(<i>n</i>) for the first call<br><span class="more">O(1)<br>O(<i>n</i>) for the first call</span></td></tr>
+<tr data-seen="c0ab7d22" data-bound="Q; O(n)"><td><code>d.values()</code><br><code class="more">vector&lt;T&gt;</code></td><td>The list after all updates</td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
+<tr data-seen="bbc8c197" data-bound="O(n); O(1)"><td><code>d.clear()</code><br><code class="more">void</code></td><td>Sets all values to zero<br>The next <code>d.addArithmetic</code> then counts as the first call again</td><td class=time>O(<i>n</i>)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="bd5aa3ef"><td><code>OnlineDifferenceArray&lt;lng&gt; o(a)</code><br><code>OnlineDifferenceArray&lt;lng&gt; o(n)</code></td><td>Starts with a list or with <code>n</code> zeros, and can also be read between two updates<br><span class="more">Use it when each update depends on values further left, as in many dynamic programs</span></td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
+<tr data-seen="19e680b9" data-bound="Q; O(1)"><td><code>o.get(i)</code><br><code class="more">T</code></td><td>The value at position <code>i</code><br>From then on, updates may only change positions greater than <code>i</code></td><td class=time>O(1)&nbsp;amortized<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="1fa2724b" data-bound="O(1); O(1)"><td><code>o.add(l, r, x)</code><br><code class="more">void</code></td><td>Adds <code>x</code> to the positions <code>l</code> to <code>r - 1</code>, which must all come after the last one you read</td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="e11aeb12" data-bound="O(1), O(n) for the first call; O(1), O(n) for the first call"><td><code>o.addArithmetic(l, r, x, step)</code><br><code class="more">void</code></td><td>Adds <code>x</code>, <code>x + step</code>, and so on to the positions <code>l</code> to <code>r - 1</code><br>These positions must all come after the last one you read</td><td class=time>O(1)<br>O(<i>n</i>) for the first call<br><span class="more">O(1)<br>O(<i>n</i>) for the first call</span></td></tr>
+<tr data-seen="2f954a50" data-bound="O(n); O(1)"><td><code>o.clear()</code><br><code class="more">void</code></td><td>Sets all values to zero, and updates may start anywhere again<br>The next <code>o.addArithmetic</code> then counts as the first call again</td><td class=time>O(<i>n</i>)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="63a0e476"><td><code>PolynomialDifferenceArray&lt;lng&gt; q(a, K)</code><br><code>PolynomialDifferenceArray&lt;lng&gt; q({3, 1, 4}, K)</code></td><td>Starts with a list, for updates with polynomials of degree <code>K</code> or less</td><td class=time>O((<i>n</i> + 1) (<i>K</i> + 1))<br><span class="more">O((<i>n</i> + 1) (<i>K</i> + 1))</span></td></tr>
+<tr data-seen="63a0e476"><td><code>PolynomialDifferenceArray&lt;lng&gt; q(n, K)</code></td><td>Starts with <code>n</code> zeros, for updates with polynomials of degree <code>K</code> or less</td><td class=time>O((<i>n</i> + 1) (<i>K</i> + 1))<br><span class="more">O((<i>n</i> + 1) (<i>K</i> + 1))</span></td></tr>
+<tr data-seen="ebe5ce3c" data-bound="U; O(k); k -&gt; p"><td><code>q.addPolynomial(l, r, k, f)</code><br><code class="more">void</code></td><td>Adds <code>f(0)</code> to position <code>l</code>, <code>f(1)</code> to position <code>l + 1</code>, and so on up to position <code>r - 1</code><br><code>f</code> must be a polynomial of degree <code>k</code> or less, and is called with numbers up to <code>r - l + k</code></td><td class=time>O(<i>p</i><sup>2</sup> + 1)<br><span class="more">O(<i>p</i>)</span></td></tr>
+<tr data-seen="587b1c39" data-bound="O(k + 1) amortized; O(K); k -&gt; p"><td><code>q.addBinomial(l, r, k)</code><br><code class="more">void</code></td><td>Adds the binomials C(<code>k</code>, <code>k</code>), C(<code>k + 1</code>, <code>k</code>), and so on to the positions <code>l</code> to <code>r - 1</code><br>For <code>k</code> of 2 or more, <code>T</code> must be a number type modulo a prime greater than <code>k</code></td><td class=time>O(<i>p</i>)&nbsp;amortized<br><span class="more">O(<i>K</i>)</span></td></tr>
+<tr data-seen="d1010439" data-bound="Q; O(n)"><td><code>q.values()</code><br><code class="more">vector&lt;T&gt;</code></td><td>The list after all updates with polynomials and binomials</td><td class=time>O((<i>n</i> + 1) (<i>K</i> + 1))<br><span class="more">O(<i>n</i>)</span></td></tr>
+<tr data-seen="0e92d6b8"><td><code>q.clear()</code><br><code class="more">void</code></td><td>Sets all values to zero and keeps <code>K</code></td><td class=time>O((<i>n</i> + 1) (<i>K</i> + 1))<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="84a83d75"><td><code>DifferenceArray2D&lt;lng&gt; d2(grid)</code></td><td>Starts with the values of a grid</td><td class=time>O((<i>n</i> + 1) (<i>m</i> + 1))<br><span class="more">O((<i>n</i> + 1) (<i>m</i> + 1))</span></td></tr>
+<tr data-seen="84a83d75"><td><code>DifferenceArray2D&lt;lng&gt; d2(n, m)</code></td><td>Starts with a grid of zeros</td><td class=time>O((<i>n</i> + 1) (<i>m</i> + 1))<br><span class="more">O((<i>n</i> + 1) (<i>m</i> + 1))</span></td></tr>
+<tr data-seen="b46bd781" data-bound="U; O(1)"><td><code>d2.add(x1, y1, x2, y2, w)</code><br><code class="more">void</code></td><td>Adds <code>w</code> to the rows <code>x1</code> to <code>x2 - 1</code>, in the columns <code>y1</code> to <code>y2 - 1</code></td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="56645459" data-bound="Q; O((n + 1) * (m + 1))"><td><code>d2.values()</code><br><code class="more">vector&lt;vector&lt;T&gt;&gt;</code></td><td>The grid after all updates</td><td class=time>O((<i>n</i> + 1) (<i>m</i> + 1))<br><span class="more">O((<i>n</i> + 1) (<i>m</i> + 1))</span></td></tr>
+<tr data-seen="f7d3efba"><td><code>d2.clear()</code><br><code class="more">void</code></td><td>Sets all cells to zero</td><td class=time>O((<i>n</i> + 1) (<i>m</i> + 1))<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="5ae0e459"><td><code>TriangleDifferenceArray&lt;lng&gt; w(n, m)</code></td><td>Starts with a grid of zeros, for updates of triangles</td><td class=time>O((<i>n</i> + 1) (<i>m</i> + 1))<br><span class="more">O((<i>n</i> + 1) (<i>m</i> + 1))</span></td></tr>
+<tr data-seen="d64b43d2" data-bound="U; O(1)"><td><code>w.add(x, y, r, v)</code><br><code class="more">void</code></td><td>Adds <code>v</code> to a triangle in the rows <code>x</code> to <code>x + r</code><br>In row <code>x</code> it covers column <code>y</code> alone, and each later row adds one column on the right<br>The whole triangle must lie inside the grid</td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="52b10c4a" data-bound="Q; O((n + 1) * (m + 1))"><td><code>w.values()</code><br><code class="more">vector&lt;vector&lt;T&gt;&gt;</code></td><td>The grid after all updates of triangles</td><td class=time>O((<i>n</i> + 1) (<i>m</i> + 1))<br><span class="more">O((<i>n</i> + 1) (<i>m</i> + 1))</span></td></tr>
+<tr data-seen="a28f27b5"><td><code>w.clear()</code><br><code class="more">void</code></td><td>Sets all cells to zero and forgets the triangles</td><td class=time>O((<i>n</i> + 1) (<i>m</i> + 1))<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="33b480fd"><td><code>DifferenceArray3D&lt;lng&gt; d3(cube)</code></td><td>Starts with the values of a 3D array</td><td class=time>O(<i>n</i> <i>m</i> <i>k</i> + <i>n</i> <i>m</i> + <i>n</i>)<br><span class="more">O(<i>n</i> <i>m</i> <i>k</i>)</span></td></tr>
+<tr data-seen="33b480fd"><td><code>DifferenceArray3D&lt;lng&gt; d3(n, m, k)</code></td><td>Starts with a 3D array of zeros</td><td class=time>O(<i>n</i> <i>m</i> <i>k</i> + <i>n</i> <i>m</i> + <i>n</i>)<br><span class="more">O(<i>n</i> <i>m</i> <i>k</i>)</span></td></tr>
+<tr data-seen="2600ed5b" data-bound="U; O(1)"><td><code>d3.add(x1, y1, z1, x2, y2, z2, w)</code><br><code class="more">void</code></td><td>Adds <code>w</code> to the cells <code>(x, y, z)</code> in a box<br><code>x</code> goes from <code>x1</code> to <code>x2 - 1</code>, <code>y</code> from <code>y1</code> to <code>y2 - 1</code>, and <code>z</code> from <code>z1</code> to <code>z2 - 1</code></td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="77153091" data-bound="Q; O(n * m * k + n * m + n)"><td><code>d3.values()</code><br><code class="more">vector&lt;vector&lt;vector&lt;T&gt;&gt;&gt;</code></td><td>The 3D array after all updates</td><td class=time>O(<i>n</i> <i>m</i> <i>k</i> + <i>n</i> <i>m</i> + <i>n</i>)<br><span class="more">O(<i>n</i> <i>m</i> <i>k</i> + <i>n</i> <i>m</i> + <i>n</i>)</span></td></tr>
+<tr data-seen="31c21b05"><td><code>d3.clear()</code><br><code class="more">void</code></td><td>Sets all cells of the 3D array to zero</td><td class=time>O(<i>n</i> <i>m</i> <i>k</i>)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="727a4660" data-bound="S; M; k -&gt; d"><td><code>DifferenceArrayND&lt;lng&gt; dn(cells, shape)</code></td><td>Starts with an array of any number of dimensions<br><code>shape</code> holds the length of each dimension<br><code>cells</code> holds all values in one list, in which the last coordinate changes fastest<br>Each dimension takes at most <i>N</i> steps, and only log <i>N</i> of them are longer than 1</td><td class=time>O(<i>N</i> log&nbsp;<i>N</i> + <i>d</i>)<br><span class="more">O(<i>N</i> + <i>d</i>)</span></td></tr>
+<tr data-seen="727a4660" data-bound="S; M; k -&gt; d"><td><code>DifferenceArrayND&lt;lng&gt; dn(shape)</code></td><td>Starts with zeros</td><td class=time>O(<i>N</i> log&nbsp;<i>N</i> + <i>d</i>)<br><span class="more">O(<i>N</i> + <i>d</i>)</span></td></tr>
+<tr data-seen="37b05b35" data-bound="O(2^d); O(d)"><td><code>dn.add(lo, hi, w)</code><br><code class="more">void</code></td><td>Adds <code>w</code> to the cells whose coordinate <code>i</code> goes from <code>lo[i]</code> to <code>hi[i] - 1</code>, for each <code>i</code></td><td class=time>O(2<sup><i>d</i></sup>)<br><span class="more">O(<i>d</i>)</span></td></tr>
+<tr data-seen="ed927c27" data-bound="Q; O(N + d); k -&gt; d"><td><code>dn.values()</code><br><code class="more">vector&lt;T&gt;</code></td><td>All cells after the updates, in one list</td><td class=time>O(<i>N</i> log&nbsp;<i>N</i> + <i>d</i>)<br><span class="more">O(<i>N</i> + <i>d</i>)</span></td></tr>
+<tr data-seen="a0c7fb0e"><td><code>dn.clear()</code><br><code class="more">void</code></td><td>Sets the cells of every dimension to zero</td><td class=time>O(<i>N</i>)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="612b45ef"><th rowspan="7">Prefix Products</th><td><code>PrefixProduct&lt;G&gt; g(a)</code></td><td>Answers questions about a list whose values you combine with the operation <code>G</code></td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
+<tr data-seen="95d04837" data-bound="Q; O(1)"><td><code>g.prod(l, r)</code><br><code class="more">S</code></td><td>The values at the positions <code>l</code> to <code>r - 1</code>, combined from left to right<br><code>G</code> must be able to undo its operation, as <code>Sum</code> and <code>Xor</code> can</td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="612cf724" data-bound="Q; O(1)"><td><code>g.prefixProd(r)</code><br><code class="more">S</code></td><td>The first <code>r</code> values, combined from left to right<br>This works for every operation, also for <code>Min</code> and <code>Gcd</code></td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="08eb22c1" data-bound="U; O(1)"><td><code>g.push(x)</code><br><code class="more">void</code></td><td>Puts <code>x</code> behind the last value, so that later answers can include it</td><td class=time>O(1)&nbsp;amortized<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="6d485a62"><td><code>PrefixProductCompanion::productsExceptSelf&lt;M&gt;(a)</code><br><code class="more">vector&lt;M::S&gt;</code></td><td>A list that holds, for each position, all other values combined from left to right<br>This works for every operation, and zeros are fine</td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
+<tr data-seen="ffa3618a"><td><code>PrefixSuffixProduct&lt;M&gt; b(a)</code></td><td>Answers questions about what is left when you take a range out of the list</td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
+<tr data-seen="8e4b59f2" data-bound="Q; O(1)"><td><code>b.prodExcept(l, r)</code><br><code class="more">S</code></td><td>All values outside the positions <code>l</code> to <code>r - 1</code>, combined from left to right</td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="be0e3f7c"><th rowspan="8">Periodic and Subarray Sums</th><td><code>StepSum&lt;lng&gt; s(a, step)</code></td><td>Answers questions about every <code>step</code>-th element of a list</td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
+<tr data-seen="5bde442c" data-bound="Q; O(1)"><td><code>s.sum(k, l, r)</code><br><code class="more">T</code></td><td>The sum of the positions <code>i</code> from <code>l</code> to <code>r - 1</code> with <code>i % step == k</code></td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="726a1590"><td><code>PeriodicPrefixSum&lt;lng&gt; c(a)</code></td><td>Answers questions about the list <code>a</code>, <code>a</code>, <code>a</code>, and so on without end<br>The list must not be empty</td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
+<tr data-seen="c536780b" data-bound="Q; O(1)"><td><code>c.sum(l, r)</code><br><code class="more">T</code></td><td>The sum of the positions <code>l</code> to <code>r - 1</code> of the endless list</td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="a02db53c"><td><code>PeriodicPrefixSum2D&lt;lng&gt; c2(grid)</code></td><td>Answers questions about an endless plane that repeats the grid in both directions<br>The grid must have at least one cell</td><td class=time>O(<i>n</i> <i>m</i>)<br><span class="more">O(<i>n</i> <i>m</i>)</span></td></tr>
+<tr data-seen="2df1b387" data-bound="Q; O(1)"><td><code>c2.sum(x1, y1, x2, y2)</code><br><code class="more">T</code></td><td>The sum of the rows <code>x1</code> to <code>x2 - 1</code> of the plane, in its columns <code>y1</code> to <code>y2 - 1</code></td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="68f32782"><td><code>SubarraySums&lt;lng&gt; v(a)</code></td><td>Answers questions about all subarrays, which are the parts of a list without gaps</td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
+<tr data-seen="8e605b1c" data-bound="Q; O(1)"><td><code>v.sum(l, r)</code><br><code class="more">T</code></td><td>Takes every subarray inside the positions <code>l</code> to <code>r - 1</code> and adds up all their sums</td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="fa639098"><th rowspan="16">Grid Shapes</th><td><code>RhombusSum&lt;lng&gt; h(grid)</code></td><td>Answers questions about diamonds in a grid<br><span class="more">Use it when the grid has about as many rows as columns, since it needs the most memory</span></td><td class=time>O((<i>n</i> + <i>m</i>) (<i>n</i> + <i>m</i>))<br><span class="more">O((<i>n</i> + <i>m</i>) (<i>n</i> + <i>m</i>))</span></td></tr>
+<tr data-seen="5a998aed" data-bound="Q; O(1)"><td><code>h.sum(x, y, r)</code><br><code class="more">T</code></td><td>The sum of all cells at most <code>r</code> steps from <code>(x, y)</code>, where a step goes to a neighbour<br><span class="more">Use it for diamonds in a grid that is not long and thin, where it is the fastest</span></td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="fa5cda30"><td><code>DiagonalPrefixSum&lt;lng&gt; f(grid)</code></td><td>Answers questions about the diagonals of a grid</td><td class=time>O((<i>n</i> + 1) (<i>m</i> + 1))<br><span class="more">O((<i>n</i> + 1) (<i>m</i> + 1))</span></td></tr>
+<tr data-seen="656f9dc4" data-bound="Q; O(1)"><td><code>f.diagonalSum(x, y, len)</code><br><code class="more">T</code></td><td>The sum of <code>len</code> cells from <code>(x, y)</code> on, each one row down and one column to the right</td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="9a62a6da" data-bound="Q; O(1)"><td><code>f.antiDiagonalSum(x, y, len)</code><br><code class="more">T</code></td><td>The sum of <code>len</code> cells from <code>(x, y)</code> on, each one row down and one column to the left</td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="d9fc6612" data-bound="Q; O(1)"><td><code>f.rhombusBorderSum(x, y, r)</code><br><code class="more">T</code></td><td>The sum of the cells that are exactly <code>r</code> steps from <code>(x, y)</code></td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="547c3e77"><td><code>TrianglePrefixSum&lt;lng&gt; t(grid)</code></td><td>Answers questions about triangles, pyramids, and diamonds in a grid<br><span class="more">Use it when there are many questions about large shapes</span></td><td class=time>O((<i>n</i> + 1) (<i>m</i> + 1))<br><span class="more">O((<i>n</i> + 1) (<i>m</i> + 1))</span></td></tr>
+<tr data-seen="0f77e98a" data-bound="Q; O(1)"><td><code>t.triangleSum(x, y, r, dx, dy)</code><br><code class="more">T</code></td><td>The sum of a triangle with its right angle at <code>(x, y)</code> and <code>r + 1</code> cells along both legs<br><code>dx</code> is 1 if it opens downward and -1 if upward<br><code>dy</code> is 1 if it opens to the right and -1 if to the left<br><span class="more">Use it when <code>r</code> can be large</span></td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="62d0fbf4" data-bound="Q; O(1)"><td><code>t.pyramidSum(x, y, r)</code><br><code class="more">T</code></td><td>The sum of a pyramid with its top at <code>(x, y)</code> and <code>r</code> more rows below<br>Each row reaches one cell further on both sides than the row above<br><span class="more">Use it when <code>r</code> can be large</span></td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="957c59fd" data-bound="Q; O(1)"><td><code>t.invertedPyramidSum(x, y, r)</code><br><code class="more">T</code></td><td>The sum of a pyramid that stands on its tip <code>(x, y)</code>, with <code>r</code> more rows above<br>Each row reaches one cell further on both sides than the row below<br><span class="more">Use it when <code>r</code> can be large</span></td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="36c8c39e" data-bound="Q; O(1)"><td><code>t.rhombusSum(x, y, r)</code><br><code class="more">T</code></td><td>The sum of all cells at most <code>r</code> steps from <code>(x, y)</code>, where a step goes to a neighbour<br><span class="more">Use it for diamonds in a long and thin grid, or if you need the triangles anyway</span></td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="b3db6621"><td><code>TrianglePrefixSumSimple&lt;lng&gt; u(grid)</code></td><td>Answers questions about triangles, pyramids, and diamonds in a grid<br><span class="more">Use it when <code>r</code> or the number of rows is small, since it needs a third of the memory</span></td><td class=time>O(<i>n</i> <i>m</i> + <i>n</i>)<br><span class="more">O(<i>n</i> <i>m</i> + <i>n</i>)</span></td></tr>
+<tr data-seen="1b4bc8df" data-bound="Q; O(1)"><td><code>u.triangleSum(x, y, r, dx, dy)</code><br><code class="more">T</code></td><td>The sum of a triangle with its right angle at <code>(x, y)</code> and <code>r + 1</code> cells along both legs<br><code>dx</code> is 1 if it opens downward and -1 if upward<br><code>dy</code> is 1 if it opens to the right and -1 if to the left<br><span class="more">Use it when <code>r</code> is small</span></td><td class=time>O(min(<i>r</i>, <i>n</i>) + 1)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="50008dc1" data-bound="Q; O(1)"><td><code>u.pyramidSum(x, y, r)</code><br><code class="more">T</code></td><td>The sum of a pyramid with its top at <code>(x, y)</code> and <code>r</code> more rows below<br>Each row reaches one cell further on both sides than the row above<br><span class="more">Use it when <code>r</code> is small</span></td><td class=time>O(min(<i>r</i>, <i>n</i>) + 1)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="5ce5d9e6" data-bound="Q; O(1)"><td><code>u.invertedPyramidSum(x, y, r)</code><br><code class="more">T</code></td><td>The sum of a pyramid that stands on its tip <code>(x, y)</code>, with <code>r</code> more rows above<br>Each row reaches one cell further on both sides than the row below<br><span class="more">Use it when <code>r</code> is small</span></td><td class=time>O(min(<i>r</i>, <i>n</i>) + 1)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="a99eb7f5" data-bound="Q; O(1)"><td><code>u.rhombusSum(x, y, r)</code><br><code class="more">T</code></td><td>The sum of all cells at most <code>r</code> steps from <code>(x, y)</code>, where a step goes to a neighbour<br><span class="more">Use it when <code>r</code> is small</span></td><td class=time>O(min(<i>r</i>, <i>n</i>) + 1)<br><span class="more">O(1)</span></td></tr>
+</table>
+
+### Lite Forms
+
+`TrianglePrefixSumLite` is a short version of `TrianglePrefixSum`, and it stands in `005-prefix_sum_lite.hpp`. It takes the grid as a list of rows, like the full version, and gives the same answers in the same time.
+
+```cpp
+// Add up a pyramid with its top at (0, 1), and a diamond around (1, 1).
+TrianglePrefixSumLite<lng> tl(vector<vector<lng>>{{1, 2, 3}, {4, 5, 6}, {7, 8, 9}});
+tl.pyramidSum(0, 1, 1);    // = 17
+tl.rhombusSum(1, 1, 1);    // = 25
+```
+
+**Lines** counts the whole struct and all other code that it needs, without blank lines. All other structs and functions of this header are short enough to copy as they are.
+
+<table class="overview">
+<tr><th>Call</th><th>What Is Different</th><th>Lines</th></tr>
+<tr data-seen="081f553e"><td><code>TrianglePrefixSumLite&lt;lng&gt; tl(grid)</code></td><td>Does not check <code>r</code>, <code>dx</code>, and <code>dy</code>, so wrong arguments give wrong numbers without a warning<br>Cannot be printed with <code>cout</code></td><td class=time>61</td></tr>
+</table>
+
+### Copying by Hand
+
+You only need this if you cannot run `grab`.
+
+1. Paste `01-Core/01-template.hpp`.
+2. Find your function in the list and paste its pieces from top to bottom. The numbers behind a name are its first and last line.
+3. "In `prefix_sum_detail`" means that the pieces go inside that namespace. Write the namespace around them yourself, as shown below.
+4. Paste every piece only once, even if two functions need it.
+
+```cpp
+namespace prefix_sum_detail {
+    // Paste checkedSize, table, DEPTH, and print here.
+} // namespace prefix_sum_detail
+```
+
+<details>
+<summary>Show the List</summary>
+
+<table class="overview">
+<tr><th></th><th>To Use</th><th>Paste From Top to Bottom</th></tr>
+<tr><th rowspan="10">This File</th><td><code>PrefixSum</code><br><code>PrefixSum2D</code><br><code>PrefixProduct</code><br><code>SubarraySums</code><br><code>DiagonalPrefixSum</code><br><code>TrianglePrefixSumSimple</code></td><td><ol><li>In <code>prefix_sum_detail</code>: <code>checkedSize</code> <span class="more">6</span>, <code>table</code> <span class="more">53–61</span>, <code>DEPTH</code> <span class="more">64–65</span>, <code>print</code> <span class="more">68–73</span></li><li><code>PrefixSum</code> <span class="more">81–104</span> or <code>PrefixSum2D</code> <span class="more">108–134</span> or <code>PrefixProduct</code> <span class="more">525–550</span> or <code>SubarraySums</code> <span class="more">664–687</span> or <code>DiagonalPrefixSum</code> <span class="more">728–766</span> or <code>TrianglePrefixSumSimple</code> <span class="more">843–885</span></li></ol></td></tr>
+<tr><td><code>PrefixSum3D</code></td><td><ol><li>In <code>prefix_sum_detail</code>: <code>checkedSize</code> <span class="more">6</span>, <code>integrateAxes</code> <span class="more">27–33</span>, <code>shape3D</code> <span class="more">45–50</span>, <code>table</code> <span class="more">53–61</span>, <code>DEPTH</code> <span class="more">64–65</span>, <code>print</code> <span class="more">68–73</span></li><li><code>PrefixSum3D</code> <span class="more">138–169</span></li></ol></td></tr>
+<tr><td><code>PrefixSumND</code><br><code>DifferenceArrayND</code></td><td><ol><li>In <code>prefix_sum_detail</code>: <code>checkedSize</code> <span class="more">6</span>, <code>strides</code> <span class="more">9–15</span>, <code>emptyBox</code> <span class="more">18–24</span>, <code>integrateAxes</code> <span class="more">27–33</span>, <code>differentiateAxes</code> <span class="more">36–42</span>, <code>DEPTH</code> <span class="more">64–65</span>, <code>print</code> <span class="more">68–73</span></li><li><code>PrefixSumND</code> <span class="more">173–223</span> or <code>DifferenceArrayND</code> <span class="more">479–518</span></li></ol></td></tr>
+<tr><td><code>DifferenceArray</code><br><code>PolynomialDifferenceArray</code><br><code>DifferenceArray2D</code><br><code>PrefixSuffixProduct</code></td><td><ol><li>In <code>prefix_sum_detail</code>: <code>checkedSize</code> <span class="more">6</span>, <code>DEPTH</code> <span class="more">64–65</span>, <code>print</code> <span class="more">68–73</span></li><li><code>DifferenceArray</code> <span class="more">229–268</span> or <code>PolynomialDifferenceArray</code> <span class="more">297–353</span> or <code>DifferenceArray2D</code> <span class="more">356–394</span> or <code>PrefixSuffixProduct</code> <span class="more">567–587</span></li></ol></td></tr>
+<tr><td><code>OnlineDifferenceArray</code></td><td><ol><li>In <code>prefix_sum_detail</code>: <code>checkedSize</code> <span class="more">6</span>, <code>DEPTH</code> <span class="more">64–65</span>, <code>print</code> <span class="more">68–73</span></li><li><code>DifferenceArray</code> <span class="more">229–268</span></li><li><code>OnlineDifferenceArray</code> <span class="more">271–293</span></li></ol></td></tr>
+<tr><td><code>TriangleDifferenceArray</code></td><td><ol><li>In <code>prefix_sum_detail</code>: <code>DEPTH</code> <span class="more">64–65</span>, <code>print</code> <span class="more">68–73</span></li><li><code>TriangleDifferenceArray</code> <span class="more">397–431</span></li></ol></td></tr>
+<tr><td><code>DifferenceArray3D</code></td><td><ol><li>In <code>prefix_sum_detail</code>: <code>checkedSize</code> <span class="more">6</span>, <code>integrateAxes</code> <span class="more">27–33</span>, <code>differentiateAxes</code> <span class="more">36–42</span>, <code>shape3D</code> <span class="more">45–50</span>, <code>DEPTH</code> <span class="more">64–65</span>, <code>print</code> <span class="more">68–73</span></li><li><code>DifferenceArray3D</code> <span class="more">435–475</span></li></ol></td></tr>
+<tr><td><code>PrefixProductCompanion</code></td><td><ol><li>In <code>prefix_sum_detail</code>: <code>checkedSize</code> <span class="more">6</span></li><li><code>PrefixProductCompanion</code> <span class="more">552–563</span></li></ol></td></tr>
+<tr><td><code>StepSum</code><br><code>PeriodicPrefixSum</code></td><td><ol><li>In <code>prefix_sum_detail</code>: <code>checkedSize</code> <span class="more">6</span>, <code>table</code> <span class="more">53–61</span>, <code>DEPTH</code> <span class="more">64–65</span>, <code>print</code> <span class="more">68–73</span></li><li><code>PrefixSum</code> <span class="more">81–104</span></li><li><code>StepSum</code> <span class="more">593–618</span> or <code>PeriodicPrefixSum</code> <span class="more">622–637</span></li></ol></td></tr>
+<tr><td><code>PeriodicPrefixSum2D</code><br><code>RhombusSum</code><br><code>TrianglePrefixSum</code></td><td><ol><li>In <code>prefix_sum_detail</code>: <code>checkedSize</code> <span class="more">6</span>, <code>table</code> <span class="more">53–61</span>, <code>DEPTH</code> <span class="more">64–65</span>, <code>print</code> <span class="more">68–73</span></li><li><code>PrefixSum2D</code> <span class="more">108–134</span></li><li><code>PeriodicPrefixSum2D</code> <span class="more">641–660</span> or <code>RhombusSum</code> <span class="more">694–724</span> or <code>TrianglePrefixSum</code> <span class="more">770–839</span></li></ol></td></tr>
+<tr><th rowspan="1">Lite File</th><td><code>TrianglePrefixSumLite</code></td><td><ol><li><code>TrianglePrefixSumLite</code> <span class="more">7–74</span></li></ol></td></tr>
+</table>
+
+</details>
 
 ## Contracts
 
-### PrefixSum and PrefixSum2D
+### Scope
 
-Ranges and rectangles are zero-based and half-open, `[x1, x2) x [y1, y2)` in (row, column) order; 2D arguments are `(row1, col1, row2, col2)`. Each dimension is in `[0, INT_MAX - 1]`. `T` is an additive commutative group with zero `T(0)`; every stored prefix and intermediate must fit `T`, or `T` is modular. Input vectors are copied. An empty outer vector means 0 x 0; the dimension constructor also represents 0 x m and n x 0. Rows must have equal length (asserted). The 1D types take a braced list (`std::initializer_list<T>`; [00-notes.md](00-notes.md#common-foundation-contracts)).
+Package DS02 owns rows 05–08, and DS01 owns rows 01–04. The contracts common to rows 01–08 (indices, preconditions, algebra, moved-from state, braced-list construction, `T = bool`) are in [00-notes.md](00-notes.md#foundations-rows-0108-ds01ds02). C01 supplies the verified template, integer aliases and PBDS imports.
 
-Printing (`03-cpp.md`, Printing), common to every type of this header: `os << x` writes the values the structure represents through `prefix_sum_detail::print`, the entries of a row apart by one space, the rows of a grid apart by a line break and the planes of a 3D array apart by an empty line (an n x 0 grid writes `n - 1` line breaks, an empty structure nothing), each value by `T`'s own `<<`. The `debugView` hook records the same values as one nested sequence through `out(values)`; the k-dimensional types record `out("shape", n)` and then `out("cells", values)` with the cells flat in row-major order. Both take a `const` object and leave it unchanged. Where the type keeps no plain copy of its values, the protected `cells()` rebuilds them from its public queries with `prefix_sum_detail::table` (`{f(0), ..., f(n - 1)}`, or the n x m grid of `f(i, j)`). `PrefixSum` writes `a[i] = sum(i, i + 1)` in O(n) time and memory, `PrefixSum2D` the grid `sum(i, j, i + 1, j + 1)` in O((n + 1) * (m + 1)).
+- Difference arrays reconstruct offline; online range-update and range-query structures are rows 11 and 12.
+- Tree prefix sums and path differences need LCA and belong to Graphs ([00-notes.md](00-notes.md#ds01ds02-re-audit-omissions)).
+- The `(n, f(i))` constructor, clamped `sum` and the `add`-then-`build` forms are argument forms of the vector constructors and `sum`, left out ([00-notes.md](00-notes.md#ds02-sweep-2026-11-12)).
 
-### DifferenceArray and DifferenceArray2D
+### Domains and Values
 
-Offline range or rectangle additions over the same domains; `add` on an empty range or rectangle is a no-op. `values()` reconstructs the array in O(n) or O(n * m) without changing the state, and `clear` resets to zeros in place. `<<` and the hook write `values()`, at its cost. Unused far-border subtractions are skipped, so a whole-array (singleton) update by `LLONG_MIN` never computes its unrepresentable negation; intermediate sums and differences must still fit `T`. The 2D update delta is named `w` so that it does not clash with the coordinates `x1` and `x2`.
-
-### DifferenceArray::addArithmetic
-
-`addArithmetic(l, r, x, step)` adds `x + (i - l) * step` at each `i` in `[l, r)`, with `0 <= l <= r <= n` asserted and an empty range a no-op. It needs `T(int)` and `*` beside the group operations, so `T` is a commutative ring here. The first call after construction or `clear` allocates the slope-difference array `s` (O(n)); later calls are O(1). The value change is a first difference of `+x` at `l`, `+step` on `[l + 1, r)` and `-(x + (r - 1 - l) * step)` at `r`; the middle run is itself a range add on the first differences, kept in `s`. `values()` folds the running slope into the first differences, then integrates, still in O(n). Updates at `r == n` are skipped, as in `add`. `clear` zeroes `d` in place and empties `s` (its capacity stays). Every value, difference and running slope must fit `T`, and so must the product `(r - 1 - l) * step` on its own: n = 4 with `addArithmetic(0, 3, -2^62, 2^62)` keeps every value in `lng` but overflows it.
-
-### OnlineDifferenceArray
-
-`OnlineDifferenceArray<T>` is a `DifferenceArray<T>` read while it is updated. `get(i)` returns the current value at `i` and closes `[0, i]`: every later `add` and `addArithmetic` must start past the largest index read (asserted, also for an empty range), which is what a forward DP does. The read values stand in `a`, so any index may be read again, in any order. `get` extends `a` by one step of the two integrations per index, O(1) amortized over the array. An update at `l >= a.size()` changes only differences at indices not yet read, so no value in `a` can change. `values()`, `<<` and the hook are the base's and give the whole array, read or not; `clear` also reopens every index. For a pass from the right, mirror the indices (`i` to `n - 1 - i`).
-
-### PolynomialDifferenceArray
-
-`PolynomialDifferenceArray<T>(n, K)` or `(a, K)` takes updates of degree at most `K`, asserted. `d[k]` holds the part of the array that still needs `k + 1` prefix sums; `values()` runs from `k = K` down to 0, adding `d[k]` before each summation, so one pass serves every degree.
-
-- A braced list means values, as in `DifferenceArray`: `({7})` is the array {7} and `({1, 1, 1}, 2)` three values with K = 2.
-- `addPolynomial(l, r, k, f)` adds `f(i - l)`, `f` callable with an `lng` and a polynomial of degree at most `k`. It is called at `0, ..., k` and at `r - l, ..., r - l + k`, cut at the end of the array, so it is evaluated past the range. The `(k + 1)`-th difference of a sequence that is 0 before `l` and `f` from `l` on vanishes after `k + 1` entries; the same difference of the tail from `r` on is subtracted. No division: `T` is any commutative ring, `lng` included, whose operations hold the intermediate differences and sums. O(k^2) operations and 2 * (k + 1) calls.
-- `addBinomial(l, r, k)` adds `C(k + i - l, k)`, the `(k + 1)`-fold prefix sum of a single 1. The tail follows Vandermonde's identity, `C(y + L + k, k) = sum over t of C(L - 1 + t, t) * C(y + k - t, k - t)` with `L = r - l`, so entry `r` of `d[k - t]` loses `C(L - 1 + t, t)`. These come from one another by a factor `(L - 1 + t) / t`, so `1, ..., k` must be invertible in `T` (a prime modulus above `k`). Integers do not qualify for `k >= 2`, which is asserted for the built-in integer types; whether a modulus exceeds `k` is left to the caller. The inverses are computed once per object, which makes the update O(k + 1) amortized.
-
-Memory is O(n * (K + 1)): 10^7 values at the bounds of Codeforces 407C (n = 10^5, K = 100).
-
-### TriangleDifferenceArray
-
-`add(x, y, r, w)` adds `w` at the cells `(x + s, y + t)` with `0 <= t <= s <= r`: the right angle at `(x + r, y)`, legs down column `y` and along row `x + r`. The triangle must lie in the grid (asserted). In row `x + s` the row differences are `+w` at column `y` and `-w` at column `y + s + 1`: the first runs down a column and the second down a diagonal, each starting at row `x` and cancelled at row `x + r + 1`. `values()` sums `dv` down its columns, `dg` down its diagonals and their total along each row. JOI 2012 Final D asks for the count of nonzero cells after unit updates. The source has this one orientation; a mirrored grid gives the others.
-
-### PrefixProduct
-
-`PrefixProduct<G>(a = {}, mon = {})` works over a group `G` (`S`, `op`, `e`, `inv`; [000-monoids.md](000-monoids.md#group-contract)) stored as `[[no_unique_address]] G m`; `op` need not commute. It keeps `p[i] = a[0] * ... * a[i - 1]`, and `prod(l, r)` returns `inv(p[l]) * p[r] = a[l] * ... * a[r - 1]` in order, `e()` for an empty range, with `0 <= l <= r <= n` asserted. The input is copied. The build costs O(n + 1) operations and a query two. There is no size constructor (a product of identities has no use), and so no braced-list constructor either. `<<` writes `a[i] = prod(i, i + 1)` for every `i`, which needs a `<<` for `S`, in O(n) operations and memory.
-
-`push(x)` appends an element in O(1) amortized, up to n = INT_MAX - 1 (asserted), so a DP may query sums of the elements already known. `PrefixSum::push` is the same operation. Both take their argument from the structure's own storage safely, since the new prefix is formed before the vector grows. `prefixProd(r)` returns `p[r]`. `push` and `prefixProd` never call `inv`, so over a plain monoid the type answers prefixes, and only `prod` and printing need the group. For growth at the front, reverse the order (`Opposite<G>` for a noncommutative `op`).
-
-### PrefixProductCompanion and PrefixSuffixProduct
-
-`PrefixProductCompanion::productsExceptSelf<M>(a, mon = {})` returns, for every `i`, the product of all elements but `a[i]`, in order: `a[0] * ... * a[i - 1] * a[i + 1] * ... * a[n - 1]`. `M` is any monoid, so zeros and elements without an inverse are allowed, where dividing the total fails. An empty input gives an empty result and a single element gives `{e()}`. A forward pass writes the prefix products into the result and a backward pass multiplies the suffix products on, at most 3 * n operations. Neither pass forms the product of the whole array, so with a bounded `S` only the proper prefixes, the proper suffixes and the results must fit. The input is read only; the result may be assigned to it.
-
-`PrefixSuffixProduct<M>(a = {}, mon = {})` keeps both tables and answers `prodExcept(l, r)`, the product of the elements outside `[l, r)`, `0 <= l <= r <= n` asserted, by one operation. The empty range gives the whole product, so every prefix and suffix, the whole array included, must fit `S`. `<<` writes the prefix products and then the suffix products, one row each, since a monoid does not give the elements back; the hook names the two.
-
-### PrefixSum3D and DifferenceArray3D
-
-Boxes are `[x1, x2) x [y1, y2) x [z1, z2)` with arguments `(x1, y1, z1, x2, y2, z2)`, stored flat in row-major `(x, y, z)` order. `PrefixSum3D` needs `(n + 1) * (m + 1) * (k + 1) <= INT_MAX` and `DifferenceArray3D` needs `n * max(m, 1) * max(k, 1) <= INT_MAX` (both asserted), so every flat index fits `int`. With no empty axis every per-axis loop bound such as `m * k` fits too. With an empty axis, `values()` skips the per-axis pass before forming one, and the shapes the vector constructor passes to `differentiateAxes` are those of a real nested vector, so `m * k` fits there (`DifferenceArray3D<char>(0, 50000, 50000)` is valid). `values()` builds each plane's rows only inside its plane loop, so no planes cost nothing however large m is; `DifferenceArray3D::values()` returns n planes of m rows and costs O(n * m * k + n * m + n).
-
-The vector constructors take an n x m x k nested vector with equal plane and row lengths (asserted). An empty outer vector is 0 x 0 x 0 and n planes of no rows are n x 0 x 0; the dimension constructors also represent the other empty shapes. `PrefixSum3D` copies the cells into the zero-bordered array and runs one prefix pass per axis; `sum` takes two z-differences per column and combines four columns, so each intermediate is a box sum. `DifferenceArray3D` updates the eight corners with inclusion-exclusion signs, skipping corners on the far border; the vector constructor takes backward differences per axis, and `values()` integrates a copy per axis and returns a nested vector. `clear` zeroes in place. `T` is as in the 2D types; every box sum and intermediate difference must fit `T`. `PrefixSum3D` prints the cells `sum(x, y, z, x + 1, y + 1, z + 1)` in O((n + 1) * (m + 1) * (k + 1)) time and memory, `DifferenceArray3D` its `values()`. The flat index `id(x, y, z)` of each type is a protected helper.
-
-### PrefixSumND and DifferenceArrayND
-
-The k-dimensional forms (OI Wiki's higher-dimensional prefix sums, one pass per axis; user decision 2026-11-27) take a `shape` of k >= 0 axis lengths `n_i >= 0` and flat row-major cells: cell `(c_0, ..., c_(k-1))` is at index `((c_0 * n_1 + c_1) * n_2 + ...)`, `prod(n_i)` cells in all, and k = 0 is one cell. Boxes are `[lo_i, hi_i)` on every axis, passed as two vectors of length k, with `0 <= lo_i <= hi_i <= n_i` (asserted with the lengths); a box empty on any axis sums to `T(0)` and `add` leaves the array unchanged. `T` is as in `PrefixSum`.
-
-- `PrefixSumND(shape)` is all zeros and `PrefixSumND(a, shape)` asserts `a.size() == prod(n_i)`. The zero-bordered table of `N = prod(n_i + 1) <= INT_MAX` entries (asserted) is filled by an odometer walk over the cells (skipped when there are none, and stepping each axis only after its carry check, so the offset never passes the last cell) and one prefix pass per axis of length above 1, O(N * log(N + 1) + k) since at most `log2(N)` axes have length above 1. `prefixSum(c)`, `0 <= c_i <= n_i`, is the sum of the cells below `c` on every axis, in O(k). `sum(lo, hi)` takes the corners only over the f axes with `lo_i > 0` (a zero lower corner reads the zero border), O(k + 2^f) with f <= 19, and subtracts them recursively axis by axis, so every intermediate is the sum of a box and fits `T` whenever the box sums do.
-- `DifferenceArrayND(shape)` is all zeros and `DifferenceArrayND(a, shape)` asserts `a.size() == prod(n_i)` and takes backward differences per axis. It needs `prod(n_i) <= INT_MAX` (asserted); a shape with a zero-length axis holds no cells and admits any other lengths (`{0, INT_MAX, INT_MAX}`, `{50000, 50000, 0}`), wider than `DifferenceArray3D`, whose flat bound counts an empty middle or last axis as 1. Strides use `max(n_i, 1)` with the product capped at `INT_MAX + 1`; a stride at the cap (`{0, INT_MAX, INT_MAX}` stores `int(2^31)`, which wraps) belongs to a shape without cells and is never read. `add(lo, hi, w)` updates the `2^f` corners for the f axes with `hi_i < n_i` (corners on the far border are skipped), in Gray order (step `t` flips corner bit `countr_zero(t)`) so each step moves one axis and the sign alternates, O(k + 2^f) with f <= 30. `values()` integrates a copy per axis and returns it flat in O(N * log(N + 1) + k); `clear` zeroes in place. As in 3D, every box sum and intermediate difference must fit `T`. Under `NDEBUG` the value constructor copies at most `prod(n_i)` cells of a longer input (Internals).
-- Printing writes the cells flat in row-major order, nothing for a shape with a zero-length axis and the one cell for k = 0. `DifferenceArrayND` writes `values()`; `PrefixSumND`'s protected `cells()` differentiates a copy of its table per axis and keeps the entries with every padded coordinate above 0, O(N * (k + 1)) time and O(N) memory.
-- `sum` and `add` check every axis of the box (`emptyBox`) before returning on an empty one, so an invalid axis after an empty one still asserts. Under `NDEBUG` a violated precondition stays bounded: the stride product is capped at `INT_MAX + 1`, and a box with `lo_i < 0`, `lo_i >= hi_i` (so also `hi_i < 0`) or `hi_i > n_i` on any axis is treated as empty. A box that is not empty therefore lies inside the shape, so every axis is nonempty, cells exist, every offset read or written is in range and f stays within the bounds above.
-
-### StepSum
-
-`StepSum<T>(a, step)` asserts `step >= 1` (any step, also above n; n may be 0) and keeps one `PrefixSum` per residue class present: `min(step, n)` chains holding n values in total. `sum(k, l, r)` asserts `0 <= k < step` and `0 <= l <= r <= n` and returns the sum of `a[i]` over `i` in `[l, r)` with `i % step == k`, `T(0)` for a class with no element. Chain k holds `a[k], a[k + step], ...`, and `before(x) = ceil((x - k) / step)` for `x > k` (0 otherwise) counts its elements below index x, so the answer is the chain's sum over `[before(l), before(r))`. `T` is as in `PrefixSum`. Setup and space are O(n + 1), a query O(1). `<<` writes the sequence `a[i] = sum(i % step, i, i + 1)` in O(n) time and memory.
-
-### PeriodicPrefixSum and PeriodicPrefixSum2D
-
-`PeriodicPrefixSum<T>(a)` answers `sum(l, r)` on the infinite array `a[i mod n]`, and `PeriodicPrefixSum2D<T>(a)` answers `sum(x1, y1, x2, y2)` on the plane tiled by the grid, for `lng` coordinates `>= 0`. The pattern must be nonempty (asserted). With `x = q * n + s`, the prefix up to `x` is `q` times the total plus the prefix of length `s`, and the grid applies this along each axis. `T` needs a constructor from `lng` and a product, and every intermediate must fit, or `T` is modular: in 1D every prefix sum over `[0, x)`, `x <= r`; in 2D every sum over `[0, x) x [0, y)`, `x <= x2`, `y <= y2`, and those over `[x1, x2) x [0, y1)` and `[x1, x2) x [0, y2)`. Nonnegative values need only the sum up to the far corner. Printing writes one period.
-
-### SubarraySums
-
-`SubarraySums<T>(a).sum(l, r)` is the total over all subarrays inside `[l, r)` of their sums, 0 for an empty range. With `P` the prefix sums of `a`, this is the sum of `P[j] - P[i]` over `l <= i < j <= r`; `P[x]` occurs `x - l` times with a plus and `r - x` times with a minus, so the total is `2 * sum(x * P[x]) - (l + r) * sum(P[x])` over `x` in `[l, r]`, from two prefix tables. `T` is a commutative ring; `lng` holds every intermediate at the bounds of AtCoder ABC423 E (n = 3 * 10^5, values up to 100).
-
-### RhombusSum, DiagonalPrefixSum, TrianglePrefixSum and TrianglePrefixSumSimple
-
-The grid shapes (catalog survey 2026-11-27; contracts and formulas derived here) take an n x m nested vector with `n, m < INT_MAX` and equal row lengths (asserted; an empty outer vector is 0 x 0, n empty rows are n x 0) and keep only their tables, not the grid. Every shape is clipped to the grid: its center, apex or start may be any `int` cell, inside the grid or not, and cells outside contribute nothing. Radii and lengths are `int`, `r >= 0` and `len >= 0` asserted; coordinates are combined in `lng`, so `INT_MIN` and `INT_MAX` arguments are exact. `T` is an additive commutative group; for an integer `T` every sum of a subset of cells must fit `T`, which covers every intermediate (each is a subset sum, and each subtraction removes a subset of the set it is taken from). A rhombus at `(x, y)` of radius r holds the cells with `|i - x| + |j - y| <= r`.
-
-- `RhombusSum::sum(x, y, r)` is the 45-degree rotated `PrefixSum2D`: cell `(i, j)` goes to row `u = i + j` and column `v = i - j + m - 1` of a k x k grid, `k = n + m - 1` (asserted below `INT_MAX`), and the rhombus is the rectangle `[x + y - r, x + y + r] x [x - y + m - 1 - r, x - y + m - 1 + r]` there, clipped to the grid, so a query is one rectangle sum. The rotated grid is built in place in the `PrefixSum2D` table, so setup and memory are O((n + m)^2): about 4 n m entries on a square grid, and impractical on a skinny one (a 20 x 50000 grid needs 2.5e9 entries), for which `TrianglePrefixSum::rhombusSum` gives the same answers in O(n * m). The data line's `k = n + m - 1` is the side of that rotated grid.
-- `TrianglePrefixSum` holds two slanted tables of n * m entries, `su(p, s)` (cells with `i <= p`, `i + j <= s`) and `sv(p, d)` (cells with `i <= p`, `i - j <= d`), each built by one row prefix plus the entry of the row above, one column over, and a `PrefixSum2D` of the grid. Every other argument reduces to a stored one: rows past `n - 1` hold nothing; for `su` no row past `s` holds a cell and `s - p >= m - 1` takes whole rows; for `sv` no row past `d + m - 1` holds one and `p - d <= 0` takes whole rows. Within rows `<= p` no cell has both `i + j > s` and `i - j > d` when `2p <= s + d + 1` (their sum would put it below row `p`), so `cone(p, s, d) = sv(p, d) - (rows(p) - su(p, s))` sums the cells with `i <= p`, `i + j <= s`, `i - j <= d`. The protected helpers `belowU(p, s)` and `belowV(p, d)` read `su` and `sv` with that reduction, `rows(p)` sums the rows `<= p`, `cone` is the formula above and `corner(p, q)` sums the cells with `i <= p`, `j <= q` from the 2D prefix.
-  - `rhombusSum(x, y, r)` is four quadrant sums `Q(U, V) = cone(floor((U + V) / 2), U, V)` (cells with `i + j <= U`, `i - j <= V`, also when `U + V` is odd) by inclusion-exclusion over the rotated rectangle above.
-  - `pyramidSum(x, y, r)` adds the cells with `|j - y| <= i - x <= r` (apex `(x, y)` on top, `r + 1` rows widening downward): the cells of rows `<= x + r` with `i + j >= x + y` and `i - j >= x - y`, that is `(rows - su) - (sv - Q)` at `p = x + r` with `Q` the quadrant below both bounds. `invertedPyramidSum(x, y, r)` adds the cells with `|j - y| <= x - i <= r` (apex at the bottom): `cone(x, ...) - cone(x - r - 1, ...)`.
-  - `triangleSum(x, y, r, dx, dy)`, `dx, dy` in `{-1, 1}` (asserted), adds the cells `(x + dx * s, y + dy * t)` with `s, t >= 0` and `s + t <= r`, the isosceles right triangle with its right angle at `(x, y)` and legs of `r + 1` cells along `dx` and `dy`: within its `r + 1` rows `(top, bottom]` the hypotenuse bound (`i + j` for `dx == dy`, `i - j` otherwise) implies the leg column bound except on one rectangle, which the 2D prefix subtracts.
-- `TrianglePrefixSumSimple` offers the same four operations with the same contracts from one row-prefix table of n * (m + 1) entries: each grid row the shape meets adds one clipped row-prefix difference, so a query costs O(min(r, n) + 1), and a large radius stays bounded by the grid. The protected `rowsSum(x, r, dir, cols)` adds, over the grid rows `x + dir * s` for `s` in `[0, r]`, the columns `[lo, hi]` that `cols(s)` gives, clipped. It is the lighter form Priority keeps: 38 lines against 80 for `TrianglePrefixSum` by `10-grab.py`'s counts with dependencies, and half its memory. Its rhombus is also faster than `TrianglePrefixSum`'s below the crossover in Benchmarks.
-- `DiagonalPrefixSum::diagonalSum(x, y, len)` adds the cells `(x + t, y + t)` and `antiDiagonalSum(x, y, len)` the cells `(x + t, y - t)`, over `t` in `[0, len)`; the grid cells form one interval of `t`, read from a zero-bordered prefix table along each direction ((n + 1) * (m + 1) entries each). `rhombusBorderSum(x, y, r)` adds the cells with `|i - x| + |j - y| == r`: the cell itself for `r = 0`, else four diagonal runs of `r` cells clockwise from the top (top to right, right to bottom, bottom to left, left to top), each holding its first corner, so each of the `4r` border cells is counted once. The protected `line(x, y, len, dir)` is the clipped run of either direction and `id(i, j)` the flat index of the bordered tables.
-- Printing: each grid shape writes the grid it was built from, cell `(i, j)` read back by `RhombusSum::sum(i, j, 0)`, `diagonalSum(i, j, 1)` or `pyramidSum(i, j, 0)` (O(1) each), in O((n + 1) * (m + 1)) time and memory.
-
-### TrianglePrefixSumLite
-
-The Lite form `005-prefix_sum_lite.hpp` (`00-Guidelines/03-cpp.md`, Lite Forms) copies `TrianglePrefixSum`, which `grab` prints in 92 lines with its `PrefixSum2D` and `prefix_sum_detail` helpers, in 65 lines without its printing hook, the folder's input convention first: the element type `T` is a template parameter without a default and it builds from the grid `vector<vector<T>>`. It keeps the algorithm, bounds and results on the shared domain: the slanted tables `su` and `sv` and the reductions of `belowU`, `belowV`, `rows`, `cone` and `corner` described above, with the 2D prefix of the grid inlined as the flat zero-bordered table `box` of (n + 1) * (m + 1) entries, filled from the same row prefix as `su`; all four operations `triangleSum` (four orientations), `pyramidSum`, `invertedPyramidSum` and `rhombusSum` with their O(1) queries; the hook `debugView`, through a protected `cells()` that reads each cell as `pyramidSum(i, j, 0)`, writes the same text as the full type for the same grid, and the form has no `<<` (Printing). Every index into `box` is computed in `size_t`, so the bound `n, m < INT_MAX` of the full type's `checkedSize` is not needed: the kept ragged-row assertion makes `m` equal to `a[0].size()` exactly.
-
-It keeps the assertion that every row has `m` entries, which keeps the constructor's reads in bounds, and drops against the full type: the assertions `r >= 0` and `dx, dy in {-1, 1}` (every read is clipped to the tables whatever the arguments, so a violated one returns a meaningless sum and never leaves memory), the `n, m < INT_MAX` bound (above), and the default constructor (build from an empty grid). Its domain: every sum of a subset of the cells fits `T`, `T` with `+=` and binary `+` and `-`, `r >= 0`, `dx` and `dy` in `{-1, 1}`, any apex or center, cells outside the grid counting nothing. The row's other types have no Lite form: `grab` prints each in at most 88 lines without its printing.
+- Ranges and rectangles are zero-based and half-open, `[x1, x2) x [y1, y2)` in (row, column) order; 2D arguments are `(row1, col1, row2, col2)`. Each dimension is in `[0, INT_MAX - 1]`.
+- `T` is an additive commutative group with zero `T(0)`; every stored prefix and intermediate must fit `T`, or `T` is modular. Input vectors are copied.
+- An empty outer vector means 0 x 0; the dimension constructor also represents 0 x m and n x 0. Rows must have equal length (asserted). The 1D types take a braced list (`std::initializer_list<T>`; [00-notes.md](00-notes.md#common-foundation-contracts)).
 
 ### Correctness and Cost
 
-Prefix accumulation and inclusion-exclusion cancel exactly the unwanted intervals. Endpoint and corner updates of the difference arrays cancel outside the added region, and axis-by-axis integration is their inverse. Build, storage and materialization are O(n+1) in 1D, O((n+1) * (m+1)) in 2D and O((n+1) * (m+1) * (k+1)) in 3D; queries and updates are O(1). The k-dimensional and grid-shape bounds are in their subsections. Returned arrays are a further copy of the corresponding storage. The detail helpers cost: `checkedSize` O(1); `strides` O(k) time and memory; `emptyBox` O(k) time; `integrateAxes` and `differentiateAxes` (per-axis passes over a flat row-major array of N cells, one the inverse of the other, shared by the 3D and k-dimensional types) O(N * log(N + 1) + k) time and O(1) memory, in place; `shape3D` O(n * m) time; `table` O(n) calls of `f`; `print` linear in the values written.
+- Prefix accumulation and inclusion-exclusion cancel exactly the unwanted intervals. Endpoint and corner updates of the difference arrays cancel outside the added region, and axis-by-axis integration is their inverse.
+- Build, storage and materialization are O(n+1) in 1D, O((n+1) * (m+1)) in 2D and O((n+1) * (m+1) * (k+1)) in 3D; queries and updates are O(1).
+- The k-dimensional and grid-shape bounds are in their parts below. Returned arrays are a further copy of the corresponding storage.
+- The detail helpers cost:
+  - `checkedSize` O(1); `strides` O(k) time and memory; `emptyBox` O(k) time;
+  - `integrateAxes` and `differentiateAxes` (per-axis passes over a flat row-major array of N cells, one the inverse of the other, shared by the 3D and k-dimensional types) O(N * log(N + 1) + k) time and O(1) memory, in place;
+  - `shape3D` O(n * m) time; `table` O(n) calls of `f`; `print` linear in the values written.
 
-### Scope
+### PrefixSum, PrefixSum2D
 
-Difference arrays reconstruct offline; online range-update and range-query structures are rows 11 and 12. Tree prefix sums and path differences need LCA and belong to Graphs ([00-notes.md](00-notes.md#ds01ds02-re-audit-omissions)). The `(n, f(i))` constructor, clamped `sum` and the `add`-then-`build` forms are argument forms of the vector constructors and `sum`, left out ([00-notes.md](00-notes.md#ds02-sweep-2026-11-12)).
+- **Methods:**
+  - `PrefixSum::push(x)` is the operation `PrefixProduct::push` below: O(1) amortized, up to n = INT_MAX - 1 (asserted).
+  - `sum(l, r)` and `prefixSum(r)`, in 2D `sum(x1, y1, x2, y2)` and `prefixSum(x, y)`, over the domains above.
 
-### Legacy Mapping
+### PrefixSum3D, DifferenceArray3D
 
-| Removed (prune, 2026-10-13) | Replacement |
-|---|---|
-| `rebuild(a)` of `PrefixSum`, `PrefixSum2D`, `DifferenceArray`, `DifferenceArray2D` | `x = PrefixSum<T>(a)` and likewise for each type; the new object is built before the assignment, so `a` may be `x`'s own storage, with one more copy of the storage alive meanwhile |
+- **Input:**
+  - Boxes are `[x1, x2) x [y1, y2) x [z1, z2)` with arguments `(x1, y1, z1, x2, y2, z2)`, stored flat in row-major `(x, y, z)` order. `PrefixSum3D` needs `(n + 1) * (m + 1) * (k + 1) <= INT_MAX` and `DifferenceArray3D` needs `n * max(m, 1) * max(k, 1) <= INT_MAX` (both asserted), so every flat index fits `int`.
+  - The vector constructors take an n x m x k nested vector with equal plane and row lengths (asserted). An empty outer vector is 0 x 0 x 0 and n planes of no rows are n x 0 x 0; the dimension constructors also represent the other empty shapes.
+  - `T` is as in the 2D types; every box sum and intermediate difference must fit `T`.
+- **Methods:** `clear` zeroes in place.
+- **Algorithm:**
+  - `PrefixSum3D` copies the cells into the zero-bordered array and runs one prefix pass per axis; `sum` takes two z-differences per column and combines four columns, so each intermediate is a box sum.
+  - `DifferenceArray3D` updates the eight corners with inclusion-exclusion signs, skipping corners on the far border; the vector constructor takes backward differences per axis, and `values()` integrates a copy per axis and returns a nested vector.
+- **Why It Works:**
+  - With no empty axis every per-axis loop bound such as `m * k` fits too. With an empty axis, `values()` skips the per-axis pass before forming one, and the shapes the vector constructor passes to `differentiateAxes` are those of a real nested vector, so `m * k` fits there (`DifferenceArray3D<char>(0, 50000, 50000)` is valid).
+  - `values()` builds each plane's rows only inside its plane loop, so no planes cost nothing however large m is; `DifferenceArray3D::values()` returns n planes of m rows and costs O(n * m * k + n * m + n).
+
+### PrefixSumND, DifferenceArrayND
+
+- **Input:**
+  - The k-dimensional forms (OI Wiki's higher-dimensional prefix sums, one pass per axis; user decision 2026-11-27) take a `shape` of k >= 0 axis lengths `n_i >= 0` and flat row-major cells: cell `(c_0, ..., c_(k-1))` is at index `((c_0 * n_1 + c_1) * n_2 + ...)`, `prod(n_i)` cells in all, and k = 0 is one cell.
+  - Boxes are `[lo_i, hi_i)` on every axis, passed as two vectors of length k, with `0 <= lo_i <= hi_i <= n_i` (asserted with the lengths); a box empty on any axis sums to `T(0)` and `add` leaves the array unchanged. `T` is as in `PrefixSum`.
+- **Methods:**
+  - `PrefixSumND(shape)` is all zeros and `PrefixSumND(a, shape)` asserts `a.size() == prod(n_i)`. It needs a zero-bordered table of `N = prod(n_i + 1) <= INT_MAX` entries (asserted).
+  - `prefixSum(c)`, `0 <= c_i <= n_i`, is the sum of the cells below `c` on every axis, in O(k).
+  - `PrefixSumND::sum(lo, hi)`: O(k + 2^f) with f <= 19, for the f axes with `lo_i > 0`.
+  - `DifferenceArrayND(shape)` is all zeros and `DifferenceArrayND(a, shape)` asserts `a.size() == prod(n_i)` and takes backward differences per axis. It needs `prod(n_i) <= INT_MAX` (asserted); a shape with a zero-length axis holds no cells and admits any other lengths (`{0, INT_MAX, INT_MAX}`, `{50000, 50000, 0}`), wider than `DifferenceArray3D`, whose flat bound counts an empty middle or last axis as 1.
+  - `add(lo, hi, w)`: O(k + 2^f) with f <= 30, for the f axes with `hi_i < n_i`.
+  - `values()` integrates a copy per axis and returns it flat in O(N * log(N + 1) + k); `clear` zeroes in place. As in 3D, every box sum and intermediate difference must fit `T`.
+- **Algorithm:**
+  - Build of `PrefixSumND`: the table is filled by an odometer walk over the cells (skipped when there are none, and stepping each axis only after its carry check, so the offset never passes the last cell) and one prefix pass per axis of length above 1, O(N * log(N + 1) + k) since at most `log2(N)` axes have length above 1.
+  - `PrefixSumND::sum`: it takes the corners only over the f axes with `lo_i > 0` (a zero lower corner reads the zero border) and subtracts them recursively axis by axis, so every intermediate is the sum of a box and fits `T` whenever the box sums do.
+  - Strides of `DifferenceArrayND`: they use `max(n_i, 1)` with the product capped at `INT_MAX + 1`; a stride at the cap (`{0, INT_MAX, INT_MAX}` stores `int(2^31)`, which wraps) belongs to a shape without cells and is never read.
+  - `add`: it updates the `2^f` corners for the f axes with `hi_i < n_i` (corners on the far border are skipped), in Gray order (step `t` flips corner bit `countr_zero(t)`) so each step moves one axis and the sign alternates.
+- **Why It Works:**
+  - `sum` and `add` check every axis of the box (`emptyBox`) before returning on an empty one, so an invalid axis after an empty one still asserts.
+  - Under `NDEBUG` a violated precondition stays bounded: the stride product is capped at `INT_MAX + 1`, and a box with `lo_i < 0`, `lo_i >= hi_i` (so also `hi_i < 0`) or `hi_i > n_i` on any axis is treated as empty. A box that is not empty therefore lies inside the shape, so every axis is nonempty, cells exist, every offset read or written is in range and f stays within the bounds above.
+  - Under `NDEBUG` the value constructor copies at most `prod(n_i)` cells of a longer input (Internals).
+
+### DifferenceArray, DifferenceArray2D
+
+- **Input:** Offline range or rectangle additions over the same domains; `add` on an empty range or rectangle is a no-op.
+- **Methods:**
+  - `values()` reconstructs the array in O(n) or O(n * m) without changing the state, and `clear` resets to zeros in place.
+  - `addArithmetic(l, r, x, step)` adds `x + (i - l) * step` at each `i` in `[l, r)`, with `0 <= l <= r <= n` asserted and an empty range a no-op. It needs `T(int)` and `*` beside the group operations, so `T` is a commutative ring here. Every value, difference and running slope must fit `T`, and so must the product `(r - 1 - l) * step` on its own: n = 4 with `addArithmetic(0, 3, -2^62, 2^62)` keeps every value in `lng` but overflows it.
+  - The 2D update delta is named `w` so that it does not clash with the coordinates `x1` and `x2`.
+- **Cost:** The first call after construction or `clear` allocates the slope-difference array `s` (O(n)); later calls are O(1). `values()` is still O(n) with it.
+- **Algorithm:**
+  - Unused far-border subtractions are skipped, so a whole-array (singleton) update by `LLONG_MIN` never computes its unrepresentable negation; intermediate sums and differences must still fit `T`.
+  - `addArithmetic`: The value change is a first difference of `+x` at `l`, `+step` on `[l + 1, r)` and `-(x + (r - 1 - l) * step)` at `r`; the middle run is itself a range add on the first differences, kept in `s`. `values()` folds the running slope into the first differences, then integrates, still in O(n).
+  - Updates at `r == n` are skipped, as in `add`. `clear` zeroes `d` in place and empties `s` (its capacity stays).
+
+### OnlineDifferenceArray
+
+- **Input:** `OnlineDifferenceArray<T>` is a `DifferenceArray<T>` read while it is updated.
+- **Methods:**
+  - `get(i)` returns the current value at `i` and closes `[0, i]`: every later `add` and `addArithmetic` must start past the largest index read (asserted, also for an empty range), which is what a forward DP does. The read values stand in `a`, so any index may be read again, in any order.
+  - `values()`, `<<` and the hook are the base's and give the whole array, read or not; `clear` also reopens every index.
+- **Cost:** `get` extends `a` by one step of the two integrations per index, O(1) amortized over the array.
+- **Why It Works:** An update at `l >= a.size()` changes only differences at indices not yet read, so no value in `a` can change.
+- **Uses:** For a pass from the right, mirror the indices (`i` to `n - 1 - i`).
+
+### PolynomialDifferenceArray
+
+- **Input:**
+  - `PolynomialDifferenceArray<T>(n, K)` or `(a, K)` takes updates of degree at most `K`, asserted.
+  - A braced list means values, as in `DifferenceArray`: `({7})` is the array {7} and `({1, 1, 1}, 2)` three values with K = 2.
+- **Methods:**
+  - `addPolynomial(l, r, k, f)` adds `f(i - l)`, `f` callable with an `lng` and a polynomial of degree at most `k`. It is called at `0, ..., k` and at `r - l, ..., r - l + k`, cut at the end of the array, so it is evaluated past the range.
+  - `addBinomial(l, r, k)` adds `C(k + i - l, k)`, the `(k + 1)`-fold prefix sum of a single 1. The factors `1, ..., k` must be invertible in `T` (a prime modulus above `k`). Integers do not qualify for `k >= 2`, which is asserted for the built-in integer types; whether a modulus exceeds `k` is left to the caller.
+- **Cost:**
+  - `addPolynomial`: O(k^2) operations and 2 * (k + 1) calls.
+  - `addBinomial`: The inverses are computed once per object, which makes the update O(k + 1) amortized.
+  - Memory is O(n * (K + 1)): 10^7 values at the bounds of Codeforces 407C (n = 10^5, K = 100).
+- **Algorithm:**
+  - `d[k]` holds the part of the array that still needs `k + 1` prefix sums; `values()` runs from `k = K` down to 0, adding `d[k]` before each summation, so one pass serves every degree.
+  - `addPolynomial`: The `(k + 1)`-th difference of a sequence that is 0 before `l` and `f` from `l` on vanishes after `k + 1` entries; the same difference of the tail from `r` on is subtracted. No division: `T` is any commutative ring, `lng` included, whose operations hold the intermediate differences and sums.
+  - `addBinomial`: The tail follows Vandermonde's identity, `C(y + L + k, k) = sum over t of C(L - 1 + t, t) * C(y + k - t, k - t)` with `L = r - l`, so entry `r` of `d[k - t]` loses `C(L - 1 + t, t)`. These come from one another by a factor `(L - 1 + t) / t`.
+
+### TriangleDifferenceArray
+
+- **Input:** `add(x, y, r, w)` adds `w` at the cells `(x + s, y + t)` with `0 <= t <= s <= r`: the right angle at `(x + r, y)`, legs down column `y` and along row `x + r`. The triangle must lie in the grid (asserted).
+- **Algorithm:**
+  - In row `x + s` the row differences are `+w` at column `y` and `-w` at column `y + s + 1`: the first runs down a column and the second down a diagonal, each starting at row `x` and cancelled at row `x + r + 1`.
+  - `values()` sums `dv` down its columns, `dg` down its diagonals and their total along each row.
+- **Uses:** JOI 2012 Final D asks for the count of nonzero cells after unit updates.
+- **Left Out:** The source has this one orientation; a mirrored grid gives the others.
+
+### PrefixProduct
+
+- **Input:**
+  - `PrefixProduct<G>(a = {}, mon = {})` works over a group `G` (`S`, `op`, `e`, `inv`; [000-monoids.md](000-monoids.md#group-contract)) stored as `[[no_unique_address]] G m`; `op` need not commute. The input is copied.
+  - There is no size constructor (a product of identities has no use), and so no braced-list constructor either.
+- **Methods:**
+  - It keeps `p[i] = a[0] * ... * a[i - 1]`, and `prod(l, r)` returns `inv(p[l]) * p[r] = a[l] * ... * a[r - 1]` in order, `e()` for an empty range, with `0 <= l <= r <= n` asserted.
+  - `push(x)` appends an element in O(1) amortized, up to n = INT_MAX - 1 (asserted), so a DP may query sums of the elements already known. `PrefixSum::push` is the same operation. Both take their argument from the structure's own storage safely, since the new prefix is formed before the vector grows.
+  - `prefixProd(r)` returns `p[r]`. `push` and `prefixProd` never call `inv`, so over a plain monoid the type answers prefixes, and only `prod` and printing need the group.
+- **Cost:** The build costs O(n + 1) operations and a query two.
+- **Uses:** For growth at the front, reverse the order (`Opposite<G>` for a noncommutative `op`).
+
+### PrefixProductCompanion, PrefixSuffixProduct
+
+- **Input:**
+  - `PrefixProductCompanion::productsExceptSelf<M>(a, mon = {})` and `PrefixSuffixProduct<M>(a = {}, mon = {})`: `M` is any monoid, so zeros and elements without an inverse are allowed, where dividing the total fails.
+  - The input is read only; the result may be assigned to it.
+- **Result:** `productsExceptSelf` returns, for every `i`, the product of all elements but `a[i]`, in order: `a[0] * ... * a[i - 1] * a[i + 1] * ... * a[n - 1]`. An empty input gives an empty result and a single element gives `{e()}`.
+- **Methods:** `PrefixSuffixProduct` keeps both tables and answers `prodExcept(l, r)`, the product of the elements outside `[l, r)`, `0 <= l <= r <= n` asserted, by one operation. The empty range gives the whole product, so every prefix and suffix, the whole array included, must fit `S`.
+- **Algorithm:** `productsExceptSelf`: A forward pass writes the prefix products into the result and a backward pass multiplies the suffix products on, at most 3 * n operations.
+- **Why It Works:** Neither pass forms the product of the whole array, so with a bounded `S` only the proper prefixes, the proper suffixes and the results must fit.
+
+### StepSum
+
+- **Input:** `StepSum<T>(a, step)` asserts `step >= 1` (any step, also above n; n may be 0) and keeps one `PrefixSum` per residue class present: `min(step, n)` chains holding n values in total.
+- **Methods:** `sum(k, l, r)` asserts `0 <= k < step` and `0 <= l <= r <= n` and returns the sum of `a[i]` over `i` in `[l, r)` with `i % step == k`, `T(0)` for a class with no element. `T` is as in `PrefixSum`.
+- **Cost:** Setup and space are O(n + 1), a query O(1).
+- **Algorithm:** Chain k holds `a[k], a[k + step], ...`, and `before(x) = ceil((x - k) / step)` for `x > k` (0 otherwise) counts its elements below index x, so the answer is the chain's sum over `[before(l), before(r))`.
+
+### PeriodicPrefixSum, PeriodicPrefixSum2D
+
+- **Input:**
+  - `PeriodicPrefixSum<T>(a)` answers `sum(l, r)` on the infinite array `a[i mod n]`, and `PeriodicPrefixSum2D<T>(a)` answers `sum(x1, y1, x2, y2)` on the plane tiled by the grid, for `lng` coordinates `>= 0`. The pattern must be nonempty (asserted).
+  - `T` needs a constructor from `lng` and a product, and every intermediate must fit, or `T` is modular: in 1D every prefix sum over `[0, x)`, `x <= r`; in 2D every sum over `[0, x) x [0, y)`, `x <= x2`, `y <= y2`, and those over `[x1, x2) x [0, y1)` and `[x1, x2) x [0, y2)`. Nonnegative values need only the sum up to the far corner.
+- **Algorithm:** With `x = q * n + s`, the prefix up to `x` is `q` times the total plus the prefix of length `s`, and the grid applies this along each axis.
+
+### SubarraySums
+
+- **Input:** `T` is a commutative ring; `lng` holds every intermediate at the bounds of AtCoder ABC423 E (n = 3 * 10^5, values up to 100).
+- **Result:** `SubarraySums<T>(a).sum(l, r)` is the total over all subarrays inside `[l, r)` of their sums, 0 for an empty range.
+- **Algorithm:** With `P` the prefix sums of `a`, this is the sum of `P[j] - P[i]` over `l <= i < j <= r`; `P[x]` occurs `x - l` times with a plus and `r - x` times with a minus, so the total is `2 * sum(x * P[x]) - (l + r) * sum(P[x])` over `x` in `[l, r]`, from two prefix tables.
+
+### RhombusSum, DiagonalPrefixSum, TrianglePrefixSum, TrianglePrefixSumSimple
+
+- **Input:**
+  - The grid shapes (catalog survey 2026-11-27; contracts and formulas derived here) take an n x m nested vector with `n, m < INT_MAX` and equal row lengths (asserted; an empty outer vector is 0 x 0, n empty rows are n x 0) and keep only their tables, not the grid.
+  - Every shape is clipped to the grid: its center, apex or start may be any `int` cell, inside the grid or not, and cells outside contribute nothing. Radii and lengths are `int`, `r >= 0` and `len >= 0` asserted; coordinates are combined in `lng`, so `INT_MIN` and `INT_MAX` arguments are exact.
+  - `T` is an additive commutative group; for an integer `T` every sum of a subset of cells must fit `T`, which covers every intermediate (each is a subset sum, and each subtraction removes a subset of the set it is taken from).
+- **Methods:**
+  - `rhombusSum(x, y, r)`, `RhombusSum::sum` too: a rhombus at `(x, y)` of radius r holds the cells with `|i - x| + |j - y| <= r`.
+  - `pyramidSum(x, y, r)` adds the cells with `|j - y| <= i - x <= r` (apex `(x, y)` on top, `r + 1` rows widening downward), and `invertedPyramidSum(x, y, r)` the cells with `|j - y| <= x - i <= r` (apex at the bottom).
+  - `triangleSum(x, y, r, dx, dy)`, `dx, dy` in `{-1, 1}` (asserted), adds the cells `(x + dx * s, y + dy * t)` with `s, t >= 0` and `s + t <= r`, the isosceles right triangle with its right angle at `(x, y)` and legs of `r + 1` cells along `dx` and `dy`.
+  - `DiagonalPrefixSum::diagonalSum(x, y, len)` adds the cells `(x + t, y + t)` and `antiDiagonalSum(x, y, len)` the cells `(x + t, y - t)`, over `t` in `[0, len)`.
+  - `rhombusBorderSum(x, y, r)` adds the cells with `|i - x| + |j - y| == r`.
+- **Cost:**
+  - `RhombusSum`: setup and memory are O((n + m)^2): about 4 n m entries on a square grid, and impractical on a skinny one (a 20 x 50000 grid needs 2.5e9 entries), for which `TrianglePrefixSum::rhombusSum` gives the same answers in O(n * m). Its k = n + m - 1 is asserted below `INT_MAX`.
+  - `TrianglePrefixSumSimple`: each grid row the shape meets adds one clipped row-prefix difference, so a query costs O(min(r, n) + 1), and a large radius stays bounded by the grid.
+- **Algorithm:**
+  - `RhombusSum::sum` is the 45-degree rotated `PrefixSum2D`: cell `(i, j)` goes to row `u = i + j` and column `v = i - j + m - 1` of a k x k grid, `k = n + m - 1` (asserted below `INT_MAX`), and the rhombus is the rectangle `[x + y - r, x + y + r] x [x - y + m - 1 - r, x - y + m - 1 + r]` there, clipped to the grid, so a query is one rectangle sum.
+  - `RhombusSum` builds the rotated grid in place in the `PrefixSum2D` table. The data line's `k = n + m - 1` is the side of that rotated grid.
+  - `TrianglePrefixSum` holds two slanted tables of n * m entries, `su(p, s)` (cells with `i <= p`, `i + j <= s`) and `sv(p, d)` (cells with `i <= p`, `i - j <= d`), each built by one row prefix plus the entry of the row above, one column over, and a `PrefixSum2D` of the grid.
+  - Reductions of `TrianglePrefixSum`: Every other argument reduces to a stored one: rows past `n - 1` hold nothing; for `su` no row past `s` holds a cell and `s - p >= m - 1` takes whole rows; for `sv` no row past `d + m - 1` holds one and `p - d <= 0` takes whole rows.
+  - Within rows `<= p` no cell has both `i + j > s` and `i - j > d` when `2p <= s + d + 1` (their sum would put it below row `p`), so `cone(p, s, d) = sv(p, d) - (rows(p) - su(p, s))` sums the cells with `i <= p`, `i + j <= s`, `i - j <= d`.
+  - The protected helpers `belowU(p, s)` and `belowV(p, d)` read `su` and `sv` with that reduction, `rows(p)` sums the rows `<= p`, `cone` is the formula above and `corner(p, q)` sums the cells with `i <= p`, `j <= q` from the 2D prefix.
+  - `TrianglePrefixSum::rhombusSum` is four quadrant sums `Q(U, V) = cone(floor((U + V) / 2), U, V)` (cells with `i + j <= U`, `i - j <= V`, also when `U + V` is odd) by inclusion-exclusion over the rotated rectangle above.
+  - `TrianglePrefixSum::pyramidSum` takes the cells of rows `<= x + r` with `i + j >= x + y` and `i - j >= x - y`, that is `(rows - su) - (sv - Q)` at `p = x + r` with `Q` the quadrant below both bounds, and `invertedPyramidSum` is `cone(x, ...) - cone(x - r - 1, ...)`.
+  - `TrianglePrefixSum::triangleSum`: within its `r + 1` rows `(top, bottom]` the hypotenuse bound (`i + j` for `dx == dy`, `i - j` otherwise) implies the leg column bound except on one rectangle, which the 2D prefix subtracts.
+  - `TrianglePrefixSumSimple` offers the same four operations with the same contracts from one row-prefix table of n * (m + 1) entries. The protected `rowsSum(x, r, dir, cols)` adds, over the grid rows `x + dir * s` for `s` in `[0, r]`, the columns `[lo, hi]` that `cols(s)` gives, clipped.
+  - `DiagonalPrefixSum`: the grid cells form one interval of `t`, read from a zero-bordered prefix table along each direction ((n + 1) * (m + 1) entries each). The protected `line(x, y, len, dir)` is the clipped run of either direction and `id(i, j)` the flat index of the bordered tables.
+  - `rhombusBorderSum` adds the cell itself for `r = 0`, else four diagonal runs of `r` cells clockwise from the top (top to right, right to bottom, bottom to left, left to top), each holding its first corner, so each of the `4r` border cells is counted once.
+- **Uses:** `TrianglePrefixSumSimple` is the lighter form Priority keeps: 38 lines against 80 for `TrianglePrefixSum` by `10-grab.py`'s counts with dependencies, and a third of its memory. Its rhombus is also faster than `TrianglePrefixSum`'s below the crossover in Benchmarks.
+
+### Lite Forms
+
+- `TrianglePrefixSumLite`, in `005-prefix_sum_lite.hpp` (`00-Guidelines/03-cpp.md`, Lite Forms):
+  - It copies `TrianglePrefixSum`, with its `PrefixSum2D` and `prefix_sum_detail` helpers, the folder's input convention first: the element type `T` is a template parameter without a default and it builds from the grid `vector<vector<T>>`.
+  - It keeps the algorithm, bounds and results on the shared domain: the slanted tables `su` and `sv` and the reductions of `belowU`, `belowV`, `rows`, `cone` and `corner` described above, with the 2D prefix of the grid inlined as the flat zero-bordered table `box` of (n + 1) * (m + 1) entries, filled from the same row prefix as `su`;
+  - It has all four operations `triangleSum` (four orientations), `pyramidSum`, `invertedPyramidSum` and `rhombusSum` with their O(1) queries; the hook `debugView`, through a protected `cells()` that reads each cell as `pyramidSum(i, j, 0)`, writes the same text as the full type for the same grid, and the form has no `<<` (Printing).
+  - Every index into `box` is computed in `size_t`, so the bound `n, m < INT_MAX` of the full type's `checkedSize` is not needed: the kept ragged-row assertion makes `m` equal to `a[0].size()` exactly.
+  - It keeps the assertion that every row has `m` entries, which keeps the constructor's reads in bounds, and drops against the full type: the assertions `r >= 0` and `dx, dy in {-1, 1}` (every read is clipped to the tables whatever the arguments, so a violated one returns a meaningless sum and never leaves memory), the `n, m < INT_MAX` bound (above), and the default constructor (build from an empty grid).
+  - Its domain: every sum of a subset of the cells fits `T`, `T` with `+=` and binary `+` and `-`, `r >= 0`, `dx` and `dy` in `{-1, 1}`, any apex or center, cells outside the grid counting nothing.
+- The row's other types have no Lite form: `grab` prints each in at most 88 lines without its printing.
+
+### Printing
+
+- Every type (`03-cpp.md`, Printing):
+  - `os << x` writes the values the structure represents through `prefix_sum_detail::print`, the entries of a row apart by one space, the rows of a grid apart by a line break and the planes of a 3D array apart by an empty line (an n x 0 grid writes `n - 1` line breaks, an empty structure nothing), each value by `T`'s own `<<`.
+  - The `debugView` hook records the same values as one nested sequence through `out(values)`; the k-dimensional types record `out("shape", n)` and then `out("cells", values)` with the cells flat in row-major order. Both take a `const` object and leave it unchanged.
+  - Where the type keeps no plain copy of its values, the protected `cells()` rebuilds them from its public queries with `prefix_sum_detail::table` (`{f(0), ..., f(n - 1)}`, or the n x m grid of `f(i, j)`).
+- `PrefixSum` writes `a[i] = sum(i, i + 1)` in O(n) time and memory, `PrefixSum2D` the grid `sum(i, j, i + 1, j + 1)` in O((n + 1) * (m + 1)).
+- `DifferenceArray`, `DifferenceArray2D`: `<<` and the hook write `values()`, at its cost.
+- `PrefixSum3D` prints the cells `sum(x, y, z, x + 1, y + 1, z + 1)` in O((n + 1) * (m + 1) * (k + 1)) time and memory, `DifferenceArray3D` its `values()`. The flat index `id(x, y, z)` of each type is a protected helper.
+- `PrefixSumND`, `DifferenceArrayND`: Printing writes the cells flat in row-major order, nothing for a shape with a zero-length axis and the one cell for k = 0. `DifferenceArrayND` writes `values()`; `PrefixSumND`'s protected `cells()` differentiates a copy of its table per axis and keeps the entries with every padded coordinate above 0, O(N * (k + 1)) time and O(N) memory.
+- `PrefixProduct`: `<<` writes `a[i] = prod(i, i + 1)` for every `i`, which needs a `<<` for `S`, in O(n) operations and memory.
+- `PrefixSuffixProduct`: `<<` writes the prefix products and then the suffix products, one row each, since a monoid does not give the elements back; the hook names the two.
+- `StepSum`: `<<` writes the sequence `a[i] = sum(i % step, i, i + 1)` in O(n) time and memory.
+- `PeriodicPrefixSum`, `PeriodicPrefixSum2D`: printing writes one period.
+- Grid shapes: each grid shape writes the grid it was built from, cell `(i, j)` read back by `RhombusSum::sum(i, j, 0)`, `diagonalSum(i, j, 1)` or `pyramidSum(i, j, 0)` (O(1) each), in O((n + 1) * (m + 1)) time and memory.
 
 ### Internals
 
@@ -123,11 +604,25 @@ Difference arrays reconstruct offline; online range-update and range-query struc
 - `DifferenceArrayND(const vector<T> &a, const vector<int> &shape)`
   - Guard, `std::ranges::copy(a.begin(), a.begin() + min(a.size(), d.size()), d.begin());`: with `NDEBUG` a longer `a` than the shape's cell count would write past `d`; the `min` keeps the copy inside it. With assertions on, `a.size() == d.size()` holds and the `min` changes nothing.
 
+### Legacy Mapping
+
+| Removed | Replacement |
+|---|---|
+| `rebuild(a)` of `PrefixSum`, `PrefixSum2D`, `DifferenceArray`, `DifferenceArray2D` (prune, 2026-10-13) | `x = PrefixSum<T>(a)` and likewise for each type; the new object is built before the assignment, so `a` may be `x`'s own storage, with one more copy of the storage alive meanwhile |
+
 ## Feature-to-Test Map
 
-The Python entry and the C++ oracle suite share the stem under `96-Local Testing/02-Data Structures`; the runner, configurations and failure reporting are described in [00-notes.md](00-notes.md#foundations-rows-0108-ds01ds02).
+`96-Local Testing/02-Data Structures/005-prefix_sum_tester.py` runs the oracle suite `005-prefix_sum_tester.cpp`, whose groups the table names; the runner, configurations and failure reporting are described in [00-notes.md](00-notes.md#foundations-rows-0108-ds01ds02). What each mode runs:
 
-| Operation | Test (`005-prefix_sum_tester.cpp` group) | Oracle |
+- Quick mode uses length 4, 2x2, depth 2 and 15 cases; arithmetic histories of length 4 and depth 2, products through length 2, 3D dimensions <= 2 and 3D depth 2.
+- Stress uses length 8, history depth 4 and 400 cases; products through length 4 (346,201) and 600 product trials; 3D depth 4 (2x2x2 capped at depth 3; 2.13M nodes) and 250 random 3D trials.
+- The ND groups use, by mode quick / full / stress: every 53rd box at k = 4..6 in quick (every box otherwise), history depth 2 / 3 / 4, 15 / 120 / 500 random trials, 9 / 12 / 12 axes of length 2 with 30 / 150 / 150 operations, a 2,000 / 100,000 / 100,000-cell line, 150 / 1,500 / 6,000 extreme-value tries, 16 / 20 / 20 unit axes, and the largest admitted shapes in full and stress only.
+- The groups of 2026-12-22, quick / full / stress:
+  - `exceptSelf` permutations through length 2 / 3 / 4, ternary arrays through 5 / 7 / 8 and 20 / 150 / 600 random trials;
+  - `pushes` 10 / 60 / 200; `exceptRange` n <= 6 / 12 / 20; `online` 60 / 600 / 3000 histories; `polynomials` n <= 5 / 8 / 8 and 20 / 150 / 600 histories;
+  - `triangles` grids to 4 / 6 / 6 and 20 / 150 / 600 random; `periodics` periods to 3 / 4 / 4 and 200 / 2000 / 10000 far ranges; `subarraySums` 30 / 200 / 800 arrays.
+
+| Operation | Test | Oracle |
 |---|---|---|
 | `PrefixSum`/`DifferenceArray`: `prefixSum`, `sum`, `add`, `values` | `arrays` | Ternary arrays through length 7, all range sums and updates, and depth-3 histories |
 | `PrefixSum2D`/`DifferenceArray2D` | `matrices` | Every ternary matrix through 2x3 and every rectangle |
@@ -158,39 +653,26 @@ The Python entry and the C++ oracle suite share the stem under `96-Local Testing
 | `<<`, `debugView` of all 21 types | `printing` | Literal text of a small value of each type: 1D sequences, 2 x 3 grids, 2 x 1 x 2 and 2 x 1 x 1 arrays, a 2 x 3 shape, `addArithmetic` and box updates; the empty value of every type but the periodic two, whose pattern is nonempty, a 2 x 0 grid, and k = 0 and a zero-length axis for both ND types |
 | `StepSum`: ctor, `sum` | `stepSums` | A direct loop over `[l, r)` keeping `i % step == k`: every n <= 8 (quick 5), step 1..n + 3, every k and l <= r, on distinct powers of two (each index set has its own total) and random ternary values (126 arrays); 100 random trials (n <= 200, 200 queries); `PrefixSum::sum` at step 1; 128-bit and wrapping `uint32_t`, n = 0, step `INT_MAX`, k >= n, int64 extremes that cancel, copy, move and reconstruction |
 
-The groups of 2026-12-22, quick / full / stress: `exceptSelf` permutations through length 2 / 3 / 4, ternary arrays through 5 / 7 / 8 and 20 / 150 / 600 random trials; `pushes` 10 / 60 / 200; `exceptRange` n <= 6 / 12 / 20; `online` 60 / 600 / 3000 histories; `polynomials` n <= 5 / 8 / 8 and 20 / 150 / 600 histories; `triangles` grids to 4 / 6 / 6 and 20 / 150 / 600 random; `periodics` periods to 3 / 4 / 4 and 200 / 2000 / 10000 far ranges; `subarraySums` 30 / 200 / 800 arrays.
-
-Quick mode uses length 4, 2x2, depth 2 and 15 cases; arithmetic histories of length 4 and depth 2, products through length 2, 3D dimensions <= 2 and 3D depth 2. Stress uses length 8, history depth 4 and 400 cases; products through length 4 (346,201) and 600 product trials; 3D depth 4 (2x2x2 capped at depth 3; 2.13M nodes) and 250 random 3D trials. The ND groups use, by mode quick / full / stress: every 53rd box at k = 4..6 in quick (every box otherwise), history depth 2 / 3 / 4, 15 / 120 / 500 random trials, 9 / 12 / 12 axes of length 2 with 30 / 150 / 150 operations, a 2,000 / 100,000 / 100,000-cell line, 150 / 1,500 / 6,000 extreme-value tries, 16 / 20 / 20 unit axes, and the largest admitted shapes in full and stress only.
-
 ## Commands and Results
 
-Library-wide runs of 2026-11-10 (SUP25; Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, build cache emptied before each cold run), all passed. Times are compile + run seconds for this suite.
+2026-12-22 (DS02 follow-ups 1 and 2), Linux x86-64, Intel Core i9-11900H, GNU++20, GCC 16.2.1 and GCC 14.4.1, beside other sessions at a load of 30 to 75 on 16 threads, so times are upper bounds. Run times are optimized / checked / ASan-UBSan.
 
-| Command | Pre-flight quick peak | Optimized | Checked | ASan-UBSan | MEMORY peak |
-|---|---|---|---|---|---|
-| `python3 '96-Local Testing/01-run.py' --mode full` (GCC 16.2.1) | 788 MB | 0.2 + 1.0 | 18.0 + 1.1 | 19.7 + 7.4 | 1011 MB |
-| `CXX=g++-14 python3 '96-Local Testing/01-run.py' --mode full` (GCC 14.4.1) | 852 MB | 0.2 + 1.2 | 21.4 + 1.2 | 23.1 + 6.7 | 1053 MB |
-| `python3 '96-Local Testing/01-run.py' --mode quick` | | 29.4 + 0.1 | 20.2 + 0.5 | | 783 MB |
-| `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | 790 MB | 0.1 + 0.9 | 7.8 + 1.1 | 8.0 + 9.7 | 664 MB |
-
-Package runs of 2026-12-22 (DS02 follow-ups 1 and 2; `python3 '96-Local Testing/07-checks.py' DS02`): GCC 16.2.1, GCC 14.4.1 (`CXX=g++-14`), Linux x86-64, i9-11900H, beside other sessions at a load of 30 to 75 on 16 threads, so times are upper bounds. Run times are optimized / checked / ASan-UBSan.
-
-| Command | Result |
+| Run | Result |
 |---|---|
-| `python3 '96-Local Testing/02-Data Structures/005-prefix_sum_tester.py' --mode full --seed 1` | PASS, 3 configurations, 22,252,837 checks each (17 more with `NDEBUG`), 132 probes; run 30.2 / 94.7 / 330.8 s; MEMORY peak 2182 MB |
-| `CXX=g++-14 python3 '96-Local Testing/02-Data Structures/005-prefix_sum_tester.py' --mode full --seed 1` | PASS, same checks and probes; run 31.8 / 58.2 / 290.1 s; MEMORY peak 1975 MB |
-| `python3 '96-Local Testing/02-Data Structures/005-prefix_sum_tester.py' --mode stress --seed 1` | PASS, 54,205,117 checks, 132 probes; run 44.1 / 92.1 / 606.4 s (limit 720 s); MEMORY peak 2262 MB |
-| `python3 '96-Local Testing/05-extraction.py' ops --mode full --filter 005-prefix_sum`, `testers` and `lite --check` | PASS: 79 operations in 59 extractions on g++ and g++-14, the tester's quick run on its extracted build, 0 failures |
-| `python3 '96-Local Testing/02-integration.py'` | PASS |
+| full, seed 1, GCC 16.2.1 | PASS, 3 configurations, 22,252,837 checks each (17 more with `NDEBUG`), 132 probes; run 30.2 / 94.7 / 330.8 s; MEMORY peak 2182 MB |
+| full, seed 1, GCC 14.4.1 | PASS, same checks and probes; run 31.8 / 58.2 / 290.1 s; MEMORY peak 1975 MB |
+| stress, seed 1 | PASS, 54,205,117 checks, 132 probes; run 44.1 / 92.1 / 606.4 s (limit 720 s); MEMORY peak 2262 MB |
+| extraction `ops`, `testers`, and `lite --check` | PASS: 79 operations in 59 extractions on g++ and g++-14, the tester's quick run on its extracted build, 0 failures |
+| `02-integration.py` | PASS |
 | `08-migration.py --check DS02`, `03-workspace.py --check`, `03-consistency.py` and `--braces` | PASS |
 
-A first ASan-UBSan full run, on the header before the review's fixes and at a load of 75 to 110, hit the 720 s limit; the runs above repeat it.
-
-Review (2026-12-22): one `@reviewer` pass over both follow-ups confirmed the algorithms with its own probes and found no wrong answer. Fixed from it: braced lists of `PolynomialDifferenceArray` mean values; `get`, `addPolynomial` and `addBinomial` stay bounded under `NDEBUG`; `addBinomial` asserts a field for k >= 2; the overflow contract of the periodic types; four complexity lines and the missing ones of `clear` and `<<`; 12 probes and the mode sizes.
-
-SUP35 conversion (2026-12-20 to 2026-12-21; `03-cpp.md`, Comments, Conversion), in its four steps. Comments and layout: on the header as that step left it, `python3 '96-Local Testing/06-compare.py' tokens` against commit e3d16c3, the last before the conversion, gave IDENTICAL. Access: the helpers stand under `protected:` (11 structs). Printing: `<<` and the `debugView` hook, with the printing test of the tester. Contracts: `## Contracts` above and the guards under `### Internals`. Then `python3 '96-Local Testing/07-checks.py' --headers <the 17 converted headers of this folder> --jobs 6` passed every stage of this header: the tester in full mode on g++ 16.2.1 (peak 2335 MB) and g++-14 (peak 2308 MB), one stress round (peak 2540 MB), extraction `ops`, `testers` and `lite`, and the coverage run below. The shared stages passed in the same run: `02-integration.py` (840 s, peak 6836 MB), the quick runs of the 40 testers that include a converted header, the testers of the plan, hook, grab and migration tools, the workspace check, the validator and the brace check; the consistency tool's tester, which had counted rows while the tree changed, passed on its rerun of 2026-12-21.
-
-Review (2026-12-21): three `@reviewer` passes over the folder's conversion, each on a third of its headers, led to these changes here: the values constructor of `PrefixSumND` returns at once when an axis has no cell or a negative length (tagged, with its item under Internals), its update line names the amortized bound of `add` and `addArithmetic`, `TrianglePrefixSum` has the data line of its two diagonal tables, and the tester covers values beside a zero-length or negative axis, an add from a negative lo and a box from a negative lo under NDEBUG. `python3 '96-Local Testing/07-checks.py' --headers <the 14 headers the review changed> --jobs 6` (190 stages) then passed the full runs on g++ 16.2.1 and g++-14, the stress round, extraction `ops`, `testers` and `lite`, and the coverage run. The negative-axis test of that guard was added after this run.
+```bash
+python3 '96-Local Testing/07-checks.py' DS02
+python3 '96-Local Testing/02-Data Structures/005-prefix_sum_tester.py' --mode full --seed 1      # CXX=g++-14 for the floor
+python3 '96-Local Testing/02-Data Structures/005-prefix_sum_tester.py' --mode stress --seed 1
+python3 '96-Local Testing/05-extraction.py' ops --mode full --filter 005-prefix_sum
+python3 '96-Local Testing/02-integration.py'
+```
 
 Coverage run (2026-12-22, header blob `4b9b3f8d4d21`; `05-testing.md`, Coverage), the stage `005-prefix_sum coverage`:
 
@@ -203,7 +685,7 @@ CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<cov
 llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # 250 branches, 60 with an outcome never taken
 ```
 
-Listed as never run or never taken: the failure paths of the assertions at lines 6, 19, 22, 48, 84, 90, 92, 93, 111, 115, 120, 122, 140, 148, 154, 186, 188, 192, 210, 222, 236, 267, 271, 282, 309, 316, 352, 355, 357, 396, 412, 422, 424, 447, 459, 493, 496, 508, 510, 551, 587, 595, 614, 617, 633, 637, 666, 688, 698, 721, 729, 731, 734, 788, 793, 798, 836, 845, 848 and 851, which the checked build's `--invalid` probes reach in processes the coverage run does not count; line 574: the return of `values()` of `DifferenceArrayND` after named-return elision: the lines before it run, and gcov ties only the destructor of `a` on the exception path to it, a compiler-generated edge.
+Listed as never run or never taken: the failure paths of the assertions at lines 6, 19, 22, 48, 87, 93, 95, 96, 114, 118, 123, 125, 144, 154, 156, 181, 184, 196, 198, 235, 243, 249, 281, 283, 287, 305, 317, 331, 362, 366, 377, 404, 411, 441, 453, 491, 537, 540, 542, 581, 599, 607, 626, 629, 645, 649, 678, 703, 713, 736, 744, 746, 749, 803, 808, 813, 851, 860, 863 and 866, which the checked build's `--invalid` probes reach in processes the coverage run does not count; line 514: the return of `values()` of `DifferenceArrayND` after named-return elision: the lines before it run, and gcov ties only the destructor of `a` on the exception path to it, a compiler-generated edge. (Line numbers of the header after the move of 2026-12-23, `Machine code` line.)
 
 Coverage run (2026-12-22, lite blob `59df83be5f4c`; `05-testing.md`, Coverage), the stage `005-prefix_sum coverage` (its Lite form, in the same builds):
 
@@ -220,6 +702,8 @@ Listed as never run or never taken: the failure paths of the assertions at line 
 
 ## Benchmarks
 
+### Rhombus Sums
+
 Rhombus sums by `RhombusSum::sum`, `TrianglePrefixSum::rhombusSum` and `TrianglePrefixSumSimple::rhombusSum` (`96-Local Testing/02-Data Structures/005-prefix_sum_benchmark.py --runs 3`, 2026-11-28): i9-11900H, GCC 15.3.0 and GCC 16.2.1 at `-O2` with assertions, `lng` cells uniform in [0, 1000), 10^6 uniform centers inside the grid shared by the three types, sums compared; medians of 3 runs in ns per query on GCC 15.3.0, beside other sessions, so wall-clock varies by about 10–20% (GCC 16.2.1 ranks the forms the same way). Raw log `005-prefix_sum_benchmark.json` (git-ignored).
 
 | Grid | r = 0 | r = 1 | r = 3 | r = 4 | r = 8 | r = 16 | r = 64 |
@@ -229,11 +713,19 @@ Rhombus sums by `RhombusSum::sum`, `TrianglePrefixSum::rhombusSum` and `Triangle
 | 2000 x 2000 | 28.0 / 112.6 / 27.5 | 30.9 / 126.5 / 53.4 | 33.5 / 123.1 / 92.5 | 35.1 / 130.7 / 127.4 | 36.6 / 125.5 / 206.3 | 33.2 / 124.9 / 411.8 | 36.6 / 132.8 / 1465.9 |
 | 20 x 50000 | — / 79.1 / 16.5 | — / 100.8 / 18.5 | — / 89.7 / 26.7 | — / 102.8 / 29.6 | — / 87.1 / 50.9 | — / 87.3 / 65.6 | — / 78.5 / 67.8 |
 
-Cells are rotated / tables / per row; the driver skips the rotated grid above 2^27 entries (the 20 x 50000 grid needs 2.5e9). The rotated grid's single rectangle sum is the fastest wherever it fits, so `RhombusSum` is that form; the slanted tables read 12 entries in different rows and are 4–6 times slower, and stay in `TrianglePrefixSum`, which needs them for the triangles and gives the rhombus in O(n * m) memory. The per-row form is faster than the tables below a crossover between r = 4 (2000 x 2000) and r = 16 (1000 x 1000), and at every radius on a grid of few rows (the 20 x 50000 grid), since it reads at most min(2r + 1, n) rows; it matches the rotated grid only at r <= 1, within noise. An earlier run of 2026-11-28 (the slanted tables against the per-row form, also at 3000 x 3000, GCC 15 and 16) gave the same crossover, and a scratch run of the per-row form reading its row prefixes from `su` (two reads in two rows) won only at r = 0.
+Cells are rotated / tables / per row; the driver skips the rotated grid above 2^27 entries (the 20 x 50000 grid needs 2.5e9).
+
+**Conclusion:** The rotated grid's single rectangle sum is the fastest wherever it fits, so `RhombusSum` is that form; the slanted tables read 12 entries in different rows and are 4–6 times slower, and stay in `TrianglePrefixSum`, which needs them for the triangles and gives the rhombus in O(n * m) memory.
+
+The per-row form is faster than the tables below a crossover between r = 4 (2000 x 2000) and r = 16 (1000 x 1000), and at every radius on a grid of few rows (the 20 x 50000 grid), since it reads at most min(2r + 1, n) rows; it matches the rotated grid only at r <= 1, within noise.
+
+An earlier run of 2026-11-28 (the slanted tables against the per-row form, also at 3000 x 3000, GCC 15 and 16) gave the same crossover, and a scratch run of the per-row form reading its row prefixes from `su` (two reads in two rows) won only at r = 0.
 
 ## Sources
 
-| Source | Actual reading and use |
+The sources of 2026-12-22 are filed ([00-sources.md](00-sources.md#fetched-2026-12-22-ds02-follow-up)). References inspected on 2026-09-27; the DS02 rows on 2026-11-12 ([00-sources.md](00-sources.md#fetched-2026-11-12-ds02-sweep)).
+
+| Source | Use |
 |---|---|
 | [Competitive Programmer's Handbook](https://cses.fi/book/book.pdf), saved repository edition, chapter 9 | pp84–85/93 independently support 1D/2D prefix inclusion-exclusion and endpoint differences. |
 | [KACTL](https://github.com/kth-competitive-programming/kactl), saved repository PDF | SubMatrix reference. Its empty-input constructor is not copied; empty matrices need an explicit contract here. |
@@ -249,17 +741,13 @@ Cells are rotated / tables / per row; the driver skips the rotated grid above 2^
 | TITAN `cycle_cumsum`; AtCoder ABC331 D | `PeriodicPrefixSum`, `PeriodicPrefixSum2D`. |
 | AtCoder ABC423 E | `SubarraySums`. |
 
-The sources of 2026-12-22 are filed ([00-sources.md](00-sources.md#fetched-2026-12-22-ds02-follow-up)).
-
-References inspected on 2026-09-27; the DS02 rows on 2026-11-12 ([00-sources.md](00-sources.md#fetched-2026-11-12-ds02-sweep)).
-
 ## Limits and Handoffs
 
 None.
 
 ## Aliases
 
-Search aliases (SUP24, grab --find): rhombus sum, diamond sum, Manhattan ball sum, 菱形求和, 斜前缀和, 对角线前缀和, triangle sum, 三角形前缀和, pyramid sum; cumulative sum, difference array (OI Wiki: 前缀和 & 差分); Library Checker `static_range_sum`, 二维前缀和, 二维差分, 差分数组, 子矩阵和, 静态区间和; 3D prefix sum, 三维前缀和, 三维差分, 高维前缀和, k-dimensional prefix sum, N-dimensional difference array, 多维前缀和, 高维差分, arithmetic progression add, 等差数列加, 二阶差分, prefix product, 前缀积, step sum, residue class sum, 等间隔求和; product of array except self (LeetCode 238), all but one products, product array puzzle, 除自身以外数组的乘积, 缺一问题; gcd except a range; online cumulative sum, online imos, imos method, いもす法, 累積和; range add polynomial, 区间加多项式, 区间加组合数, Curious Array; triangle imos, 三角形差分; cyclic prefix sum, tiled grid sum, 周期前缀和; sum of subarray sums, 子数组和之和.
+rhombus sum, diamond sum, Manhattan ball sum, 菱形求和, 斜前缀和, 对角线前缀和, triangle sum, 三角形前缀和, pyramid sum; cumulative sum, difference array (OI Wiki: 前缀和 & 差分); Library Checker `static_range_sum`, 二维前缀和, 二维差分, 差分数组, 子矩阵和, 静态区间和; 3D prefix sum, 三维前缀和, 三维差分, 高维前缀和, k-dimensional prefix sum, N-dimensional difference array, 多维前缀和, 高维差分, arithmetic progression add, 等差数列加, 二阶差分, prefix product, 前缀积, step sum, residue class sum, 等间隔求和; product of array except self (LeetCode 238), all but one products, product array puzzle, 除自身以外数组的乘积, 缺一问题; gcd except a range; online cumulative sum, online imos, imos method, いもす法, 累積和; range add polynomial, 区间加多项式, 区间加组合数, Curious Array; triangle imos, 三角形差分; cyclic prefix sum, tiled grid sum, 周期前缀和; sum of subarray sums, 子数组和之和.
 
 ## History
 
@@ -267,10 +755,13 @@ Search aliases (SUP24, grab --find): rhombus sum, diamond sum, Manhattan ball su
 - 2026-10-07: DS02 re-audit: findings 3, 4, 10–15, 17, 19, 20, 23 and 24 (of 24 package findings) addressed in this header; full and stress passed on g++. The independent review confirmed findings 2–24 fixed, accepted the contract-based resolution of finding 1 and raised five findings, all fixed.
 - 2026-10-13: prune removed the four `rebuild` methods (cases moved to reconstruction by assignment); full passed on g++ and g++-14.
 - 2026-11-07: SUP24 added the search aliases, including common Chinese names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs passed.
 - 2026-11-12: DS02 added `DifferenceArray::addArithmetic`, `PrefixProduct`, `PrefixSum3D`, `DifferenceArray3D` (sweep: hitonanode, maspypy, OI Wiki) and `StepSum` (suisen; adopted by user decision after the review), with 25 probes. The independent review's findings (product bound, `DifferenceArray3D` flat bound, the `PrefixSum` keep row) were fixed or recorded. full on g++ and g++-14, stress, extraction, integration and consistency passed.
 - 2026-11-12: DS02 `/finish`: `integrate3D` returns before forming `m * k` on an empty axis (`DifferenceArray3D` with no planes and wide planes overflowed); `values()` no longer builds an m-row prototype when there are no planes (the review's `(0, 50000000, 1)` took 1.2 GB, and `(0, INT_MAX, 0)` would take 48 GiB); the dead empty-axis return of `differentiate3D` removed; the `DifferenceArray3D` complexity line gained its shape terms. full on g++ and g++-14, stress, extraction, integration and consistency passed.
 - 2026-11-27: DS02 limits recheck: the scope boundaries moved from Limits and Handoffs to Contracts (Scope); the open three-dimension cap became `PrefixSumND` and `DifferenceArrayND` (user decision 2026-11-27), with the 3D types moved onto the shared per-axis helpers; the tests found invalid axes after an empty one unchecked and a zero-axis domain narrower than 3D (both fixed), and a test closed the `NDEBUG` corner blow-up (an optimized-build exception, user decision 2026-11-27); the independent review found signed `int` overflow in the `PrefixSumND(a, shape)` odometer on valid shapes near `INT_MAX` and `hi < 0` not counted as empty under `NDEBUG` (both fixed, with regression tests); 20 probes added; full on g++ and g++-14, stress, extraction and integration passed.
 - 2026-11-28: DS02 `/finish` follow-up 2 (omission sweep 2026-11-27): `RhombusSum` (the rotated `PrefixSum2D` the row names), `DiagonalPrefixSum`, `TrianglePrefixSum` (slanted prefix tables in O(n * m), with `rhombusSum` for grids too skinny for the rotated one) and its lighter per-row form `TrianglePrefixSumSimple` added on the Benchmarks measurements; the extremes test found `int` overflow at `INT_MIN` in two `triangleSum` offsets (fixed); the reviews corrected the `rhombusBorderSum` side description and the Priority reasons, and added the size probes; 23 probes added. The `ndBoundaries` row now cites the adopted `NDEBUG` boundedness rule.
 - 2026-11-28: tests added: probes `difference-negative-size`, `step-class-past-end`, the boxes empty in one axis on a `LLONG_MAX` cell, three max-size probes, the largest admitted `PrefixSum3D`, the wide-plane test, the `NDEBUG` test of 64 empty axes.
-- 2026-12-22: DS02 follow-ups 1 and 2: `productsExceptSelf` (RE05, maspypy) and the operations its completeness sweep found: `push`, `prefixProd`, `PrefixSuffixProduct`, `OnlineDifferenceArray`, `PolynomialDifferenceArray`, `TriangleDifferenceArray`, `PeriodicPrefixSum`, `PeriodicPrefixSum2D`, `SubarraySums`; 31 probes added. `excludeOne`, `steepTriangleCover` and `boundedKnapsackExceptItem` went to their rows 063, 071 and 06/029. The review's eight findings were fixed; full on g++ and g++-14, stress, coverage, extraction and integration passed.
+- 2026-12-20: SUP35 conversion (2026-12-20 to 2026-12-21; `03-cpp.md`, Comments, Conversion), in its four steps. Comments and layout: on the header as that step left it, `python3 '96-Local Testing/06-compare.py' tokens` against commit e3d16c3, the last before the conversion, gave IDENTICAL. Access: the helpers stand under `protected:` (11 structs). Printing: `<<` and the `debugView` hook, with the printing test of the tester. Contracts: `## Contracts` above and the guards under `### Internals`. Then `python3 '96-Local Testing/07-checks.py' --headers <the 17 converted headers of this folder> --jobs 6` passed every stage of this header: the tester in full mode on g++ 16.2.1 (peak 2335 MB) and g++-14 (peak 2308 MB), one stress round (peak 2540 MB), extraction `ops`, `testers` and `lite`, and the coverage run. The shared stages passed in the same run: `02-integration.py` (840 s, peak 6836 MB), the quick runs of the 40 testers that include a converted header, the testers of the plan, hook, grab and migration tools, the workspace check, the validator and the brace check; the consistency tool's tester, which had counted rows while the tree changed, passed on its rerun of 2026-12-21.
+- 2026-12-21: SUP35 review: three `@reviewer` passes over the folder's conversion, each on a third of its headers, led to these changes here: the values constructor of `PrefixSumND` returns at once when an axis has no cell or a negative length (tagged, with its item under Internals), its update line names the amortized bound of `add` and `addArithmetic`, `TrianglePrefixSum` has the data line of its two diagonal tables, and the tester covers values beside a zero-length or negative axis, an add from a negative lo and a box from a negative lo under NDEBUG. `python3 '96-Local Testing/07-checks.py' --headers <the 14 headers the review changed> --jobs 6` (190 stages) then passed the full runs on g++ 16.2.1 and g++-14, the stress round, extraction `ops`, `testers` and `lite`, and the coverage run. The negative-axis test of that guard was added after this run.
+- 2026-12-22: DS02 follow-ups 1 and 2: `productsExceptSelf` (RE05, maspypy) and the operations its completeness sweep found: `push`, `prefixProd`, `PrefixSuffixProduct`, `OnlineDifferenceArray`, `PolynomialDifferenceArray`, `TriangleDifferenceArray`, `PeriodicPrefixSum`, `PeriodicPrefixSum2D`, `SubarraySums`; 31 probes added. `excludeOne`, `steepTriangleCover` and `boundedKnapsackExceptItem` went to their rows 063, 071 and 06/029. The review's eight findings were fixed; full on g++ and g++-14, stress, coverage, extraction and integration passed. A first ASan-UBSan full run, on the header before the review's fixes and at a load of 75 to 110, hit the 720 s limit; the runs above repeat it. One `@reviewer` pass over both follow-ups confirmed the algorithms with its own probes and found no wrong answer. Fixed from it: braced lists of `PolynomialDifferenceArray` mean values; `get`, `addPolynomial` and `addBinomial` stay bounded under `NDEBUG`; `addBinomial` asserts a field for k >= 2; the overflow contract of the periodic types; four complexity lines and the missing ones of `clear` and `<<`; 12 probes and the mode sizes.
+- 2026-12-23: SUP51: the Overview, the groups and the order of the header's structs (only blocks moved), and the rest of this document in the shape of `02-structure.md` (Header Documents). The run table of 2026-11-10 (SUP25) left Commands and Results, which keeps the latest run; git holds it.

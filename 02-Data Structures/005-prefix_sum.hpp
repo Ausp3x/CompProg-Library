@@ -73,6 +73,9 @@ namespace prefix_sum_detail {
             return os;}}
 } // namespace prefix_sum_detail
 
+
+// --- PREFIX SUMS ---
+
 // S: O(n + 1); U: O(1) amortized; Q: O(1); M: O(n + 1)
 // D: n < INT_MAX, T an additive commutative group with zero T(0)
 template<typename T>
@@ -129,6 +132,98 @@ struct PrefixSum2D {
 protected:
     vector<vector<T>> cells() const { return prefix_sum_detail::table(n, m, [&](int i, int j) { return sum(i, j, i + 1, j + 1); }); }
 };
+
+// S: O((n + 1) * (m + 1) * (k + 1)); U: NA; Q: O(1); M: O((n + 1) * (m + 1) * (k + 1))
+// D: (n + 1) * (m + 1) * (k + 1) <= INT_MAX, boxes [x1, x2) x [y1, y2) x [z1, z2), T as in PrefixSum
+template<typename T>
+struct PrefixSum3D {
+    int n, m, k;
+    vector<T> p;
+
+    explicit PrefixSum3D(int n = 0, int m = 0, int k = 0) : n(n), m(m), k(k) {
+        assert(0 <= n && 0 <= m && 0 <= k && (lll(n) + 1) * (lll(m) + 1) * (lll(k) + 1) <= INT_MAX);
+        p.assign(size_t(n + 1) * size_t(m + 1) * size_t(k + 1), T(0));}
+    explicit PrefixSum3D(const vector<vector<vector<T>>> &a) : PrefixSum3D(0, 0, 0) {
+        auto dims = prefix_sum_detail::shape3D(a);
+        *this = PrefixSum3D(dims[0], dims[1], dims[2]);
+        for (int x = 0; x < n; ++x) {
+            for (int y = 0; y < m; ++y) {
+                for (int z = 0; z < k; ++z) { p[id(x + 1, y + 1, z + 1)] = a[x][y][z]; }}}
+        prefix_sum_detail::integrateAxes(p, {(m + 1) * (k + 1), k + 1, 1});}
+
+    T prefixSum(int x, int y, int z) const { assert(0 <= x && x <= n && 0 <= y && y <= m && 0 <= z && z <= k); return p[id(x, y, z)]; }
+    T sum(int x1, int y1, int z1, int x2, int y2, int z2) const {
+        assert(0 <= x1 && x1 <= x2 && x2 <= n && 0 <= y1 && y1 <= y2 && y2 <= m && 0 <= z1 && z1 <= z2 && z2 <= k);
+        auto column = [&](int x, int y) { return p[id(x, y, z2)] - p[id(x, y, z1)]; };
+        return (column(x2, y2) - column(x2, y1)) - (column(x1, y2) - column(x1, y1));}
+
+    // T: O((n + 1) * (m + 1) * (k + 1)); M: O((n + 1) * (m + 1) * (k + 1))
+    friend ostream &operator<<(ostream &os, const PrefixSum3D &a) { return prefix_sum_detail::print(os, a.cells()); }
+    template<class Out> friend void debugView(const PrefixSum3D &a, Out &out) { out(a.cells()); }
+
+protected:
+    int id(int x, int y, int z) const { return (x * (m + 1) + y) * (k + 1) + z; }
+    vector<vector<vector<T>>> cells() const {
+        return prefix_sum_detail::table(n, [&](int x) {
+            return prefix_sum_detail::table(m, k, [&](int y, int z) { return sum(x, y, z, x + 1, y + 1, z + 1); });});}
+};
+
+// S: O(N * log(N + 1) + k); U: NA; Q: O(k + 2^f); M: O(N + k)
+// D: N = prod(n_i + 1) <= INT_MAX, f = the count of axes with lo_i > 0, row-major cells, boxes [lo_i, hi_i)
+template<typename T>
+struct PrefixSumND {
+    int k;
+    vector<int> n, stride;
+    vector<T> p;
+
+    explicit PrefixSumND(const vector<int> &shape = {}) : k(prefix_sum_detail::checkedSize(shape.size())), n(shape) {
+        lng total = prefix_sum_detail::strides(n, 1, stride);
+        assert(std::ranges::all_of(n, [](int x) { return x >= 0; }) && total <= INT_MAX);
+        p.assign(size_t(total), T(0));}
+    PrefixSumND(const vector<T> &a, const vector<int> &shape) : PrefixSumND(shape) {
+        assert(lng(a.size()) == accumulate(n.begin(), n.end(), lng(1), std::multiplies<lng>()));
+        if (std::ranges::any_of(n, [](int x) { return x <= 0; })) { return; } // guard
+        vector<int> c(k, 0);
+        int off = accumulate(stride.begin(), stride.end(), 0);
+        for (const T &x : a) {
+            p[off] = x;
+            for (int j = k; j-- > 0;) {
+                if (++c[j] < n[j]) { off += stride[j]; break; }
+                off -= (n[j] - 1) * stride[j]; c[j] = 0;}}
+        prefix_sum_detail::integrateAxes(p, stride);}
+
+    T prefixSum(const vector<int> &c) const {
+        assert(int(c.size()) == k);
+        int off = 0;
+        for (int i = 0; i < k; ++i) { assert(0 <= c[i] && c[i] <= n[i]); off += c[i] * stride[i]; }
+        return p[off];}
+    T sum(const vector<int> &lo, const vector<int> &hi) const {
+        if (prefix_sum_detail::emptyBox(lo, hi, n)) { return T(0); }
+        int off = 0;
+        vector<int> delta;
+        for (int i = 0; i < k; ++i) {
+            off += hi[i] * stride[i];
+            if (lo[i] > 0) { delta.push_back((hi[i] - lo[i]) * stride[i]); }}
+        auto rec = [&](auto &&self, int j, int o) -> T {
+            if (j == int(delta.size())) { return p[o]; }
+            return self(self, j + 1, o) - self(self, j + 1, o - delta[j]);};
+        return rec(rec, 0, off);}
+
+    // T: O(N * (k + 1)); M: O(N)
+    friend ostream &operator<<(ostream &os, const PrefixSumND &a) { return prefix_sum_detail::print(os, a.cells()); }
+    template<class Out> friend void debugView(const PrefixSumND &a, Out &out) { out("shape", a.n); out("cells", a.cells()); }
+
+protected:
+    vector<T> cells() const {
+        vector<T> q = p, res;
+        prefix_sum_detail::differentiateAxes(q, stride);
+        for (int o = 0; o < int(q.size()); ++o) {
+            if (std::ranges::all_of(std::views::iota(0, k), [&](int i) { return o / stride[i] % (n[i] + 1) > 0; })) { res.push_back(q[o]); }}
+        return res;}
+};
+
+
+// --- DIFFERENCE ARRAYS ---
 
 // S: O(n); U: O(n), O(1) for add and each addArithmetic but the first after construction or clear; Q: O(n); M: O(n)
 template<typename T>
@@ -335,6 +430,96 @@ struct TriangleDifferenceArray {
     template<class Out> friend void debugView(const TriangleDifferenceArray &a, Out &out) { out(a.values()); }
 };
 
+// S: O(n * m * k + n * m + n); U: O(1); Q: O(n * m * k + n * m + n); M: O(n * m * k)
+// D: n * max(m, 1) * max(k, 1) <= INT_MAX, boxes as in PrefixSum3D
+template<typename T>
+struct DifferenceArray3D {
+    int n, m, k;
+    vector<T> d;
+
+    explicit DifferenceArray3D(int n = 0, int m = 0, int k = 0) : n(n), m(m), k(k) {
+        assert(0 <= n && 0 <= m && 0 <= k && lll(n) * max(m, 1) * max(k, 1) <= INT_MAX);
+        d.assign(size_t(n) * size_t(m) * size_t(k), T(0));}
+    explicit DifferenceArray3D(const vector<vector<vector<T>>> &a) : DifferenceArray3D(0, 0, 0) {
+        auto dims = prefix_sum_detail::shape3D(a);
+        *this = DifferenceArray3D(dims[0], dims[1], dims[2]);
+        for (int x = 0; x < n; ++x) {
+            for (int y = 0; y < m; ++y) { std::ranges::copy(a[x][y], d.begin() + id(x, y, 0)); }}
+        prefix_sum_detail::differentiateAxes(d, {m * k, k, 1});}
+
+    // T: O(n * m * k); M: O(1)
+    void clear() { fill(d.begin(), d.end(), T(0)); }
+    void add(int x1, int y1, int z1, int x2, int y2, int z2, T w) {
+        assert(0 <= x1 && x1 <= x2 && x2 <= n && 0 <= y1 && y1 <= y2 && y2 <= m && 0 <= z1 && z1 <= z2 && z2 <= k);
+        if (x1 == x2 || y1 == y2 || z1 == z2) { return; }
+        for (int c = 0; c < 8; ++c) {
+            int x = c & 1 ? x2 : x1, y = c & 2 ? y2 : y1, z = c & 4 ? z2 : z1;
+            if (x == n || y == m || z == k) { continue; }
+            if (std::popcount(uint(c)) & 1) { d[id(x, y, z)] -= w; }
+            else { d[id(x, y, z)] += w; }}}
+
+    vector<vector<vector<T>>> values() const {
+        vector<T> a = d;
+        if (!a.empty()) { prefix_sum_detail::integrateAxes(a, {m * k, k, 1}); }
+        vector<vector<vector<T>>> res(n);
+        for (int x = 0; x < n; ++x) {
+            res[x].resize(m);
+            for (int y = 0; y < m; ++y) { res[x][y].assign(a.begin() + id(x, y, 0), a.begin() + id(x, y, 0) + k); }}
+        return res;}
+
+    friend ostream &operator<<(ostream &os, const DifferenceArray3D &a) { return prefix_sum_detail::print(os, a.values()); }
+    template<class Out> friend void debugView(const DifferenceArray3D &a, Out &out) { out(a.values()); }
+
+protected:
+    int id(int x, int y, int z) const { return (x * m + y) * k + z; }
+};
+
+// S: O(N * log(N + 1) + k); U: O(k + 2^f); Q: O(N * log(N + 1) + k); M: O(N + k)
+// D: N = prod(n_i) <= INT_MAX unless some n_i = 0, f = the count of axes with hi_i < n_i, boxes as in PrefixSumND
+template<typename T>
+struct DifferenceArrayND {
+    int k;
+    vector<int> n, stride;
+    vector<T> d;
+
+    explicit DifferenceArrayND(const vector<int> &shape = {}) : k(prefix_sum_detail::checkedSize(shape.size())), n(shape) {
+        lng total = prefix_sum_detail::strides(n, 0, stride);
+        bool cells = std::ranges::all_of(n, [](int x) { return x > 0; });
+        assert(std::ranges::all_of(n, [](int x) { return x >= 0; }) && (!cells || total <= INT_MAX));
+        d.assign(cells ? size_t(total) : 0, T(0));}
+    DifferenceArrayND(const vector<T> &a, const vector<int> &shape) : DifferenceArrayND(shape) {
+        assert(a.size() == d.size());
+        std::ranges::copy(a.begin(), a.begin() + min(a.size(), d.size()), d.begin());  // guard
+        prefix_sum_detail::differentiateAxes(d, stride);}
+
+    // T: O(N); M: O(1)
+    void clear() { fill(d.begin(), d.end(), T(0)); }
+    void add(const vector<int> &lo, const vector<int> &hi, T w) {
+        if (prefix_sum_detail::emptyBox(lo, hi, n)) { return; }
+        int off = 0;
+        vector<int> delta;
+        for (int i = 0; i < k; ++i) {
+            off += lo[i] * stride[i];
+            if (hi[i] < n[i]) { delta.push_back((hi[i] - lo[i]) * stride[i]); }}
+        d[off] += w;
+        for (uint t = 1; t < 1u << delta.size(); ++t) {
+            int b = std::countr_zero(t);
+            off += ((t ^ t >> 1) >> b & 1) ? delta[b] : -delta[b];
+            if (t & 1) { d[off] -= w; }
+            else { d[off] += w; }}}
+
+    vector<T> values() const {
+        vector<T> a = d;
+        prefix_sum_detail::integrateAxes(a, stride);
+        return a;}
+
+    friend ostream &operator<<(ostream &os, const DifferenceArrayND &a) { return prefix_sum_detail::print(os, a.values()); }
+    template<class Out> friend void debugView(const DifferenceArrayND &a, Out &out) { out("shape", a.n); out("cells", a.values()); }
+};
+
+
+// --- PREFIX PRODUCTS ---
+
 // S: O(n + 1); U: O(1) amortized; Q: O(1); M: O(n + 1)
 // D: G a group, a monoid with inv whose op need not commute, inv needed by prod and printing only
 template<typename G>
@@ -401,181 +586,8 @@ struct PrefixSuffixProduct {
     template<class Out> friend void debugView(const PrefixSuffixProduct &a, Out &out) { out("prefix", a.pre); out("suffix", a.suf); }
 };
 
-// S: O((n + 1) * (m + 1) * (k + 1)); U: NA; Q: O(1); M: O((n + 1) * (m + 1) * (k + 1))
-// D: (n + 1) * (m + 1) * (k + 1) <= INT_MAX, boxes [x1, x2) x [y1, y2) x [z1, z2), T as in PrefixSum
-template<typename T>
-struct PrefixSum3D {
-    int n, m, k;
-    vector<T> p;
 
-    explicit PrefixSum3D(int n = 0, int m = 0, int k = 0) : n(n), m(m), k(k) {
-        assert(0 <= n && 0 <= m && 0 <= k && (lll(n) + 1) * (lll(m) + 1) * (lll(k) + 1) <= INT_MAX);
-        p.assign(size_t(n + 1) * size_t(m + 1) * size_t(k + 1), T(0));}
-    explicit PrefixSum3D(const vector<vector<vector<T>>> &a) : PrefixSum3D(0, 0, 0) {
-        auto dims = prefix_sum_detail::shape3D(a);
-        *this = PrefixSum3D(dims[0], dims[1], dims[2]);
-        for (int x = 0; x < n; ++x) {
-            for (int y = 0; y < m; ++y) {
-                for (int z = 0; z < k; ++z) { p[id(x + 1, y + 1, z + 1)] = a[x][y][z]; }}}
-        prefix_sum_detail::integrateAxes(p, {(m + 1) * (k + 1), k + 1, 1});}
-
-    T prefixSum(int x, int y, int z) const { assert(0 <= x && x <= n && 0 <= y && y <= m && 0 <= z && z <= k); return p[id(x, y, z)]; }
-    T sum(int x1, int y1, int z1, int x2, int y2, int z2) const {
-        assert(0 <= x1 && x1 <= x2 && x2 <= n && 0 <= y1 && y1 <= y2 && y2 <= m && 0 <= z1 && z1 <= z2 && z2 <= k);
-        auto column = [&](int x, int y) { return p[id(x, y, z2)] - p[id(x, y, z1)]; };
-        return (column(x2, y2) - column(x2, y1)) - (column(x1, y2) - column(x1, y1));}
-
-    // T: O((n + 1) * (m + 1) * (k + 1)); M: O((n + 1) * (m + 1) * (k + 1))
-    friend ostream &operator<<(ostream &os, const PrefixSum3D &a) { return prefix_sum_detail::print(os, a.cells()); }
-    template<class Out> friend void debugView(const PrefixSum3D &a, Out &out) { out(a.cells()); }
-
-protected:
-    int id(int x, int y, int z) const { return (x * (m + 1) + y) * (k + 1) + z; }
-    vector<vector<vector<T>>> cells() const {
-        return prefix_sum_detail::table(n, [&](int x) {
-            return prefix_sum_detail::table(m, k, [&](int y, int z) { return sum(x, y, z, x + 1, y + 1, z + 1); });});}
-};
-
-// S: O(n * m * k + n * m + n); U: O(1); Q: O(n * m * k + n * m + n); M: O(n * m * k)
-// D: n * max(m, 1) * max(k, 1) <= INT_MAX, boxes as in PrefixSum3D
-template<typename T>
-struct DifferenceArray3D {
-    int n, m, k;
-    vector<T> d;
-
-    explicit DifferenceArray3D(int n = 0, int m = 0, int k = 0) : n(n), m(m), k(k) {
-        assert(0 <= n && 0 <= m && 0 <= k && lll(n) * max(m, 1) * max(k, 1) <= INT_MAX);
-        d.assign(size_t(n) * size_t(m) * size_t(k), T(0));}
-    explicit DifferenceArray3D(const vector<vector<vector<T>>> &a) : DifferenceArray3D(0, 0, 0) {
-        auto dims = prefix_sum_detail::shape3D(a);
-        *this = DifferenceArray3D(dims[0], dims[1], dims[2]);
-        for (int x = 0; x < n; ++x) {
-            for (int y = 0; y < m; ++y) { std::ranges::copy(a[x][y], d.begin() + id(x, y, 0)); }}
-        prefix_sum_detail::differentiateAxes(d, {m * k, k, 1});}
-
-    // T: O(n * m * k); M: O(1)
-    void clear() { fill(d.begin(), d.end(), T(0)); }
-    void add(int x1, int y1, int z1, int x2, int y2, int z2, T w) {
-        assert(0 <= x1 && x1 <= x2 && x2 <= n && 0 <= y1 && y1 <= y2 && y2 <= m && 0 <= z1 && z1 <= z2 && z2 <= k);
-        if (x1 == x2 || y1 == y2 || z1 == z2) { return; }
-        for (int c = 0; c < 8; ++c) {
-            int x = c & 1 ? x2 : x1, y = c & 2 ? y2 : y1, z = c & 4 ? z2 : z1;
-            if (x == n || y == m || z == k) { continue; }
-            if (std::popcount(uint(c)) & 1) { d[id(x, y, z)] -= w; }
-            else { d[id(x, y, z)] += w; }}}
-
-    vector<vector<vector<T>>> values() const {
-        vector<T> a = d;
-        if (!a.empty()) { prefix_sum_detail::integrateAxes(a, {m * k, k, 1}); }
-        vector<vector<vector<T>>> res(n);
-        for (int x = 0; x < n; ++x) {
-            res[x].resize(m);
-            for (int y = 0; y < m; ++y) { res[x][y].assign(a.begin() + id(x, y, 0), a.begin() + id(x, y, 0) + k); }}
-        return res;}
-
-    friend ostream &operator<<(ostream &os, const DifferenceArray3D &a) { return prefix_sum_detail::print(os, a.values()); }
-    template<class Out> friend void debugView(const DifferenceArray3D &a, Out &out) { out(a.values()); }
-
-protected:
-    int id(int x, int y, int z) const { return (x * m + y) * k + z; }
-};
-
-// S: O(N * log(N + 1) + k); U: NA; Q: O(k + 2^f); M: O(N + k)
-// D: N = prod(n_i + 1) <= INT_MAX, f = the count of axes with lo_i > 0, row-major cells, boxes [lo_i, hi_i)
-template<typename T>
-struct PrefixSumND {
-    int k;
-    vector<int> n, stride;
-    vector<T> p;
-
-    explicit PrefixSumND(const vector<int> &shape = {}) : k(prefix_sum_detail::checkedSize(shape.size())), n(shape) {
-        lng total = prefix_sum_detail::strides(n, 1, stride);
-        assert(std::ranges::all_of(n, [](int x) { return x >= 0; }) && total <= INT_MAX);
-        p.assign(size_t(total), T(0));}
-    PrefixSumND(const vector<T> &a, const vector<int> &shape) : PrefixSumND(shape) {
-        assert(lng(a.size()) == accumulate(n.begin(), n.end(), lng(1), std::multiplies<lng>()));
-        if (std::ranges::any_of(n, [](int x) { return x <= 0; })) { return; } // guard
-        vector<int> c(k, 0);
-        int off = accumulate(stride.begin(), stride.end(), 0);
-        for (const T &x : a) {
-            p[off] = x;
-            for (int j = k; j-- > 0;) {
-                if (++c[j] < n[j]) { off += stride[j]; break; }
-                off -= (n[j] - 1) * stride[j]; c[j] = 0;}}
-        prefix_sum_detail::integrateAxes(p, stride);}
-
-    T prefixSum(const vector<int> &c) const {
-        assert(int(c.size()) == k);
-        int off = 0;
-        for (int i = 0; i < k; ++i) { assert(0 <= c[i] && c[i] <= n[i]); off += c[i] * stride[i]; }
-        return p[off];}
-    T sum(const vector<int> &lo, const vector<int> &hi) const {
-        if (prefix_sum_detail::emptyBox(lo, hi, n)) { return T(0); }
-        int off = 0;
-        vector<int> delta;
-        for (int i = 0; i < k; ++i) {
-            off += hi[i] * stride[i];
-            if (lo[i] > 0) { delta.push_back((hi[i] - lo[i]) * stride[i]); }}
-        auto rec = [&](auto &&self, int j, int o) -> T {
-            if (j == int(delta.size())) { return p[o]; }
-            return self(self, j + 1, o) - self(self, j + 1, o - delta[j]);};
-        return rec(rec, 0, off);}
-
-    // T: O(N * (k + 1)); M: O(N)
-    friend ostream &operator<<(ostream &os, const PrefixSumND &a) { return prefix_sum_detail::print(os, a.cells()); }
-    template<class Out> friend void debugView(const PrefixSumND &a, Out &out) { out("shape", a.n); out("cells", a.cells()); }
-
-protected:
-    vector<T> cells() const {
-        vector<T> q = p, res;
-        prefix_sum_detail::differentiateAxes(q, stride);
-        for (int o = 0; o < int(q.size()); ++o) {
-            if (std::ranges::all_of(std::views::iota(0, k), [&](int i) { return o / stride[i] % (n[i] + 1) > 0; })) { res.push_back(q[o]); }}
-        return res;}
-};
-
-// S: O(N * log(N + 1) + k); U: O(k + 2^f); Q: O(N * log(N + 1) + k); M: O(N + k)
-// D: N = prod(n_i) <= INT_MAX unless some n_i = 0, f = the count of axes with hi_i < n_i, boxes as in PrefixSumND
-template<typename T>
-struct DifferenceArrayND {
-    int k;
-    vector<int> n, stride;
-    vector<T> d;
-
-    explicit DifferenceArrayND(const vector<int> &shape = {}) : k(prefix_sum_detail::checkedSize(shape.size())), n(shape) {
-        lng total = prefix_sum_detail::strides(n, 0, stride);
-        bool cells = std::ranges::all_of(n, [](int x) { return x > 0; });
-        assert(std::ranges::all_of(n, [](int x) { return x >= 0; }) && (!cells || total <= INT_MAX));
-        d.assign(cells ? size_t(total) : 0, T(0));}
-    DifferenceArrayND(const vector<T> &a, const vector<int> &shape) : DifferenceArrayND(shape) {
-        assert(a.size() == d.size());
-        std::ranges::copy(a.begin(), a.begin() + min(a.size(), d.size()), d.begin());  // guard
-        prefix_sum_detail::differentiateAxes(d, stride);}
-
-    // T: O(N); M: O(1)
-    void clear() { fill(d.begin(), d.end(), T(0)); }
-    void add(const vector<int> &lo, const vector<int> &hi, T w) {
-        if (prefix_sum_detail::emptyBox(lo, hi, n)) { return; }
-        int off = 0;
-        vector<int> delta;
-        for (int i = 0; i < k; ++i) {
-            off += lo[i] * stride[i];
-            if (hi[i] < n[i]) { delta.push_back((hi[i] - lo[i]) * stride[i]); }}
-        d[off] += w;
-        for (uint t = 1; t < 1u << delta.size(); ++t) {
-            int b = std::countr_zero(t);
-            off += ((t ^ t >> 1) >> b & 1) ? delta[b] : -delta[b];
-            if (t & 1) { d[off] -= w; }
-            else { d[off] += w; }}}
-
-    vector<T> values() const {
-        vector<T> a = d;
-        prefix_sum_detail::integrateAxes(a, stride);
-        return a;}
-
-    friend ostream &operator<<(ostream &os, const DifferenceArrayND &a) { return prefix_sum_detail::print(os, a.values()); }
-    template<class Out> friend void debugView(const DifferenceArrayND &a, Out &out) { out("shape", a.n); out("cells", a.values()); }
-};
+// --- PERIODIC AND SUBARRAY SUMS ---
 
 // S: O(n + 1); U: NA; Q: O(1); M: O(n + 1)
 template<typename T>
@@ -673,6 +685,9 @@ struct SubarraySums {
 protected:
     vector<T> cells() const { return prefix_sum_detail::table(n, [&](int i) { return sum(i, i + 1); }); }
 };
+
+
+// --- GRID SHAPES ---
 
 // S: O((n + m) * (n + m)); U: NA; Q: O(1); M: O((n + m) * (n + m))
 // D: every sum of a subset of the cells fits T

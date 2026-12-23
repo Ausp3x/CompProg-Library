@@ -365,7 +365,10 @@
         "02-Data Structures/Docs/007-ordered_set.md",
         "02-Data Structures/Docs/008-monotone_stack.md"
       ],
-      "note": "DS01 and DS02 done 2026-11-12 (rows 01-08 verified). The calls Claude made while the user was away (MovableDSU left to row 65 (DS25/DS32/DS52); COS 411 and the BlockList::locate bound survivors untestable; the any-assert probe caveat on COS 528 and the Fenwick get survivors) were confirmed by the user on 2026-11-13. Follow-ups moved to their owners: the any-assert death checks (Core and contest) and the masked survivors to a package dropped by user decision 2026-12-11 (no entry); the harness tester's load-only failure to SUP02. The 2026-11-27 limits recheck added PrefixSumND and DifferenceArrayND to row 05 (user decision 2026-11-27); the row 05 tester's NDEBUG boundedness test is a user-approved exception to 05-testing.md (Memory Safety)."
+      "note": "DS01 and DS02 done 2026-11-12 (rows 01-08 verified). The calls Claude made while the user was away (MovableDSU left to row 65 (DS25/DS32/DS52); COS 411 and the BlockList::locate bound survivors untestable; the any-assert probe caveat on COS 528 and the Fenwick get survivors) were confirmed by the user on 2026-11-13. Follow-ups moved to their owners: the any-assert death checks (Core and contest) and the masked survivors to a package dropped by user decision 2026-12-11 (no entry); the harness tester's load-only failure to SUP02. The 2026-11-27 limits recheck added PrefixSumND and DifferenceArrayND to row 05 (user decision 2026-11-27); the row 05 tester's NDEBUG boundedness test is a user-approved exception to 05-testing.md (Memory Safety).",
+      "followups": [
+        "008-monotone_stack.hpp: `previousSmaller(a, cmp)` and `nextSmaller(a, cmp)` with a lambda or function pointer as the second argument compile and ignore `cmp`, because it converts to `bool strict`; let `strict` take only a `bool`, so that such a call does not compile, and drop the warning from the Overview (found by the final review of SUP51, 2026-12-24)"
+      ]
     },
     {
       "id": "GE01",
@@ -1266,7 +1269,7 @@
       ],
       "note": "",
       "followups": [
-        "Overview and document shape for 01-Core/Docs/01-template.md and 02-debug.md, Debug Lite included, once SUP51's part one has landed; the three headers keep their layout (user decision 2026-12-23; 00-Guidelines/13-Plan/Docs/00-readability.md, section 7; filed with SUP51)",
+        "Overview and document shape for 01-Core/Docs/01-template.md and 02-debug.md, Debug Lite included, now that SUP51's rules and tools have landed; the three headers keep their layout (user decision 2026-12-23; 00-Guidelines/13-Plan/Docs/00-readability.md, section 7; filed with SUP51)",
         "Debug::dot writes a wrong graph and still reports success for types whose hook does not list one entry per vertex: out.node types (Trie draws \"root\" -> \"0\", its terminal flag), records of fields (SuffixAutomaton, PalindromicTree draw vertices nodes, last, built) and edge lists (0 1 7 becomes 0 -> 0 labelled 1, 7). Draw out.node types as trees by depth, refuse what is no graph, and state in 02-debug.md that an edge list is no adjacency list. (user decision 2026-12-24; filed by the debug review of 2026-12-24)",
         "Names beside values: when a debug call of several arguments prints on several lines, no value carries its name (debug(dp, cost) prints two unlabelled tables). Name each value there; Debug Lite prints the same text (follow-up on SUP42). (user decision 2026-12-24; filed by the debug review of 2026-12-24)",
         "Debug::rooted takes per-vertex data (distance, colour, size) to print at each vertex, which today needs a hand-written hook. (user decision 2026-12-24; filed by the debug review of 2026-12-24)",
@@ -12132,14 +12135,16 @@
       "support_targets": [],
       "size": "XL",
       "model": "opus",
-      "status": "planned",
+      "status": "in-progress",
       "tiers": [],
       "prerequisites": [
         "SUP35"
       ],
-      "focus": "The approved brief is `00-Guidelines/13-Plan/Docs/00-readability.md` (user decisions 2026-12-23): read it whole first. Code only moves and never changes. Every header document opens with an Overview written for people, and the rest of it takes one fixed shape without losing a fact. The approved sample `99-Workspace/readability-sample.md` and the trial scripts `.claude/finish/SUP51-proto/` are git-ignored and stand in the main checkout only (`git worktree list` names it first). Part one: the rules, the tools and five pilot headers (04-Graphs 006 and 001, 07-Strings 010, 03-Geometry 008, 02-Data Structures 001), then stop until the user has approved them; it touches the files it shares with SUP42 and DS05 (`03-consistency.py`, `03-cpp.md`, `10-grab.py`, `05-extraction.py`, `01-notebook.py`) only once both have landed. Part two, beside SUP36: the other headers SUP35 converted, folder by folder, each landed after its review (112 headers, 69 documents; counted again at the start). At most two readers per document. A slip in a comment or document is fixed on the way, a wrong answer or undefined behavior at once in a commit of its own with its tests, and every other code change becomes a follow-up on the owning package.",
-      "evidence": [],
-      "note": ""
+      "focus": "The approved brief is `00-Guidelines/13-Plan/Docs/00-readability.md` (user decisions 2026-12-23): read it whole first. Code only moves and never changes. Every header document opens with an Overview written for people, and the rest of it takes one fixed shape without losing a fact. The approved sample `.claude/finish/SUP51-proto/readability-sample.md` and the trial scripts beside it are git-ignored and stand in the main checkout only (`git worktree list` names it first). The rules, the tools, the checks, and `02-Data Structures` (19 documents) landed together (user decision 2026-12-23, section 8). Left, beside SUP36: `03` to `07` folder by folder, then `08-modintmini`, each landed after its review; `LAYOUT_PENDING` of `03-consistency.py` lists their headers. At most two readers per document. A slip in a comment or document is fixed on the way, a wrong answer or undefined behavior at once in a commit of its own with its tests, and every other code change becomes a follow-up on the owning package.",
+      "evidence": [
+        "96-Local Testing/Docs/00-layout.md"
+      ],
+      "note": "Left: 03 to 07, folder by folder, then 01-Core/08-modintmini (LAYOUT_PENDING of 03-consistency.py lists their headers)."
     },
     {
       "id": "SUP36",
@@ -12156,7 +12161,7 @@
       "evidence": [],
       "note": "User decisions 2026-12-04 (asked in /finish C03, replacing those of 2026-12-01 for Core full headers): the comment shapes of 03-cpp.md (Comments) on the Core full headers other than 07-modint.hpp, on Fable; shares the evidence document with SUP35. User decision 2026-12-05: 02-debug.hpp takes the shapes without complexity lines and 01-template.hpp keeps only its motto line; since 2026-12-12 both belong to Opus packages (01-template.hpp to SUP35, 02-debug.hpp to SUP41), not to this one. User decision 2026-12-06 (asked in /finish C03; 10-decisions.md, 2026-12-06 Line Length): each header converted here is also laid out within the line length of 03-cpp.md (Style), 135 characters without indentation, breaking at white space only; its evidence is the unchanged token sequence (01-Core/07-modint.hpp is the model). Python modules keep 04-python.md. Each converted header also takes its helpers under `protected:` and its printing with the printing test (`03-cpp.md`, Comments, Conversion; Printing).",
       "followups": [
-        "Readability (user decision 2026-12-23; 00-Guidelines/13-Plan/Docs/00-readability.md; filed with SUP51): each Core full header also takes the order, group labels, spacing, Overview and document shape of SUP51 in the same visit, 07-modint.hpp only these steps; start once SUP51's part one (rules, tools, pilot headers) has landed"
+        "Readability (user decision 2026-12-23; 00-Guidelines/13-Plan/Docs/00-readability.md; filed with SUP51): each Core full header also takes the order, group labels, spacing, Overview and document shape of SUP51 in the same visit, 07-modint.hpp only these steps; SUP51's rules, tools, and first folder have landed"
       ]
     },
     {

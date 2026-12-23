@@ -44,7 +44,7 @@ Run 2026-12-15 on this checkout:
 - `... 14-search_tester.py --mode full --seed 1`: PASS, 50 tests.
 - `... 20-consistency_tester.py --mode full --seed 1`: PASS, 20 tests.
 - `... 10-merge_tester.py --mode full --seed 1` and `--mode stress --seed 1`: PASS, 84 tests each; `... 13-grab_tester.py --mode full --seed 1`: PASS, 75 tests.
-- `python3 '96-Local Testing/01-run.py' --mode quick`: every suite passed but `06-site_tester.py`, for the two tests below.
+- `python3 '96-Local Testing/01-run.py' --mode quick`: every suite passed but `06-site_tester.py`, for the two tests below, which SUP51 fixed on 2026-12-23.
 - `python3 '96-Local Testing/00-Tools/06-site_tester.py'`: every test passed but `test_heading_pipeline_python_markdown` and `test_emphasis_python_markdown`, which compare with the installed Python-Markdown 3.11.4 and fail on the unchanged `HEAD` (`925ac72`) too; the quick failure skips the full run.
 
 ## Limits and Handoffs

@@ -18,6 +18,8 @@ struct LazySegmentTree {
     // his = the overwritten nodes in order: node, value, pending action
     [[no_unique_address]] std::conditional_t<ROLLBACK, vector<Record>, tuple<>> his;
 
+    // --- CONSTRUCTION ---
+
     explicit LazySegmentTree(int N = 0, A mon = {}) : m(std::move(mon)), n(N), lg(0) {
         assert(0 <= n && n <= MAX_SIZE);
         n = std::clamp(n, 0, MAX_SIZE); // guard
@@ -28,6 +30,8 @@ struct LazySegmentTree {
     explicit LazySegmentTree(const vector<S> &v, A mon = {}) : LazySegmentTree(checkedSize(v.size()), std::move(mon)) {
         std::copy_n(v.begin(), n, d.begin() + base); // guard
         for (int k = base - 1; k; --k) { pull(k); }}
+
+    // --- ACCESS ---
 
     S get(int p) { assert(0 <= p && p < n); p += base; pushPath(p); return d[p]; }
     // T: O(1); M: O(1)
@@ -42,6 +46,8 @@ struct LazySegmentTree {
         return res;}
     // T: O(1); M: O(1)
     int snapshot() const requires ROLLBACK { return int(his.size()); }
+
+    // --- MUTATION ---
 
     void set(int p, const S &x) { assert(0 <= p && p < n); p += base; pushPath(p); d[p] = x; pullPath(p); }
     void apply(int p, const F &f) { assert(0 <= p && p < n); p += base; pushPath(p); d[p] = m.mapping(f, d[p]); pullPath(p); }
@@ -66,6 +72,8 @@ struct LazySegmentTree {
             d[k] = x;
             if (k < base) { lz[k] = f; }
             his.pop_back();}}
+
+    // --- QUERIES ---
 
     S prod(int l, int r) {
         assert(0 <= l && l <= r && r <= n);
@@ -136,6 +144,8 @@ struct LazySegmentTree {
                 return r + 1 - base;}
             acc = m.op(d[r], acc);} while ((r & -r) != r);
         return 0;}
+
+    // --- OPERATORS ---
 
     // T: O(n); M: O(n)
     friend ostream &operator<<(ostream &os, const LazySegmentTree &a) {

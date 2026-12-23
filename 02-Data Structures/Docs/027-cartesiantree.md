@@ -1,30 +1,139 @@
 # 027-cartesiantree.hpp — Evidence
 
-Package DS13. Rewritten from the legacy reference `OLD/Team Notebook/src/ds/cartesiantree.cpp`. An algorithm header of free functions with a result struct; preconditions are asserted.
+## Overview
+
+This header builds the Cartesian tree of a list. The smallest element of the list is the root of the tree. The elements on its left form the left subtree, and those on its right form the right subtree. Both subtrees are built in the same way. The tree shows for each element how far you can go in both directions before you meet a smaller one. Another function turns the tree into lists that answer which element of a range is the smallest.
+
+**Terms:**
+
+- **Subtree of `i`:** the element at position `i` and all elements below it in the tree. They always stand next to each other in the list.
+- **Depth of an element:** the number of steps from the root down to it. The root has depth 0.
+
+### How to Use It
+
+A comment with `=` shows the result of its line.
+
+```cpp
+// Build the tree of a list. The smallest element, 1, stands at position 3, so 3 is the root.
+vector<int> a = {4, 2, 5, 1, 3};
+CartesianTree t = cartesianTree(a);
+t.root;                                        // = 3
+
+// Read the position above each element and the two positions below it. -1 means that there is none.
+t.parent;                                      // = {1, 3, 1, -1, 3}
+t.leftChild;                                   // = {-1, 0, -1, 1, -1}
+t.rightChild;                                  // = {-1, 2, -1, 4, -1}
+
+// Read which positions belong to the subtree of position 1: from 0 up to 3, without 3 itself.
+t.range[1];                                    // = (0, 3)
+
+// Put the greatest element on top instead.
+cartesianTree(a, std::greater<int>()).root;    // = 2
+```
+
+```cpp
+// Walk around the tree, and write down the position and the depth at each step.
+auto [tour, depth, first] = lcaRmqBridge(t);
+tour;                          // = {3, 1, 0, 1, 2, 1, 3, 4, 3}
+depth;                         // = {0, 1, 2, 1, 2, 1, 0, 1, 0}
+
+// Find out at which step the walk first reaches each position.
+first;                         // = {2, 1, 4, 0, 7}
+
+// Find the smallest of the elements 0 to 2. It has the least depth between their first steps.
+auto [from, to] = std::minmax(first[0], first[2]);
+auto best = std::min_element(depth.begin() + from, depth.begin() + to + 1);
+tour[best - depth.begin()];    // = 1
+```
+
+### Good to Know
+
+- **Empty list:** `t.root` is then -1, and all lists are empty.
+- **Editing the tree:** do not change `t` before you call `lcaRmqBridge(t)`. If `t` is no longer a tree, the lists are wrong, or the program crashes.
+- **Equal elements:** the leftmost one stands above the others. Write `cartesianTree(a, std::less_equal<int>())` to put the rightmost one on top.
+- **Range of `i`:** `t.range[i]` goes as far as possible without a smaller element than `a[i]`. It also stops at an equal element on the left.
+- **Only the minimum:** if you only ask for the smallest element of many ranges, use [`SparseTable`](004-sparsetable.md).
+- **Only the neighbours:** if you only need the nearest smaller elements, use [`previousSmaller` and `nextSmaller`](008-monotone_stack.md).
+- **Printing:** `cout << t` writes the parent of each element, separated by spaces. The root has the parent -1.
+
+### Functions
+
+**Symbols:** *n* is the length of the list.
+
+**Type:** the paler text under a call is the type of its result.
+
+**Time and Memory:** the last column shows time, with memory below it. Both are for one call, and memory does not count the input. The row of a constructor shows the time to build the struct and the memory it keeps.
+
+<table class="overview">
+<tr><th>Call</th><th>Gives</th><th>Time<br><span class="more">Memory</span></th></tr>
+<tr data-seen="c31bceb6"><td><code>CartesianTree t</code></td><td><code>root</code> is the position of the smallest element, or -1 for an empty list<br><code>parent[i]</code> is the position directly above <code>i</code> in the tree, or -1 for the root<br><code>leftChild[i]</code> and <code>rightChild[i]</code> are the positions directly below <code>i</code>, or -1<br><code>range[i]</code> is a pair <code>(l, r)</code>: the subtree of <code>i</code> holds the positions <code>l</code> to <code>r - 1</code></td><td class=time>—<br><span class="more">—</span></td></tr>
+<tr data-seen="08b85c75"><td><code>cartesianTree(a)</code><br><code class="more">CartesianTree</code></td><td>The tree of the list <code>a</code>, with the smallest element on top<br>To use an order of your own, pass a comparison as the second argument</td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
+<tr data-seen="61a4d5d4"><td><code>lcaRmqBridge(t)</code><br><code class="more">tuple&lt;vector&lt;int&gt;, vector&lt;int&gt;, vector&lt;int&gt;&gt;</code></td><td>Three lists about a walk around the tree, which enters and leaves each subtree<br><code>tour</code> holds the position at each step, and <code>depth</code> holds its depth<br><code>depth</code> changes by exactly 1 from each step to the next<br><code>first[i]</code> is the first step at which the walk reaches position <code>i</code><br><span class="more">Use it when your method for range minimums needs a list with such small changes</span></td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
+</table>
+
+### Copying by Hand
+
+You only need this if you cannot run `grab`.
+
+1. Paste `01-Core/01-template.hpp`.
+2. Find your function in the list and paste its pieces from top to bottom. The numbers behind a name are its first and last line.
+3. Paste every piece only once, even if two functions need it.
+
+<details>
+<summary>Show the List</summary>
+
+<table class="overview">
+<tr><th>To Use</th><th>Paste From Top to Bottom</th></tr>
+<tr><td><code>CartesianTree</code></td><td><ol><li><code>CartesianTree</code> <span class="more">5–20</span></li></ol></td></tr>
+<tr><td><code>cartesianTree</code><br><code>lcaRmqBridge</code></td><td><ol><li><code>CartesianTree</code> <span class="more">5–20</span></li><li><code>cartesianTree</code> <span class="more">24–41</span> or <code>lcaRmqBridge</code> <span class="more">45–57</span></li></ol></td></tr>
+</table>
+
+</details>
 
 ## Contracts
 
-### CartesianTree
+### Scope
 
-The result struct holds `root` (-1 for an empty array), `parent`, `leftChild` and `rightChild` (-1 when absent), and `range[i] = [l, r)`, the index interval of the subtree of `i`, which is the maximal interval where `a[i]` is the tie-broken minimum. The in-order traversal is `0, 1, ..., n - 1`. The data is public; mutating it voids the `lcaRmqBridge` precondition.
+Package DS13. Rewritten from the legacy reference `OLD/Team Notebook/src/ds/cartesiantree.cpp`. An algorithm header of free functions with a result struct; preconditions are asserted.
 
-`os << t` writes `parent[i]` for every `i` in index order, separated by single spaces, -1 for the root (nothing for an empty array), in O(n): the parent array alone determines the tree, the other fields follow from it, and it is the contest output of a Cartesian tree (Library Checker `cartesian_tree` asks for it, with the root as its own parent), so it stands in for the record shape of `03-cpp.md` (Printing), whose every field the hook records. The `debugView` hook (`03-cpp.md`, Printing) records five named lines: `root`, then the sequences `parent`, `leftChild`, `rightChild` and `range` (each interval as a pair).
-
-### cartesianTree(a, comp = less<T>())
-
-`n <= INT_MAX`. One left-to-right stack pass: element `i` pops every stack element `j` with `comp(a[i], a[j])`. The last popped element becomes its left child and the remaining stack top its parent; a popped `j` gets `range[j].second = i`, and `range[i].first` is the remaining stack top plus 1. Each index is pushed and popped once, so the pass makes O(n) comparisons.
-
-- `comp` a strict weak order: a min-tree for `less`, a max-tree for `greater`; among equal elements the leftmost is the ancestor (an equal later element is not popped), so the root of `[l, r)` is the leftmost argmin, matching row 54 `LinearRMQ` and Graphs `EulerLCA`.
-- `comp` the reflexive closure of a strict weak order (`less_equal`, `greater_equal`): an equal later element pops the earlier one, so the rightmost equal element is the ancestor. This is the strict order on the keys `(a[i], -i)`.
-- The tree is unique for each rule because it is the Cartesian tree of distinct keys `(a[i], ±i)`.
-
-### lcaRmqBridge(t)
-
-`n < 2^30`, since the tour has `2n - 1` entries. Returns `(tour, depth, first)`: the Euler tour of `t` from the root (each vertex is written on entry and after each child returns), the depth of each tour entry (consecutive depths differ by exactly 1), and the first tour position of each vertex. For vertices `u` and `v`, the minimum depth on positions `[min(first[u], first[v]), max(...)]` is attained only at `lca(u, v)`. With `t = cartesianTree(a)`, `lca(l, r - 1)` is the tie-broken argmin of `a[l, r)`, so the bridge reduces range minimum to ±1 range minimum (Farach-Colton and Bender), which row 54 `PlusMinusOneRMQ` or any RMQ structure answers. The walk follows parent pointers iteratively in O(n); an empty tree gives three empty vectors. `duplicates.md` keeps this reduction by decision as an LCA–RMQ reduction, not a rename of `LinearRMQ::query` or `EulerLCA`; the research sweep found the row name vague, so this contract fixes its result.
+- Row 08 owns nearest smaller values and the histogram rectangle, row 19 the linear treap build, row 54 linear and ±1 RMQ, row 55 the permutation tree, Graphs `007-lca.hpp` `EulerLCA`.
+- Left out with reasons in [00-notes.md](00-notes.md#ds13ds29-omissions): weighted subarray counts by minimum, depth or traversal arrays.
 
 ### Violated Preconditions
 
-The size limits are out of reach in memory tests (`2^30` vertices need more than 8 GB of output), so they have no assertion probes. A `CartesianTree` mutated into a non-tree may make `lcaRmqBridge` read out of range, a caller contract like every public data member in this folder; the walk still stops after `2n` steps.
+- The size limits are out of reach in memory tests (`2^30` vertices need more than 8 GB of output), so they have no assertion probes.
+- A `CartesianTree` mutated into a non-tree may make `lcaRmqBridge` read out of range, a caller contract like every public data member in this folder; the walk still stops after `2n` steps.
+
+### CartesianTree
+
+- **Result:** The in-order traversal is `0, 1, ..., n - 1`.
+- **Fields:** The result struct holds `root` (-1 for an empty array), `parent`, `leftChild` and `rightChild` (-1 when absent), and `range[i] = [l, r)`, the index interval of the subtree of `i`, which is the maximal interval where `a[i]` is the tie-broken minimum.
+- **Changes:** The data is public; mutating it voids the `lcaRmqBridge` precondition.
+
+### cartesianTree
+
+- **Input:** `n <= INT_MAX`. The comparator is `comp = less<T>()` unless given.
+- **Result:**
+  - `comp` a strict weak order: a min-tree for `less`, a max-tree for `greater`; among equal elements the leftmost is the ancestor (an equal later element is not popped), so the root of `[l, r)` is the leftmost argmin, matching row 54 `LinearRMQ` and Graphs `EulerLCA`.
+  - `comp` the reflexive closure of a strict weak order (`less_equal`, `greater_equal`): an equal later element pops the earlier one, so the rightmost equal element is the ancestor. This is the strict order on the keys `(a[i], -i)`.
+- **Algorithm:** One left-to-right stack pass: element `i` pops every stack element `j` with `comp(a[i], a[j])`. The last popped element becomes its left child and the remaining stack top its parent; a popped `j` gets `range[j].second = i`, and `range[i].first` is the remaining stack top plus 1. Each index is pushed and popped once, so the pass makes O(n) comparisons.
+- **Why It Works:** The tree is unique for each rule because it is the Cartesian tree of distinct keys `(a[i], ±i)`.
+
+### lcaRmqBridge
+
+- **Input:** `n < 2^30`, since the tour has `2n - 1` entries.
+- **Result:**
+  - Returns `(tour, depth, first)`: the Euler tour of `t` from the root (each vertex is written on entry and after each child returns), the depth of each tour entry (consecutive depths differ by exactly 1), and the first tour position of each vertex.
+  - For vertices `u` and `v`, the minimum depth on positions `[min(first[u], first[v]), max(...)]` is attained only at `lca(u, v)`.
+- **Cost:** The walk follows parent pointers iteratively in O(n); an empty tree gives three empty vectors.
+- **Uses:**
+  - With `t = cartesianTree(a)`, `lca(l, r - 1)` is the tie-broken argmin of `a[l, r)`, so the bridge reduces range minimum to ±1 range minimum (Farach-Colton and Bender), which row 54 `PlusMinusOneRMQ` or any RMQ structure answers.
+  - `duplicates.md` keeps this reduction by decision as an LCA–RMQ reduction, not a rename of `LinearRMQ::query` or `EulerLCA`; the research sweep found the row name vague, so this contract fixes its result.
+
+### Printing
+
+- `CartesianTree`: `os << t` writes `parent[i]` for every `i` in index order, separated by single spaces, -1 for the root (nothing for an empty array), in O(n): the parent array alone determines the tree, the other fields follow from it, and it is the contest output of a Cartesian tree (Library Checker `cartesian_tree` asks for it, with the root as its own parent), so it stands in for the record shape of `03-cpp.md` (Printing), whose every field the hook records.
+  - The `debugView` hook (`03-cpp.md`, Printing) records five named lines: `root`, then the sequences `parent`, `leftChild`, `rightChild` and `range` (each interval as a pair).
 
 ### Internals
 
@@ -35,16 +144,16 @@ Notes on the internals the header's comments no longer hold, by declaration (`03
 
 ### Legacy Mapping
 
-| `OLD/Team Notebook/src/ds/cartesiantree.cpp` | Replacement |
+| Removed | Replacement |
 |---|---|
-| `CartesianTree<T, Comp>` constructor (stack build, `par`, `lc`, `rc`, `root`) | `cartesianTree(a, comp)` returning `parent`, `leftChild`, `rightChild`, `root` (same stack algorithm and tie rule) |
-| Stored reference `a`, `n`, `comp` | Not adopted: the result owns no reference to the input, so it stays valid after the array changes |
+| `OLD/Team Notebook/src/ds/cartesiantree.cpp`: `CartesianTree<T, Comp>` constructor (stack build, `par`, `lc`, `rc`, `root`) | `cartesianTree(a, comp)` returning `parent`, `leftChild`, `rightChild`, `root` (same stack algorithm and tie rule) |
+| `OLD/Team Notebook/src/ds/cartesiantree.cpp`: Stored reference `a`, `n`, `comp` | Not adopted: the result owns no reference to the input, so it stays valid after the array changes |
 
 ## Feature-to-Test Map
 
 Tester `96-Local Testing/02-Data Structures/027-cartesiantree_tester.cpp`, entry `027-cartesiantree_tester.py` (driver `_00_contest_runner.py`; three builds; no assertion probes, see Violated Preconditions).
 
-| Operation | Group | Oracle |
+| Operation | Test | Oracle |
 |---|---|---|
 | `cartesianTree` `parent`, `leftChild`, `rightChild`, `root`, `range` (less, less_equal, greater, greater_equal) | `exhaustive` (every array of length <= 8 over {0, 1, 2}; <= 9 in stress) | Recursive definition: the root of `[l, r)` is its leftmost (or rightmost) minimum, children are the roots of the two sides, `range` is the recursion interval |
 | Same for other value types and comparators | `randomSmall` (`int` with random magnitudes, `string`, `double`, an absolute-value comparator) | Same recursive brute force |
@@ -55,36 +164,24 @@ Tester `96-Local Testing/02-Data Structures/027-cartesiantree_tester.cpp`, entry
 
 ## Commands and Results
 
-Library-wide runs of 2026-11-10 (SUP25) on an Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, with the build cache emptied before each cold run. Each passed; the times are this tester's compile + run.
+2026-12-20 to 2026-12-21 (SUP35), Linux x86-64, Intel Core i9-11900H, GNU++20, GCC 16.2.1 and GCC 14.4.1; the optimized, checked, and ASan/UBSan builds. The counts of checks come from the runs of 2026-10-14 (CPython 3.14).
 
-| Command (2026-11-10) | Result |
+| Run | Result |
 |---|---|
-| `01-run.py --mode full` (GCC 16.2.1) | Pre-flight quick peak 735 MB; optimized 0.2 + 3.6 s, checked 14.9 + 7.5 s, ASan-UBSan 19.9 + 17.5 s; MEMORY peak 892 MB |
-| `CXX=g++-14 01-run.py --mode full` (GCC 14.4.1) | Pre-flight quick peak 790 MB; optimized 0.1 + 3.0 s, checked 16.9 + 7.9 s, ASan-UBSan 24.1 + 29.3 s; MEMORY peak 950 MB |
-| `01-run.py --mode quick` | Optimized 26.5 + 0.2 s, checked 15.9 + 2.1 s; MEMORY peak 737 MB |
-| `01-run.py --mode stress --rounds 1` | Pre-flight quick peak 741 MB; optimized 0.1 + 4.0 s, checked 5.9 + 9.6 s, ASan-UBSan 8.0 + 30.5 s; MEMORY peak 714 MB |
-
-Latest per-header run 2026-10-14, after the review fixes, on the same machine with CPython 3.14, in the optimized, checked and ASan/UBSan builds. MEMORY peaks are dominated by compilation.
-
-| Command (2026-10-14) | Result |
-|---|---|
-| `027-cartesiantree_tester.py --mode full --seed 20261014` (GCC 16.2.1) | PASS, 70,258,594 checks per configuration, MEMORY peak 479 MB |
-| `CXX=g++-14 027-cartesiantree_tester.py --mode full --seed 20261014` (GCC 14.4.1) | PASS, 70,258,594 checks per configuration, MEMORY peak 516 MB |
-| `01-run.py --mode stress --seed 7 --rounds 1` | PASS, 3 configurations, 181,013,001 checks per configuration, MEMORY peak 710 MB |
-| `02-integration.py --sanitizers` | PASS: 143 standalone and aggregate headers, `999-all.hpp` in two translation units, scalar and AVX2, workspace, sanitizer self-tests; MEMORY peak 2758 MB |
-| `03-consistency.py` | No errors |
+| full, GCC 16.2.1 | PASS, 3 configurations; peak 77 MB. On 2026-10-14 (seed 20261014): 70,258,594 checks per configuration |
+| full, GCC 14.4.1 | PASS; peak 78 MB. On 2026-10-14 (seed 20261014): 70,258,594 checks per configuration |
+| stress, one round | PASS; peak 720 MB. On 2026-10-14 (seed 7): 181,013,001 checks per configuration |
+| extraction `ops`, `testers`, and `lite` | PASS |
+| `02-integration.py` | PASS, 840 s; peak 6836 MB |
+| the quick runs of the 40 testers that include a converted header, the tool testers, the workspace check, the validator, and the brace check | PASS |
 
 ```bash
 python3 '96-Local Testing/02-Data Structures/027-cartesiantree_tester.py' --mode full --seed 20261014
-CXX=g++-14 python3 '96-Local Testing/02-Data Structures/027-cartesiantree_tester.py' --mode full --seed 20261014
 python3 '96-Local Testing/01-run.py' --mode stress --seed 7 --rounds 1 --filter '02-Data Structures/27' --no-integration
 python3 '96-Local Testing/02-integration.py' --sanitizers
 python3 '96-Local Testing/03-consistency.py'
+python3 '96-Local Testing/07-checks.py' --headers <the 17 converted headers of this folder> --jobs 6
 ```
-
-SUP35 conversion (2026-12-20 to 2026-12-21; `03-cpp.md`, Comments, Conversion), in its four steps. Comments and layout: on the header as that step left it, `python3 '96-Local Testing/06-compare.py' tokens` against commit e3d16c3, the last before the conversion, gave IDENTICAL. Access: no struct of the header has a helper member function, so it holds no `protected:`. Printing: `<<` and the `debugView` hook, with the printing test of the tester. Contracts: `## Contracts` above and the guards under `### Internals`. Then `python3 '96-Local Testing/07-checks.py' --headers <the 17 converted headers of this folder> --jobs 6` passed every stage of this header: the tester in full mode on g++ 16.2.1 (peak 77 MB) and g++-14 (peak 78 MB), one stress round (peak 720 MB), extraction `ops`, `testers` and `lite`, and the coverage run below. The shared stages passed in the same run: `02-integration.py` (840 s, peak 6836 MB), the quick runs of the 40 testers that include a converted header, the testers of the plan, hook, grab and migration tools, the workspace check, the validator and the brace check; the consistency tool's tester, which had counted rows while the tree changed, passed on its rerun of 2026-12-21. On 2026-12-21 the bound of the Euler-tour loop got its `// guard` tag and its Internals item; `06-compare.py same --printing` then gave the `Machine code` line below, which stands for the coverage run of the blob before it.
-
-Review (2026-12-21): three `@reviewer` passes over the folder's conversion, each on a third of its headers, led to these changes here: the evidence gives the reason `<<` prints the parent array (Library Checker `cartesian_tree`, the root its own parent). `python3 '96-Local Testing/07-checks.py' --headers <the 14 headers the review changed> --jobs 6` (190 stages) then passed the full runs on g++ 16.2.1 and g++-14, the stress round, extraction `ops`, `testers` and `lite`, and the printing stage, whose `Machine code` line above stands for the coverage run.
 
 Coverage run (2026-12-20, header blob `028c934f6a51`; `05-testing.md`, Coverage), the stage `027-cartesiantree coverage`:
 
@@ -103,25 +200,27 @@ Machine code (2026-12-21, header blob `ead09fe958c4`, base blob `028c934f6a51`):
 
 ## Sources
 
-| Source | Actual reading and use |
+Fetched 2026-10-14 by the completeness sweep ([00-sources.md](00-sources.md#fetched-2026-10-14-ds13ds29-sweep)); the implementation was written from the contract.
+
+| Source | Use |
 |---|---|
 | Library Checker `tree/cartesian_tree` task statement | Distinct values, parent array with the root as its own parent (the library uses -1). |
 | suisen `datastructure/cartesian_tree.hpp`, maspypy `seq/cartesian_tree.hpp`, Nyaan `tree/cartesian-tree.hpp`, ei1333 `graph/others/cartesian-tree.hpp`, hitonanode `tree/cartesian_tree.hpp`, OI Wiki Cartesian tree | Subtree ranges, min/max selection, the leftmost (suisen, maspypy, Nyaan, hitonanode, OI Wiki) and rightmost (ei1333) tie rules. |
 | cp-algorithms, Linear RMQ and Farach-Colton–Bender LCA | RMQ to LCA through the Cartesian tree, LCA to ±1 RMQ through the Euler tour. |
 
-Fetched 2026-10-14 by the completeness sweep ([00-sources.md](00-sources.md#fetched-2026-10-14-ds13ds29-sweep)); the implementation was written from the contract.
-
 ## Limits and Handoffs
 
-- Left out with reasons in [00-notes.md](00-notes.md#ds13ds29-omissions): weighted subarray counts by minimum, depth or traversal arrays.
-- Row 08 owns nearest smaller values and the histogram rectangle, row 19 the linear treap build, row 54 linear and ±1 RMQ, row 55 the permutation tree, Graphs `007-lca.hpp` `EulerLCA`.
+- `longestGlide` of the row is not implemented yet. DS13, which is in progress, adds it (its plan note).
 
 ## Aliases
 
-Search aliases (SUP24, grab --find): 笛卡尔树, RMQ, 笛卡儿树, 欧拉序.
+Cartesian tree, min-tree, RMQ to LCA, Euler tour; 笛卡尔树, RMQ, 笛卡儿树, 欧拉序.
 
 ## History
 
 - 2026-10-14: DS13 first implementation and verification; the review's 1 finding was fixed; full (seed 20261014) on g++ and g++-14 and stress (seed 7) passed.
 - 2026-11-07: SUP24 follow-up added the Chinese search aliases (`grab --find`); no code or test change.
-- 2026-11-10: SUP25 test speed (SUP25): builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs passed.
+- 2026-12-20: SUP35 conversion (2026-12-20 to 2026-12-21; `03-cpp.md`, Comments, Conversion), in its four steps. Comments and layout: on the header as that step left it, `python3 '96-Local Testing/06-compare.py' tokens` against commit e3d16c3, the last before the conversion, gave IDENTICAL. Access: no struct of the header has a helper member function, so it holds no `protected:`. Printing: `<<` and the `debugView` hook, with the printing test of the tester. Contracts: `## Contracts` above and the guards under `### Internals`. Then `python3 '96-Local Testing/07-checks.py' --headers <the 17 converted headers of this folder> --jobs 6` passed every stage of this header: the tester in full mode on g++ 16.2.1 (peak 77 MB) and g++-14 (peak 78 MB), one stress round (peak 720 MB), extraction `ops`, `testers` and `lite`, and the coverage run. The shared stages passed in the same run: `02-integration.py` (840 s, peak 6836 MB), the quick runs of the 40 testers that include a converted header, the testers of the plan, hook, grab and migration tools, the workspace check, the validator and the brace check; the consistency tool's tester, which had counted rows while the tree changed, passed on its rerun of 2026-12-21. On 2026-12-21 the bound of the Euler-tour loop got its `// guard` tag and its Internals item; `06-compare.py same --printing` then gave the `Machine code` line, which stands for the coverage run of the blob before it.
+- 2026-12-21: SUP35 review: three `@reviewer` passes over the folder's conversion, each on a third of its headers, led to these changes here: the evidence gives the reason `<<` prints the parent array (Library Checker `cartesian_tree`, the root its own parent). `python3 '96-Local Testing/07-checks.py' --headers <the 14 headers the review changed> --jobs 6` (190 stages) then passed the full runs on g++ 16.2.1 and g++-14, the stress round, extraction `ops`, `testers` and `lite`, and the printing stage, whose `Machine code` line above stands for the coverage run.
+- 2026-12-23: SUP51: the Overview, and the rest of this document in the shape of `02-structure.md` (Header Documents); the header is unchanged. The run tables of 2026-11-10 (SUP25) and 2026-10-14 left Commands and Results, which keeps the latest run; git holds them.

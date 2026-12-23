@@ -10,16 +10,22 @@ struct SortedVector {
     vector<T> v;
     C cmp;
 
+    // --- CONSTRUCTION ---
+
     explicit SortedVector(vector<T> a = {}, C cmp = C()) : cmp(std::move(cmp)) { rebuild(std::move(a)); }
+
+    void rebuild(vector<T> a) {
+        assert(a.size() <= INT_MAX);
+        sort(a.begin(), a.end(), cmp); v = std::move(a);}
+
+    // --- ACCESS ---
 
     int size() const { return int(v.size()); }
     bool empty() const { return v.empty(); }
     Iterator begin() const { return v.begin(); }
     Iterator end() const { return v.end(); }
 
-    void rebuild(vector<T> a) {
-        assert(a.size() <= INT_MAX);
-        sort(a.begin(), a.end(), cmp); v = std::move(a);}
+    // --- QUERIES ---
 
     int rank(const T &x) const { return int(lower_bound(v.begin(), v.end(), x, cmp) - v.begin()); }
     int upperRank(const T &x) const { return int(upper_bound(v.begin(), v.end(), x, cmp) - v.begin()); }
@@ -32,6 +38,8 @@ struct SortedVector {
     bool minGt(const T &x, T &res) const { return pick(upperRank(x), res); }
     bool maxLeq(const T &x, T &res) const { return pick(upperRank(x) - 1, res); }
     bool maxLt(const T &x, T &res) const { return pick(rank(x) - 1, res); }
+
+    // --- OPERATORS ---
 
     // T: O(n); M: O(1)
     friend ostream &operator<<(ostream &os, const SortedVector &a) {
@@ -80,6 +88,7 @@ struct CoordinateCompression : SortedVector<T, C> {
 template<typename T, typename C = std::less<T>>
 using OrderedSet = __gnu_pbds::tree<T, __gnu_pbds::null_type, C, __gnu_pbds::rb_tree_tag,
                                     __gnu_pbds::tree_order_statistics_node_update>;
+
 template<typename K, typename V, typename C = std::less<K>>
 using OrderedMap = __gnu_pbds::tree<K, V, C, __gnu_pbds::rb_tree_tag, __gnu_pbds::tree_order_statistics_node_update>;
 
@@ -100,13 +109,27 @@ struct OrderedMultiSet {
     Tree tree;
     lng next_id = 1;
 
+    // --- CONSTRUCTION ---
+
     explicit OrderedMultiSet(C cmp = C()) : tree(Compare{std::move(cmp)}) {}
     explicit OrderedMultiSet(const vector<T> &a, C cmp = C()) : OrderedMultiSet(std::move(cmp)) { rebuild(a); }
+
+    // T: O(n); M: O(1)
+    void clear() { tree.clear(); }
+    // T: O(n + k * log(k + 1)); M: O(k)
+    // D: k = a.size()
+    void rebuild(const vector<T> &a) {
+        assert(a.size() <= INT_MAX && a.size() <= size_t(LLONG_MAX - next_id));
+        clear(); for (const T &x : a) { insert(x); }}
+
+    // --- ACCESS ---
 
     int size() const { return int(tree.size()); }
     bool empty() const { return tree.empty(); }
     Iterator begin() const { return tree.begin(); }
     Iterator end() const { return tree.end(); }
+
+    // --- MUTATION ---
 
     // R: the token whose erase removes exactly this element
     Key insert(T x) {
@@ -117,13 +140,6 @@ struct OrderedMultiSet {
         auto it = lowerBound(x);
         if (it == end() || tree.get_cmp_fn().cmp(x, it->first)) { return false; }
         tree.erase(it); return true;}
-    // T: O(n); M: O(1)
-    void clear() { tree.clear(); }
-    // T: O(n + k * log(k + 1)); M: O(k)
-    // D: k = a.size()
-    void rebuild(const vector<T> &a) {
-        assert(a.size() <= INT_MAX && a.size() <= size_t(LLONG_MAX - next_id));
-        clear(); for (const T &x : a) { insert(x); }}
     // T: O(n * log(n + 1)); M: O(1)
     // E: other = the elements of keys > x, moved out of this set
     void split(const T &x, OrderedMultiSet &other) {
@@ -138,6 +154,8 @@ struct OrderedMultiSet {
         tree.join(other.tree);
         next_id = max(next_id, other.next_id);}
 
+    // --- QUERIES ---
+
     Iterator lowerBound(const T &x) const { return tree.lower_bound(Key(x, 0)); }
     Iterator upperBound(const T &x) const { return tree.lower_bound(Key(x, LLONG_MAX)); }
     // N: end() when no element is <= x
@@ -147,6 +165,8 @@ struct OrderedMultiSet {
     int count(const T &x) const { return upperRank(x) - rank(x); }
     // N: end() for k outside [0, size())
     Iterator findByOrder(int k) const { return k < 0 ? end() : tree.find_by_order(k); }
+
+    // --- OPERATORS ---
 
     // T: O(n); M: O(1)
     friend ostream &operator<<(ostream &os, const OrderedMultiSet &a) {

@@ -8,6 +8,7 @@ namespace monoid_detail {
     constexpr T highest() {
         using L = std::numeric_limits<T>;
         return L::has_infinity ? L::infinity() : L::max();}
+
     // R: the greatest x with x <= y for every y of T, an infinity where T has one
     template<typename T>
     constexpr T lowest() {
@@ -35,7 +36,14 @@ namespace monoid_detail {
             if (t > 1) { x = m.op(x, x); }}
         return res;}
 } // namespace monoid_detail
+
+
+// --- POWERS ---
+
 using monoid_detail::monoidPow;
+
+
+// --- SINGLE VALUES ---
 
 // T: O(1) per call; M: O(1)
 // D: T an additive group with identity T(0)
@@ -130,6 +138,9 @@ struct Or {
     static S e() { return T(0); }
 };
 
+
+// --- EXTREMES WITH DETAIL ---
+
 // T: O(1) per call; M: O(1)
 // D: Less a strict weak order; R: the leftmost minimum under Less
 template<typename T, typename Less = std::less<T>>
@@ -210,6 +221,9 @@ struct TopKDistinct {
     static S leaf(T x, U key) { S res = e(); res.x[res.cnt++] = {x, key}; return res; }
 };
 
+
+// --- SEQUENCES ---
+
 // T: O(1) per call; M: O(1)
 // D: every sum fits T; R: pre, suf, best over nonempty parts
 template<typename T>
@@ -286,6 +300,9 @@ struct MajorityVote {
     static S leaf(T x) { return {x, 1}; }
 };
 
+
+// --- FUNCTIONS UNDER COMPOSITION ---
+
 // T: O(1) per call; M: O(1)
 // R: op(f, g) = g if g assigns, else f
 template<typename T>
@@ -359,7 +376,7 @@ struct AddFloorDivComposite {
     static S floorDiv(lng d) { assert(1 <= d && d <= LIM); return {0, std::clamp<lng>(d, 1, LIM), 0}; } // guard
 };
 
-// T: O(K) per call; M: O(1)
+// T: O(K) per call; M: O(K)
 // R: op(f, g) = g after f, inv(f) = f^(-1)
 template<int K>
 struct PermutationComposite {
@@ -376,6 +393,9 @@ struct PermutationComposite {
         return res;}
     static int eval(const S &f, int i) { return f[i]; }
 };
+
+
+// --- MATRICES AND TABLES ---
 
 // T: O(K^3) per op; M: O(K^2)
 // D: T a ring; R: op(a, b) = a * b
@@ -417,8 +437,8 @@ struct MaxPlusMatrix {
         return res;}
 };
 
-// T: O(1) per call; M: O(1)
-// D: table[a][b] the product of the elements a and b, associative with identity unit
+// T: O(1) per call; M: O(m^2)
+// D: table[a][b] the product of the elements a and b of [0, m), m = table.size(), associative with identity unit
 struct TableMonoid {
     using S = int;
     vector<vector<int>> table;
@@ -426,6 +446,9 @@ struct TableMonoid {
     S op(const S &a, const S &b) const { return table[a][b]; }
     S e() const { return unit; }
 };
+
+
+// --- ADAPTERS ---
 
 // T: O(1) per call beside f; M: O(1)
 // D: f associative with identity unit
@@ -472,7 +495,7 @@ struct PairMonoid {
     S e() const { return {a.e(), b.e()}; }
 };
 
-// T: O(K) per call in calls of M; M: O(1)
+// T: O(K) per call in calls of M; M: O(K)
 // D: M::S default-constructible
 template<typename M, int K>
 struct ArrayMonoid {
@@ -529,6 +552,9 @@ struct MonoidAction {
     F composition(const F &f, const F &g) const { return m.op(g, f); }
     F id() const { return m.e(); }
 };
+
+
+// --- RANGE ADD ---
 
 // T: O(1) per call; M: O(1)
 // D: T a commutative ring
@@ -689,6 +715,9 @@ struct RangeAddAssignRangeMaxHistoricMax : RangeAddRangeHistoricMax<T> {
     static F assign(T x) { return {true, x, T(0), x}; }
 };
 
+
+// --- RANGE AFFINE MAPS ---
+
 // T: O(1) per call; M: O(1)
 // D: T a commutative ring
 template<typename T>
@@ -798,6 +827,9 @@ struct RangeLinearRangeSum {
     static F id() { return MatrixProduct<T, K>::e(); }
 };
 
+
+// --- RANGE ASSIGNMENT AND FLIPS ---
+
 // T: O(1) per call; M: O(1)
 // D: T a commutative ring
 template<typename T>
@@ -905,6 +937,9 @@ struct RangeFlipRangeInversion {
     static F flip() { return true; }
 };
 
+
+// --- RANGE BITWISE OPERATIONS ---
+
 // T: O(1) per call; M: O(1)
 // D: T integral
 template<typename T = ulng>
@@ -964,6 +999,9 @@ struct RangeAndOrXorRangeSum {
     static F xorWith(T x) { return BitwiseComposite<T>::xorWith(x); }
     static F assign(T x) { return BitwiseComposite<T>::assign(x); }
 };
+
+
+// --- RANGE GCD AND CLAMP ---
 
 // T: O(log(x)) per call; M: O(1)
 // D: T integral, x = the largest value, values >= 0, every lcm of operands fits T

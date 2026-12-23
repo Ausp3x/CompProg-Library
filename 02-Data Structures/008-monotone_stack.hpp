@@ -2,6 +2,9 @@
 
 #include "../01-Core/01-template.hpp"
 
+
+// --- NEAREST SMALLER AND GREATER ---
+
 // T: O(n); M: O(n)
 // D: less a strict weak order; R: ans[i] = the last j < i with a[j] below a[i], or not above unless strict; N: -1
 template<typename T, typename C = std::less<T>>
@@ -13,6 +16,7 @@ vector<int> previousSmaller(const vector<T> &a, bool strict = true, C less = {})
         if (!st.empty()) { ans[i] = st.back(); }
         st.push_back(i);}
     return ans;}
+
 // T: O(n); M: O(n)
 // D: less a strict weak order; R: ans[i] = the first j > i with a[j] below a[i], or not above unless strict; N: n
 template<typename T, typename C = std::less<T>>
@@ -29,16 +33,21 @@ vector<int> nextSmaller(const vector<T> &a, bool strict = true, C less = {}) {
 template<typename T>
 vector<int> previousGreater(const vector<T> &a, bool strict = true) {
     return previousSmaller(a, strict, std::greater<T>{});}
+
 // T: O(n); M: O(n)
 template<typename T>
 vector<int> nextGreater(const vector<T> &a, bool strict = true) {
     return nextSmaller(a, strict, std::greater<T>{});}
+
 // T: O(n); M: O(n)
 template<typename T>
 lng nextGreaterDistanceSum(const vector<T> &a, bool strict = true) {
     vector<int> nxt = nextGreater(a, strict); lng res = 0;
     for (int i = 0; i < int(nxt.size()); ++i) { res += nxt[i] - i - 1; }
     return res;}
+
+
+// --- SLIDING WINDOWS ---
 
 // T: O(n); M: O(n)
 // D: k > 0; R: ans[i] = the index of a minimum of a[i, i + k), the leftmost unless rightmost; N: empty when k > n
@@ -54,10 +63,14 @@ vector<int> slidingMinimum(const vector<T> &a, int k, bool rightmost = false, C 
         q.push_back(i);
         if (i >= k - 1) { ans.push_back(q.front()); }}
     return ans;}
+
 // T: O(n); M: O(n)
 template<typename T>
 vector<int> slidingMaximum(const vector<T> &a, int k, bool rightmost = false) {
     return slidingMinimum(a, k, rightmost, std::greater<T>{});}
+
+
+// --- LARGEST RECTANGLES ---
 
 // T: NA; M: O(1)
 struct HistogramRectangle {
@@ -71,6 +84,7 @@ struct HistogramRectangle {
     template<class Out> friend void debugView(const HistogramRectangle &a, Out &out) {
         out("area", a.area); out("l", a.l); out("r", a.r); out("height", a.height);}
 };
+
 // T: NA; M: O(1)
 struct BinaryRectangle {
     lng area = 0;
@@ -172,6 +186,7 @@ inline HistogramRectangle largestHistogramRectangle(const vector<lng> &a) {
         if (area > ans.area || (area == ans.area && std::tie(l, r) < std::tie(ans.l, ans.r))) { ans = {area, l, r, height}; }};
     monotone_detail::histogram(a, st, relax);
     return ans;}
+
 // T: O(n); M: O(n)
 // D: a >= 0; R: each maximal [l, r) x [0, height) with height > 0 once, by r, then by decreasing height
 inline vector<HistogramRectangle> maximalHistogramRectangles(const vector<lng> &a) {
@@ -180,6 +195,105 @@ inline vector<HistogramRectangle> maximalHistogramRectangles(const vector<lng> &
     monotone_detail::histogram(a, st, [&](int l, int r, lng height, lng below) {
         if (height > below) { res.push_back({lll(height) * (r - l), l, r, height}); }});
     return res;}
+
+// T: O(n * m + n); M: O(m)
+// D: a rectangular, cells and value in {0, 1}; R: ties take the smallest (top, left, bottom, right)
+inline BinaryRectangle largestBinaryRectangle(const vector<vector<int>> &a, int value = 1) {
+    assert((value == 0 || value == 1) && monotone_detail::isBinaryMatrix(a));
+    return monotone_detail::matrixRectangle(a, [value](int x) { return x == value; });}
+
+// T: O(n * m + n); M: O(m)
+// D: rows of the length of a[0]
+inline lng maxZeroSubmatrix(const vector<vector<int>> &a) {
+    return monotone_detail::matrixRectangle(a, [](int x) { return x == 0; }).area;}
+
+// T: O(n * m + n); M: O(m), O(n * m) for the output
+// D: a rectangular, cells and value in {0, 1}; R: maximal rectangles of value cells by bottom, right, decreasing height
+inline vector<BinaryRectangle> maximalBinaryRectangles(const vector<vector<int>> &a, int value = 1) {
+    assert((value == 0 || value == 1) && monotone_detail::isBinaryMatrix(a));
+    int n = int(a.size());
+    vector<BinaryRectangle> res; vector<int> st, next;
+    monotone_detail::columnHeights(a, [value](int x) { return x == value; }, [&](int i, const vector<lng> &h) {
+        int m = int(h.size()); next.assign(m + 1, 0);
+        for (int j = 0; i + 1 < n && j < m; ++j) { next[j + 1] = next[j] + (a[i + 1][j] == value); }
+        monotone_detail::histogram(h, st, [&](int l, int r, lng height, lng below) {
+            if (height > below && next[r] - next[l] < r - l) { res.push_back({height * (r - l), i + 1 - int(height), l, i + 1, r}); }});});
+    return res;}
+
+// T: O(n * m + n); M: O(m)
+// D: a rectangular, cells and value in {0, 1}; R: ties take the smallest (top, left)
+inline BinaryRectangle largestBinarySquare(const vector<vector<int>> &a, int value = 1) {
+    assert((value == 0 || value == 1) && monotone_detail::isBinaryMatrix(a));
+    BinaryRectangle ans;
+    monotone_detail::squareSides(a, value, [&](int i, int j, int side) {
+        if (lng(side) * side > ans.area) { ans = {lng(side) * side, i + 1 - side, j + 1 - side, i + 1, j + 1}; }});
+    return ans;}
+
+// T: O(n * m + n); M: O(n * m)
+// D: a rectangular, cells in {0, 1}; R: the largest square of alternating cells, ties as largestBinaryRectangle
+inline BinaryRectangle largestCheckerboardSquare(const vector<vector<int>> &a) {
+    assert(monotone_detail::isBinaryMatrix(a));
+    return monotone_detail::checkerboard(a, largestBinarySquare);}
+
+// T: O(n * m + n); M: O(n * m)
+// D: a rectangular, cells in {0, 1}; R: the largest rectangle of alternating cells, ties as largestBinaryRectangle
+inline BinaryRectangle largestCheckerboardRectangle(const vector<vector<int>> &a) {
+    assert(monotone_detail::isBinaryMatrix(a));
+    return monotone_detail::checkerboard(a, largestBinaryRectangle);}
+
+
+// --- COUNTING RECTANGLES ---
+
+// T: O(n * m + n); M: O(n * m)
+// D: a rectangular, cells and value in {0, 1}; R: res[h - 1][w - 1] = the count of h x w rectangles of value cells
+inline vector<vector<lng>> countBinaryRectangles(const vector<vector<int>> &a, int value = 1) {
+    assert((value == 0 || value == 1) && monotone_detail::isBinaryMatrix(a));
+    int n = int(a.size()), m = n ? int(a[0].size()) : 0;
+    vector<vector<lng>> res(n, vector<lng>(m)); vector<int> st;
+    monotone_detail::columnHeights(a, [value](int x) { return x == value; }, [&](int, const vector<lng> &h) {
+        monotone_detail::histogram(h, st, [&](int l, int r, lng height, lng below) {
+            if (height == below) { return; }
+            ++res[below][r - l - 1];
+            if (height < n) { --res[height][r - l - 1]; }});});
+    for (int k = 1; k < n; ++k) {
+        for (int w = 0; w < m; ++w) { res[k][w] += res[k - 1][w]; }}
+    for (auto &row : res) {
+        lng runs = 0, total = 0;
+        for (int w = m - 1; w >= 0; --w) { runs += row[w]; total += runs; row[w] = total; }}
+    return res;}
+
+// T: O(n * m + n); M: O(m)
+// D: a rectangular, cells and value in {0, 1}, (n + 1) * (m + 1) <= 2^32
+inline lng countBinaryRectanglesTotal(const vector<vector<int>> &a, int value = 1) {
+    assert((value == 0 || value == 1) && monotone_detail::isBinaryMatrix(a));
+    assert(a.empty() || (lll(a.size()) + 1) * (lll(a[0].size()) + 1) <= lll(1) << 32);
+    lng res = 0; vector<int> st;
+    monotone_detail::columnHeights(a, [value](int x) { return x == value; }, [&](int, const vector<lng> &h) {
+        monotone_detail::histogram(h, st, [&](int l, int r, lng height, lng below) {
+            lng w = r - l; res += w * (w + 1) / 2 * (height - below);});});
+    return res;}
+
+// T: O(n * m + n); M: O(n * m)
+// D: a rectangular, cells and value in {0, 1}, (n + 1) * (m + 1) <= 2^32; R: the count of rectangles of area <= k
+inline lng countBinaryRectanglesAreaAtMost(const vector<vector<int>> &a, lng k, int value = 1) {
+    assert(a.empty() || (lll(a.size()) + 1) * (lll(a[0].size()) + 1) <= lll(1) << 32);
+    vector<vector<lng>> cnt = countBinaryRectangles(a, value);
+    lng res = 0;
+    for (int h = 1; h <= int(cnt.size()); ++h) {
+        for (int w = 1; w <= int(cnt[h - 1].size()) && lng(h) * w <= k; ++w) { res += cnt[h - 1][w - 1]; }}
+    return res;}
+
+// T: O(n * m + n); M: O(m)
+// D: a rectangular, cells and value in {0, 1}, n * m < 2^42
+inline lng countBinarySquares(const vector<vector<int>> &a, int value = 1) {
+    assert((value == 0 || value == 1) && monotone_detail::isBinaryMatrix(a));
+    lng res = 0;
+    monotone_detail::squareSides(a, value, [&](int, int, int side) { res += side; });
+    return res;}
+
+
+// --- MINIMUM TIMES SUM ---
+
 // T: O(n); M: O(n)
 // D: a >= 0, sum(a) * max(a) < 2^127; R: ties take the smallest (l, r)
 inline HistogramRectangle maxMinTimesSum(const vector<lng> &a) {
@@ -187,6 +301,7 @@ inline HistogramRectangle maxMinTimesSum(const vector<lng> &a) {
     assert(a.empty() || lll(*std::ranges::max_element(a))
            <= std::numeric_limits<lll>::max() / std::max<lll>(1, std::accumulate(a.begin(), a.end(), lll(0))));
     return monotone_detail::weightedRectangle(a, a);}
+
 // T: O(n^2 * m + n); M: O(m)
 // D: a >= 0, sum(a) * max(a) < 2^63; R: ties take the smallest (top, left, bottom, right)
 inline BinaryRectangle maxMinTimesSum2D(const vector<vector<int>> &a) {
@@ -207,87 +322,3 @@ inline BinaryRectangle maxMinTimesSum2D(const vector<vector<int>> &a) {
                                     && std::tie(top, best.l, bottom, best.r) < std::tie(ans.top, ans.left, ans.bottom, ans.right))) {
                 ans = {area, top, best.l, bottom, best.r};}}}
     return ans;}
-
-// T: O(n * m + n); M: O(m)
-// D: a rectangular, cells and value in {0, 1}; R: ties take the smallest (top, left, bottom, right)
-inline BinaryRectangle largestBinaryRectangle(const vector<vector<int>> &a, int value = 1) {
-    assert((value == 0 || value == 1) && monotone_detail::isBinaryMatrix(a));
-    return monotone_detail::matrixRectangle(a, [value](int x) { return x == value; });}
-// T: O(n * m + n); M: O(m)
-// D: rows of the length of a[0]
-inline lng maxZeroSubmatrix(const vector<vector<int>> &a) {
-    return monotone_detail::matrixRectangle(a, [](int x) { return x == 0; }).area;}
-// T: O(n * m + n); M: O(m), O(n * m) for the output
-// D: a rectangular, cells and value in {0, 1}; R: maximal rectangles of value cells by bottom, right, decreasing height
-inline vector<BinaryRectangle> maximalBinaryRectangles(const vector<vector<int>> &a, int value = 1) {
-    assert((value == 0 || value == 1) && monotone_detail::isBinaryMatrix(a));
-    int n = int(a.size());
-    vector<BinaryRectangle> res; vector<int> st, next;
-    monotone_detail::columnHeights(a, [value](int x) { return x == value; }, [&](int i, const vector<lng> &h) {
-        int m = int(h.size()); next.assign(m + 1, 0);
-        for (int j = 0; i + 1 < n && j < m; ++j) { next[j + 1] = next[j] + (a[i + 1][j] == value); }
-        monotone_detail::histogram(h, st, [&](int l, int r, lng height, lng below) {
-            if (height > below && next[r] - next[l] < r - l) { res.push_back({height * (r - l), i + 1 - int(height), l, i + 1, r}); }});});
-    return res;}
-// T: O(n * m + n); M: O(n * m)
-// D: a rectangular, cells and value in {0, 1}; R: res[h - 1][w - 1] = the count of h x w rectangles of value cells
-inline vector<vector<lng>> countBinaryRectangles(const vector<vector<int>> &a, int value = 1) {
-    assert((value == 0 || value == 1) && monotone_detail::isBinaryMatrix(a));
-    int n = int(a.size()), m = n ? int(a[0].size()) : 0;
-    vector<vector<lng>> res(n, vector<lng>(m)); vector<int> st;
-    monotone_detail::columnHeights(a, [value](int x) { return x == value; }, [&](int, const vector<lng> &h) {
-        monotone_detail::histogram(h, st, [&](int l, int r, lng height, lng below) {
-            if (height == below) { return; }
-            ++res[below][r - l - 1];
-            if (height < n) { --res[height][r - l - 1]; }});});
-    for (int k = 1; k < n; ++k) {
-        for (int w = 0; w < m; ++w) { res[k][w] += res[k - 1][w]; }}
-    for (auto &row : res) {
-        lng runs = 0, total = 0;
-        for (int w = m - 1; w >= 0; --w) { runs += row[w]; total += runs; row[w] = total; }}
-    return res;}
-
-// T: O(n * m + n); M: O(m)
-// D: a rectangular, cells and value in {0, 1}; R: ties take the smallest (top, left)
-inline BinaryRectangle largestBinarySquare(const vector<vector<int>> &a, int value = 1) {
-    assert((value == 0 || value == 1) && monotone_detail::isBinaryMatrix(a));
-    BinaryRectangle ans;
-    monotone_detail::squareSides(a, value, [&](int i, int j, int side) {
-        if (lng(side) * side > ans.area) { ans = {lng(side) * side, i + 1 - side, j + 1 - side, i + 1, j + 1}; }});
-    return ans;}
-// T: O(n * m + n); M: O(m)
-// D: a rectangular, cells and value in {0, 1}, n * m < 2^42
-inline lng countBinarySquares(const vector<vector<int>> &a, int value = 1) {
-    assert((value == 0 || value == 1) && monotone_detail::isBinaryMatrix(a));
-    lng res = 0;
-    monotone_detail::squareSides(a, value, [&](int, int, int side) { res += side; });
-    return res;}
-// T: O(n * m + n); M: O(m)
-// D: a rectangular, cells and value in {0, 1}, (n + 1) * (m + 1) <= 2^32
-inline lng countBinaryRectanglesTotal(const vector<vector<int>> &a, int value = 1) {
-    assert((value == 0 || value == 1) && monotone_detail::isBinaryMatrix(a));
-    assert(a.empty() || (lll(a.size()) + 1) * (lll(a[0].size()) + 1) <= lll(1) << 32);
-    lng res = 0; vector<int> st;
-    monotone_detail::columnHeights(a, [value](int x) { return x == value; }, [&](int, const vector<lng> &h) {
-        monotone_detail::histogram(h, st, [&](int l, int r, lng height, lng below) {
-            lng w = r - l; res += w * (w + 1) / 2 * (height - below);});});
-    return res;}
-// T: O(n * m + n); M: O(n * m)
-// D: a rectangular, cells in {0, 1}; R: the largest square of alternating cells, ties as largestBinaryRectangle
-inline BinaryRectangle largestCheckerboardSquare(const vector<vector<int>> &a) {
-    assert(monotone_detail::isBinaryMatrix(a));
-    return monotone_detail::checkerboard(a, largestBinarySquare);}
-// T: O(n * m + n); M: O(n * m)
-// D: a rectangular, cells in {0, 1}; R: the largest rectangle of alternating cells, ties as largestBinaryRectangle
-inline BinaryRectangle largestCheckerboardRectangle(const vector<vector<int>> &a) {
-    assert(monotone_detail::isBinaryMatrix(a));
-    return monotone_detail::checkerboard(a, largestBinaryRectangle);}
-// T: O(n * m + n); M: O(n * m)
-// D: a rectangular, cells and value in {0, 1}, (n + 1) * (m + 1) <= 2^32; R: the count of rectangles of area <= k
-inline lng countBinaryRectanglesAreaAtMost(const vector<vector<int>> &a, lng k, int value = 1) {
-    assert(a.empty() || (lll(a.size()) + 1) * (lll(a[0].size()) + 1) <= lll(1) << 32);
-    vector<vector<lng>> cnt = countBinaryRectangles(a, value);
-    lng res = 0;
-    for (int h = 1; h <= int(cnt.size()); ++h) {
-        for (int w = 1; w <= int(cnt[h - 1].size()) && lng(h) * w <= k; ++w) { res += cnt[h - 1][w - 1]; }}
-    return res;}

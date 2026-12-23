@@ -21,7 +21,9 @@ a support target without a row under its package, shape_counts through --files, 
 (exit 1), --owner output -> test_survey_fixture;
 lite_needs: the libclang SKIP path; on a stub index names of 88 and 89 lines in Basic, Advanced, Esoteric, selected,
 01-Core and Lite-form rows, through survey and main --lite -> test_lite_skip, test_lite_stub;
-the real tree: no file of CONVERTED has convert work, SUP35 owns every verified row of 02-07 with work left, the
+layout: LAYOUT_PENDING read, its owner SUP51 or SUP36, then the package rules; listed for the owner, never for a package that only
+targets or changes the file -> test_layout;
+the real tree: no file of CONVERTED has convert work, LAYOUT_PENDING is part of it, SUP35 owns every verified row of 02-07 with work left, the
 validator's orphans() is empty and wired into 03-consistency.py, --orphans exits 0 -> test_real_tree.
 """
 import argparse
@@ -245,6 +247,33 @@ class Migration(unittest.TestCase):
         self.assertTrue(text.startswith(f'Migration work of {pid} '), text)
         self.assertIn('--lite', text)
 
+    def test_layout(self):
+        """Layout work (user decision 2026-12-23): SUP51 does it, and no other package waits for it."""
+        one = '02-Data Structures/001-a.hpp'
+        o = lambda path, ps: MIG.owner(path, None, ps, core_full, True)[0]
+        self.assertEqual([o(one, [pkg('SUP51', 'in-progress')]), o('01-Core/07-modint.hpp', [pkg('SUP36', 'planned')])], ['SUP51', 'SUP36'])
+        self.assertIsNone(o(one, [pkg('SUP51', 'verified')]))
+        self.assertEqual(o(one, [pkg('SUP51', 'verified'), pkg('DS07', 'planned', [one])]), 'DS07')
+        with tempfile.TemporaryDirectory() as d:
+            root = self.fixture(d)
+            validator = root / '96-Local Testing/03-consistency.py'
+            validator.write_text(validator.read_text().replace("CONVERTED = (", f"LAYOUT_PENDING = ('{one}',)\nCONVERTED = ('{one}', '02-Data Structures/001-a_lite.hpp', "))
+            data = json.loads((root / '00-Guidelines/13-Plan/packages.json').read_text())
+            data['packages'] += [pkg('SUP51', 'in-progress'), pkg('DS03', 'in-progress', [one])]
+            (root / '00-Guidelines/13-Plan/packages.json').write_text(json.dumps(data))
+            self.assertEqual(MIG.converted(root, 'LAYOUT_PENDING'), {one})
+            self.assertEqual([x[1:3] for x in MIG.survey(root)[0] if x[0] == one], [(['layout'], 'SUP51')])
+            self.assertEqual(MIG.brief('SUP51', root)[1], f'- {one}: layout')
+            self.assertEqual(MIG.check('SUP51', root), [f'FAIL migration: {one} has layout left; convert it (03-cpp.md, Comments, Conversion); it then leaves LAYOUT_PENDING'])
+            self.assertEqual(MIG.brief('DS03', root)[1], '- no conversion')
+            self.assertTrue(MIG.check('DS03', root, [one])[0].startswith('PASS'), 'a package that targets or changes the header')
+            self.assertTrue(MIG.check(None, root, [one])[0].startswith('PASS'))
+            for args, text in ((['--package', 'DS03', '--files'], 'migration: 0 files'), (['--owner', 'SUP51', '--files'], f'  {one}: layout [layout and document]')):
+                out = io.StringIO()
+                with contextlib.redirect_stdout(out):
+                    MIG.main(args, root)
+                self.assertIn(text, out.getvalue())
+
     def test_lite_skip(self):
         class Index:
             ci = None
@@ -298,7 +327,8 @@ class Migration(unittest.TestCase):
                 self.assertFalse([w for w in found[f][0] if w.startswith('convert')], f)
         for f, (tier, ops, status, missing) in rows.items():
             if status == 'verified' and f[:3] in ('02-', '03-', '04-', '05-', '06-', '07-') and f in found and found[f][0]:
-                self.assertEqual(found[f][1], 'SUP35', f)
+                self.assertEqual(found[f][1], 'SUP51' if 'layout' in found[f][0] else 'SUP35', f)
+        self.assertLessEqual(MIG.converted(ROOT, 'LAYOUT_PENDING') or set(), MIG.converted(ROOT) or set())
         self.assertEqual(MIG.orphans(ROOT), [])
         self.assertIn('errors.extend(migration.orphans(ROOT))', (ROOT / '96-Local Testing/03-consistency.py').read_text())
         r = subprocess.run([sys.executable, str(TOOL), '--orphans'], capture_output=True, text=True)

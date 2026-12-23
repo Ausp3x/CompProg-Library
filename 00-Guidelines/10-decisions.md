@@ -879,3 +879,28 @@ Asked during `/package SUP08`, which closes the limits recheck of the site gener
 - **Every Markdown Form.** The generator reads all the forms its limits listed: headings underlined or inside quotes, items and admonitions, link titles, nested brackets, reference links, indented code, code spans over two lines, raw HTML and display math.
 
 Comparing the copied documents with GitHub's own parser then showed at least 99 of 190 displayed differently, mostly nested lists flattened by the renderer's indentation of four, so the generator reads every document by GitHub's rules and rewrites it whole for the renderer (`98-Team Notebook/_06_markdown.py`; decided by the session). Repeated heading ids are numbered `-1` as on GitHub, before `_1`. No rule or skill text changes; `.claude/skills/setup-check/setup_check.py` declares two more tools (`CLAUDE.md`, Toolchain): OpenSSH, which resolves an SSH alias in the site's repository links, and `cmarkgfm`, GitHub's parser, which the site tester compares with (decided by the session).
+
+## 2026-12-23 Readable Headers and Documents
+
+The user asked that a contestant find a function, understand it at first sight, and copy it, without a change to any code (SUP51; [00-readability.md](13-Plan/Docs/00-readability.md) holds the brief, its reasons, and the trials; the user agreed with every decision of its section 9).
+
+- **Order, Spacing, and Labels.** Headers group their functions by task, with a label above each group where a file or struct is large, and detail helpers stand directly above their first user ([03-cpp.md](03-cpp.md), Style, Comments). Code only moves: blocks and machine code stay the same.
+- **An Overview for People.** Each header's document opens with an Overview: a summary, a table that finds the right call, tested examples, a table of all functions, and a list for copying by hand. The rest takes one fixed shape without losing a fact ([02-structure.md](02-structure.md), Header Documents). Agents start at `## Contracts`.
+- **Checked, Not Trusted.** `96-Local Testing/09-overview.py` writes the tables, line counts, and line numbers from the header, so they cannot go stale unnoticed. A new agent that knows nothing explains every sentence at first sight, with planted mistakes to test the reader itself ([05-testing.md](05-testing.md), Overview Checks).
+- **One Conversion.** From now on a conversion covers comments, access labels, layout, printing, Lite forms, and the document in one visit. SUP51 does the layout and documents of the headers converted before, SUP36 those of the Core full headers.
+- **Order of the Work.** `02-Data Structures` and the tools came first, with four pilots there in place of five across the folders (user decision 2026-12-23).
+
+## 2026-12-24 One Read Only
+
+The user reviewed the first converted documents, `000-monoids.md` in detail (SUP51), and decided (user decisions 2026-12-24):
+
+- **Three Principles.** Every paragraph, comment, and line of code is clear after one read, natural, and necessary, in this order (`01-principles.md`, Readability).
+- **One Order, Fixed Introductions.** Every table, example, and copy list of an Overview follows the header. The tool writes the introduction of each part, the shared terms read the same everywhere, and no fact stands twice (`02-structure.md`, Overview).
+- **Plain Examples.** No `using` shortcuts and no generic lambdas; helpers are template functions, and a note says what is computed and what each argument means.
+- **Names.** An operation that changes ranges is named `Range<changes>Range<results>`: `RangeAssignFlip` became `RangeAssignFlipRangeProduct`. `TopKDistinct` became `TopKDistinctKeys`.
+- **Monoids.** The adapters stand last. `Min2`, `MinSubarray`, `MinGain`, `MinPlusMatrix`, and the other missing minimum forms were written at once, an exception to SUP51's rule that code only moves.
+- **Definitions.** A definition never speaks to the reader as "you". The two word lists of How the Names Work hold every word that a name uses, each explained in the same form (`02-structure.md`, Overview).
+- **Most Common Tasks.** The introduction of Which One to Use says that the table shows a selection, and that Functions lists everything.
+- **Order, Second Look.** `000-monoids.hpp` got new groups: Basic Operations, Minimum and Maximum, Subarrays and Runs, and among the operations that change ranges Add, Assign and Flip, Affine, Bitwise and GCD, and Add with History; `TableMonoid` joined the adapters. `clear` stands last among the methods that change an object. A file that mixes structs with free functions gets labels too. Pairs stand in one fixed order (`03-cpp.md`, Order and Labels).
+- **Title and Link.** A document with an Overview has the name of its header as its title, without `— Evidence`, and its inventory row links it as `guide`.
+- **Files the Rules Reached.** The two decisions of 2026-12-23 and 2026-12-24 also changed the steps that apply them in `.claude/agents/reviewer.md`, `.claude/skills/setup-check/setup_check.py`, `.claude/skills/tidy/SKILL.md`, `00-Guidelines/07-notebook.md`, `00-Guidelines/08-contest-tools.md`, and `CLAUDE.md`.

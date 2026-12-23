@@ -1,70 +1,338 @@
 # 008-monotone_stack.hpp — Evidence
 
-Package DS02 (rows 05–08; DS01 owns rows 01–04). The contracts common to rows 01–08 (indices, preconditions, algebra, moved-from state, braced-list construction, `T = bool`) are in [00-notes.md](00-notes.md#foundations-rows-0108-ds01ds02). C01 supplies the verified template, integer aliases and PBDS imports.
+## Overview
+
+This header answers questions about neighbours that are smaller or greater. For each element of a list, it finds the nearest smaller or greater one. For each window of `k` elements, it finds the smallest or the greatest one. It also finds the largest rectangle under a row of bars. In a grid of zeros and ones, it finds the largest rectangle or square of equal cells. More functions count such rectangles, or search for a checkerboard pattern. All functions except `maxMinTimesSum2D` look at each element or cell only a few times.
+
+**Terms:**
+
+- **Window of length `k`:** `k` elements that stand next to each other. The windows of length 2 of 3, 1, 4 are 3, 1 and 1, 4.
+- **Histogram:** a row of bars that stand next to each other on the ground. Each bar is one unit wide, and a list gives the heights.
+- **Maximal rectangle:** a rectangle that cannot grow on any side. A smaller one can be maximal too, if something blocks it on all sides.
+- **`lng`:** the library's name for a whole number with 64 bits, the same as `int64_t`.
+
+### Which One to Use
+
+<table class="overview">
+<tr><th>You Want To</th><th>Use</th><th>Example</th></tr>
+<tr><td>Find the nearest smaller element on the left or on the right</td><td><code>previousSmaller(a)</code><br><code>nextSmaller(a)</code></td><td class=mid><a href="#nearest-smaller-and-greater">Nearest Smaller and Greater</a></td></tr>
+<tr><td>Find the nearest greater element on the left or on the right</td><td><code>previousGreater(a)</code><br><code>nextGreater(a)</code></td><td class=mid><a href="#nearest-smaller-and-greater">Nearest Smaller and Greater</a></td></tr>
+<tr><td>Find the smallest element of each window of length <code>k</code></td><td><code>slidingMinimum(a, k)</code></td><td class=mid><a href="#sliding-windows">Sliding Windows</a></td></tr>
+<tr><td>Find the largest rectangle under a histogram</td><td><code>largestHistogramRectangle(h)</code></td><td class=mid><a href="#largest-rectangles">Largest Rectangles</a></td></tr>
+<tr><td>Find the largest rectangle of ones in a grid</td><td><code>largestBinaryRectangle(g)</code></td><td class=mid><a href="#largest-rectangles">Largest Rectangles</a></td></tr>
+<tr><td>Find the largest square of ones in a grid</td><td><code>largestBinarySquare(g)</code></td><td class=mid><a href="#largest-rectangles">Largest Rectangles</a></td></tr>
+<tr><td>Find the largest part of a grid that is coloured like a checkerboard</td><td><code>largestCheckerboardRectangle(g)</code></td><td class=mid><a href="#largest-rectangles">Largest Rectangles</a></td></tr>
+<tr><td>Count the rectangles of a grid that hold only ones</td><td><code>countBinaryRectanglesTotal(g)</code></td><td class=mid><a href="#counting-rectangles">Counting Rectangles</a></td></tr>
+<tr><td>Find the range of a list whose minimum times its sum is the greatest</td><td><code>maxMinTimesSum(h)</code></td><td class=mid><a href="#minimum-times-sum">Minimum Times Sum</a></td></tr>
+</table>
+
+### How to Use It
+
+`a`, `h`, and `g` stay the same throughout. A comment with `=` shows the result of its line.
+
+#### Nearest Smaller and Greater
+
+```cpp
+// Make a list of numbers, a list of bar heights, and a grid of zeros and ones.
+vector<int> a = {3, 1, 4, 1, 5};
+vector<lng> h = {2, 1, 4, 3, 3};
+vector<vector<int>> g = {{1, 1, 0, 0}, {1, 1, 1, 1}, {0, 1, 1, 1}};
+
+// For each element, find the position of the nearest smaller one. -1 and 5 mean that there is none.
+previousSmaller(a);           // = {-1, -1, 1, -1, 3}
+nextSmaller(a);               // = {1, 5, 3, 5, 5}
+
+// Accept equal elements too. The 1 at position 3 now finds the 1 at position 1.
+previousSmaller(a, false);    // = {-1, -1, 1, 1, 3}
+
+// Find the nearest greater elements.
+previousGreater(a);           // = {-1, 0, -1, 2, -1}
+nextGreater(a);               // = {2, 2, 4, 4, 5}
+
+// For each element, count the elements before the next greater one. Then add up all counts.
+nextGreaterDistanceSum(a);    // = 2
+```
+
+#### Sliding Windows
+
+```cpp
+// Find the position of the smallest element of each window of length 3.
+slidingMinimum(a, 3);          // = {1, 1, 3}
+
+// Take the last position if the smallest element stands there several times.
+slidingMinimum(a, 3, true);    // = {1, 3, 3}
+
+// Find the position of the greatest element of each window.
+slidingMaximum(a, 3);          // = {2, 2, 4}
+```
+
+#### Largest Rectangles
+
+```cpp
+// Find the largest rectangle under the bars 2, 1, 4, 3, 3. It covers the last three up to height 3.
+HistogramRectangle best = largestHistogramRectangle(h);
+best;                                    // = [area: 9, l: 2, r: 5, height: 3]
+
+// List the maximal rectangles. There are four of them.
+maximalHistogramRectangles(h).size();    // = 4
+maximalHistogramRectangles(h)[0];        // = [area: 2, l: 0, r: 1, height: 2]
+```
+
+```cpp
+// Find the largest rectangle of ones. It has the rows 1 and 2, and the columns 1 to 3.
+BinaryRectangle box = largestBinaryRectangle(g);
+box;                                         // = [area: 6, top: 1, left: 1, bottom: 3, right: 4]
+
+// Find the largest rectangle of zeros instead.
+largestBinaryRectangle(g, 0).area;           // = 2
+
+// Find only the area for zeros. Here, every other number counts as blocked.
+maxZeroSubmatrix({{0, 7, 0}, {0, 0, 0}});    // = 3
+
+// List the maximal rectangles of ones.
+maximalBinaryRectangles(g).size();           // = 4
+
+// Find the largest square of ones.
+largestBinarySquare(g);                      // = [area: 4, top: 0, left: 0, bottom: 2, right: 2]
+```
+
+```cpp
+// Find the largest parts in which cells that share a side are always different.
+vector<vector<int>> b = {{1, 0, 1, 0}, {0, 1, 0, 1}, {0, 0, 1, 1}};
+largestCheckerboardSquare(b);       // = [area: 4, top: 0, left: 0, bottom: 2, right: 2]
+largestCheckerboardRectangle(b);    // = [area: 8, top: 0, left: 0, bottom: 2, right: 4]
+```
+
+#### Counting Rectangles
+
+```cpp
+// Count the rectangles of ones by size. Entry [1][2] counts those with 2 rows and 3 columns.
+countBinaryRectangles(g);                 // = {{9, 6, 3, 1}, {5, 3, 1, 0}, {1, 0, 0, 0}}
+countBinaryRectangles(g)[1][2];           // = 1
+
+// Count all of them, and those with at most 2 cells.
+countBinaryRectanglesTotal(g);            // = 29
+countBinaryRectanglesAreaAtMost(g, 2);    // = 20
+
+// Count the squares of ones, of every size.
+countBinarySquares(g);                    // = 12
+```
+
+#### Minimum Times Sum
+
+```cpp
+// Find the best range. The minimum 3 times the sum 10 is 30, and `area` holds this product.
+maxMinTimesSum(h);                     // = [area: 30, l: 2, r: 5, height: 3]
+
+// Find the best rectangle of a grid. It is the second row, with the minimum 3 and the sum 7.
+maxMinTimesSum2D({{1, 2}, {3, 4}});    // = [area: 21, top: 1, left: 0, bottom: 2, right: 2]
+```
+
+### Good to Know
+
+- **Valid grids:** all rows of a grid must be equally long. Except for `maxZeroSubmatrix` and `maxMinTimesSum2D`, the cells must be 0 or 1. Otherwise the program stops at an `assert`.
+- **Negative numbers:** the heights of a histogram must not be negative, nor the numbers for `maxMinTimesSum` and `maxMinTimesSum2D`. The nearest and the window functions take any numbers.
+- **Large numbers:** in `maxMinTimesSum2D`, the greatest cell times the sum of all cells must fit into 64 bits. Otherwise the program stops at an `assert`.
+- **Positions:** the nearest and the window functions return positions, not values. Check for -1 or `n` before you write `a[p]`.
+- **Ends:** `r`, `bottom`, and `right` are not part of the rectangle. A rectangle has the rows `top` to `bottom - 1`, and the columns `left` to `right - 1`.
+- **Type of heights:** a histogram and the list for `maxMinTimesSum` must be a `vector<lng>`. A `vector<int>` does not compile.
+- **Zeros:** write `0` as the last argument, such as `countBinarySquares(g, 0)`, to look for zeros instead of ones.
+- **Printing:** `cout << box` writes the fields in one line, such as `6 1 1 3 4`.
+
+### Functions
+
+**Symbols:** *n* is the length of the list or the number of rows, and *m* is the number of columns. The last *n* in O(*n* *m* + *n*) only matters for a grid without columns.
+
+**Type:** the paler text under a call is the type of its result. `lng` is a 64-bit integer.
+
+**Time and Memory:** the last column shows time, with memory below it. Both are for one call, and memory does not count the input. The row of a constructor shows the time to build the struct and the memory it keeps.
+
+<table class="overview">
+<tr><th></th><th>Call</th><th>Gives</th><th>Time<br><span class="more">Memory</span></th></tr>
+<tr data-seen="956c78d9"><th rowspan="5">Nearest Smaller and Greater</th><td><code>previousSmaller(a)</code><br><code class="more">vector&lt;int&gt;</code></td><td>For each element, the position of the nearest smaller one on its left<br><code>-1</code> for an element that has none<br>To accept equal elements too, write <code>previousSmaller(a, false)</code><br>To use an order of your own, pass a comparison as the third argument</td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
+<tr data-seen="894fde6a"><td><code>nextSmaller(a)</code><br><code class="more">vector&lt;int&gt;</code></td><td>For each element, the position of the nearest smaller one on its right<br><code>n</code> for an element that has none<br>To accept equal elements too, write <code>nextSmaller(a, false)</code><br>To use an order of your own, pass a comparison as the third argument</td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
+<tr data-seen="105c0a43"><td><code>previousGreater(a)</code><br><code class="more">vector&lt;int&gt;</code></td><td>For each element, the position of the nearest greater one on its left<br><code>-1</code> for an element that has none<br>To accept equal elements too, write <code>previousGreater(a, false)</code></td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
+<tr data-seen="1c0b2511"><td><code>nextGreater(a)</code><br><code class="more">vector&lt;int&gt;</code></td><td>For each element, the position of the nearest greater one on its right<br><code>n</code> for an element that has none<br>To accept equal elements too, write <code>nextGreater(a, false)</code></td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
+<tr data-seen="c0985e86"><td><code>nextGreaterDistanceSum(a)</code><br><code class="more">lng</code></td><td>Counts the elements between each element and its next greater one, and adds them up<br>If there is no greater one, all elements on its right count<br>To stop at equal elements too, write <code>nextGreaterDistanceSum(a, false)</code></td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
+<tr data-seen="5d751392"><th rowspan="2">Sliding Windows</th><td><code>slidingMinimum(a, k)</code><br><code class="more">vector&lt;int&gt;</code></td><td>The position of the smallest element of each window, from the first window to the last<br><code>k</code> must be at least 1<br>An empty list if <code>k</code> is greater than <code>n</code><br>The first of several positions, or the last with <code>slidingMinimum(a, k, true)</code></td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
+<tr data-seen="fd090faf"><td><code>slidingMaximum(a, k)</code><br><code class="more">vector&lt;int&gt;</code></td><td>The position of the greatest element of each window, from the first window to the last<br><code>k</code> must be at least 1<br>An empty list if <code>k</code> is greater than <code>n</code><br>The first of several positions, or the last with <code>slidingMaximum(a, k, true)</code></td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
+<tr data-seen="8bf89e67"><th rowspan="10">Largest Rectangles</th><td><code>HistogramRectangle best</code></td><td><code>area</code> is the area, or the best product for <code>maxMinTimesSum</code><br><code>l</code> and <code>r</code> say that the bars <code>l</code> to <code>r - 1</code> belong to it<br><code>height</code> is its height, or the minimum for <code>maxMinTimesSum</code><br>If there is no such rectangle, <code>area</code> and <code>height</code> are 0, and <code>l</code> and <code>r</code> are -1</td><td class=time>—<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="ad23aac4"><td><code>largestHistogramRectangle(h)</code><br><code class="more">HistogramRectangle</code></td><td>The largest rectangle under the bars<br>The one with the smallest <code>l</code> if several are equally large, then the smallest <code>r</code></td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
+<tr data-seen="b6fe5d82"><td><code>maximalHistogramRectangles(h)</code><br><code class="more">vector&lt;HistogramRectangle&gt;</code></td><td>All maximal rectangles under the bars<br>They are sorted by <code>r</code>, and for equal <code>r</code> the higher one comes first</td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
+<tr data-seen="639952c1"><td><code>BinaryRectangle box</code></td><td><code>area</code> is the number of cells, or the best product for <code>maxMinTimesSum2D</code><br><code>top</code> and <code>bottom</code> say that the rows <code>top</code> to <code>bottom - 1</code> belong to it<br><code>left</code> and <code>right</code> say that the columns <code>left</code> to <code>right - 1</code> belong to it<br>If there is no such rectangle, <code>area</code> is 0, and the other fields are -1</td><td class=time>—<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="6ea1b74f"><td><code>largestBinaryRectangle(g)</code><br><code class="more">BinaryRectangle</code></td><td>The largest rectangle of ones<br>The first one by <code>top</code>, then <code>left</code>, <code>bottom</code>, and <code>right</code>, if several are equally large</td><td class=time>O(<i>n</i> <i>m</i> + <i>n</i>)<br><span class="more">O(<i>m</i>)</span></td></tr>
+<tr data-seen="8caacde9"><td><code>maxZeroSubmatrix(g)</code><br><code class="more">lng</code></td><td>The area of the largest rectangle of zeros<br><span class="more">Use it when the other cells hold numbers besides 1, or when you need only the area</span></td><td class=time>O(<i>n</i> <i>m</i> + <i>n</i>)<br><span class="more">O(<i>m</i>)</span></td></tr>
+<tr data-seen="770f1a9c"><td><code>maximalBinaryRectangles(g)</code><br><code class="more">vector&lt;BinaryRectangle&gt;</code></td><td>All maximal rectangles of ones<br>They are sorted by <code>bottom</code>, then by <code>right</code>, and then the higher one comes first</td><td class=time>O(<i>n</i> <i>m</i> + <i>n</i>)<br><span class="more">O(<i>m</i>)<br>O(<i>n</i> <i>m</i>) for the output</span></td></tr>
+<tr data-seen="4a06ced8"><td><code>largestBinarySquare(g)</code><br><code class="more">BinaryRectangle</code></td><td>The largest square of ones<br>The first one by <code>top</code>, then <code>left</code>, if several are equally large</td><td class=time>O(<i>n</i> <i>m</i> + <i>n</i>)<br><span class="more">O(<i>m</i>)</span></td></tr>
+<tr data-seen="606ff753"><td><code>largestCheckerboardSquare(g)</code><br><code class="more">BinaryRectangle</code></td><td>The largest square in which cells that share a side are always different</td><td class=time>O(<i>n</i> <i>m</i> + <i>n</i>)<br><span class="more">O(<i>n</i> <i>m</i>)</span></td></tr>
+<tr data-seen="fcf8ce01"><td><code>largestCheckerboardRectangle(g)</code><br><code class="more">BinaryRectangle</code></td><td>The largest rectangle in which cells that share a side are always different</td><td class=time>O(<i>n</i> <i>m</i> + <i>n</i>)<br><span class="more">O(<i>n</i> <i>m</i>)</span></td></tr>
+<tr data-seen="b84c4fb5"><th rowspan="4">Counting Rectangles</th><td><code>countBinaryRectangles(g)</code><br><code class="more">vector&lt;vector&lt;lng&gt;&gt;</code></td><td>A table: entry <code>[i][j]</code> counts the rectangles of ones with <code>i + 1</code> rows and <code>j + 1</code> columns</td><td class=time>O(<i>n</i> <i>m</i> + <i>n</i>)<br><span class="more">O(<i>n</i> <i>m</i>)</span></td></tr>
+<tr data-seen="5a8941cd"><td><code>countBinaryRectanglesTotal(g)</code><br><code class="more">lng</code></td><td>The number of all rectangles of ones</td><td class=time>O(<i>n</i> <i>m</i> + <i>n</i>)<br><span class="more">O(<i>m</i>)</span></td></tr>
+<tr data-seen="5482c405"><td><code>countBinaryRectanglesAreaAtMost(g, k)</code><br><code class="more">lng</code></td><td>The number of rectangles of ones with at most <code>k</code> cells</td><td class=time>O(<i>n</i> <i>m</i> + <i>n</i>)<br><span class="more">O(<i>n</i> <i>m</i>)</span></td></tr>
+<tr data-seen="d234c9a4"><td><code>countBinarySquares(g)</code><br><code class="more">lng</code></td><td>The number of squares of ones, of every size</td><td class=time>O(<i>n</i> <i>m</i> + <i>n</i>)<br><span class="more">O(<i>m</i>)</span></td></tr>
+<tr data-seen="25887980"><th rowspan="2">Minimum Times Sum</th><td><code>maxMinTimesSum(h)</code><br><code class="more">HistogramRectangle</code></td><td>The range of the list whose minimum times its sum is the greatest<br>The one with the smallest <code>l</code> if several are equally good, then the smallest <code>r</code><br>If every product is 0, the result has <code>l</code> and <code>r</code> = -1, as if there were no range</td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
+<tr data-seen="bc5d9042"><td><code>maxMinTimesSum2D(g)</code><br><code class="more">BinaryRectangle</code></td><td>The rectangle of the grid whose minimum times its sum is the greatest<br>The first one by <code>top</code>, then <code>left</code>, <code>bottom</code>, and <code>right</code>, if several are equally good<br>If every product is 0, the result has <code>area</code> 0 and -1 in all other fields</td><td class=time>O(<i>n</i><sup>2</sup> <i>m</i> + <i>n</i>)<br><span class="more">O(<i>m</i>)</span></td></tr>
+</table>
+
+### Copying by Hand
+
+You only need this if you cannot run `grab`.
+
+1. Paste `01-Core/01-template.hpp`.
+2. Find your function in the list and paste its pieces from top to bottom. The numbers behind a name are its first and last line.
+3. "In `monotone_detail`" means that the pieces go inside that namespace. Write the namespace around them yourself, as shown below.
+4. Paste every piece only once, even if two functions need it.
+
+```cpp
+namespace monotone_detail {
+    // Paste histogram here.
+} // namespace monotone_detail
+```
+
+<details>
+<summary>Show the List</summary>
+
+<table class="overview">
+<tr><th>To Use</th><th>Paste From Top to Bottom</th></tr>
+<tr><td><code>previousSmaller</code><br><code>nextSmaller</code><br><code>slidingMinimum</code><br><code>HistogramRectangle</code><br><code>BinaryRectangle</code></td><td><ol><li><code>previousSmaller</code> <span class="more">10–18</span> or <code>nextSmaller</code> <span class="more">22–30</span> or <code>slidingMinimum</code> <span class="more">54–65</span> or <code>HistogramRectangle</code> <span class="more">76–86</span> or <code>BinaryRectangle</code> <span class="more">89–98</span></li></ol></td></tr>
+<tr><td><code>previousGreater</code></td><td><ol><li><code>previousSmaller</code> <span class="more">10–18</span></li><li><code>previousGreater</code> <span class="more">33–35</span></li></ol></td></tr>
+<tr><td><code>nextGreater</code></td><td><ol><li><code>nextSmaller</code> <span class="more">22–30</span></li><li><code>nextGreater</code> <span class="more">38–40</span></li></ol></td></tr>
+<tr><td><code>nextGreaterDistanceSum</code></td><td><ol><li><code>nextSmaller</code> <span class="more">22–30</span>, <code>nextGreater</code> <span class="more">38–40</span></li><li><code>nextGreaterDistanceSum</code> <span class="more">43–47</span></li></ol></td></tr>
+<tr><td><code>slidingMaximum</code></td><td><ol><li><code>slidingMinimum</code> <span class="more">54–65</span></li><li><code>slidingMaximum</code> <span class="more">68–70</span></li></ol></td></tr>
+<tr><td><code>largestHistogramRectangle</code><br><code>maximalHistogramRectangles</code></td><td><ol><li><code>HistogramRectangle</code> <span class="more">76–86</span></li><li>In <code>monotone_detail</code>: <code>histogram</code> <span class="more">102–111</span></li><li><code>largestHistogramRectangle</code> <span class="more">181–188</span> or <code>maximalHistogramRectangles</code> <span class="more">192–197</span></li></ol></td></tr>
+<tr><td><code>largestBinaryRectangle</code></td><td><ol><li><code>BinaryRectangle</code> <span class="more">89–98</span></li><li>In <code>monotone_detail</code>: <code>histogram</code> <span class="more">102–111</span>, <code>isBinaryMatrix</code> <span class="more">114–116</span>, <code>columnHeights</code> <span class="more">119–129</span>, <code>matrixRectangle</code> <span class="more">167–176</span></li><li><code>largestBinaryRectangle</code> <span class="more">201–203</span></li></ol></td></tr>
+<tr><td><code>maxZeroSubmatrix</code></td><td><ol><li><code>BinaryRectangle</code> <span class="more">89–98</span></li><li>In <code>monotone_detail</code>: <code>histogram</code> <span class="more">102–111</span>, <code>columnHeights</code> <span class="more">119–129</span>, <code>matrixRectangle</code> <span class="more">167–176</span></li><li><code>maxZeroSubmatrix</code> <span class="more">207–208</span></li></ol></td></tr>
+<tr><td><code>maximalBinaryRectangles</code></td><td><ol><li><code>BinaryRectangle</code> <span class="more">89–98</span></li><li>In <code>monotone_detail</code>: <code>histogram</code> <span class="more">102–111</span>, <code>isBinaryMatrix</code> <span class="more">114–116</span>, <code>columnHeights</code> <span class="more">119–129</span></li><li><code>maximalBinaryRectangles</code> <span class="more">212–221</span></li></ol></td></tr>
+<tr><td><code>largestBinarySquare</code></td><td><ol><li><code>BinaryRectangle</code> <span class="more">89–98</span></li><li>In <code>monotone_detail</code>: <code>isBinaryMatrix</code> <span class="more">114–116</span>, <code>squareSides</code> <span class="more">132–141</span></li><li><code>largestBinarySquare</code> <span class="more">225–230</span></li></ol></td></tr>
+<tr><td><code>largestCheckerboardSquare</code></td><td><ol><li><code>BinaryRectangle</code> <span class="more">89–98</span></li><li>In <code>monotone_detail</code>: <code>isBinaryMatrix</code> <span class="more">114–116</span>, <code>squareSides</code> <span class="more">132–141</span>, <code>checkerboard</code> <span class="more">157–164</span></li><li><code>largestBinarySquare</code> <span class="more">225–230</span></li><li><code>largestCheckerboardSquare</code> <span class="more">234–236</span></li></ol></td></tr>
+<tr><td><code>largestCheckerboardRectangle</code></td><td><ol><li><code>BinaryRectangle</code> <span class="more">89–98</span></li><li>In <code>monotone_detail</code>: <code>histogram</code> <span class="more">102–111</span>, <code>isBinaryMatrix</code> <span class="more">114–116</span>, <code>columnHeights</code> <span class="more">119–129</span>, <code>checkerboard</code> <span class="more">157–164</span>, <code>matrixRectangle</code> <span class="more">167–176</span></li><li><code>largestBinaryRectangle</code> <span class="more">201–203</span></li><li><code>largestCheckerboardRectangle</code> <span class="more">240–242</span></li></ol></td></tr>
+<tr><td><code>countBinaryRectangles</code><br><code>countBinaryRectanglesTotal</code></td><td><ol><li>In <code>monotone_detail</code>: <code>histogram</code> <span class="more">102–111</span>, <code>isBinaryMatrix</code> <span class="more">114–116</span>, <code>columnHeights</code> <span class="more">119–129</span></li><li><code>countBinaryRectangles</code> <span class="more">249–263</span> or <code>countBinaryRectanglesTotal</code> <span class="more">267–274</span></li></ol></td></tr>
+<tr><td><code>countBinaryRectanglesAreaAtMost</code></td><td><ol><li>In <code>monotone_detail</code>: <code>histogram</code> <span class="more">102–111</span>, <code>isBinaryMatrix</code> <span class="more">114–116</span>, <code>columnHeights</code> <span class="more">119–129</span></li><li><code>countBinaryRectangles</code> <span class="more">249–263</span></li><li><code>countBinaryRectanglesAreaAtMost</code> <span class="more">278–284</span></li></ol></td></tr>
+<tr><td><code>countBinarySquares</code></td><td><ol><li>In <code>monotone_detail</code>: <code>isBinaryMatrix</code> <span class="more">114–116</span>, <code>squareSides</code> <span class="more">132–141</span></li><li><code>countBinarySquares</code> <span class="more">288–292</span></li></ol></td></tr>
+<tr><td><code>maxMinTimesSum</code></td><td><ol><li><code>previousSmaller</code> <span class="more">10–18</span>, <code>nextSmaller</code> <span class="more">22–30</span>, <code>HistogramRectangle</code> <span class="more">76–86</span></li><li>In <code>monotone_detail</code>: <code>weightedRectangle</code> <span class="more">144–154</span></li><li><code>maxMinTimesSum</code> <span class="more">299–303</span></li></ol></td></tr>
+<tr><td><code>maxMinTimesSum2D</code></td><td><ol><li><code>previousSmaller</code> <span class="more">10–18</span>, <code>nextSmaller</code> <span class="more">22–30</span>, <code>HistogramRectangle</code> <span class="more">76–86</span>, <code>BinaryRectangle</code> <span class="more">89–98</span></li><li>In <code>monotone_detail</code>: <code>weightedRectangle</code> <span class="more">144–154</span></li><li><code>maxMinTimesSum2D</code> <span class="more">307–324</span></li></ol></td></tr>
+</table>
+
+</details>
 
 ## Contracts
 
-### previousSmaller, nextSmaller, previousGreater, nextGreater
-
-All sequence and matrix dimensions fit `int`. `less` is a pure strict weak order; "smaller" means earlier in that order. `strict = true` treats comparator-equivalent elements as not smaller; `strict = false` accepts them. A missing previous index is -1 and a missing next index is n. `previousGreater`/`nextGreater` use `std::greater<T>`. The functions take O(n) time and O(n) space including the returned indices. `nextGreaterDistanceSum(a, strict)` returns `sum over i of nextGreater(a, strict)[i] - i - 1` in `lng` (at most n(n - 1) / 2); with `strict = false` it is POJ 3250's count of the cows each cow sees over strictly shorter ones.
-
-### slidingMinimum, slidingMaximum
-
-`slidingMinimum`/`slidingMaximum(a, k)` return the index of the extremum of each window `[i, i + k)`, with `k > 0` asserted; `k > n` gives no windows. Equivalent extrema use the leftmost index unless `rightmost`. Workspace is O(min(n, k)) plus O(max(0, n - k + 1)) returned indices.
-
-### HistogramRectangle and BinaryRectangle
-
-Plain result records. With no positive rectangle (including empty input), the area is 0, every coordinate is -1, and `height` is 0.
-
-`os << x` writes the fields in declaration order separated by single spaces, `area l r height` for a `HistogramRectangle` (its `lll` area in decimal by the `<<` of `01-template.hpp`) and `area top left bottom right` for a `BinaryRectangle`; the empty record prints `0 -1 -1 0` and `0 -1 -1 -1 -1`. The `debugView` hooks (`03-cpp.md`, Printing) record the same fields as one `name: value` line each. Both take O(1) time and space.
-
-### largestHistogramRectangle
-
-Nonnegative `lng` heights (asserted once at entry) and unit-width bars. The `lll` area covers the full domain. The witness is `[l, r) x [0, height)`, and ties take the smallest `(l, r)`. O(n) time and space.
-
-### largestBinaryRectangle and maxZeroSubmatrix
-
-`largestBinaryRectangle(a, value)` takes a rectangular matrix of 0/1 cells, validated once at entry, and `value` in {0, 1}; empty dimensions are allowed. The witness is `[top, bottom) x [left, right)`, and ties take the smallest `(top, left, bottom, right)`. `int` dimensions keep the `lng` area exact. `maxZeroSubmatrix(a)` is the legacy area-only adapter: any nonzero `int` blocks, and the `lng` result widens the old `int` area. Both take O(n * m + n) time, where the `+ n` checks row shapes even when m = 0, and O(m) workspace.
-
-### maximalHistogramRectangles
-
-Nonnegative `lng` heights, asserted once. It returns every maximal rectangle `[l, r) x [0, height)` with `height > 0` (`height = min a[l, r)`, `a[l - 1] < height` when `l > 0`, `a[r] < height` when `r < n`) exactly once as a `HistogramRectangle` with its `lll` area, ordered by `r`, then by decreasing height. At most n results; O(n) time and space.
-
-### maximalBinaryRectangles
-
-The matrix contract of `largestBinaryRectangle`. It returns every all-`value` rectangle that no row or column can extend in any of the four directions exactly once, as `BinaryRectangle`s ordered by bottom, then right, then decreasing height. O(n * m + n) time and O(m) workspace plus the output, which has at most n * m entries (each is reported at its bottom row by at most one popped bar).
-
-### largestBinarySquare and countBinarySquares
-
-The same matrix contract. `largestBinarySquare` returns the largest all-`value` square as a `BinaryRectangle` (area = side^2), ties taking the smallest `(top, left)`, and the empty record when none exists. `countBinarySquares` returns the number of all-`value` squares of every size, which fits `lng` while `n * m < 2^42` (it is at most `n * m * min(n, m)`). Both run the side DP `side(i, j) = 1 + min(up, left, diagonal)` over one row of O(m) state in O(n * m + n).
-
-### countBinaryRectangles and countBinaryRectanglesTotal
-
-The same matrix contract. `countBinaryRectangles` returns an n x m table, `res[h - 1][w - 1]` the number of h x w all-`value` subrectangles (an empty vector for n = 0, n empty rows for m = 0), as CSES 1148 prints it, in O(n * m + n) time and the O(n * m) output. `countBinaryRectanglesTotal` returns their sum in O(m) workspace and asserts `(n + 1) * (m + 1) <= 2^32`, which keeps the total `<= n(n + 1) / 2 * m(m + 1) / 2` in `lng`. `countBinaryRectanglesAreaAtMost(a, k, value)` (ABC420 F) sums the table's entries with `h * w <= k` (0 for `k < 1`) under the same assertion, in O(n * m + n) time and the table's O(n * m) space.
-
-### maxMinTimesSum and maxMinTimesSum2D
-
-`maxMinTimesSum(a)` (UVa 1619) returns the maximum over nonempty `[l, r)` of `min a[l, r) * sum a[l, r)` as a `HistogramRectangle` (`area` in `lll`, `height` the minimum), ties taking the smallest `(l, r)`, and the empty record when every product is 0. It asserts `a[i] >= 0` and `max(a) * sum(a)` within `lll`. For each i the best interval with minimum `a[i]` is its maximal span from `previousSmaller` and `nextSmaller`, because extending a span with nonnegative values never lowers the sum, so `monotone_detail::weightedRectangle(a, a)` checks n spans with prefix sums in O(n).
-
-`maxMinTimesSum2D(a)` (ABC311 G) takes a rectangular matrix with `a >= 0` and `max * total <= LLONG_MAX` (asserted) and returns the best submatrix as a `BinaryRectangle`, ties taking the smallest `(top, left, bottom, right)`. For each row pair it folds column minima and sums and runs `weightedRectangle(min, sum)`, in O(n^2 * m + n) time and O(m) workspace. `weightedRectangle(h, w)` needs `w[j] > 0` where `h[j] > 0`, which column sums of nonnegative cells satisfy, so the best interval for each height is its maximal span; within a row pair its smallest `(l, r)` is the global smallest for that pair.
-
-### largestCheckerboardSquare and largestCheckerboardRectangle
-
-The same binary matrix contract. A checkerboard region has every pair of side-adjacent cells different (Luogu P1169). Xoring cell `(i, j)` with `(i + j) & 1` maps checkerboards to constant regions, so the result is the better of `largestBinarySquare` or `largestBinaryRectangle` for values 0 and 1 on the transformed copy, ties taking the smallest `(top, left, bottom, right)`, and the empty record for an empty matrix. O(n * m + n) time and O(n * m) for the copy.
-
 ### Scope
 
-General sliding-window aggregation is row 30 (`030-aggregation_queue.hpp`).
+Package DS02 owns rows 05–08, and DS01 owns rows 01–04. The contracts common to rows 01–08 (indices, preconditions, algebra, moved-from state, braced-list construction, `T = bool`) are in [00-notes.md](00-notes.md#foundations-rows-0108-ds01ds02). C01 supplies the verified template, integer aliases and PBDS imports.
+
+- General sliding-window aggregation is row 30 (`030-aggregation_queue.hpp`).
+
+### Domains
+
+- All sequence and matrix dimensions fit `int`. `less` is a pure strict weak order; "smaller" means earlier in that order.
+- The matrix contract of the binary functions: a rectangular matrix of 0/1 cells, validated once at entry, and `value` in {0, 1}; empty dimensions are allowed.
 
 ### Correctness and Cost
 
-Each index is pushed and popped at most once. Discarded neighbour and deque candidates are dominated by nearer or better candidates. The histogram stack emits a span for every popped positive bar with `below`, the larger of its two neighbouring heights; the final equal-height representative inherits the full left span, and exactly the spans with `height > below` are maximal (an earlier equal bar has `below = height`). For each threshold `t`, the maximal runs of columns with height `>= t` are exactly the spans with `below < t <= height`. The by-size table therefore adds one run of width `W = r - l` at every height in `(below, height]` (a difference over heights, then two suffix sums over widths turn runs into `W - w + 1` placements per width), and the total adds `W(W + 1) / 2 * (height - below)`. A rectangle emitted at its bottom row is maximal upward, left and right; it is maximal downward exactly when the next row holds a non-`value` cell inside `[l, r)`, checked with that row's prefix counts. The square side DP is the standard largest-square recurrence. The `monotone_detail` helpers cost: `histogram` O(n) time and O(1) beyond the caller's reused stack; `isBinaryMatrix` O(n * m + n); `columnHeights` and `squareSides` O(n * m + n) time and O(m) space; `weightedRectangle` O(n); `matrixRectangle` O(n * m + n) time and O(m) space; `checkerboard` O(n * m + n) plus its two calls of `largest`, and O(n * m) for the copy. Every positive matrix rectangle appears in the histogram at its bottom row. Sequence functions are O(n) time and space; matrix functions O(rows * cols + rows) time and O(cols) workspace.
+- Each index is pushed and popped at most once. Discarded neighbour and deque candidates are dominated by nearer or better candidates.
+- Sequence functions are O(n) time and space; matrix functions O(rows * cols + rows) time and O(cols) workspace. Three exceptions:
+  - `maxMinTimesSum2D` takes O(n^2 * m + n) time;
+  - `countBinaryRectangles` and `countBinaryRectanglesAreaAtMost` use O(n * m) space;
+  - `largestCheckerboardSquare` and `largestCheckerboardRectangle` use O(n * m) space.
+- The `monotone_detail` helpers cost:
+  - `histogram` O(n) time and O(1) beyond the caller's reused stack; `weightedRectangle` O(n);
+  - `isBinaryMatrix` O(n * m + n); `columnHeights` and `squareSides` O(n * m + n) time and O(m) space;
+  - `matrixRectangle` O(n * m + n) time and O(m) space; `checkerboard` O(n * m + n) plus its two calls of `largest`, and O(n * m) for the copy.
+- The histogram stack emits a span for every popped positive bar with `below`, the larger of its two neighbouring heights; the final equal-height representative inherits the full left span, and exactly the spans with `height > below` are maximal (an earlier equal bar has `below = height`).
+- Every positive matrix rectangle appears in the histogram at its bottom row.
+
+### previousSmaller, nextSmaller, previousGreater, nextGreater, nextGreaterDistanceSum
+
+- **Input:** `strict = true` treats comparator-equivalent elements as not smaller; `strict = false` accepts them. `previousGreater`/`nextGreater` use `std::greater<T>`.
+- **Result:** `nextGreaterDistanceSum(a, strict)` returns `sum over i of nextGreater(a, strict)[i] - i - 1` in `lng` (at most n(n - 1) / 2); with `strict = false` it is POJ 3250's count of the cows each cow sees over strictly shorter ones.
+- **No Answer:** A missing previous index is -1 and a missing next index is n.
+- **Cost:** The functions take O(n) time and O(n) space including the returned indices.
+
+### slidingMinimum, slidingMaximum
+
+- **Input:** `k > 0` is asserted.
+- **Result:** `slidingMinimum`/`slidingMaximum(a, k)` return the index of the extremum of each window `[i, i + k)`, with `k > 0` asserted; `k > n` gives no windows. Equivalent extrema use the leftmost index unless `rightmost`.
+- **Cost:** Workspace is O(min(n, k)) plus O(max(0, n - k + 1)) returned indices.
+
+### HistogramRectangle, BinaryRectangle
+
+- **Fields:** Plain result records. With no positive rectangle (including empty input), the area is 0, every coordinate is -1, and `height` is 0.
+
+### largestHistogramRectangle
+
+- **Input:** Nonnegative `lng` heights (asserted once at entry) and unit-width bars.
+- **Result:** The `lll` area covers the full domain. The witness is `[l, r) x [0, height)`, and ties take the smallest `(l, r)`.
+- **Cost:** O(n) time and space.
+
+### maximalHistogramRectangles
+
+- **Input:** Nonnegative `lng` heights, asserted once.
+- **Result:** It returns every maximal rectangle `[l, r) x [0, height)` with `height > 0` (`height = min a[l, r)`, `a[l - 1] < height` when `l > 0`, `a[r] < height` when `r < n`) exactly once as a `HistogramRectangle` with its `lll` area, ordered by `r`, then by decreasing height.
+- **Cost:** At most n results; O(n) time and space.
+
+### largestBinaryRectangle, maxZeroSubmatrix
+
+- **Input:** `largestBinaryRectangle(a, value)` takes a rectangular matrix of 0/1 cells, validated once at entry, and `value` in {0, 1}; empty dimensions are allowed.
+- **Result:** The witness is `[top, bottom) x [left, right)`, and ties take the smallest `(top, left, bottom, right)`. `int` dimensions keep the `lng` area exact.
+- **Cost:** Both take O(n * m + n) time, where the `+ n` checks row shapes even when m = 0, and O(m) workspace.
+- **Uses:** `maxZeroSubmatrix(a)` is the legacy area-only adapter: any nonzero `int` blocks, and the `lng` result widens the old `int` area.
+
+### maximalBinaryRectangles
+
+- **Input:** The matrix contract of `largestBinaryRectangle`.
+- **Result:** It returns every all-`value` rectangle that no row or column can extend in any of the four directions exactly once, as `BinaryRectangle`s ordered by bottom, then right, then decreasing height.
+- **Cost:** O(n * m + n) time and O(m) workspace plus the output, which has at most n * m entries (each is reported at its bottom row by at most one popped bar).
+- **Why It Works:** A rectangle emitted at its bottom row is maximal upward, left and right; it is maximal downward exactly when the next row holds a non-`value` cell inside `[l, r)`, checked with that row's prefix counts.
+
+### largestBinarySquare, countBinarySquares
+
+- **Input:** The matrix contract of `largestBinaryRectangle`.
+- **Result:**
+  - `largestBinarySquare` returns the largest all-`value` square as a `BinaryRectangle` (area = side^2), ties taking the smallest `(top, left)`, and the empty record when none exists.
+  - `countBinarySquares` returns the number of all-`value` squares of every size, which fits `lng` while `n * m < 2^42` (it is at most `n * m * min(n, m)`).
+- **Algorithm:** Both run the side DP `side(i, j) = 1 + min(up, left, diagonal)` over one row of O(m) state in O(n * m + n). The square side DP is the standard largest-square recurrence.
+
+### largestCheckerboardSquare, largestCheckerboardRectangle
+
+- **Input:** The matrix contract of `largestBinaryRectangle`, without `value`.
+- **Result:** A checkerboard region has every pair of side-adjacent cells different (Luogu P1169).
+- **Cost:** O(n * m + n) time and O(n * m) for the copy.
+- **Algorithm:** Xoring cell `(i, j)` with `(i + j) & 1` maps checkerboards to constant regions, so the result is the better of `largestBinarySquare` or `largestBinaryRectangle` for values 0 and 1 on the transformed copy, ties taking the smallest `(top, left, bottom, right)`, and the empty record for an empty matrix.
+
+### countBinaryRectangles, countBinaryRectanglesTotal, countBinaryRectanglesAreaAtMost
+
+- **Input:** The matrix contract of `largestBinaryRectangle`.
+- **Result:**
+  - `countBinaryRectangles` returns an n x m table, `res[h - 1][w - 1]` the number of h x w all-`value` subrectangles (an empty vector for n = 0, n empty rows for m = 0), as CSES 1148 prints it, in O(n * m + n) time and the O(n * m) output.
+  - `countBinaryRectanglesTotal` returns their sum in O(m) workspace and asserts `(n + 1) * (m + 1) <= 2^32`, which keeps the total `<= n(n + 1) / 2 * m(m + 1) / 2` in `lng`.
+  - `countBinaryRectanglesAreaAtMost(a, k, value)` (ABC420 F) sums the table's entries with `h * w <= k` (0 for `k < 1`) under the same assertion, in O(n * m + n) time and the table's O(n * m) space.
+- **Why It Works:** For each threshold `t`, the maximal runs of columns with height `>= t` are exactly the spans with `below < t <= height`. The by-size table therefore adds one run of width `W = r - l` at every height in `(below, height]` (a difference over heights, then two suffix sums over widths turn runs into `W - w + 1` placements per width), and the total adds `W(W + 1) / 2 * (height - below)`.
+
+### maxMinTimesSum, maxMinTimesSum2D
+
+- **Input:**
+  - `maxMinTimesSum`: It asserts `a[i] >= 0` and `max(a) * sum(a)` within `lll`.
+  - `maxMinTimesSum2D(a)` (ABC311 G) takes a rectangular matrix with `a >= 0` and `max * total <= LLONG_MAX` (asserted).
+- **Result:**
+  - `maxMinTimesSum(a)` (UVa 1619) returns the maximum over nonempty `[l, r)` of `min a[l, r) * sum a[l, r)` as a `HistogramRectangle` (`area` in `lll`, `height` the minimum), ties taking the smallest `(l, r)`, and the empty record when every product is 0.
+  - `maxMinTimesSum2D` returns the best submatrix as a `BinaryRectangle`, ties taking the smallest `(top, left, bottom, right)`.
+- **Algorithm:**
+  - For each i the best interval with minimum `a[i]` is its maximal span from `previousSmaller` and `nextSmaller`, because extending a span with nonnegative values never lowers the sum, so `monotone_detail::weightedRectangle(a, a)` checks n spans with prefix sums in O(n).
+  - For each row pair it folds column minima and sums and runs `weightedRectangle(min, sum)`, in O(n^2 * m + n) time and O(m) workspace. `weightedRectangle(h, w)` needs `w[j] > 0` where `h[j] > 0`, which column sums of nonnegative cells satisfy, so the best interval for each height is its maximal span; within a row pair its smallest `(l, r)` is the global smallest for that pair.
+
+### Printing
+
+- `os << x` writes the fields in declaration order separated by single spaces, `area l r height` for a `HistogramRectangle` (its `lll` area in decimal by the `<<` of `01-template.hpp`) and `area top left bottom right` for a `BinaryRectangle`; the empty record prints `0 -1 -1 0` and `0 -1 -1 -1 -1`. The `debugView` hooks (`03-cpp.md`, Printing) record the same fields as one `name: value` line each. Both take O(1) time and space.
 
 ## Feature-to-Test Map
 
-The Python entry and the C++ oracle suite share the stem under `96-Local Testing/02-Data Structures`; the runner, configurations and failure reporting are described in [00-notes.md](00-notes.md#foundations-rows-0108-ds01ds02).
+`96-Local Testing/02-Data Structures/008-monotone_stack_tester.py` runs the oracle suite `008-monotone_stack_tester.cpp`, whose groups the table names; the runner, configurations and failure reporting are described in [00-notes.md](00-notes.md#foundations-rows-0108-ds01ds02).
 
-| Operation | Test (`008-monotone_stack_tester.cpp` group) | Oracle |
+- Quick mode uses histograms through length 4, matrices up to 9 cells, 10 random cases, all-ones 120x90 and staircase 60.
+- Stress uses length 9, all binary matrices through 4x4 (16 cells), 500 random cases and a million-bar plateau.
+
+| Operation | Test | Oracle |
 |---|---|---|
 | Neighbour functions, sliding windows | boundaries group | Ternary arrays through length 7 for all neighbour and window policies |
 | Default `rightmost` | boundaries group | `slidingMinimum` and `slidingMaximum` called without the flag on every array with ties and every window, leftmost index expected |
@@ -81,35 +349,25 @@ The Python entry and the C++ oracle suite share the stem under `96-Local Testing
 | `<<`, `debugView` of `HistogramRectangle`, `BinaryRectangle` | `printing` | Literal text of the empty records, of `largestHistogramRectangle({LLONG_MAX, LLONG_MAX})` (a 65-bit area), of a negative 71-bit area and of `largestBinaryRectangle({{1, 1}, {0, 1}})` |
 | New preconditions | probes | 39 probes: `maximal-histogram-negative`, `maximal-histogram-late-negative` and the `value`, cell and ragged probes of `maximal-binary`, `square`, `count-squares`, `count-rectangles`, `total`; `value` -1 and 2 on all seven value-taking functions; negative entries, short and long rows and non-0/1 cells of the adopted operations; `min-sum-overflow` (three `LLONG_MAX`) and `min-sum-2d-overflow` (three `INT_MAX`), `legacy-short-row`, `next-smaller-max-size` (`INT_MAX + 1` packed bools, 256 MiB); 51 in all. The `(n + 1) * (m + 1) <= 2^32` bound needs about 2^31 cells and has no probe |
 
-Quick mode uses histograms through length 4, matrices up to 9 cells, 10 random cases, all-ones 120x90 and staircase 60. Stress uses length 9, all binary matrices through 4x4 (16 cells), 500 random cases and a million-bar plateau.
-
 ## Commands and Results
 
-Library-wide runs of 2026-11-10 (SUP25; Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, build cache emptied before each cold run), all passed. Times are compile + run seconds for this suite.
+2026-12-23 (SUP35), Linux x86-64, Intel Core i9-11900H, GNU++20, GCC 16.2.1 and GCC 14.4.1. The runs were stages of the final checks of SUP35's last part ([00-comments.md](<../../96-Local Testing/Docs/00-comments.md>), Commands and Results).
 
-| Command | Pre-flight quick peak | Optimized | Checked | ASan-UBSan | MEMORY peak |
-|---|---|---|---|---|---|
-| `python3 '96-Local Testing/01-run.py' --mode full` (GCC 16.2.1) | 752 MB | 0.3 + 0.7 | 16.5 + 1.2 | 20.7 + 7.4 | 889 MB |
-| `CXX=g++-14 python3 '96-Local Testing/01-run.py' --mode full` (GCC 14.4.1) | 817 MB | 0.2 + 0.8 | 20.0 + 1.1 | 21.7 + 7.2 | 981 MB |
-| `python3 '96-Local Testing/01-run.py' --mode quick` | | 24.3 + 0.1 | 19.8 + 0.5 | | 752 MB |
-| `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | 755 MB | 0.1 + 2.2 | 6.3 + 4.1 | 6.6 + 30.9 | 923 MB |
-
-Package runs of 2026-11-12 (DS02; experiment none): GCC 16.2.1 20260810, GCC 14.4.1 20260915 (`CXX=g++-14`), Python 3.14.7, Linux x86-64, i9-11900H. Suites ran one at a time beside other sessions, so times are indicative. Run times are optimized / checked / ASan-UBSan; quick builds run in 0.14 s (optimized) and 2.5–4.5 s (checked).
-
-| Command | Result |
+| Run | Result |
 |---|---|
-| `python3 '96-Local Testing/02-Data Structures/008-monotone_stack_tester.py' --mode full --seed 20261112` | PASS, 3 configurations, 2,515,279 checks, 51 probes; run 3.8 / 26.0 / 64.8 s; MEMORY peak 1238 MB |
-| `CXX=g++-14 python3 '96-Local Testing/02-Data Structures/008-monotone_stack_tester.py' --mode full --seed 20261112` | PASS; run 9.1 / 41.1 / 143.1 s; MEMORY peak 1151 MB |
-| `python3 '96-Local Testing/02-Data Structures/008-monotone_stack_tester.py' --mode stress --seed 7` | PASS, 24,160,108 checks; run 20.9 / 83.8 / 274.0 s (ASan-UBSan at 38% of the 720 s limit); MEMORY peak 1634 MB |
-| `python3 '96-Local Testing/05-extraction.py' ops --mode full --filter '02-Data Structures/008-monotone_stack.hpp'` | PASS: 23 operations in 23 extractions on g++ and g++-14, 0 failures |
-| `python3 '96-Local Testing/05-extraction.py' testers --mode full --filter 008-monotone_stack_tester` | PASS: 23 names, quick run on the extracted build |
-| `python3 '96-Local Testing/02-integration.py'` | PASS: 190 standalone and aggregate headers, scalar and available-AVX2 multi-TU builds, workspace; MEMORY peak 1600 MB |
-| `python3 '96-Local Testing/03-consistency.py'` | no errors |
-| `python3 '96-Local Testing/03-consistency.py' --braces '02-Data Structures/008-monotone_stack.hpp' '96-Local Testing/02-Data Structures/008-monotone_stack_tester.cpp'` | no closing-brace, comment-cap or free-function violations |
+| full, GCC 16.2.1, seed 1 | PASS, 3 configurations with 2,514,476 checks each; run 12.1 / 87.0 / 279.8 s; peak 288 MB |
+| full, GCC 14.4.1, seed 1 | PASS, 3 configurations with 2,514,476 checks each; run 10.8 / 78.5 / 334.7 s; peak 287 MB |
+| stress, seed 1 | PASS, 3 configurations with 24,162,312 checks each; run 20.8 / 86.7 / 463.8 s (ASan-UBSan at 64% of the 720 s limit); peak 1727 MB |
+| extraction `ops`, `testers` and `lite` | PASS, 23 operations in 23 extractions on g++ and g++-14, 0 failures |
+| `02-integration.py --sanitizers` | PASS, 1,686 s |
 
-SUP35 conversion (2026-12-20 to 2026-12-21; `03-cpp.md`, Comments, Conversion), in its four steps. Comments and layout: on the header as that step left it, `python3 '96-Local Testing/06-compare.py' tokens` against commit e3d16c3, the last before the conversion, gave IDENTICAL. Access: no struct of the header has a helper member function, so it holds no `protected:`. Printing: `<<` and the `debugView` hook, with the printing test of the tester. Contracts: `## Contracts` above. Then `python3 '96-Local Testing/07-checks.py' --headers <the 17 converted headers of this folder> --jobs 6` passed every stage of this header: the tester in full mode on g++ 16.2.1 (peak 286 MB) and g++-14 (peak 1169 MB), one stress round (peak 1889 MB), extraction `ops`, `testers` and `lite`, and the coverage run below. The shared stages passed in the same run: `02-integration.py` (840 s, peak 6836 MB), the quick runs of the 40 testers that include a converted header, the testers of the plan, hook, grab and migration tools, the workspace check, the validator and the brace check; the consistency tool's tester, which had counted rows while the tree changed, passed on its rerun of 2026-12-21.
-
-SUP35, last part (2026-12-23): the `<<` of `HistogramRectangle` writes its `lll` area by the `<<` of `01-template.hpp` in place of its own digits; the tester no longer declares one. In the final checks of that part ([00-comments.md](<../../96-Local Testing/Docs/00-comments.md>), Commands and Results) the tester passed in full mode on g++ (`MEMORY peak=288MB`) and g++-14 (`287MB`) and in one stress round (`1727MB`), with extraction and the coverage run below.
+```bash
+python3 '96-Local Testing/02-Data Structures/008-monotone_stack_tester.py' --mode full --seed 1      # CXX=g++-14 for the floor
+python3 '96-Local Testing/02-Data Structures/008-monotone_stack_tester.py' --mode stress --seed 1
+python3 '96-Local Testing/05-extraction.py' ops --mode full --filter '02-Data Structures/008-monotone_stack.hpp'
+python3 '96-Local Testing/05-extraction.py' testers --mode full --filter 008-monotone_stack_tester
+python3 '96-Local Testing/02-integration.py' --sanitizers
+```
 
 Coverage run (2026-12-23, header blob `8bb3b8cc1383`; `05-testing.md`, Coverage), the stage `008-monotone_stack coverage`:
 
@@ -122,11 +380,13 @@ CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<cov
 llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 103 branches, 16 with an outcome never taken
 ```
 
-Listed as never run or never taken: the failure paths of the assertions at lines 9, 20, 47, 107, 109, 113, 168, 178, 186, 193, 197, 278 and 283, which the checked build's `--invalid` probes reach in processes the coverage run does not count; line 102: the failure outcomes of `monotone_detail::isBinaryMatrix`, which only the assertions of `largestBinaryRectangle`, `maximalBinaryRectangles`, `countBinaryRectangles`, `largestBinarySquare`, `countBinarySquares`, `countBinaryRectanglesTotal`, `largestCheckerboardSquare` and `largestCheckerboardRectangle` call.
+Listed as never run or never taken: the failure paths of the assertions at lines 12, 24, 56, 121, 123, 127, 182, 193, 235, 241, 300, 308 and 312, which the checked build's `--invalid` probes reach in processes the coverage run does not count; line 116: the failure outcomes of `monotone_detail::isBinaryMatrix`, which only the assertions of `largestBinaryRectangle`, `maximalBinaryRectangles`, `countBinaryRectangles`, `largestBinarySquare`, `countBinarySquares`, `countBinaryRectanglesTotal`, `largestCheckerboardSquare` and `largestCheckerboardRectangle` call. (Line numbers of the header after the move of 2026-12-23, `Machine code` line.)
 
 ## Sources
 
-| Source | Actual reading and use |
+References inspected on 2026-09-27; the DS02 rows on 2026-11-12 ([00-sources.md](00-sources.md#fetched-2026-11-12-ds02-sweep)).
+
+| Source | Use |
 |---|---|
 | [cp-algorithms: Minimum Stack / Minimum Queue](https://cp-algorithms.com/data_structures/stack_queue_modification.html) | Monotone deque, amortized push/pop and sliding-window extrema. |
 | [cp-algorithms: Finding the largest zero submatrix](https://cp-algorithms.com/dynamic_programming/zero_matrix.html) | Row histograms and nearest barriers, equal plateaus, O(rows * columns) time and O(columns) workspace; article update 2022-06-08. |
@@ -137,15 +397,13 @@ Listed as never run or never taken: the failure paths of the assertions at lines
 | [OI Wiki: 单调栈](https://raw.githubusercontent.com/OI-wiki/OI-wiki/master/docs/ds/monotonic-stack.md) (POJ 3250) | Sum of next-greater distances: `nextGreaterDistanceSum`. |
 | [AtCoder ABC420 F](https://atcoder.jp/contests/abc420/tasks/abc420_f), [ABC311 G](https://atcoder.jp/contests/abc311/tasks/abc311_g) | Rectangles of area at most K; subgrid sum times minimum: `countBinaryRectanglesAreaAtMost`, `maxMinTimesSum2D`. |
 
-References inspected on 2026-09-27; the DS02 rows on 2026-11-12 ([00-sources.md](00-sources.md#fetched-2026-11-12-ds02-sweep)).
-
 ## Limits and Handoffs
 
 None.
 
 ## Aliases
 
-Search aliases (SUP24, grab --find): 单调队列/单调栈优化, 单调栈, 单调队列, 悬线法, 滑动窗口最值, 直方图最大矩形, 最大子矩形, 最大全零子矩阵, 下一个更大元素, 单调堆栈; maximal rectangles, 极大子矩形, largest square, 最大正方形, count rectangles, 子矩形计数, 全1子矩形个数, feel good, 区间最小值乘区间和, 棋盘制作, checkerboard rectangle, bad hair day.
+单调队列/单调栈优化, 单调栈, 单调队列, 悬线法, 滑动窗口最值, 直方图最大矩形, 最大子矩形, 最大全零子矩阵, 下一个更大元素, 单调堆栈; maximal rectangles, 极大子矩形, largest square, 最大正方形, count rectangles, 子矩形计数, 全1子矩形个数, feel good, 区间最小值乘区间和, 棋盘制作, checkerboard rectangle, bad hair day.
 
 ## History
 
@@ -154,9 +412,11 @@ Search aliases (SUP24, grab --find): 单调队列/单调栈优化, 单调栈, �
 - 2026-10-13: DS02 prune rerun, header and tests unchanged; full (seed 20261013) passed on g++ and g++-14.
 - 2026-10-14: floor check, full (seed 20261014) passed on g++-14.
 - 2026-11-07: SUP24 added Chinese names to the search aliases (`grab --find`): OI Wiki's page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); `悬线法` names a related technique answering the same queries, kept as a search synonym (user decision 2026-11-07); no code or test change.
-- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs passed.
 - 2026-11-12: DS02 added `largestBinarySquare`, `countBinarySquares`, `maximalHistogramRectangles`, `maximalBinaryRectangles`, `countBinaryRectangles`, `countBinaryRectanglesTotal` (the histogram helper now reports each span's neighbour floor) and, adopted by user decision after the review, `countBinaryRectanglesAreaAtMost`, `largestCheckerboardSquare`, `largestCheckerboardRectangle`, `maxMinTimesSum`, `maxMinTimesSum2D`, `nextGreaterDistanceSum`. The tests found `maxMinTimesSum2D`'s assert-only locals breaking the `-DNDEBUG -Werror` build (fixed). Tests added and a redundant last-row check removed; full on g++ and g++-14, stress, extraction, integration and consistency passed.
 - 2026-11-12: DS02 `/finish`, header unchanged: the half-length window check, the `next-smaller-max-size` probe and the largest admitted windows with a throwing comparator added; DS02 sources recorded; full on g++ and g++-14, stress, extraction, integration and consistency passed.
 - 2026-11-12: tests added: the default-`rightmost` window checks, the `value` -1 and 2 probes, the tight `lll` bound, `legacy-short-row`, the 0..4 tie arrays, the half-length window, `next-smaller-max-size`, the largest admitted windows.
 - 2026-11-27: DS02 limits recheck: the scope boundary moved from Limits and Handoffs to Contracts (Scope), the legacy `maxZeroSubmatrix` sentence dropped as already stated there; headers and tests unchanged.
+- 2026-12-20: SUP35 conversion (2026-12-20 to 2026-12-21; `03-cpp.md`, Comments, Conversion), in its four steps. Comments and layout: on the header as that step left it, `python3 '96-Local Testing/06-compare.py' tokens` against commit e3d16c3, the last before the conversion, gave IDENTICAL. Access: no struct of the header has a helper member function, so it holds no `protected:`. Printing: `<<` and the `debugView` hook, with the printing test of the tester. Contracts: `## Contracts` above. Then `python3 '96-Local Testing/07-checks.py' --headers <the 17 converted headers of this folder> --jobs 6` passed every stage of this header: the tester in full mode on g++ 16.2.1 (peak 286 MB) and g++-14 (peak 1169 MB), one stress round (peak 1889 MB), extraction `ops`, `testers` and `lite`, and the coverage run. The shared stages passed in the same run: `02-integration.py` (840 s, peak 6836 MB), the quick runs of the 40 testers that include a converted header, the testers of the plan, hook, grab and migration tools, the workspace check, the validator and the brace check; the consistency tool's tester, which had counted rows while the tree changed, passed on its rerun of 2026-12-21.
 - 2026-12-23: SUP35, last part: the `lll` area printed by the template's `<<`; full suite passed on g++ and g++-14, stress passed, with the coverage run.
+- 2026-12-23: SUP51: the Overview, the group labels and the order of the header's functions (only blocks moved, and `monotone_detail` opens where its first user stands), and the rest of this document in the shape of `02-structure.md` (Header Documents). The run tables of 2026-11-10 (SUP25) and 2026-11-12 left Commands and Results, which keeps the latest run; git holds them.

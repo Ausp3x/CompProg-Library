@@ -24,10 +24,12 @@ aggregates, Debug Lite and any other library file a package names as a support t
   with its test and the Contracts; the validator checks the first two on converted files and @reviewer the rest, so
   with --files this tool counts what a conversion still has to change (the findings of `03-consistency.py --comments`)
   and does not judge the rest;
+- layout: in LAYOUT_PENDING of 03-consistency.py, a converted header that still waits for the order, spacing and group
+  labels of 03-cpp.md (Style, Comments) and for the document of 02-structure.md (Header Documents);
 - spelling: its row writes `operator<<`, `operator>>`, `<< (inherited)`, or `<< (stream)` without a shift `<<`;
 - lite (with --lite, needs libclang): a name of a Basic, Advanced or notebook-selected row outside 01-Core that grab
   prints in more than 88 lines while the header has no Lite form (grab's count as it stands).
-Owner: 01-template.hpp SUP35; 02-debug.hpp SUP41; Debug Lite SUP42; an aggregate SUP35; a Core full header SUP36; a
+Owner: layout SUP51, for a Core full header SUP36 (user decision 2026-12-23); 01-template.hpp SUP35; 02-debug.hpp SUP41; Debug Lite SUP42; an aggregate SUP35; a Core full header SUP36; a
 header of a verified row in 02-07 SUP35; a mini or 08-Python module whose packages are all verified without an open
 follow-up SUP35. When none of these applies or the package named is verified: a package targeting the file (target or
 support target) that is not verified, else a verified one with an open follow-up naming the file or, on a partial row,
@@ -91,23 +93,25 @@ def rows(root):
     return out
 
 
-def converted(root):
-    """CONVERTED of 03-consistency.py, read without running it; None once the list is gone (every file converted)."""
+def converted(root, name='CONVERTED'):
+    """CONVERTED of 03-consistency.py, or its LAYOUT_PENDING, read without running it; None once the list is gone (every file converted)."""
     for node in ast.parse((root / '96-Local Testing/03-consistency.py').read_text(encoding='utf-8')).body:
         targets = node.targets if isinstance(node, ast.Assign) else [node.target] if isinstance(node, ast.AnnAssign) else []
-        if any(isinstance(t, ast.Name) and t.id == 'CONVERTED' for t in targets):
+        if any(isinstance(t, ast.Name) and t.id == name for t in targets):
             return set(ast.literal_eval(node.value))
     return None
 
 
-def owner(path, row, packages, core_full):
-    """(package id or None, reason) for the migration work of one file."""
+def owner(path, row, packages, core_full, grouping=False):
+    """(package id or None, reason) for the migration work of one file; grouping: when it is layout work."""
     by_id = {p['id']: p for p in packages}
     mine = [p for p in packages if path in p.get('targets', []) + p.get('support_targets', [])]
     # a follow-up changes the file when it names it, or a missing operation of its partial row (01-principles.md, Evidence)
     names = [Path(path).name] + (row[3] if row and row[2] == 'partial' else [])
     open_fu = lambda p: any(re.search(rf'(?<![\w:-]){re.escape(n)}(?!\w)', f) for f in p.get('followups') or [] for n in names)
-    if path in DIRECT:
+    if grouping:
+        fixed = ('SUP36' if core_full(path) else 'SUP51'), 'layout and document'
+    elif path in DIRECT:
         fixed = DIRECT[path]
     elif AGGREGATE.search(path):
         fixed = 'SUP35', 'aggregate'
@@ -183,14 +187,15 @@ def survey(root=ROOT, lite=False, shapes=False):
     base = {f: b or f for f, b in base.items()}
     files = sorted(base)
     needs = lite_needs(root, set(files)) if lite else {}
-    todo = lambda f: done is not None and f not in done
+    todo, pending = lambda f: done is not None and f not in done, converted(root, 'LAYOUT_PENDING') or ()
     counts = shape_counts(root, [f for f in files if todo(f)]) if shapes else {}
     out = []
     for f in files:
         work = ([f'convert ({counts[f]} findings)' if f in counts else 'convert'] if todo(f) else []) + \
+               (['layout'] if f in pending else []) + \
                ([f'spelling {", ".join(s)}'] if f in inv and (s := spelling(inv[f][1])) else []) + \
                ([f'lite {", ".join(needs[f])}'] if needs and f in needs else [])
-        who, why = owner(base[f], inv.get(base[f]), packages, plan.core_full)
+        who, why = owner(base[f], inv.get(base[f]), packages, plan.core_full, 'layout' in work)
         out.append((f, work, who, why))
     return out, needs
 
@@ -200,6 +205,12 @@ def touches(pkg, f):
     whoever owns it: the package writes it converted (03-cpp.md, Comments, Conversion)."""
     t = set(pkg.get('targets', []) + pkg.get('support_targets', []))
     return pkg.get('status') != 'verified' and (f in t or re.sub(r'_lite(\.hpp|\.py)$', r'\1', f) in t)
+
+
+def left_for(pid, pkg, f, work, who):
+    """The work items of file f that package pid does: all when it owns the file, all but layout when it targets it (touches()),
+    since SUP51 converts the layout and no package waits for it (user decision 2026-12-23)."""
+    return work if who == pid else [w for w in work if w != 'layout'] if touches(pkg, f) else []
 
 
 def brief(pid, root=ROOT):
@@ -212,7 +223,7 @@ def brief(pid, root=ROOT):
     pkg = next((p for p in plan.load(root)['packages'] if p['id'] == pid), None)
     if pkg is None:
         return [f'Migration work: no package {pid}' if pid else 'Migration work: no ready package'], '', lambda line: True
-    every = [(f, w) for f, w, who, _ in survey(root)[0] if who == pid or touches(pkg, f)]
+    every = [(f, left_for(pid, pkg, f, w, who)) for f, w, who, _ in survey(root)[0] if who == pid or touches(pkg, f)]
     mine = [(f, w) for f, w in every if w]
     counts = shape_counts(root, [f for f, w in mine if 'convert' in w])
     head = f'Migration work of {pid} (08-migration.py; 03-cpp.md, Comments, Conversion and Lite Forms), done in /package step 4:'
@@ -231,7 +242,8 @@ def check(pid, root=ROOT, changed=()):
     """07-checks.py's `migration` stage (user decision 2026-12-20): a FAIL line per file with convert or spelling work left
     that the package (`next` resolved; none when pid is None) owns or, not yet verified, targets (touches()) or that is
     among the changed files, since a package writes each header it creates or changes converted (03-cpp.md, Comments,
-    Conversion), else one PASS line; Lite forms are the `extraction lite` stages' work."""
+    Conversion), else one PASS line; layout work counts for its owner alone (left_for()), and Lite forms are the
+    `extraction lite` stages' work."""
     pkg = {}
     if pid is not None:
         plan = module('library_plan_migration', root / '00-Guidelines/13-Plan/plan.py')
@@ -239,10 +251,11 @@ def check(pid, root=ROOT, changed=()):
         pkg = next((p for p in plan.load(root)['packages'] if p['id'] == pid), None)
         if pkg is None:
             return [f'FAIL migration: no package {pid}' if pid else 'FAIL migration: no ready package']
-    left = [(f, w) for f, w, who, _ in survey(root)[0]
-            if w and (pid is not None and (who == pid or touches(pkg, f)) or f in set(changed))]
+    left = [(f, w) for f, work, who, _ in survey(root)[0]
+            for w in [pid is not None and left_for(pid, pkg, f, work, who) or [x for x in work if x != 'layout' and f in set(changed)]] if w]
     what = ' or '.join(x for x in (pid and f'{pid} owns or targets', changed and 'the change touches') if x) or 'named'
-    return [f'FAIL migration: {f} has {"; ".join(w)} left; convert it (03-cpp.md, Comments, Conversion) and add it to CONVERTED'
+    return [f'FAIL migration: {f} has {"; ".join(w)} left; convert it (03-cpp.md, Comments, Conversion)'
+            + ('; it then leaves LAYOUT_PENDING' if w == ['layout'] else ' and add it to CONVERTED')
             for f, w in left] or [f'PASS migration: no file {what} has conversion or spelling work left']
 
 
@@ -287,14 +300,16 @@ def main(argv=None, root=ROOT):
             print(f'migration: no package {a.package}', file=sys.stderr)
             return 2
     every, needs = survey(root, lite=a.lite, shapes=a.files)
-    found = [x for x in every if x[1] and (not a.owner or x[2] == a.owner) and (not pkg or x[2] == a.package or touches(pkg, x[0]))]
+    if pkg:
+        every = [(f, left_for(a.package, pkg, f, work, who), who, why) for f, work, who, why in every]
+    found = [x for x in every if x[1] and (not a.owner or x[2] == a.owner)]
     total = None if a.owner or pkg else len(every)
     by = {}
     for f, work, who, why in found:
         by.setdefault(who or 'ORPHAN', []).append((f, work, why))
     for who in sorted(by, key=lambda k: (k != 'ORPHAN', k)):
         items = by[who]
-        kinds = {k: sum(any(w.startswith(k) for w in work) for _, work, _ in items) for k in ('convert', 'spelling', 'lite')}
+        kinds = {k: sum(any(w.startswith(k) for w in work) for _, work, _ in items) for k in ('convert', 'layout', 'spelling', 'lite')}
         print(f'{who}: {len(items)} files (' + ', '.join(f'{k} {n}' for k, n in kinds.items() if n) + ')')
         if a.files or who == 'ORPHAN':
             for f, work, why in items:

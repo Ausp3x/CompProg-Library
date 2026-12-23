@@ -73,7 +73,7 @@ The probes inject each fault in memory after the unchanged `03-consistency.py` r
   - `12-hooks_tester.py`: 47 tests, PASS.
   - `14-search_tester.py`: PASS.
   - `03-notebook_tester.py`: 13 tests, PASS.
-  - `06-site_tester.py`: 65 tests, 3 skipped and 2 failures in `test_heading_pipeline_python_markdown` on Python-Markdown 3.11.4, a site-renderer case this run does not touch; follow-up on SUP08 (its follow-ups 2 to 4).
+  - `06-site_tester.py`: 65 tests, 3 skipped and 2 failures in `test_heading_pipeline_python_markdown` on Python-Markdown 3.11.4, a site-renderer case this run does not touch, fixed on 2026-12-23 (SUP51).
 
 ## Sources
 

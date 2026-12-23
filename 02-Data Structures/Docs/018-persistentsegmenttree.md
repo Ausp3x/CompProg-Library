@@ -1,60 +1,428 @@
 # 018-persistentsegmenttree.hpp — Evidence
 
-Package DS23. The header replaces the unchanged extractions `PerSegTree` (`OLD/algorithms.cpp:2445–2725`) and `KSPerSegTree` (`OLD/algorithms.cpp:3461–3649`; the notebook copies `OLD/Team Notebook/src/ds/persegtree.cpp` and `kspersegtree.cpp` hold the same code). Indices are zero-based and ranges `[l, r)` half-open, value ranges `[lo, hi)` too; `k`-th counts from 0. Preconditions are `assert`s checked once per operation. Every struct owns its node pool; copies are independent snapshots. Destructive meld and split are row 13's (`DynamicSegmentTree`), reclaiming the nodes of unreachable versions is Miscellaneous row 43's (`PersistentArena`), and row 35 is the k-ary persistent array.
+## Overview
+
+This header keeps all old versions of a list. Each change makes a new version and leaves the others as they were. `PersistentSegmentTree` combines the elements of a range in any version, such as their sum or their minimum. `PersistentDualSegmentTree` changes whole ranges and reads single positions. `PersistentValueTree` and `PersistentDistinctCount` answer questions about the values in a range of a fixed list. If you only need the k-th smallest value there, [`WaveletMatrix`](017-waveletmatrix.md) is faster. Short versions for typing by hand are under [Lite Forms](#lite-forms).
+
+**Terms:**
+
+- **Version:** one state of the list. The versions have the numbers 0, 1, 2, and so on, in the order in which they were made. You can read and change any of them, not only the newest one.
+- **Range `[l, r)`:** the positions from `l` up to `r - 1`. The position `r` itself is not included. The range `[1, 4)` holds the positions 1, 2, and 3.
+- **Operation:** a struct from [000-monoids.md](000-monoids.md) that says how to combine elements. `Sum<lng>` adds them up. `RangeAddRangeMin<lng>` finds the minimum of a range, and it can also add a number to every element of a range.
+- **Neutral value:** the value that changes nothing when you combine it with another. It is 0 for `Sum`, and the greatest possible number for `RangeAddRangeMin`.
+- **`lng`:** the library's name for a whole number with 64 bits, the same as `int64_t`.
+
+### Which One to Use
+
+<table class="overview">
+<tr><th>You Want To</th><th>Use</th><th>Example</th></tr>
+<tr><td>Change a list, and ask any version for the sum or the minimum of a range</td><td><code>PersistentSegmentTree&lt;A&gt; t(a)</code><br><code>t.prod(v, l, r)</code></td><td class=mid><a href="#queries">Queries</a></td></tr>
+<tr><td>Take version <code>v</code>, but with the range <code>[l, r)</code> of version <code>w</code></td><td><code>PersistentSegmentTree&lt;A&gt; t(a)</code><br><code>t.copyRange(v, w, l, r)</code></td><td class=mid><a href="#mutation">Mutation</a></td></tr>
+<tr><td>Change whole ranges, and read only single positions</td><td><code>PersistentDualSegmentTree&lt;A&gt; u(n)</code><br><code>u.get(v, i)</code></td><td class=mid><a href="#persistentdualsegmenttree">PersistentDualSegmentTree</a></td></tr>
+<tr><td>Find the k-th smallest value in a range of a list that never changes</td><td><code>PersistentValueTree&lt;int&gt; w(a)</code><br><code>w.rangeKth(l, r, k)</code></td><td class=mid><a href="#persistentvaluetree">PersistentValueTree</a></td></tr>
+<tr><td>Count the elements of a range that are less than <code>x</code></td><td><code>PersistentValueTree&lt;int&gt; w(a)</code><br><code>w.countLess(l, r, x)</code></td><td class=mid><a href="#persistentvaluetree">PersistentValueTree</a></td></tr>
+<tr><td>Count how many different values a range holds</td><td><code>PersistentDistinctCount&lt;int&gt; y(a)</code><br><code>y.countDistinct(l, r)</code></td><td class=mid><a href="#persistentdistinctcount">PersistentDistinctCount</a></td></tr>
+</table>
+
+### How to Use It
+
+A comment with `=` shows the result of its line. `a` and `t` are the same list and tree throughout.
+
+#### Construction
+
+```cpp
+// Include one more header. It holds Sum, RangeAddRangeMin, and many other operations.
+#include "02-Data Structures/000-monoids.hpp"
+
+// Make version 0 from a list. This tree finds minimums, and it can add a number to a range.
+vector<lng> a = {5, 3, 8, 4};
+PersistentSegmentTree<RangeAddRangeMin<lng>> t(a);
+
+// Make version 0 with a billion zeros. This takes almost no time and no memory.
+PersistentSegmentTree<Sum<lng>> z(1000000000, 0);
+
+// Make version 0 with 5 neutral values, and room for 1000 tree nodes.
+PersistentSegmentTree<Sum<lng>> s(5);
+s.reserve(1000);
+
+// Take version 0 and put 7 at position 2. The result is the number of the new version.
+s.set(0, 2, 7);      // = 1
+
+// Forget all versions, and start again with 5 neutral values in version 0.
+s.reset();
+s.versionCount();    // = 1
+```
+
+#### Access
+
+```cpp
+// Read version 0: the element at position 1, the minimum of all elements, and the whole list.
+t.get(0, 1);         // = 3
+t.allProd(0);        // = 3
+t.toVector(0);       // = {5, 3, 8, 4}
+
+// Count the versions, and the tree nodes that they need together.
+t.versionCount();    // = 1
+t.nodeCount();       // = 7
+```
+
+#### Mutation
+
+```cpp
+// Take version 0 and put 9 at position 1. The result is the number of the new version.
+int b = t.set(0, 1, 9);                            // = 1
+
+// Take version 1 and add 10 to the elements at the positions 1 to 3.
+int c = t.apply(b, 1, 4, 10);                      // = 2
+t.toVector(c);                                     // = {5, 19, 18, 14}
+
+// Take version 0, but with the positions 2 and 3 of version 2.
+int d = t.copyRange(0, c, 2, 4);                   // = 3
+t.toVector(d);                                     // = {5, 3, 18, 14}
+
+// The same copy, but add 1 to the copied elements.
+int e = t.copyRange(0, c, 2, 4, 1);                // = 4
+t.toVector(e);                                     // = {5, 3, 19, 15}
+
+// Cut version 0 before position 2. Each part holds neutral values at the positions of the other.
+pair<int, int> parts = t.split(0, 2);              // = (5, 6)
+
+// Put both parts together again. This combines the two elements at each position.
+int whole = t.merge(parts.first, parts.second);    // = 7
+t.toVector(whole);                                 // = {5, 3, 8, 4}
+```
+
+#### Queries
+
+```cpp
+// Make a tree for sums, and put 10 at position 1.
+PersistentSegmentTree<Sum<lng>> q(a);
+int f = q.set(0, 1, 10);    // = 1
+
+// Add up the positions 0 to 2 in both versions.
+q.prod(0, 0, 3);            // = 16
+q.prod(f, 0, 3);            // = 23
+
+// Go right from position 0 of version 1 while the sum is at most 20. The answer is [0, 2).
+auto small = [](lng x) { return x <= 20; };
+q.maxRight(f, 0, small);    // = 2
+
+// Go left from the end of version 1 while the sum is at most 20. The answer is [2, 4).
+q.minLeft(f, 4, small);     // = 2
+```
+
+#### PersistentDualSegmentTree
+
+```cpp
+// Start with 5 zeros. `MonoidAction<Sum<lng>>` from 000-monoids.hpp lets each change add a number.
+PersistentDualSegmentTree<MonoidAction<Sum<lng>>> u(5);
+u.reserve(1000);
+
+// Add 3 to the positions 1 to 3, and then add 2 to all positions.
+int g = u.apply(0, 1, 4, 3);    // = 1
+int h = u.apply(g, 0, 5, 2);    // = 2
+u.get(h, 2);                    // = 5
+u.toVector(g);                  // = {0, 3, 3, 3, 0}
+u.toVector(h);                  // = {2, 5, 5, 5, 2}
+
+// Count the versions and the tree nodes. Then forget all versions.
+u.versionCount();               // = 3
+u.nodeCount();                  // = 8
+u.reset();
+u.toVector(0);                  // = {0, 0, 0, 0, 0}
+```
+
+#### PersistentValueTree
+
+```cpp
+// Find the smallest, the third smallest, and the second greatest value of the whole list.
+vector<int> v = {4, 1, 3, 1, 5};
+PersistentValueTree<int> w(v);
+w.rangeKth(0, 5, 0);         // = 1
+w.rangeKth(0, 5, 2);         // = 3
+w.kthMax(0, 5, 1);           // = 4
+
+// Count the values that are less than 4, equal to 1, and at least 3 but less than 5.
+w.countLess(0, 5, 4);        // = 3
+w.countEqual(0, 5, 1);       // = 2
+w.countRange(0, 5, 3, 5);    // = 2
+
+// Find the greatest value of at most 2, and the least value of at least 6, in the first 3 elements.
+int best = 0;
+w.maxLeq(0, 3, 2, best);     // = true
+best;                        // = 1
+w.minGeq(0, 3, 6, best);     // = false
+```
+
+```cpp
+// Give each element a weight. Add up the weights of the 2 smallest elements.
+vector<lng> weight = {10, 20, 30, 40, 50};
+PersistentValueTree<int> x(v, weight);
+x.kthSum(0, 5, 2);     // = 60
+
+// Add up the weights of the elements that are less than 4.
+x.sumLess(0, 5, 4);    // = 90
+```
+
+#### PersistentDistinctCount
+
+```cpp
+// Count the different values in the whole list, and at the positions 1 and 2.
+vector<int> colors = {7, 2, 7, 5, 2};
+PersistentDistinctCount<int> y(colors);
+y.countDistinct(0, 5);    // = 3
+y.countDistinct(1, 3);    // = 2
+```
+
+### Good to Know
+
+- **Valid arguments:** the version must exist, a position must lie inside the list, and a range needs `0 <= l <= r <= n`. In `rangeKth` and `kthMax`, `k` must be less than `r - l`. Otherwise the program stops at an `assert`.
+- **Neutral values:** with most operations, `apply` changes nothing at a position that holds the neutral value. All positions of `t(n)` hold it, so call `set` first, or start from a list.
+- **Sums with changes:** store each element as `RangeAddRangeSum<lng>::leaf(x)`, and read the field `sum` of the result. After a `merge`, a change counts twice at a position that was filled in both versions.
+- **The condition:** `maxRight` and `minLeft` need a condition that accepts the neutral value. If it fails a range, it must also fail every longer range that contains that range.
+- **Weights:** `kthSum` and `sumLess` need a tree with weights. Otherwise the program stops at an `assert`. The weights are a `vector<lng>`, or a `vector<W>` with `PersistentValueTree<T, W>`.
+- **Memory:** in a list of 200000 elements, one `apply` can add about 70 tree nodes. Call `reserve` first if memory is tight.
+- **Less memory:** if the order of the changes does not matter, as for adding, write `PersistentSegmentTree<A, true>`. Then `apply` adds fewer nodes.
+- **Printing:** `cout << t` writes the elements of the newest version, and `u` its combined changes. A `PersistentValueTree` writes its list. A `PersistentDistinctCount` writes for each element the position of the previous equal one, or -1.
+
+### Functions
+
+`A` is the operation, such as `RangeAddRangeMin<lng>`. `S` is the type of the elements, and `F` is the type of a change. For this operation, both are `lng`. In the last two structs, `T` is the type of the elements, and `W` is the type of the weights.
+
+**Symbols:** *n* is the length of the list, and *q* is the number of changes. *c* is the number of places in the tree at which both merged versions have a node. *K* is the sum of *c* over all calls of `merge`. *N* is the number of tree nodes that `reset` deletes, or that `reserve` makes room for.
+
+**Type:** the paler text under a call is the type of its result. `lng` is a 64-bit integer.
+
+**Time and Memory:** the last column shows time, with memory below it. Both are for one call, and memory does not count the input. The row of a constructor shows the time to build the struct and the memory it keeps.
+
+<table class="overview">
+<tr><th></th><th>Call</th><th>Gives</th><th>Time<br><span class="more">Memory</span></th></tr>
+<tr data-seen="a0854360"><th rowspan="8">PersistentDualSegmentTree</th><td><code>PersistentDualSegmentTree&lt;A&gt; u(n)</code></td><td>Version 0 holds <code>n</code> values that change nothing, such as zeros for adding<br><span class="more">Use it when you never need the sum or the minimum of a range</span></td><td class=time>O(1)<br><span class="more">O(<i>q</i> log&nbsp;<i>n</i>)</span></td></tr>
+<tr data-seen="e314bb0b" data-bound="O(N); O(N)"><td><code>u.reserve(nodes)</code><br><code class="more">void</code></td><td>Makes room for that many tree nodes, which saves time and memory while the tree grows</td><td class=time>O(<i>N</i>)<br><span class="more">O(<i>N</i>)</span></td></tr>
+<tr data-seen="dfad2a43" data-bound="O(N); O(1)"><td><code>u.reset()</code><br><code class="more">void</code></td><td>Deletes all versions, and starts again with version 0 as it was at the start</td><td class=time>O(<i>N</i>)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="9731e155" data-bound="O(1); O(1)"><td><code>u.versionCount()</code><br><code class="more">int</code></td><td>The number of versions, with version 0 included</td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="c73ddb19" data-bound="O(1); O(1)"><td><code>u.nodeCount()</code><br><code class="more">int</code></td><td>The number of tree nodes that all versions need together</td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="25a3ef94" data-bound="Q; O(1)"><td><code>u.get(v, i)</code><br><code class="more">F</code></td><td>All changes of position <code>i</code> up to version <code>v</code>, combined into one</td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="c4bf42fa"><td><code>u.toVector(v)</code><br><code class="more">vector&lt;F&gt;</code></td><td>For each position, all its changes up to version <code>v</code>, combined into one</td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
+<tr data-seen="ea48a3df" data-bound="U; O(log(n))"><td><code>u.apply(v, l, r, f)</code><br><code class="more">int</code></td><td>Makes a new version: a copy of version <code>v</code> in which <code>f</code> changes the positions <code>l</code> to <code>r - 1</code><br>The number of the new version</td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(log&nbsp;<i>n</i>)</span></td></tr>
+<tr data-seen="1d647810"><th rowspan="11">PersistentValueTree</th><td><code>PersistentValueTree&lt;T&gt; w(a)</code></td><td>A tree for questions about the values of the list <code>a</code></td><td class=time>O(<i>n</i> log&nbsp;<i>n</i>)<br><span class="more">O(<i>n</i> log&nbsp;<i>n</i>)</span></td></tr>
+<tr data-seen="1d647810"><td><code>PersistentValueTree&lt;T&gt; w(a, weight)</code></td><td>A tree for questions about the values of the list <code>a</code>, whose elements also have weights<br><span class="more">Use it for <code>kthSum</code> and <code>sumLess</code></span></td><td class=time>O(<i>n</i> log&nbsp;<i>n</i>)<br><span class="more">O(<i>n</i> log&nbsp;<i>n</i>)</span></td></tr>
+<tr data-seen="946babf2" data-bound="Q; O(1)"><td><code>w.countLess(l, r, x)</code><br><code class="more">int</code></td><td>How many elements at the positions <code>l</code> to <code>r - 1</code> are less than <code>x</code></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="c5d0fee8" data-bound="Q; O(1)"><td><code>w.countEqual(l, r, x)</code><br><code class="more">int</code></td><td>How many elements at the positions <code>l</code> to <code>r - 1</code> are equal to <code>x</code></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="777107bb" data-bound="Q; O(1)"><td><code>w.countRange(l, r, lo, hi)</code><br><code class="more">int</code></td><td>How many elements at the positions <code>l</code> to <code>r - 1</code> are at least <code>lo</code> and less than <code>hi</code></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="594c58b7" data-bound="Q; O(1)"><td><code>w.rangeKth(l, r, k)</code><br><code class="more">T</code></td><td>The <code>k</code>-th smallest value at the positions <code>l</code> to <code>r - 1</code><br><code>k</code> starts at 0, and equal values count one by one</td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="c60c65d1" data-bound="Q; O(1)"><td><code>w.kthMax(l, r, k)</code><br><code class="more">T</code></td><td>The <code>k</code>-th greatest value at the positions <code>l</code> to <code>r - 1</code><br><code>k</code> starts at 0, and equal values count one by one</td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="b904bf26" data-bound="Q; O(1)"><td><code>w.sumLess(l, r, x)</code><br><code class="more">W</code></td><td>The sum of the weights of all elements at <code>l</code> to <code>r - 1</code> that are less than <code>x</code></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="e82f4d7c" data-bound="Q; O(1)"><td><code>w.kthSum(l, r, k)</code><br><code class="more">W</code></td><td>The sum of the weights of the <code>k</code> smallest elements at the positions <code>l</code> to <code>r - 1</code><br>Of equal elements, the ones further left are taken first</td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="0a9f834a" data-bound="Q; O(1)"><td><code>w.maxLeq(l, r, x, res)</code><br><code class="more">bool</code></td><td>Whether an element at <code>l</code> to <code>r - 1</code> is at most <code>x</code><br>If so, <code>res</code> becomes the greatest such value<br>If not, <code>res</code> stays as it was</td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="2cc15aef" data-bound="Q; O(1)"><td><code>w.minGeq(l, r, x, res)</code><br><code class="more">bool</code></td><td>Whether an element at <code>l</code> to <code>r - 1</code> is at least <code>x</code><br>If so, <code>res</code> becomes the smallest such value<br>If not, <code>res</code> stays as it was</td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="c248f572"><th rowspan="2">PersistentDistinctCount</th><td><code>PersistentDistinctCount&lt;T&gt; y(a)</code></td><td>A counter for the different values in the ranges of the list <code>a</code></td><td class=time>O(<i>n</i> log&nbsp;<i>n</i>)<br><span class="more">O(<i>n</i> log&nbsp;<i>n</i>)</span></td></tr>
+<tr data-seen="ccf0e12b" data-bound="Q; O(1)"><td><code>y.countDistinct(l, r)</code><br><code class="more">int</code></td><td>How many different values the positions <code>l</code> to <code>r - 1</code> hold</td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
+</table>
+
+**`PersistentSegmentTree`:**
+
+<table class="overview">
+<tr><th></th><th>Call</th><th>Gives</th><th>Time<br><span class="more">Memory</span></th></tr>
+<tr data-seen="12aa4d8c" data-bound="O(1); O(q * log(n) + K)"><th rowspan="5">Construction</th><td><code>PersistentSegmentTree&lt;A&gt; t(n)</code></td><td>Version 0 holds <code>n</code> neutral values<br><span class="more">Use it for a long list in which only few positions ever get a value</span></td><td class=time>O(1)<br><span class="more">O(<i>q</i> log&nbsp;<i>n</i> + <i>K</i>)</span></td></tr>
+<tr data-seen="12aa4d8c" data-bound="O(log(n)^2); O(q * log(n) + K)"><td><code>PersistentSegmentTree&lt;A&gt; t(n, x)</code></td><td>Version 0 holds <code>n</code> copies of <code>x</code></td><td class=time>O(log<sup>2</sup>&nbsp;<i>n</i>)<br><span class="more">O(<i>q</i> log&nbsp;<i>n</i> + <i>K</i>)</span></td></tr>
+<tr data-seen="12aa4d8c" data-bound="O(n); O(n + q * log(n) + K)"><td><code>PersistentSegmentTree&lt;A&gt; t(a)</code></td><td>Version 0 holds the elements of the list <code>a</code></td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i> + <i>q</i> log&nbsp;<i>n</i> + <i>K</i>)</span></td></tr>
+<tr data-seen="6656222f" data-bound="O(N); O(N)"><td><code>t.reserve(nodes)</code><br><code class="more">void</code></td><td>Makes room for that many tree nodes, which saves time and memory while the tree grows</td><td class=time>O(<i>N</i>)<br><span class="more">O(<i>N</i>)</span></td></tr>
+<tr data-seen="0ffd2982" data-bound="O(N); O(1)"><td><code>t.reset()</code><br><code class="more">void</code></td><td>Deletes all versions, and starts again with neutral values in version 0</td><td class=time>O(<i>N</i>)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="4a408481" data-bound="O(1); O(1)"><th rowspan="5">Access</th><td><code>t.versionCount()</code><br><code class="more">int</code></td><td>The number of versions, with version 0 included</td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="4bd2711f" data-bound="O(1); O(1)"><td><code>t.nodeCount()</code><br><code class="more">int</code></td><td>The number of tree nodes that all versions need together</td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="70672b2f" data-bound="Q; O(1)"><td><code>t.get(v, i)</code><br><code class="more">S</code></td><td>The element at position <code>i</code> of version <code>v</code></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="5ea69007" data-bound="O(1); O(1)"><td><code>t.allProd(v)</code><br><code class="more">S</code></td><td>All elements of version <code>v</code> combined</td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="7f2697ab"><td><code>t.toVector(v)</code><br><code class="more">vector&lt;S&gt;</code></td><td>The whole version <code>v</code> as a list</td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
+<tr data-seen="e780221b" data-bound="O(log(n)); O(log(n))"><th rowspan="6">Mutation</th><td><code>t.set(v, i, x)</code><br><code class="more">int</code></td><td>Makes a new version: a copy of version <code>v</code> with the value <code>x</code> at position <code>i</code><br>The number of the new version</td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(log&nbsp;<i>n</i>)</span></td></tr>
+<tr data-seen="294d82b1" data-bound="O(log(n)); O(log(n))"><td><code>t.apply(v, l, r, f)</code><br><code class="more">int</code></td><td>Makes a new version: a copy of version <code>v</code> in which <code>f</code> changes the positions <code>l</code> to <code>r - 1</code><br>The number of the new version<br><span class="more">Use it with an operation that can change ranges, such as <code>RangeAddRangeMin</code></span></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(log&nbsp;<i>n</i>)</span></td></tr>
+<tr data-seen="caf15e20" data-bound="O(log(n)); O(log(n))"><td><code>t.copyRange(v, w, l, r)</code><br><code class="more">int</code></td><td>Makes a new version: version <code>v</code>, but with the elements of version <code>w</code> at <code>l</code> to <code>r - 1</code><br>The number of the new version<br><span class="more">Use it when the copied elements stay as they are</span></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(log&nbsp;<i>n</i>)</span></td></tr>
+<tr data-seen="4e3c3f54" data-bound="O(log(n)); O(log(n))"><td><code>t.copyRange(v, w, l, r, f)</code><br><code class="more">int</code></td><td>Makes a new version: version <code>v</code>, but with the elements of version <code>w</code> at <code>l</code> to <code>r - 1</code><br><code>f</code> changes the copied elements, and version <code>w</code> stays as it was<br>The number of the new version<br><span class="more">Use it when the copied elements must also change</span></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(log&nbsp;<i>n</i>)</span></td></tr>
+<tr data-seen="97fa5338" data-bound="O(log(n)); O(log(n))"><td><code>t.split(v, i)</code><br><code class="more">pair&lt;int, int&gt;</code></td><td>Makes two new versions: one keeps the positions below <code>i</code>, and one keeps the others<br>A pair with the numbers of the two new versions<br>The other positions of each new version hold the neutral value</td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(log&nbsp;<i>n</i>)</span></td></tr>
+<tr data-seen="ea60faea" data-bound="O(c); O(c)"><td><code>t.merge(v, w)</code><br><code class="more">int</code></td><td>Makes a new version: at each position, the elements of the versions <code>v</code> and <code>w</code> combined<br>The number of the new version</td><td class=time>O(<i>c</i>)<br><span class="more">O(<i>c</i>)</span></td></tr>
+<tr data-seen="d8eaf18d" data-bound="Q; O(log(n))"><th rowspan="3">Queries</th><td><code>t.prod(v, l, r)</code><br><code class="more">S</code></td><td>The elements at the positions <code>l</code> to <code>r - 1</code> of version <code>v</code>, combined from left to right</td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(log&nbsp;<i>n</i>)</span></td></tr>
+<tr data-seen="5ec009ee" data-bound="Q; O(log(n))"><td><code>t.maxRight(v, l, pred)</code><br><code class="more">lng</code></td><td>The greatest <code>r</code> for which <code>pred</code> accepts the combined elements from <code>l</code> to <code>r - 1</code><br><code>l</code> if <code>pred</code> does not accept the element at <code>l</code></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(log&nbsp;<i>n</i>)</span></td></tr>
+<tr data-seen="562db2a6" data-bound="Q; O(log(n))"><td><code>t.minLeft(v, r, pred)</code><br><code class="more">lng</code></td><td>The smallest <code>l</code> for which <code>pred</code> accepts the combined elements from <code>l</code> to <code>r - 1</code><br><code>r</code> if <code>pred</code> does not accept the element at <code>r - 1</code></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(log&nbsp;<i>n</i>)</span></td></tr>
+</table>
+
+### Lite Forms
+
+The short versions stand in `018-persistentsegmenttree_lite.hpp`. You pass the operation as functions, together with its neutral value. The results and the times are the same.
+
+```cpp
+// Make version 0 from a list. Pass the function that combines two elements, and its neutral value.
+PersistentSegmentTreeLite tl(a, [](lng x, lng y) { return x + y; }, 0);
+int k1 = tl.set(0, 1, 10);    // = 1
+tl.prod(k1, 0, 3);            // = 23
+```
+
+```cpp
+// This tree finds minimums, and it can add to a range. First, write how to combine two elements.
+const lng NONE = LLONG_MAX;
+auto least = [](lng x, lng y) { return min(x, y); };
+
+// Write how the change f changes an element x, and how to combine two changes.
+auto add = [](lng f, lng x) { return x == NONE ? NONE : x + f; };
+auto both = [](lng f, lng g) { return f + g; };
+
+// Pass the neutral value behind `least`, and at the end the change that does nothing.
+PersistentLazySegmentTreeLite ll(a, least, NONE, add, both, lng(0));
+int k2 = ll.apply(0, 1, 4, 10);    // = 1
+ll.prod(k2, 1, 4);                 // = 13
+```
+
+**Lines** counts the whole struct and all other code that it needs, without blank lines. `PersistentDualSegmentTree`, `PersistentValueTree`, and `PersistentDistinctCount` are short enough to copy as they are.
+
+<table class="overview">
+<tr><th>Call</th><th>What Is Different</th><th>Lines</th></tr>
+<tr data-seen="c5b484cb"><td><code>PersistentSegmentTreeLite tl(a, op, e)</code></td><td>Cannot change ranges, so it has no <code>apply</code><br>Cannot start with <code>n</code> copies of a value, and has no <code>toVector</code><br>Cannot be printed with <code>cout</code></td><td class=time>81</td></tr>
+<tr data-seen="53b6a75a"><td><code>PersistentLazySegmentTreeLite ll(a, op, e, mapping, composition, id)</code></td><td>Takes the type of a change from <code>id</code>, so write <code>lng(0)</code> there and not <code>0</code><br>Has no <code>split</code>, no <code>merge</code>, no <code>minLeft</code>, and no <code>copyRange</code> with a change<br>Cannot start with <code>n</code> copies of a value, and has no <code>toVector</code><br>Cannot be printed with <code>cout</code></td><td class=time>82</td></tr>
+</table>
+
+### Copying by Hand
+
+You only need this if you cannot run `grab`.
+
+1. Paste `01-Core/01-template.hpp`.
+2. Find your function in the list and paste its pieces from top to bottom. The numbers behind a name are its first and last line.
+3. "In `persistentsegmenttree_detail`" means that the pieces go inside that namespace. Write the namespace around them yourself, as shown below.
+4. Paste every piece only once, even if two functions need it.
+
+```cpp
+namespace persistentsegmenttree_detail {
+    // Paste NoAction and Action here.
+} // namespace persistentsegmenttree_detail
+```
+
+<details>
+<summary>Show the List</summary>
+
+<table class="overview">
+<tr><th></th><th>To Use</th><th>Paste From Top to Bottom</th></tr>
+<tr><th rowspan="3">This File</th><td><code>PersistentSegmentTree</code></td><td><ol><li>In <code>persistentsegmenttree_detail</code>: <code>NoAction</code> <span class="more">6</span>, <code>Action</code> <span class="more">8–10</span></li><li><code>PersistentSegmentTree</code> <span class="more">15–195</span></li></ol></td></tr>
+<tr><td><code>PersistentDualSegmentTree</code><br><code>PersistentValueTree</code></td><td><ol><li><code>PersistentDualSegmentTree</code> <span class="more">199–264</span> or <code>PersistentValueTree</code> <span class="more">268–362</span></li></ol></td></tr>
+<tr><td><code>PersistentDistinctCount</code></td><td><ol><li><code>PersistentValueTree</code> <span class="more">268–362</span></li><li><code>PersistentDistinctCount</code> <span class="more">366–387</span></li></ol></td></tr>
+<tr><th rowspan="1">Lite File</th><td><code>PersistentSegmentTreeLite</code><br><code>PersistentLazySegmentTreeLite</code></td><td><ol><li><code>PersistentSegmentTreeLite</code> <span class="more">7–96</span> or <code>PersistentLazySegmentTreeLite</code> <span class="more">100–190</span></li></ol></td></tr>
+</table>
+
+</details>
 
 ## Contracts
 
-### PersistentSegmentTree<A, COMMUTATIVE = false>
+### Scope
 
-`A` is a monoid (`S`, `op`, `e`) or an acted monoid (adds `F`, `mapping`, `composition` new after old, `id`) under the stored-object contract of [000-monoids.md](000-monoids.md#monoid-contract), kept as `m` and passed last; the acted laws include `mapping(f, e()) == e()`. A plain monoid gets an empty tag type (`persistentsegmenttree_detail::NoAction`), so its nodes carry no tag and every tag step compiles away, and `apply` is `static_assert`ed away. Positions are `lng` in `[0, n)` for any `n >= 0` up to `INT64_MAX` (user decision 2026-10-27, as the legacy tree took `lng` sizes); every node splits `[a, b)` at `std::midpoint(a, b)`, which cannot overflow, so the depth is `ceil(log2(n)) <= 63`. Node ids and version ids are `int`.
+Package DS23. The header replaces the unchanged extractions `PerSegTree` (`OLD/algorithms.cpp:2445–2725`) and `KSPerSegTree` (`OLD/algorithms.cpp:3461–3649`; the notebook copies `OLD/Team Notebook/src/ds/persegtree.cpp` and `kspersegtree.cpp` hold the same code). Indices are zero-based and ranges `[l, r)` half-open, value ranges `[lo, hi)` too; `k`-th counts from 0. Preconditions are `assert`s checked once per operation.
 
-- Versions are dense ids from 0 (`versionCount()`); version 0 is the build, and every mutator returns the new id `versionCount() - 1`, leaving every earlier version unchanged (full persistence: any version can be branched from). Node 0 is the null tree, holding `e()` at every position; the empty build, the vacated side of `split` and every range never written hold `e()`, while the fill and vector builds hold their values.
-- Builds: `PersistentSegmentTree(n)` is all `e()` with a null root, O(1). `PersistentSegmentTree(n, x)` holds `x` everywhere: subtrees of equal length are equal, so one node per distinct length (at most two per level) gives O(log(n)) nodes, also for `n = INT64_MAX`; a linear memo scan makes the time O(log(n)^2). `PersistentSegmentTree(v)` builds `2 * |v| - 1` nodes in O(|v|).
-- `get(v, i)`, `allProd(v)`, `prod(v, l, r)` (`e()` for an empty range), `toVector(v)` (O(n)), `maxRight(v, l, pred)` (largest `r` in `[l, n]` with `pred(prod(v, l, r))`), `minLeft(v, r, pred)` (smallest `l` in `[0, r]`): predicates are deterministic, true on `e()` (asserted) and monotone. Values are returned by value: a later mutation may reallocate the pool.
-- `set(v, i, x)`; `apply(v, l, r, f)` (needs an acted monoid); these and `copyRange(v, w, l, r, f)` take `x` and `f` by value, since a node they make can move the pool before the walk reads them, so an argument read from the pool itself (`t.t[k].x`) stays valid; `copyRange(v, w, l, r)`: version `v` outside `[l, r)` and version `w` inside (`v == w` allowed); `copyRange(v, w, l, r, f)` applies `f` to the copied values, after every older action (one pass, no intermediate version; `copyRange(v, w, l, r)` is this with `id()`); `split(v, i)`: two new versions, `{positions < i kept, the rest e()}` then `{positions >= i kept, the rest e()}`; `merge(v, w)`: position `i` holds `op(a_v[i], a_w[i])` (`v == w` allowed), so fields that count positions add up too: merging two `RangeAddRangeSum` versions gives `len = 2` where both hold a leaf, and a later `apply` adds twice there. An empty range gives a new id sharing the old root.
-- `COMMUTATIVE = true` makes `apply` keep tags on the partly covered nodes instead of pushing them down (tag permanence). It needs `mapping(composition(f, g), x) == mapping(composition(g, f), x)` for all actions; the other mutators push as usual, so they stay correct in this mode.
-- `reserve(nodes)` (a count of nodes; a negative one converts to `size_t` as `std::vector::reserve` takes it, so `-1` reserves nothing and below that `std::length_error` is thrown), `nodeCount()` (nodes made, null excluded). Pools hold fewer than `2^31` nodes; nothing is recycled, so a history of q updates keeps O(q * log(n)) nodes until `reset`. Size the pool with `reserve` when memory is tight: a vector that doubles needs up to three times its final size while it copies, and the bounds per call are under Cost below (Benchmarks has a measured shape). `reset()` (user decision 2026-10-27) drops every node and version and leaves the empty build: one version 0 with the null root, `n` and the pool's capacity kept for reuse; earlier version ids are invalid afterwards. It costs O(1) for trivially destructible nodes and O(nodeCount()) otherwise.
-- Printing (`03-cpp.md`, Printing): `os << t` writes the values of the newest version, `toVector(versionCount() - 1)`, separated by single spaces (nothing for `n = 0`), in O(n) time and space, so it needs `n` within memory and `S` printable. The `debugView` hook records every version `v` as `out.node(0, v, toVector(v))`, in O(versionCount() * n). The helpers `map`, `comp`, `id`, `make`, `node`, `tagged`, `commit`, `point`, `act`, `copy`, `meld`, `fold`, `descendRight` and `descendLeft` are protected.
+- Every struct owns its node pool; copies are independent snapshots.
+- Destructive meld and split are row 13's (`DynamicSegmentTree`), reclaiming the nodes of unreachable versions is Miscellaneous row 43's (`PersistentArena`), and row 35 is the k-ary persistent array.
+- Position-dependent defaults on huge universes and k-th smallest on a tree path stay out of row 18 by user decision 2026-10-27, with the reasons in [00-notes.md](00-notes.md#ds23-omissions); the tree-path query is Graphs row 88, package GR73.
 
-Representation and correctness. Nodes are immutable after creation, which gives persistence. A node `k` over `[a, b)` stores `x_k`, the product of its positions with every tag at or below `k` applied, and a tag `f_k` pending for its children: `x_k = mapping(f_k, op(x_l, x_r))` for internal nodes, with `x_0 = e()`. A position's value is the leaf value under the composition of its strict ancestors' tags, the root's outermost. `tagged(k, g)` makes the copy `{mapping(g, x_k), composition(g, f_k)}`, which satisfies the invariant by the composition law, and returns `k` itself when `g == id()` (only when `F` has `operator==`) or when `k` is null (by `mapping(g, e()) == e()`). `set`, `apply`, `copyRange` and `merge` rebuild the visited path with tag `id()`, passing the composed tags of the old path down as `g`. Each subtree they leave untouched is reattached as `tagged(subtree, g)`, so it keeps its values, and a covered subtree of `apply` becomes `tagged(k, composition(f, g))`, which applies `f` after everything older; a covered subtree `j` of `copyRange` with an action becomes `tagged(j, composition(f, h))`, `h` the composed tags of `w`'s path, so `f` lands after `w`'s own actions. In `COMMUTATIVE` mode `apply` keeps `f_k` on its new path nodes and passes `id()`, so `f` lands below older tags, which is correct exactly when actions commute. `node(f, 0, 0)` returns the null node, so a range of `e()` positions is null, a split half without values is null, and `merge` stops at the first null side; it does work only on nodes present in both versions. Queries never write: `fold` applies a partial node's own tag to the product of its children's partial results (the homomorphism law), and `get` and the descents compose the tags of the path.
+### Versions
 
-Cost. Per call, `set` and each half of `split` make at most 2 nodes per level (path node plus one retagged sibling). `apply` and `copyRange` make at most 4 per level (2 partial path nodes, each with at most one covered and one disjoint retagged child), and `apply` in `COMMUTATIVE` mode at most 2 partial and 2 covered nodes per level. Without `operator==` on `F` the retagged siblings are copied even under `id()`. `merge` makes one node per tree position where both versions have a node, plus retagged frontier copies; it counts positions, not distinct nodes, so merging two fill-built versions visits every position although each holds O(log(n)) nodes.
+- Versions are dense ids from 0 (`versionCount()`); version 0 is the build, and every mutator returns the new id `versionCount() - 1`, leaving every earlier version unchanged (full persistence: any version can be branched from).
+- Node 0 is the null tree, holding `e()` at every position; the empty build, the vacated side of `split` and every range never written hold `e()`, while the fill and vector builds hold their values.
+- Node ids and version ids are `int`.
 
-### PersistentDualSegmentTree<A, COMMUTATIVE = false>
+### Pools
 
-Uses `F`, `composition` and `id` of the stored `m` (`MonoidAction<M>` turns a monoid into such an action). `apply(v, l, r, f)` composes `f` after every action on `[l, r)` of version `v` and returns the new version; `get(v, i)` is the composition along the root-to-leaf path, ancestors newer (identity initially). Without `COMMUTATIVE`, `apply` pushes the tags of the path into retagged copies of the siblings so that ancestors stay newer than descendants; with it, tags stay in place and the actions must commute. `toVector(v)` (user decision 2026-10-27) gives the composed action of every position in O(n): a DFS composes the path tags and fills each null or leaf range. Positions, `reserve`, `reset`, `nodeCount`, `versionCount` and the `NDEBUG` bounds as above. Node 0 is the all-identity tree. `os << t` writes the composed actions of the newest version separated by single spaces and the `debugView` hook records `toVector(v)` for every version `v` as `out.node(0, v, ...)`, with the costs above. The helpers `make`, `tagged` and `act` are protected.
-
-### PersistentValueTree<T, W = lng>
-
-`T` needs only `operator<` (a strict weak order); `W` is an additive group with `W()` as zero, and every partial sum must be representable. Construction `PersistentValueTree(a)` or `PersistentValueTree(a, w)` with `w.size() == a.size()` and `n * (ceil(log2(n)) + 1) < 2^31`, since node ids are `int` (about `n <= 7.7 * 10^7`, far beyond contest memory): positions are stably sorted by value, leaf `p` is the `p`-th position in `(value, index)` order, and version `i` (`roots[i]`) holds the leaves of `a[0, i)`, each with count 1 and its weight. A query on `a[l, r)` walks versions `r` and `l` together and subtracts. Build O(n log(n)); memory at most `n * (ceil(log2(n)) + 1) + 1` nodes of three `int`s, plus one `W` per node when weighted.
-
-- `countLess(l, r, x)`, `countEqual(l, r, x)`, `countRange(l, r, lo, hi)` (values below `x`, equal to `x`, in `[lo, hi)`; 0 when `!(lo < hi)`): rank bounds by binary search over the sorted values, then one count descent per bound. `countLess` (user decision 2026-10-27) needs no least value of `T`, which `countRange` would. O(log(n)).
-- `rangeKth(l, r, k)`, `kthMax(l, r, k)` (assert `0 <= k < r - l`): the `k`-th smallest or largest value; `kthMax` (user decision 2026-10-27) is `rangeKth` at `r - l - 1 - k`. O(log(n)).
-- `kthSum(l, r, k)` (asserts `0 <= k <= r - l` and a weighted build or `n == 0`): sum of the weights of the `k` smallest values, ties by increasing position, the same order as row 17. With `w = a` it sums values. `sumLess(l, r, x)` (user decision 2026-10-27) is `kthSum` at `countLess(l, r, x)`: the weights of the values below `x`. O(log(n)).
-- `maxLeq(l, r, x, res)`, `minGeq(l, r, x, res)`: the largest value `<= x` or smallest `>= x`; they return `false` and leave `res` untouched when none exists. Among equivalent but distinguishable values, `maxLeq` returns the last and `minGeq` the first in `(value, index)` order. No `x ± 1` arithmetic, so the extremes of `T` are ordinary inputs. O(log(n)).
-- Printing: `os << t` writes `a` in index order (`a[i]` is `rangeKth(i, i + 1, 0)`) separated by single spaces, in O(n log(n)) time and O(1) space. The `debugView` hook records the values of `a` as one sequence, or for a weighted build with `n > 0` the lines `a:` and `w:` (`w[i]` is `kthSum(i, i + 1, 1)`); an empty build records the unweighted form. The helpers `insert`, `lowerRank`, `upperRank`, `below` and `leaf` are protected.
-
-### PersistentDistinctCount<T>
-
-`T` needs `operator<` whose equivalence is equality. `previous(a)` gives each position the previous position with an equal value, or -1, by a stable sort. The struct keeps a `PersistentValueTree<int, int>` over that array. `countDistinct(l, r)` counts the positions `j` in `[l, r)` with `previous(a)[j] < l`. Each distinct value of `a[l, r)` has exactly one such position, its first occurrence, so the count is the number of distinct values. Online, O(log(n)) per query, O(n log(n)) build and memory; the value tree's bound `n * (ceil(log2(n)) + 1) < 2^31` applies. The values of `a` are not kept, so `os << c` writes `previous(a)` separated by single spaces, and the `debugView` hook records it as the value tree's does; both cost O(n log(n)). `previous` is protected.
-
-### PersistentSegmentTreeLite<T, F>
-
-`018-persistentsegmenttree_lite.hpp` is the Lite form (`00-Guidelines/03-cpp.md`, Lite Forms) of `PersistentSegmentTree` over a plain monoid: the same pool of immutable nodes with node 0 as the null tree holding `e` at every position, the same `std::midpoint` splits over `lng` positions in `[0, n)` for any `n` up to `INT64_MAX`, the same dense version ids from 0 and the same results and bounds on the shared domain. Under the folder's input convention ([00-notes.md](00-notes.md#lite-forms)) it is `PersistentSegmentTreeLite<T, F>`, an associative `op` of type `F` and its two-sided identity `e` passed after the data: `PersistentSegmentTreeLite(n, op, e)` is the empty build (all `e`, null root, O(1); `T` deduced from `e`, so `PersistentSegmentTreeLite t(n, f, lng(0))` names it) and `PersistentSegmentTreeLite(v, op, e)` builds `2 * |v| - 1` nodes in O(|v|) from a `vector<T>` (`T` deduced from `v` alone). `F` defaults to the function pointer `T (*)(T, T)`, so `PersistentSegmentTreeLite<lng> t(n, [](lng x, lng y) { return x + y; }, 0)` takes a captureless lambda without naming its type.
-
-- Kept, in the row's order, each with the contract of the full type: the empty and vector builds, `reserve`, `reset`, `nodeCount`, `versionCount`, `get`, `allProd`, `set`, `copyRange(v, w, l, r)`, `split`, `merge`, `prod`, `maxRight`, `minLeft`, and the `debugView` hook with the full type's text (every version `v` as `out.node(0, v, values)`), which reads the values through `get` in O(versionCount() * n * log(n)), printing only. Every bounds assertion of the full type on these operations stays (version ids, positions, ranges, a negative size), and so does the `pred(e)` check of the searches. `get(v, i)` is `prod(v, i, i + 1)` on its domain, written `min(i, n - 1) + 1` so that no index overflows (Violated Preconditions), O(log(n)) like the full type's path walk; `maxRight` and `minLeft` share one walk `descend`, which takes the direction as a flag and returns `-1` when the predicate holds on the whole range. Under `NDEBUG` a negative size is clamped to 0 and every walk stops at length `<= 1` or at a covered or disjoint node, as in the full type (Violated Preconditions).
-- Left out: the acted monoid with `apply`, since tags (`mapping`, `composition`, `id`, `tagged` and a tag argument on every walk) take the form past the 88-line limit (87 used), so the second form `PersistentLazySegmentTreeLite` below holds it; `copyRange` with an action, which neither form has; the `COMMUTATIVE` mode, which only saves nodes; the fill build `(n, x)`, since contests build from an array or start empty; `toVector`, since a version's values come from `get` in O(n * log(n)) and contest code reads versions through `prod` and `get`; `<<`, since the hook prints the same values (`03-cpp.md`, Lite Forms); and the monoid object `A` (an `op` and `e` stored as fields instead).
-
-### PersistentLazySegmentTreeLite<T, U, F, Map, Comp>
-
-The second Lite form in `018-persistentsegmenttree_lite.hpp` (user decision 2026-12-21: an in-contest persistent lazy segment tree is needed) is that of `PersistentSegmentTree` over an acted monoid without `COMMUTATIVE`: the same pool of immutable nodes with node 0 as the null tree holding `e` at every position, the same `std::midpoint` splits over `lng` positions in `[0, n)` for any `n` up to `INT64_MAX`, the same dense version ids, the same representation (a node holds its product with its own tag applied and the tag pending for its children; a walk passes the composed tags of its path down and reattaches each subtree it leaves untouched retagged, so nodes stay immutable) and the same results, bounds and nodes per call on the shared domain. Under the folder's input convention ([00-notes.md](00-notes.md#lite-forms)) the acted monoid comes as callables after the data, in the order of the full type's monoid: `PersistentLazySegmentTreeLite(n, op, e, mapping, composition, id)` is the empty build and `PersistentLazySegmentTreeLite(v, op, e, mapping, composition, id)` builds `2 * |v| - 1` nodes from a `vector<T>`, where `T` is the value type, `U` the action type, `mapping(f, x)` applies `f`, `composition(f, g)` is `f` after `g` and `id` is the identity action, with the full type's laws, `mapping(f, e) == e` included. Each constructor parameter carries the name of the field it initializes (user decision 2026-12-21), in both forms: `e` is the monoid identity and `id` the action identity. `F`, `Map` and `Comp` (the types of `op`, `mapping` and `composition`, `F` as in the folder's other Lite forms, though the full type's `F` is its action type, which is `U` here: user decision 2026-12-21) default to the function pointers `T (*)(T, T)`, `T (*)(U, T)` and `U (*)(U, U)`, so `PersistentLazySegmentTreeLite<lng, lng> t(n, op, INF, mapping, composition, 0)` takes captureless lambdas without naming their types. Without the explicit arguments `U` is deduced from `id`: a literal `0` makes it `int` and narrows every `lng` action, so pass `lng(0)` or name `<T, U>`.
-
-- Kept, in the row's order, each with the contract of the full type: the empty and vector builds, `reserve`, `reset`, `nodeCount`, `versionCount`, `get`, `allProd`, `set`, `apply`, `copyRange(v, w, l, r)`, `prod`, `maxRight`, and the `debugView` hook with the full type's text, which reads the values through `get` in O(versionCount() * n * log(n)), printing only. `set` and `apply` take `x` and `f` by value, as the full type does, and share one walk `walk`, which reattaches the disjoint subtrees retagged and hands each maximal covered node with the tags above it to a callable: a new leaf for `set`, the node retagged with `composition(f, g)` for `apply`. `tagged` returns the node itself for a null node and, when `U` has `operator==`, for `f == id`, as the full type does. Every bounds assertion of the full type on these operations stays (version ids, positions, ranges, a negative size), and so does the `pred(e)` check of `maxRight`; an empty `apply` or `copyRange` returns a new id sharing the old root. Under `NDEBUG` a negative size is clamped to 0 and every walk stops at a covered or disjoint node, which every length-1 node is, as in the full type (Violated Preconditions).
-- Left out, for the 88-line limit (88 used): `minLeft`, the search least used on a persistent tree with range updates (the Library Checker problem `persistent_range_affine_range_sum` needs `apply`, `copyRange` and `prod`); `copyRange` with an action, `split` and `merge`, which contests rarely combine with range updates; the `COMMUTATIVE` mode, which only saves nodes; the fill build and `toVector`, as in the plain form; and `<<`, since the hook prints the same values (`03-cpp.md`, Lite Forms).
+- `reserve(nodes)` (a count of nodes; a negative one converts to `size_t` as `std::vector::reserve` takes it, so `-1` reserves nothing and below that `std::length_error` is thrown), `nodeCount()` (nodes made, null excluded).
+- Pools hold fewer than `2^31` nodes; nothing is recycled, so a history of q updates keeps O(q * log(n)) nodes until `reset`.
+- Size the pool with `reserve` when memory is tight: a vector that doubles needs up to three times its final size while it copies, and the bounds per call are under Cost below (Benchmarks has a measured shape).
+- `reset()` (user decision 2026-10-27) drops every node and version and leaves the empty build: one version 0 with the null root, `n` and the pool's capacity kept for reuse; earlier version ids are invalid afterwards. It costs O(1) for trivially destructible nodes and O(nodeCount()) otherwise.
 
 ### Violated Preconditions
 
-Under `NDEBUG` a bad version id reads `roots` out of range (undefined, as with `vector::operator[]`), and the Lite forms' `get(v, i)` and the lazy form's `set(v, i, x)` end their range at `min(i, n - 1) + 1`, which equals `i + 1` on the domain and cannot overflow, so an index outside `[0, n)` (`INT64_MAX` included) gives a range outside the tree: `get` returns `e`, and `set` a version with the old values (the old root itself when `U` has `operator==`, else one retagged copy of it); the tester checks both under `NDEBUG`. A negative size is clamped to 0, so every node range is nonempty and halves per level, and an out-of-range index or range only steers the recursion: `point` and `meld` stop at length `<= 1`, `act`, `copy`, `fold` and the descents stop at covered or disjoint nodes, which every length-1 node is. No call runs past depth `ceil(log2(n)) + 1`. The value trees build from vector sizes and walk at most `ceil(log2(n))` levels, but read out of range on a bad index (`roots[r]` for `r > n`), on `rangeKth`, `kthMax`, `maxLeq` or `minGeq` of an empty range (`vals`), and on a short weight vector (`w[i]`).
+Under `NDEBUG` a bad version id reads `roots` out of range (undefined, as with `vector::operator[]`), and:
+
+- the Lite forms' `get(v, i)` and the lazy form's `set(v, i, x)` end their range at `min(i, n - 1) + 1`, which equals `i + 1` on the domain and cannot overflow, so an index outside `[0, n)` (`INT64_MAX` included) gives a range outside the tree: `get` returns `e`, and `set` a version with the old values (the old root itself when `U` has `operator==`, else one retagged copy of it); the tester checks both under `NDEBUG`.
+- A negative size is clamped to 0, so every node range is nonempty and halves per level, and an out-of-range index or range only steers the recursion: `point` and `meld` stop at length `<= 1`, `act`, `copy`, `fold` and the descents stop at covered or disjoint nodes, which every length-1 node is. No call runs past depth `ceil(log2(n)) + 1`.
+- The value trees build from vector sizes and walk at most `ceil(log2(n))` levels, but read out of range on a bad index (`roots[r]` for `r > n`), on `rangeKth`, `kthMax`, `maxLeq` or `minGeq` of an empty range (`vals`), and on a short weight vector (`w[i]`).
+
+### PersistentSegmentTree
+
+- **Input:** `PersistentSegmentTree<A, COMMUTATIVE = false>`.
+  - `A` is a monoid (`S`, `op`, `e`) or an acted monoid (adds `F`, `mapping`, `composition` new after old, `id`) under the stored-object contract of [000-monoids.md](000-monoids.md#monoid-contract), kept as `m` and passed last; the acted laws include `mapping(f, e()) == e()`.
+  - A plain monoid gets an empty tag type (`persistentsegmenttree_detail::NoAction`), so its nodes carry no tag and every tag step compiles away, and `apply` is `static_assert`ed away.
+  - Positions are `lng` in `[0, n)` for any `n >= 0` up to `INT64_MAX` (user decision 2026-10-27, as the legacy tree took `lng` sizes); every node splits `[a, b)` at `std::midpoint(a, b)`, which cannot overflow, so the depth is `ceil(log2(n)) <= 63`.
+  - `COMMUTATIVE = true` makes `apply` keep tags on the partly covered nodes instead of pushing them down (tag permanence). It needs `mapping(composition(f, g), x) == mapping(composition(g, f), x)` for all actions; the other mutators push as usual, so they stay correct in this mode.
+- **Methods:**
+  - Builds: `PersistentSegmentTree(n)` is all `e()` with a null root, O(1). `PersistentSegmentTree(n, x)` holds `x` everywhere: subtrees of equal length are equal, so one node per distinct length (at most two per level) gives O(log(n)) nodes, also for `n = INT64_MAX`; a linear memo scan makes the time O(log(n)^2). `PersistentSegmentTree(v)` builds `2 * |v| - 1` nodes in O(|v|).
+  - `get(v, i)`, `allProd(v)`, `prod(v, l, r)` (`e()` for an empty range), `toVector(v)` (O(n)), `maxRight(v, l, pred)` (largest `r` in `[l, n]` with `pred(prod(v, l, r))`), `minLeft(v, r, pred)` (smallest `l` in `[0, r]`): predicates are deterministic, true on `e()` (asserted) and monotone.
+  - `set(v, i, x)`; `apply(v, l, r, f)` (needs an acted monoid); these and `copyRange(v, w, l, r, f)` take `x` and `f` by value, since a node they make can move the pool before the walk reads them, so an argument read from the pool itself (`t.t[k].x`) stays valid.
+  - `copyRange(v, w, l, r)`: version `v` outside `[l, r)` and version `w` inside (`v == w` allowed); `copyRange(v, w, l, r, f)` applies `f` to the copied values, after every older action (one pass, no intermediate version; `copyRange(v, w, l, r)` is this with `id()`).
+  - `split(v, i)`: two new versions, `{positions < i kept, the rest e()}` then `{positions >= i kept, the rest e()}`.
+  - `merge(v, w)`: position `i` holds `op(a_v[i], a_w[i])` (`v == w` allowed), so fields that count positions add up too: merging two `RangeAddRangeSum` versions gives `len = 2` where both hold a leaf, and a later `apply` adds twice there.
+  - An empty range gives a new id sharing the old root.
+- **Valid Until:** Values are returned by value: a later mutation may reallocate the pool.
+- **Cost:**
+  - Per call, `set` and each half of `split` make at most 2 nodes per level (path node plus one retagged sibling). `apply` and `copyRange` make at most 4 per level (2 partial path nodes, each with at most one covered and one disjoint retagged child), and `apply` in `COMMUTATIVE` mode at most 2 partial and 2 covered nodes per level. Without `operator==` on `F` the retagged siblings are copied even under `id()`.
+  - `merge` makes one node per tree position where both versions have a node, plus retagged frontier copies; it counts positions, not distinct nodes, so merging two fill-built versions visits every position although each holds O(log(n)) nodes.
+- **Algorithm:**
+  - Nodes are immutable after creation, which gives persistence. A node `k` over `[a, b)` stores `x_k`, the product of its positions with every tag at or below `k` applied, and a tag `f_k` pending for its children: `x_k = mapping(f_k, op(x_l, x_r))` for internal nodes, with `x_0 = e()`. A position's value is the leaf value under the composition of its strict ancestors' tags, the root's outermost.
+  - `tagged(k, g)` makes the copy `{mapping(g, x_k), composition(g, f_k)}`, which satisfies the invariant by the composition law, and returns `k` itself when `g == id()` (only when `F` has `operator==`) or when `k` is null (by `mapping(g, e()) == e()`).
+  - `set`, `apply`, `copyRange` and `merge` rebuild the visited path with tag `id()`, passing the composed tags of the old path down as `g`. Each subtree they leave untouched is reattached as `tagged(subtree, g)`, so it keeps its values, and a covered subtree of `apply` becomes `tagged(k, composition(f, g))`, which applies `f` after everything older; a covered subtree `j` of `copyRange` with an action becomes `tagged(j, composition(f, h))`, `h` the composed tags of `w`'s path, so `f` lands after `w`'s own actions.
+  - In `COMMUTATIVE` mode `apply` keeps `f_k` on its new path nodes and passes `id()`, so `f` lands below older tags, which is correct exactly when actions commute.
+  - `node(f, 0, 0)` returns the null node, so a range of `e()` positions is null, a split half without values is null, and `merge` stops at the first null side; it does work only on nodes present in both versions.
+  - Queries never write: `fold` applies a partial node's own tag to the product of its children's partial results (the homomorphism law), and `get` and the descents compose the tags of the path.
+  - The helpers `map`, `comp`, `id`, `make`, `node`, `tagged`, `commit`, `point`, `act`, `copy`, `meld`, `fold`, `descendRight` and `descendLeft` are protected.
+
+### PersistentDualSegmentTree
+
+- **Input:** `PersistentDualSegmentTree<A, COMMUTATIVE = false>`. Uses `F`, `composition` and `id` of the stored `m` (`MonoidAction<M>` turns a monoid into such an action).
+- **Methods:**
+  - `apply(v, l, r, f)` composes `f` after every action on `[l, r)` of version `v` and returns the new version; `get(v, i)` is the composition along the root-to-leaf path, ancestors newer (identity initially).
+  - `toVector(v)` (user decision 2026-10-27) gives the composed action of every position in O(n): a DFS composes the path tags and fills each null or leaf range.
+  - Positions, `reserve`, `reset`, `nodeCount`, `versionCount` and the `NDEBUG` bounds as above. Node 0 is the all-identity tree.
+- **Algorithm:** Without `COMMUTATIVE`, `apply` pushes the tags of the path into retagged copies of the siblings so that ancestors stay newer than descendants; with it, tags stay in place and the actions must commute. The helpers `make`, `tagged` and `act` are protected.
+
+### PersistentValueTree
+
+- **Input:** `PersistentValueTree<T, W = lng>`. `T` needs only `operator<` (a strict weak order); `W` is an additive group with `W()` as zero, and every partial sum must be representable.
+  - Construction `PersistentValueTree(a)` or `PersistentValueTree(a, w)` with `w.size() == a.size()` and `n * (ceil(log2(n)) + 1) < 2^31`, since node ids are `int` (about `n <= 7.7 * 10^7`, far beyond contest memory).
+- **Methods:**
+  - `countLess(l, r, x)`, `countEqual(l, r, x)`, `countRange(l, r, lo, hi)` (values below `x`, equal to `x`, in `[lo, hi)`; 0 when `!(lo < hi)`): rank bounds by binary search over the sorted values, then one count descent per bound. `countLess` (user decision 2026-10-27) needs no least value of `T`, which `countRange` would. O(log(n)).
+  - `rangeKth(l, r, k)`, `kthMax(l, r, k)` (assert `0 <= k < r - l`): the `k`-th smallest or largest value; `kthMax` (user decision 2026-10-27) is `rangeKth` at `r - l - 1 - k`. O(log(n)).
+  - `kthSum(l, r, k)` (asserts `0 <= k <= r - l` and a weighted build or `n == 0`): sum of the weights of the `k` smallest values, ties by increasing position, the same order as row 17. With `w = a` it sums values. `sumLess(l, r, x)` (user decision 2026-10-27) is `kthSum` at `countLess(l, r, x)`: the weights of the values below `x`. O(log(n)).
+  - `maxLeq(l, r, x, res)`, `minGeq(l, r, x, res)`: the largest value `<= x` or smallest `>= x`; they return `false` and leave `res` untouched when none exists. Among equivalent but distinguishable values, `maxLeq` returns the last and `minGeq` the first in `(value, index)` order. No `x ± 1` arithmetic, so the extremes of `T` are ordinary inputs. O(log(n)).
+- **No Answer:** `maxLeq` and `minGeq` return `false` and leave `res` untouched when none exists.
+- **Cost:** Build O(n log(n)); memory at most `n * (ceil(log2(n)) + 1) + 1` nodes of three `int`s, plus one `W` per node when weighted.
+- **Algorithm:** positions are stably sorted by value, leaf `p` is the `p`-th position in `(value, index)` order, and version `i` (`roots[i]`) holds the leaves of `a[0, i)`, each with count 1 and its weight. A query on `a[l, r)` walks versions `r` and `l` together and subtracts. The helpers `insert`, `lowerRank`, `upperRank`, `below` and `leaf` are protected.
+
+### PersistentDistinctCount
+
+- **Input:** `PersistentDistinctCount<T>`. `T` needs `operator<` whose equivalence is equality. The value tree's bound `n * (ceil(log2(n)) + 1) < 2^31` applies.
+- **Cost:** Online, O(log(n)) per query, O(n log(n)) build and memory.
+- **Algorithm:** `previous(a)` gives each position the previous position with an equal value, or -1, by a stable sort. The struct keeps a `PersistentValueTree<int, int>` over that array. `countDistinct(l, r)` counts the positions `j` in `[l, r)` with `previous(a)[j] < l`. `previous` is protected.
+- **Why It Works:** Each distinct value of `a[l, r)` has exactly one such position, its first occurrence, so the count is the number of distinct values.
+
+### Lite Forms
+
+`018-persistentsegmenttree_lite.hpp` is the Lite form (`00-Guidelines/03-cpp.md`, Lite Forms) of `PersistentSegmentTree`, in two forms.
+
+- `PersistentSegmentTreeLite<T, F>`, over a plain monoid: the same pool of immutable nodes with node 0 as the null tree holding `e` at every position, the same `std::midpoint` splits over `lng` positions in `[0, n)` for any `n` up to `INT64_MAX`, the same dense version ids from 0 and the same results and bounds on the shared domain.
+  - Under the folder's input convention ([00-notes.md](00-notes.md#lite-forms)) it is `PersistentSegmentTreeLite<T, F>`, an associative `op` of type `F` and its two-sided identity `e` passed after the data.
+  - `PersistentSegmentTreeLite(n, op, e)` is the empty build (all `e`, null root, O(1); `T` deduced from `e`, so `PersistentSegmentTreeLite t(n, f, lng(0))` names it) and `PersistentSegmentTreeLite(v, op, e)` builds `2 * |v| - 1` nodes in O(|v|) from a `vector<T>` (`T` deduced from `v` alone). `F` defaults to the function pointer `T (*)(T, T)`, so `PersistentSegmentTreeLite<lng> t(n, [](lng x, lng y) { return x + y; }, 0)` takes a captureless lambda without naming its type.
+  - Kept, in the row's order, each with the contract of the full type: the empty and vector builds, `reserve`, `reset`, `nodeCount`, `versionCount`, `get`, `allProd`, `set`, `copyRange(v, w, l, r)`, `split`, `merge`, `prod`, `maxRight`, `minLeft`, and the `debugView` hook with the full type's text (every version `v` as `out.node(0, v, values)`), which reads the values through `get` in O(versionCount() * n * log(n)), printing only.
+  - Every bounds assertion of the full type on these operations stays (version ids, positions, ranges, a negative size), and so does the `pred(e)` check of the searches. `get(v, i)` is `prod(v, i, i + 1)` on its domain, written `min(i, n - 1) + 1` so that no index overflows (Violated Preconditions), O(log(n)) like the full type's path walk; `maxRight` and `minLeft` share one walk `descend`, which takes the direction as a flag and returns `-1` when the predicate holds on the whole range.
+  - Under `NDEBUG` a negative size is clamped to 0 and every walk stops at length `<= 1` or at a covered or disjoint node, as in the full type (Violated Preconditions).
+  - Left out: the acted monoid with `apply`, since tags (`mapping`, `composition`, `id`, `tagged` and a tag argument on every walk) take the form past the 88-line limit, so the second form `PersistentLazySegmentTreeLite` below holds it; `copyRange` with an action, which neither form has;
+    - the `COMMUTATIVE` mode, which only saves nodes; the fill build `(n, x)`, since contests build from an array or start empty; `toVector`, since a version's values come from `get` in O(n * log(n)) and contest code reads versions through `prod` and `get`; `<<`, since the hook prints the same values (`03-cpp.md`, Lite Forms); and the monoid object `A` (an `op` and `e` stored as fields instead).
+- `PersistentLazySegmentTreeLite<T, U, F, Map, Comp>` (user decision 2026-12-21: an in-contest persistent lazy segment tree is needed), the form of `PersistentSegmentTree` over an acted monoid without `COMMUTATIVE`: the same pool of immutable nodes with node 0 as the null tree holding `e` at every position, the same `std::midpoint` splits over `lng` positions in `[0, n)` for any `n` up to `INT64_MAX`, the same dense version ids, and:
+  - the same representation (a node holds its product with its own tag applied and the tag pending for its children; a walk passes the composed tags of its path down and reattaches each subtree it leaves untouched retagged, so nodes stay immutable) and the same results, bounds and nodes per call on the shared domain.
+  - Under the folder's input convention ([00-notes.md](00-notes.md#lite-forms)) the acted monoid comes as callables after the data, in the order of the full type's monoid: `PersistentLazySegmentTreeLite(n, op, e, mapping, composition, id)` is the empty build and `PersistentLazySegmentTreeLite(v, op, e, mapping, composition, id)` builds `2 * |v| - 1` nodes from a `vector<T>`, where `T` is the value type, `U` the action type, `mapping(f, x)` applies `f`, `composition(f, g)` is `f` after `g` and `id` is the identity action, with the full type's laws, `mapping(f, e) == e` included.
+  - Each constructor parameter carries the name of the field it initializes (user decision 2026-12-21), in both forms: `e` is the monoid identity and `id` the action identity. `F`, `Map` and `Comp` (the types of `op`, `mapping` and `composition`, `F` as in the folder's other Lite forms, though the full type's `F` is its action type, which is `U` here: user decision 2026-12-21) default to the function pointers `T (*)(T, T)`, `T (*)(U, T)` and `U (*)(U, U)`, so `PersistentLazySegmentTreeLite<lng, lng> t(n, op, INF, mapping, composition, 0)` takes captureless lambdas without naming their types.
+  - Without the explicit arguments `U` is deduced from `id`: a literal `0` makes it `int` and narrows every `lng` action, so pass `lng(0)` or name `<T, U>`.
+  - Kept, in the row's order, each with the contract of the full type: the empty and vector builds, `reserve`, `reset`, `nodeCount`, `versionCount`, `get`, `allProd`, `set`, `apply`, `copyRange(v, w, l, r)`, `prod`, `maxRight`, and the `debugView` hook with the full type's text, which reads the values through `get` in O(versionCount() * n * log(n)), printing only.
+  - `set` and `apply` take `x` and `f` by value, as the full type does, and share one walk `walk`, which reattaches the disjoint subtrees retagged and hands each maximal covered node with the tags above it to a callable: a new leaf for `set`, the node retagged with `composition(f, g)` for `apply`. `tagged` returns the node itself for a null node and, when `U` has `operator==`, for `f == id`, as the full type does.
+  - Every bounds assertion of the full type on these operations stays (version ids, positions, ranges, a negative size), and so does the `pred(e)` check of `maxRight`; an empty `apply` or `copyRange` returns a new id sharing the old root. Under `NDEBUG` a negative size is clamped to 0 and every walk stops at a covered or disjoint node, which every length-1 node is, as in the full type (Violated Preconditions).
+  - Left out, for the 88-line limit: `minLeft`, the search least used on a persistent tree with range updates (the Library Checker problem `persistent_range_affine_range_sum` needs `apply`, `copyRange` and `prod`); `copyRange` with an action, `split` and `merge`, which contests rarely combine with range updates; the `COMMUTATIVE` mode, which only saves nodes; the fill build and `toVector`, as in the plain form; and `<<`, since the hook prints the same values (`03-cpp.md`, Lite Forms).
+
+### Printing
+
+- `PersistentSegmentTree`: `os << t` writes the values of the newest version, `toVector(versionCount() - 1)`, separated by single spaces (nothing for `n = 0`), in O(n) time and space, so it needs `n` within memory and `S` printable. The `debugView` hook records every version `v` as `out.node(0, v, toVector(v))`, in O(versionCount() * n).
+- `PersistentDualSegmentTree`: `os << t` writes the composed actions of the newest version separated by single spaces and the `debugView` hook records `toVector(v)` for every version `v` as `out.node(0, v, ...)`, with the costs above.
+- `PersistentValueTree`: `os << t` writes `a` in index order (`a[i]` is `rangeKth(i, i + 1, 0)`) separated by single spaces, in O(n log(n)) time and O(1) space. The `debugView` hook records the values of `a` as one sequence, or for a weighted build with `n > 0` the lines `a:` and `w:` (`w[i]` is `kthSum(i, i + 1, 1)`); an empty build records the unweighted form.
+- `PersistentDistinctCount`: The values of `a` are not kept, so `os << c` writes `previous(a)` separated by single spaces, and the `debugView` hook records it as the value tree's does; both cost O(n log(n)).
 
 ### Internals
 
@@ -71,7 +439,7 @@ Notes on the internals the header's comments no longer hold, by declaration (`03
 
 ### Legacy Mapping
 
-| Legacy | Replacement |
+| Removed | Replacement |
 |---|---|
 | `PerSegTree<Mon>` with `idS/idF/defR/init/ope/map/cmp` | `PersistentSegmentTree<A>` with `e/id/op/mapping/composition`; a uniform `defR` becomes the fill build `(n, x)`, a position-dependent one a vector build (left out on huge universes, see Limits) |
 | `PerSegTree(N)`, `PerSegTree(span)`, fixed `reserve(10'000'000)` | `PersistentSegmentTree(n, x)` or `(n)`, `PersistentSegmentTree(vector)`, `reserve(nodes)` |
@@ -90,7 +458,11 @@ Catalog forms of the same operations (aliases): maspypy `multiply`, ei1333 `appl
 
 Tester `96-Local Testing/02-Data Structures/018-persistentsegmenttree_tester.cpp`, entry `018-persistentsegmenttree_tester.py` (driver `_00_contest_runner.py`; optimized, checked and ASan/UBSan builds; 117 assertion probes).
 
-| Operation | Group | Oracle |
+- Quick: segment-tree sizes {0, 1, 2, 3, 5, 8, 13} with 30 steps, n = 200 with 15 steps per build, the huge universes `INT_MAX` and `INT64_MAX` with 25 steps; dual sizes {0, 1, 2, 3, 5, 8, 13} and the four huge universes with 40 steps.
+- Full: 22 sizes up to 100 with 100 steps, n = 1000 with 60 steps per build, the four huge universes with 120 steps, 21 dual sizes {0–13, 16, 17, 31, 33, 64, 100, 1000} with 200 steps, value tree n = 4000, distinct count n = 5000.
+- Stress: the full sizes plus 6 random sizes up to 200 with 200 steps, n = 1500 with 100 steps per build, 600 huge-universe steps, the 21 dual sizes plus 8 random sizes in [1, 2000] and the four huge universes with 500 steps, value tree n = 20000, distinct count n = 10000.
+
+| Operation | Test | Oracle |
 |---|---|---|
 | `PersistentSegmentTree` builds (empty, fill, vector), `reserve`, `nodeCount`, `versionCount` | `history` initial checks, `nullNodes` | `VecOracle` (a full array copy per version); the empty build makes 0 nodes, the fill build at most `2 * bit_width(n) + 2`, the vector build `2n - 1`; `reserve` leaves `nodeCount` unchanged |
 | `get`, `allProd`, `toVector`, `prod`, `maxRight`, `minLeft` | `history` verification (every `(l, r)` for `n <= 12`) | `VecOracle` linear folds and linear predicate scans; `PieceOracle` (a map of pieces with power by squaring and binary search, itself checked against `VecOracle` on small `n`) for `n = 2^31 - 1`, `2^30 + 1`, `2^62 + 3` and `INT64_MAX`, with about a quarter of the positions within 3 of `n` and search thresholds reaching the far end; empty builds of every monoid and fill builds of `PairMonoid`, `RangeAddRangeMin` and `AffineNoEq` at every huge `n` (sum fills only up to `INT_MAX`, where the sums stay representable) |
@@ -106,41 +478,17 @@ Tester `96-Local Testing/02-Data Structures/018-persistentsegmenttree_tester.cpp
 | `PersistentLazySegmentTreeLite`: empty and vector builds, `reserve`, `reset`, `nodeCount`, `versionCount`, `get`, `allProd`, `set`, `apply`, `copyRange`, `prod`, `maxRight`, `debugView` | `lite` | The same `history` instantiated with `LITE = 2` (the form built from each spec's `op`, `e`, `mapping`, `composition` and `id`; `copyRange` without an action, no split, merge or `minLeft`): the noncommutative `RangeAffineRangeSum<mint>` (`F` with `operator==`), `AffineNoEq` (`F` without it), the stateful noncommutative `HashAffine`, `RangeAddRangeSum<lng>`, `RangeAddRangeMin<lng>` and `RangeAssignRangeSum<lng>` over the full type's small and medium sizes against `VecOracle`, and all but `HashAffine` and `RangeAssignRangeSum<lng>` at `n = 2^31 - 1` and `INT64_MAX` against `PieceOracle`, with the same returned ids, node bounds (`2h` per `set`, `4h` per `apply` and `copyRange`), `reserve` and `reset` checks; an identity `apply` on `RangeAffineRangeSum<mint>` makes at most `2h` nodes (`identityApply`, one template for both types); null nodes as in `nullNodes` above; `debugView` text of an empty tree and of three `RangeAddRangeMin` versions built from captureless lambdas through the function-pointer defaults (equal to the full type's text); an empty `apply` and `copyRange` add no node and keep the version, and under `NDEBUG` reversed ones add none; 27 `lazy-*` probes: a negative size, version ids in `get`, `allProd`, `set`, `apply`, `copyRange` (both versions), `prod` and `maxRight`, positions and reversed, negative or out-of-range ranges (also at `n = INT64_MAX`), a predicate false on `e`; `set`, `apply` and, in the full type, `copyRange` with an action, passed a value or action read from the node pool after `shrink_to_fit`, agree with the same call on a copy (the ASan build reports a read of freed memory otherwise) |
 | Preconditions | `invalid` | 117 probes (30 `lite-*` and 27 `lazy-*` as in the rows above): version ids (also in `copyRange` with an action, dual `apply`, dual `toVector` and `minLeft`), indices and reversed ranges (`set` at `n`, `copyRange` past `n` in both forms, `split` below 0, also at `n = INT64_MAX`), predicates false on `e()`, value-tree `l < 0`, `rangeKth` and `kthMax` with `k` out of range, `kthSum` and `sumLess` unweighted, `kthSum` with `k > r - l`, reversed `sumLess` ranges, negative sizes, weight size mismatch, dual `get` out of range |
 
-Quick: segment-tree sizes {0, 1, 2, 3, 5, 8, 13} with 30 steps, n = 200 with 15 steps per build, the huge universes `INT_MAX` and `INT64_MAX` with 25 steps; dual sizes {0, 1, 2, 3, 5, 8, 13} and the four huge universes with 40 steps. Full: 22 sizes up to 100 with 100 steps, n = 1000 with 60 steps per build, the four huge universes with 120 steps, 21 dual sizes {0–13, 16, 17, 31, 33, 64, 100, 1000} with 200 steps, value tree n = 4000, distinct count n = 5000. Stress: the full sizes plus 6 random sizes up to 200 with 200 steps, n = 1500 with 100 steps per build, 600 huge-universe steps, the 21 dual sizes plus 8 random sizes in [1, 2000] and the four huge universes with 500 steps, value tree n = 20000, distinct count n = 10000.
-
 ## Commands and Results
 
-Machine: Linux x86-64, Intel Core i9-11900H, GNU++20, CPython 3.14.8; the runner's optimized, checked and ASan/UBSan builds. The memory peaks are the compilers' (the ASan build); the test binary alone stays under 20 MB, as the tester's author measured.
+2026-12-21 (DS23 `/finish`, after the audit's and the diff review's fixes), Linux x86-64, Intel Core i9-11900H, GNU++20, CPython 3.14.8, GCC 16.2.1 and GCC 14.4.1; the runner's optimized, checked and ASan/UBSan builds. The memory peaks are the compilers' (the ASan build); the test binary alone stays under 20 MB, as the tester's author measured.
 
-Library-wide runs of 2026-11-10 (SUP25; seed 42, beside the other suites, build cache emptied before each cold run), all passed. Times are compile + run seconds for this suite.
-
-| Command | Pre-flight quick peak | Optimized | Checked | ASan-UBSan | MEMORY peak |
-|---|---|---|---|---|---|
-| `python3 '96-Local Testing/01-run.py' --mode full` (GCC 16.2.1) | 1118 MB | 0.1 + 2.5 | 98.6 + 21.2 | 174.1 + 31.2 | 2056 MB |
-| `CXX=g++-14 python3 '96-Local Testing/01-run.py' --mode full` (GCC 14.4.1) | 1166 MB | 0.4 + 3.6 | 52.8 + 10.2 | 161.2 + 17.0 | 2009 MB |
-| `python3 '96-Local Testing/01-run.py' --mode quick` | | 244.8 + 0.5 | 98.5 + 10.2 | | 1113 MB |
-| `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | 1120 MB | 0.1 + 5.1 | 62.3 + 42.1 | 89.7 + 56.2 | 2134 MB |
-
-Package runs of 2026-10-27 (`/finish` pass):
-
-| Command | Result |
+| Run | Result |
 |---|---|
-| `python3 '96-Local Testing/02-Data Structures/018-persistentsegmenttree_tester.py' --mode quick` | PASS, 2 configurations, 1,173,022 checks, 60 assertion probes, MEMORY peak 1091 MB |
-| `python3 '96-Local Testing/02-Data Structures/018-persistentsegmenttree_tester.py' --mode full --seed 20261027` (GCC 16.2.1) | PASS, 3 configurations, 18,665,748 checks per configuration, 60 assertion probes, MEMORY peak 2047 MB |
-| `CXX=g++-14 python3 '96-Local Testing/02-Data Structures/018-persistentsegmenttree_tester.py' --mode full --seed 20261027` (GCC 14.4.1, floor) | PASS, 18,665,748 checks per configuration, MEMORY peak 2002 MB |
-| `python3 '96-Local Testing/02-Data Structures/018-persistentsegmenttree_tester.py' --mode stress --seed 7` | PASS, 47,957,359 checks per configuration, MEMORY peak 2048 MB |
-| `python3 '96-Local Testing/01-run.py' --mode quick --filter '02-Data Structures' --no-integration` (after the `000-monoids.hpp` change) | PASS, 35 suites |
-| `python3 '96-Local Testing/02-Data Structures/000-monoids_tester.py'` and `python3 '96-Local Testing/02-Data Structures/012-lazysegmenttree_tester.py'`, `--mode full --seed 20261027` on g++ and g++-14 | PASS, MEMORY peak 1366/1384 and 678/716 MB |
-| `python3 '96-Local Testing/02-integration.py'` | PASS: 177 standalone and aggregate headers, scalar and available-AVX2 multi-TU, workspace; MEMORY peak 2759 MB |
-| `python3 '96-Local Testing/03-consistency.py'` | no errors |
-
-SUP35 conversion (2026-12-20 to 2026-12-21; `03-cpp.md`, Comments, Conversion), in its four steps. Comments and layout: on the header as that step left it, `python3 '96-Local Testing/06-compare.py' tokens` against commit e3d16c3, the last before the conversion, gave IDENTICAL. Access: the helpers stand under `protected:` (4 structs). Printing: `<<` and the `debugView` hook, with the printing test of the tester. Contracts: `## Contracts` above. Then `python3 '96-Local Testing/07-checks.py' --headers <the 17 converted headers of this folder> --jobs 6` passed every stage of this header: the tester in full mode on g++ 16.2.1 (peak 195 MB) and g++-14 (peak 2325 MB), one stress round (peak 1467 MB), extraction `ops`, `testers` and `lite`, and the coverage run below. The shared stages passed in the same run: `02-integration.py` (840 s, peak 6836 MB), the quick runs of the 40 testers that include a converted header, the testers of the plan, hook, grab and migration tools, the workspace check, the validator and the brace check; the consistency tool's tester, which had counted rows while the tree changed, passed on its rerun of 2026-12-21.
-
-Review (2026-12-21): three `@reviewer` passes over the folder's conversion, each on a third of its headers, led to these changes here: the complexity lines name the merge bound (k positions both versions hold, K their sum) and the vector size a, `tagged` returns k itself also for an identity map, the constructors of `PersistentSegmentTree`, `PersistentDualSegmentTree` and the Lite form take a negative size as 0 (tagged, with three items under Internals), the Lite form's `copyRange` keeps the root of v for an empty range, and the tester adds the exact node count of the dual tree, the empty printing cases, the probes `lite-get-negative` and `lite-min-left-high` and the node count of an empty and, under NDEBUG, a reversed Lite `copyRange`. `python3 '96-Local Testing/07-checks.py' --headers <the 14 headers the review changed> --jobs 6` (190 stages) then passed the full runs on g++ 16.2.1 and g++-14, the stress round, extraction `ops`, `testers` and `lite`, and the coverage run.
-
-DS23 follow-ups (2026-12-21: the Limits recheck, `PersistentLazySegmentTreeLite`, the Lite constructor names). `python3 '96-Local Testing/07-checks.py' DS23 --only '018-persistentsegmenttree|integration|workspace|^consistency|032-static_range_queries quick'` (restricted to this package's stages because other sessions' uncommitted files were changing in the tree) passed the tester in full mode on g++ 16.2.1 and g++-14, the stress round, extraction `ops`, `testers` and `lite` (both forms at most 88 lines), the coverage run below, `02-integration.py` (peak 5906 MB), the quick run of `032-static_range_queries` and the workspace check; its validator stage failed only on another session's file, and `08-migration.py --check DS23` and `03-consistency.py --braces` on this package's files passed. The tester then added `AssignSumSpec` (`RangeAssignRangeSum<lng>` with a predicate on the sum) to the full and lazy histories, so that a predicate reads values under a noncommutative action, and `07-checks.py DS23 --only '018-persistentsegmenttree (full|stress)'` passed again: full mode 29,774,107 checks on g++ 16.2.1 (peak 2935 MB) and on g++-14 (peak 2980 MB), stress 78,900,266 checks (peak 1225 MB), 111 assertion probes each. The independent review (`@reviewer`, 2026-12-21) then found that `set`, `apply` and `copyRange` with an action, in the full type and the lazy form, read their value or action after a node they made could move the pool, a use-after-free when the argument is read from the pool itself; they now take it by value, with a regression test, and the review's other findings were fixed (six probes, the `i + 1` overflow under Violated Preconditions, the test map, the folder's input convention, the manifest) or filed (grab's paste, follow-up on SUP40). `07-checks.py DS23 --only '018-persistentsegmenttree|integration|workspace|032-static_range_queries quick'` then passed the full runs on g++ 16.2.1 (peak 2960 MB) and g++-14 (peak 2928 MB), the stress round (peak 1210 MB), extraction `ops`, `testers` and `lite`, `02-integration.py`, the quick run of `032-static_range_queries`, the workspace check and the coverage run below, 117 assertion probes each.
-
-DS23 `/finish` (2026-12-21), after the audit's and the diff review's fixes: `python3 '96-Local Testing/07-checks.py' DS23 --only '018-persistentsegmenttree|integration|workspace|^consistency|032-static_range_queries quick'` passed 11 of 11 stages (`02-integration.py` peak 4853 MB), and after the last tester change `python3 '96-Local Testing/07-checks.py' DS23 --only '018-persistentsegmenttree|^consistency'` passed 8 of 8: full mode 29,776,781 checks on g++ 16.2.1 (peak 2974 MB) and on g++-14 (peak 3036 MB), stress 78,902,940 checks (peak 1699 MB), 117 assertion probes each, extraction `ops`, `testers` and `lite`, the validator and the coverage runs below. Both restricted to this package's stages, as above.
+| `07-checks.py DS23`, restricted to this package's stages because other sessions' uncommitted files were changing in the tree | PASS, 11 of 11 stages (`02-integration.py` peak 4853 MB); after the last tester change, its own stages and the validator again, 8 of 8 |
+| full, GCC 16.2.1 | PASS, 29,776,781 checks, 117 assertion probes; peak 2974 MB |
+| full, GCC 14.4.1 | PASS, 29,776,781 checks, 117 assertion probes; peak 3036 MB |
+| stress, one round | PASS, 78,902,940 checks, 117 assertion probes; peak 1699 MB |
+| extraction `ops`, `testers` and `lite`, the validator and the coverage runs below | PASS |
 
 Coverage run (2026-12-21, header blob `455781e72345`; `05-testing.md`, Coverage), the stage `018-persistentsegmenttree coverage`:
 
@@ -153,7 +501,7 @@ CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<cov
 llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # 125 branches, 26 with an outcome never taken
 ```
 
-Listed as never run or never taken: the failure paths of the assertions at lines 26, 49, 58, 61, 73, 77, 81, 84, 88, 92, 96, 103, 198, 206, 217, 228, 276, 278, 281, 283, 285, 290, 297, 304, 360 and 368, which the checked build's `--invalid` probes reach in processes the coverage run does not count; line 18: `Node`'s implicit special members, which `-fkeep-inline-functions` emits and no code calls, a compiler-generated body; line 128: `return k;` runs whenever `if (k)` at line 127 is false, an outcome clang counts taken; the optimized gcov builds fold that return into line 127.
+Listed as never run or never taken: the failure paths of the assertions at lines 30, 55, 64, 67, 81, 85, 89, 92, 96, 102, 106, 113, 210, 218, 229, 240, 288, 290, 293, 295, 297, 302, 309, 316, 372 and 380, which the checked build's `--invalid` probes reach in processes the coverage run does not count; line 20: `Node`'s implicit special members, which `-fkeep-inline-functions` emits and no code calls, a compiler-generated body; line 140: `return k;` runs whenever `if (k)` at line 139 is false, an outcome clang counts taken; the optimized gcov builds fold that return into line 139. (Line numbers of the header after the move of 2026-12-23, `Machine code` line.)
 
 Coverage run (2026-12-21, lite blob `a0df8e67e472`; `05-testing.md`, Coverage), the stage `018-persistentsegmenttree coverage` (its Lite form, in the same builds):
 
@@ -168,7 +516,14 @@ llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of 
 
 Listed as never run or never taken: the failure paths of the assertions at lines 16, 27, 28, 31, 34, 37, 41, 45, 48, 53, 114, 126, 127, 130, 133, 136, 140 and 143, which the checked build's `--invalid` probes reach in processes the coverage run does not count; line 9: `Node`'s implicit special members, which `-fkeep-inline-functions` emits and no code calls, a compiler-generated body.
 
+```bash
+python3 '96-Local Testing/07-checks.py' DS23 --only '018-persistentsegmenttree|integration|workspace|^consistency|032-static_range_queries quick'
+python3 '96-Local Testing/07-checks.py' DS23 --only '018-persistentsegmenttree|^consistency'
+```
+
 ## Benchmarks
+
+### How Fast Are Range Changes?
 
 Driver `96-Local Testing/02-Data Structures/018-persistentsegmenttree_benchmark.py` (`.cpp` beside it; raw log `018-persistentsegmenttree_benchmark.json`, not committed). Run 2026-10-27 with `lng` positions on an Intel Core i9-11900H, GCC 16.2.1, `-std=gnu++20 -O2 -DNDEBUG`, seed 20261027, one warmup then the median of 5 runs, no `reserve`. Every variant of a workload returns the same checksum. MEMORY peak 443 MB. Another test suite ran on the machine at the same time, so compare the columns rather than the absolute times.
 
@@ -181,15 +536,25 @@ Range add (`RangeAddRangeSum<lng>`, `PersistentSegmentTree` built from n = 2 * 1
 | Apply only, random version | 539 / 12.19M | 481 / 9.81M | 310 / 11.79M | 268 / 9.41M |
 | Apply only, latest version | 473 / 12.45M | 417 / 9.81M | 302 / 12.06M | 259 / 9.41M |
 
-`COMMUTATIVE` makes 19–22% fewer nodes and is 4–29% faster, which is why the flag exists. The `f == id()` test in `tagged` (affine maps mod 998244353 on (sum, len), 2 * 10^4 range applies, then 2 * 10^5 operations, half `set`, half `prod`) saves 12.7% of the nodes and 8% of the time (348 against 379 ms) over the same `F` without `operator==`.
+**Conclusion:** `COMMUTATIVE` makes 19–22% fewer nodes and is 4–29% faster, which is why the flag exists. The `f == id()` test in `tagged` (affine maps mod 998244353 on (sum, len), 2 * 10^4 range applies, then 2 * 10^5 operations, half `set`, half `prod`) saves 12.7% of the nodes and 8% of the time (348 against 379 ms) over the same `F` without `operator==`.
 
-Static trees, n = q = 2 * 10^5, values in `[0, 10^9)`: `PersistentValueTree` builds in 83 ms (97 ms weighted) with 3.74M nodes; 2 * 10^5 `rangeKth` take 255 ms, `countRange` 195 ms, `kthSum` 289 ms. Row 17's `WaveletMatrix` builds in 49 ms and answers `kth` in 52 ms: the wavelet matrix is the faster choice for plain static range order statistics, and this tree's place is version arithmetic. `PersistentDistinctCount` with n = q = 5 * 10^5 (the `static_range_count_distinct` shape) builds in 258 ms with 9.98M nodes and answers in 482 ms.
+### How Fast Are the Static Trees?
 
-Memory on the `persistent_range_affine_range_sum` shape (the finish audit of 2026-10-27, a scratch probe, not a recorded suite): N = Q = 5 * 10^5 with `RangeAffineRangeSum<mint>` (24-byte nodes) made 68.8 nodes per `apply` and peaked at 1475 MB without `reserve`, 821 MB with `reserve(4e7)`; a third each of `apply`, `copyRange` and `prod` made 24.0M nodes, 743 MB. Library Checker's memory limit is 1 GiB for every problem (`95-Resources/14-Web Pages/001-library_checker-help.pdf`, "Help", https://judge.yosupo.jp/help, SHA-256 `74135cbe911ef7f1a12c8882e0af059b08a1c4109c09e4c25bdeaf46c958226e`, page 1 read 2026-12-21), so that shape needs `reserve`.
+Static trees, n = q = 2 * 10^5, values in `[0, 10^9)`: `PersistentValueTree` builds in 83 ms (97 ms weighted) with 3.74M nodes; 2 * 10^5 `rangeKth` take 255 ms, `countRange` 195 ms, `kthSum` 289 ms. Row 17's `WaveletMatrix` builds in 49 ms and answers `kth` in 52 ms. `PersistentDistinctCount` with n = q = 5 * 10^5 (the `static_range_count_distinct` shape) builds in 258 ms with 9.98M nodes and answers in 482 ms.
+
+**Conclusion:** the wavelet matrix is the faster choice for plain static range order statistics, and this tree's place is version arithmetic.
+
+### How Much Memory Do Large Inputs Need?
+
+Memory on the `persistent_range_affine_range_sum` shape (the finish audit of 2026-10-27, a scratch probe, not a recorded suite): N = Q = 5 * 10^5 with `RangeAffineRangeSum<mint>` (24-byte nodes) made 68.8 nodes per `apply` and peaked at 1475 MB without `reserve`, 821 MB with `reserve(4e7)`; a third each of `apply`, `copyRange` and `prod` made 24.0M nodes, 743 MB.
+
+**Conclusion:** Library Checker's memory limit is 1 GiB for every problem (`95-Resources/14-Web Pages/001-library_checker-help.pdf`, "Help", https://judge.yosupo.jp/help, SHA-256 `74135cbe911ef7f1a12c8882e0af059b08a1c4109c09e4c25bdeaf46c958226e`, page 1 read 2026-12-21), so that shape needs `reserve`.
 
 ## Sources
 
-| Source | Actual reading and use |
+References fetched 2026-10-27 by the completeness sweep ([00-sources.md](00-sources.md#fetched-2026-10-27-ds23-sweep)).
+
+| Source | Use |
 |---|---|
 | suisen `persistent_segment_tree`, `persistent_lazy_segment_tree`, `persistent_dual_segment_tree`, `persistent_commutative_dual_segment_tree` | Operation catalog, the commutative tag-in-place dual tree (the `COMMUTATIVE` flag), pool sizing. |
 | maspypy `dynamic_segtree.hpp`, `dynamic_lazy_segtree.hpp` | Persistent mode, `copy_interval`, `enumerate`. |
@@ -197,15 +562,13 @@ Memory on the `persistent_range_affine_range_sum` shape (the finish audit of 202
 | OI Wiki `ds/persistent-seg`, `ds/seg` | Prefix versions for range k-th; tag permanence (标记永久化) for commutative tags. |
 | Library Checker `range_kth_smallest`, `static_range_count_distinct`, `persistent_range_affine_range_sum` | Target workloads. |
 
-References fetched 2026-10-27 by the completeness sweep ([00-sources.md](00-sources.md#fetched-2026-10-27-ds23-sweep)).
-
 ## Limits and Handoffs
 
-- Position-dependent defaults on huge universes and k-th smallest on a tree path stay out of row 18 by user decision 2026-10-27, with the reasons in [00-notes.md](00-notes.md#ds23-omissions); the tree-path query is Graphs row 88, package GR73.
+None.
 
 ## Aliases
 
-Search aliases (SUP24, grab --find): persistent seg, chairman tree (主席树), persistent segment tree; 线段树合并 & 分裂, 划分树, 可持久化线段树, 函数式线段树, 静态区间第k小, 可持久化权值线段树, 在线区间数颜色.
+persistent seg, chairman tree (主席树), persistent segment tree; 线段树合并 & 分裂, 划分树, 可持久化线段树, 函数式线段树, 静态区间第k小, 可持久化权值线段树, 在线区间数颜色.
 
 ## History
 
@@ -215,7 +578,10 @@ Search aliases (SUP24, grab --find): persistent seg, chairman tree (主席树), 
 - 2026-11-06: SUP22 /finish (user decision 2026-11-06, fix here): inventory `PersistentSegmentTree` `build` renamed `ctor` (the empty, fill and vector constructors), so the extraction harness (`96-Local Testing/05-extraction.py ops`) resolves them; no code changed.
 - 2026-11-07: SUP24 added the search aliases above (`grab --find`); no code or test change.
 - 2026-11-07: SUP24 follow-up added Chinese names to the search aliases (`grab --find`): OI Wiki's page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change; `划分树` names a related structure answering the same queries, kept as a search synonym (user decision 2026-11-07).
-- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
-- 2026-12-21: DS23 follow-ups: `PersistentLazySegmentTreeLite` added beside `PersistentSegmentTreeLite` (user decision 2026-12-21), both forms' constructor parameters named after their fields (user decision 2026-12-21), the Limits and Handoffs items moved to Contracts and Benchmarks or closed, `AssignSumSpec` added to the tester.
-- 2026-12-21: DS23 review (`@reviewer`): a use-after-free when `set`, `apply` or `copyRange` got an argument inside the node pool, fixed by taking `x` and `f` by value, with a regression test; the final checks rerun after the fix passed.
+- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs passed.
+- 2026-12-20: SUP35 conversion (2026-12-20 to 2026-12-21; `03-cpp.md`, Comments, Conversion), in its four steps. Comments and layout: on the header as that step left it, `python3 '96-Local Testing/06-compare.py' tokens` against commit e3d16c3, the last before the conversion, gave IDENTICAL. Access: the helpers stand under `protected:` (4 structs). Printing: `<<` and the `debugView` hook, with the printing test of the tester. Contracts: `## Contracts` above. Then `python3 '96-Local Testing/07-checks.py' --headers <the 17 converted headers of this folder> --jobs 6` passed every stage of this header: the tester in full mode on g++ 16.2.1 (peak 195 MB) and g++-14 (peak 2325 MB), one stress round (peak 1467 MB), extraction `ops`, `testers` and `lite`, and the coverage run. The shared stages passed in the same run: `02-integration.py` (840 s, peak 6836 MB), the quick runs of the 40 testers that include a converted header, the testers of the plan, hook, grab and migration tools, the workspace check, the validator and the brace check; the consistency tool's tester, which had counted rows while the tree changed, passed on its rerun of 2026-12-21.
+- 2026-12-21: SUP35 review: three `@reviewer` passes over the folder's conversion, each on a third of its headers, led to these changes here: the complexity lines name the merge bound (k positions both versions hold, K their sum) and the vector size a, `tagged` returns k itself also for an identity map, the constructors of `PersistentSegmentTree`, `PersistentDualSegmentTree` and the Lite form take a negative size as 0 (tagged, with three items under Internals), the Lite form's `copyRange` keeps the root of v for an empty range, and the tester adds the exact node count of the dual tree, the empty printing cases, the probes `lite-get-negative` and `lite-min-left-high` and the node count of an empty and, under NDEBUG, a reversed Lite `copyRange`. `python3 '96-Local Testing/07-checks.py' --headers <the 14 headers the review changed> --jobs 6` (190 stages) then passed the full runs on g++ 16.2.1 and g++-14, the stress round, extraction `ops`, `testers` and `lite`, and the coverage run.
+- 2026-12-21: DS23 follow-ups: `PersistentLazySegmentTreeLite` added beside `PersistentSegmentTreeLite` (user decision 2026-12-21), both forms' constructor parameters named after their fields (user decision 2026-12-21), the Limits and Handoffs items moved to Contracts and Benchmarks or closed, `AssignSumSpec` added to the tester. The checks: `python3 '96-Local Testing/07-checks.py' DS23 --only '018-persistentsegmenttree|integration|workspace|^consistency|032-static_range_queries quick'` (restricted to this package's stages because other sessions' uncommitted files were changing in the tree) passed the tester in full mode on g++ 16.2.1 and g++-14, the stress round, extraction `ops`, `testers` and `lite` (both forms at most 88 lines), the coverage run, `02-integration.py` (peak 5906 MB), the quick run of `032-static_range_queries` and the workspace check; its validator stage failed only on another session's file, and `08-migration.py --check DS23` and `03-consistency.py --braces` on this package's files passed. The tester then added `AssignSumSpec` (`RangeAssignRangeSum<lng>` with a predicate on the sum) to the full and lazy histories, so that a predicate reads values under a noncommutative action, and `07-checks.py DS23 --only '018-persistentsegmenttree (full|stress)'` passed again: full mode 29,774,107 checks on g++ 16.2.1 (peak 2935 MB) and on g++-14 (peak 2980 MB), stress 78,900,266 checks (peak 1225 MB), 111 assertion probes each.
+- 2026-12-21: DS23 review (`@reviewer`): a use-after-free when `set`, `apply` or `copyRange` got an argument inside the node pool, fixed by taking `x` and `f` by value, with a regression test; the final checks rerun after the fix passed. The independent review (`@reviewer`, 2026-12-21) then found that `set`, `apply` and `copyRange` with an action, in the full type and the lazy form, read their value or action after a node they made could move the pool, a use-after-free when the argument is read from the pool itself; they now take it by value, with a regression test, and the review's other findings were fixed (six probes, the `i + 1` overflow under Violated Preconditions, the test map, the folder's input convention, the manifest) or filed (grab's paste, follow-up on SUP40). `07-checks.py DS23 --only '018-persistentsegmenttree|integration|workspace|032-static_range_queries quick'` then passed the full runs on g++ 16.2.1 (peak 2960 MB) and g++-14 (peak 2928 MB), the stress round (peak 1210 MB), extraction `ops`, `testers` and `lite`, `02-integration.py`, the quick run of `032-static_range_queries`, the workspace check and the coverage run, 117 assertion probes each.
 - 2026-12-21: DS23 `/finish` audit (`@reviewer`, no wrong answer): the Lite `get` and lazy `set` end at `min(i, n - 1) + 1` (no overflow at `INT64_MAX` under `NDEBUG`), `nullNodes` also on the lazy Lite form, one `identityApply` template for both types, the deduction of `U` and the domain of `reserve` stated.
+- 2026-12-23: SUP51: the Overview, the rest of this document in the shape of `02-structure.md` (Header Documents), and group labels and blank lines in the header; the Lite forms are unchanged. The boundaries under Limits and Handoffs moved to Contracts (Scope). The run tables of 2026-11-10 (SUP25) and 2026-10-27 left Commands and Results, which keeps the latest run; git holds them.

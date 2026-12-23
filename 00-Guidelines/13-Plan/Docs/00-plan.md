@@ -68,7 +68,7 @@ Every row without a date ran on 2026-12-23, seed 1, each tester capping itself a
 | `... 05-runner_tester.py`, `... 09-setup_tester.py`, `... 12-hooks_tester.py`, `... 13-grab_tester.py`, `... 15-harness_tester.py`, `... 17-reap_tester.py`, `... 18-compare_tester.py`, `... 20-consistency_tester.py`, `... 21-checks_tester.py`, each `--mode full --seed 1` | PASS, 129, 106, 55, 99, 123, 13, 28, 29 and 16 tests |
 | `... 23-land_tester.py`, `... 24-migration_tester.py`, each `--mode full --seed 1` | PASS, 23 tests, one skipped (`test_real_dry_run`, which needs the maintainer's main checkout); PASS, 9 tests |
 | `... 19-sources_tester.py`, `... 14-search_tester.py`, each `--mode full --seed 1` (2026-12-14) | PASS, 8 and 50 tests |
-| `... 06-site_tester.py --mode full --seed 1` | FAIL, 65 tests in the quick pre-flight, two cases of `test_heading_pipeline_python_markdown` (Limits and Handoffs) |
+| `... 06-site_tester.py --mode full --seed 1` | FAIL, 65 tests in the quick pre-flight, two cases of `test_heading_pipeline_python_markdown` on Python-Markdown 3.11.4 (fixed 2026-12-23, SUP51) |
 | `python3 '00-Guidelines/13-Plan/plan.py' check`; `doctor` | ok; no inconsistencies |
 | `python3 '96-Local Testing/03-consistency.py'` | no errors |
 

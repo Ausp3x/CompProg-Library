@@ -22,6 +22,9 @@ complexity line: `, ` between components, a function without parentheses, the re
 -> test_complexity;
 reference `X: as name`: an unknown name, a name whose line lacks the component, a name whose component is itself a reference -> test_reference;
 no date, package id or file name in a comment -> test_names;
+a group label at file scope, in a struct and in a module, one of another shape, one in a body -> test_labels; --layout: the rules of
+_00_layout.py on a header, none on an aggregate (25-overview_tester.py tests the rules) -> test_layout; LAYOUT_PENDING holds converted headers
+with groups alone, and the validator holds every other one to the layout and its document -> test_layout_pending;
 `### Internals` of the evidence document: missing while the header has tags, a tag without its Guard item or with two, a Guard item on an untagged
 statement or on two tagged lines, an item without a note, a statement and a name the header does not hold -> test_internals; a Lite form's
 tags against the items of its header's document that name a `...Lite` declaration, the others left to the header -> test_internals_lite;
@@ -61,9 +64,10 @@ counts against its header's or module's row -> test_row_of. --home: /home/<name>
 '=', ':', '(' or file:// flagged; a URL with a host, '~/home/', a relative a/home/b, /home/ alone and /homework not
 -> test_home. --links: a fragment naming a GitHub heading id (inline code, link text, a repeated heading's -1) passes, one
 naming a second repeat, a heading inside a code fence or none of the target's fails, a missing file fails once, a code span, an
-external URL and a fragment into a non-Markdown file are not checked -> test_links.
+external URL and a fragment into a non-Markdown file are not checked, the links of HTML tables are -> test_links.
 """
 import argparse
+import ast
 import json
 import os
 from pathlib import Path
@@ -364,6 +368,41 @@ class Box:
         self.assertEqual(code, 1); self.assertIn('is on no line of', out)
         self.assertEqual(self.module('"""A module."""\nx = 1  # one\n', '--braces')[0], 0, 'a module outside CONVERTED')
         self.assertIn('Python beyond 3.10', self.module('type P = int\n')[1])
+
+    def test_labels(self):
+        label = '    // --- TABLES OF POWERS ---\n\n'
+        self.assertEqual(self.check(FIXTURE.replace('    // POW_* =', label + '    // POW_* =').replace('        // R: n; E:', '    ' + label + '        // R: n; E:'))[0], 0)
+        for bad in ('// --- Tables ---', '// --- A B C D E ---', '// ---- TABLES ---', '// --- TABLES --'):
+            self.rejects('    // POW_* =', f'    {bad}\n\n    // POW_* =', 'a group label is')
+        self.rejects('        unsigned x = m, big', '        // --- TABLES ---\n        unsigned x = m, big', 'a function body')
+        for name, code in (('FIRST GROUP', 0), ('first', 1)):
+            self.assertEqual(self.module(self.MODULE.replace('class Box:', f'# --- {name} ---\n\nclass Box:'))[0], code)
+
+    def test_layout(self):
+        folder = Path(self.dir.name) / '02-Data Structures'
+        folder.mkdir(exist_ok=True)
+        run = lambda f: subprocess.run([sys.executable, str(VALIDATOR), '--layout', str(f)], capture_output=True, text=True)
+        text = '#pragma once\n\ninline int f() { return 1; }\n\n\ninline int g() { return 2; }\n'
+        for body, code, part in ((text, 1, 'x.hpp:6: 2 blank lines above `g`, not one'), (text.replace('\n\n\n', '\n\n'), 0, 'no layout violations')):
+            (folder / '001-x.hpp').write_text(body)
+            r = run(folder / '001-x.hpp')
+            self.assertEqual((r.returncode, part in r.stdout), (code, True), r.stdout + r.stderr)
+
+    def test_layout_pending(self):
+        """The real lists: LAYOUT_PENDING holds converted headers with groups alone, and each other one passes its rules."""
+        root = VALIDATOR.parents[1]
+        lists = {}
+        for node in ast.parse(VALIDATOR.read_text()).body:
+            if isinstance(node, ast.Assign) and getattr(node.targets[0], 'id', '') in ('CONVERTED', 'LAYOUT_PENDING'):
+                lists[node.targets[0].id] = ast.literal_eval(node.value)
+        plain = lambda f: f.startswith('01-Core/0') and f[8:10] in ('01', '02') or '/99' in f or f.endswith('.py')
+        self.assertFalse([f for f in lists['LAYOUT_PENDING'] if f not in lists['CONVERTED'] or plain(f)])
+        self.assertEqual(len(set(lists['LAYOUT_PENDING'])), len(lists['LAYOUT_PENDING']))
+        done = [f for f in lists['CONVERTED'] if f not in lists['LAYOUT_PENDING'] and not plain(f) and (root / f).is_file()]
+        r = subprocess.run([sys.executable, str(VALIDATOR), '--layout', *[str(root / f) for f in done]], capture_output=True, text=True)
+        self.assertEqual((r.returncode, r.stdout.strip()), (0, 'no layout violations'), r.stderr)
+        for f in done:
+            self.assertTrue(f.endswith('_lite.hpp') or '\n## Overview\n' in (root / Path(f).parent / 'Docs' / f'{Path(f).stem}.md').read_text(), f)
 
     def test_template(self):
         path, motto = Path(self.dir.name) / '01-Core/01-template.hpp', '#pragma once\n\n// 知彼知己，百战不殆\nusing lng = long long;\n'
@@ -708,7 +747,8 @@ class Run(unittest.TestCase):
              '## Not a Heading', '```', '',
              '[a](b.md#mutation-testing) [b](#package-checks) [c](#same-code-here) [d](#repeat) [e](#repeat-1) '
              '[f](<b.md#mutation-testing>) [g](https://x.org/#Y) [h](c.hpp#L3) [o](b%20c.md#x-y) `[i](#zz)`',
-             '[j](#repeat-2)', '[k](#not-a-heading)', '[l](missing.md#x)', '[m](b.md#nope)']
+             '[j](#repeat-2)', '[k](#not-a-heading)', '[l](missing.md#x)', '[m](b.md#nope)',
+             '<tr><td><a href="#repeat">R</a></td><td><a href="b%20c.md#x-y">X</a> <a href="#nowhere">N</a> <a href="gone.hpp"><code>g</code></a></td></tr>']
         with tempfile.TemporaryDirectory() as d:
             for name, text in {'a.md': a, 'b.md': ['# B', '', '## Mutation Testing'], 'b c.md': ['## X Y'], 'c.hpp': [''], 'x.md': ['']}.items():
                 (Path(d) / name).write_text('\n'.join(text) + '\n')
@@ -716,7 +756,8 @@ class Run(unittest.TestCase):
             r = run('a.md')
             self.assertEqual((r.returncode, r.stdout.splitlines()),
                              (1, ['Broken link fragment: a.md:16 -> #repeat-2', 'Broken link fragment: a.md:17 -> #not-a-heading',
-                                  'Broken link: a.md:18 -> missing.md', 'Broken link fragment: a.md:19 -> b.md#nope']), r.stderr)
+                                  'Broken link: a.md:18 -> missing.md', 'Broken link fragment: a.md:19 -> b.md#nope',
+                                  'Broken link fragment: a.md:20 -> #nowhere', 'Broken link: a.md:20 -> gone.hpp']), r.stderr)
             r = run('b.md')
             self.assertEqual((r.returncode, r.stdout.strip()), (0, 'no broken links'), r.stderr)
 
