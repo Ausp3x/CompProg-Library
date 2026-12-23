@@ -7,7 +7,8 @@
   03-consistency.py --braces FILE...   the per-file rules on any files: braces, comment cap, preprocessor, free functions, access
                                        labels and profile; on a .py file of 08-Python or 09-Contest Testing the Python 3.10 parse
                                        alone (--comments: also the comment shapes of converted headers)
-  03-consistency.py --layout FILE...   the order, spacing and group labels of converted headers alone, on any headers
+  03-consistency.py --layout FILE...   the order, spacing and group labels of converted headers alone, on any headers,
+                                       with the one order of methods in the structs of each folder
   03-consistency.py --sources SOURCES INVENTORY...   the source-key rules alone: each key's kind, and a contest key in every
                                        planned row of the inventories (09-sources.md, Source Keys)
   03-consistency.py --rows SOURCES INVENTORY...   the status-cell rules (status word, entries, a source, tracked legacy:
@@ -1017,6 +1018,14 @@ def grouped_violations(path, rel):
     return layout.layout_violations(path, rel) if path.suffix == '.hpp' and not UNGROUPED.fullmatch(rel) else []
 
 
+def method_order_violations(files):
+    """The one order of methods in the structs of each folder (_00_layout.py, method_order), over {name: path} of headers."""
+    kept = {rel: f for rel, f in files.items() if f.suffix == '.hpp' and not UNGROUPED.fullmatch(rel)}
+    return [f'Layout: {rel}:{line}: {text}' for folder in sorted({f.parent for f in kept.values()})
+            for f, line, text in layout.method_order([f for _, f in sorted(kept.items()) if f.parent == folder])
+            for rel in [next(k for k, v in kept.items() if v == f)]]
+
+
 def python_violations(path):
     """Python of 08-Python and 09-Contest Testing parses as Python 3.10, the floor of the judges' interpreters (04-python.md, Baseline;
     08-contest-tools.md); ast's feature_version rejects newer syntax, not newer library calls."""
@@ -1286,7 +1295,8 @@ if len(sys.argv) > 1 and sys.argv[1] in ('--braces', '--comments'):  # --comment
     raise SystemExit(bool(found))
 
 if len(sys.argv) > 2 and sys.argv[1] == '--layout':
-    found = [e for f in map(Path, sys.argv[2:]) for e in grouped_violations(f, str(f.resolve().relative_to(ROOT) if f.resolve().is_relative_to(ROOT) else f))]
+    files = {str(f.resolve().relative_to(ROOT) if f.resolve().is_relative_to(ROOT) else f): f for f in map(Path, sys.argv[2:])}
+    found = [e for rel, f in files.items() for e in grouped_violations(f, rel)] + method_order_violations(files)
     print('\n'.join(found) if found else 'no layout violations')
     raise SystemExit(bool(found))
 
@@ -1320,6 +1330,7 @@ for target in CONVERTED:  # whatever its status: a converted header keeps the co
         errors.extend(grouped_violations(ROOT / target, target))
         if target.endswith('.hpp') and not UNGROUPED.fullmatch(target) and not target.endswith('_lite.hpp'):
             errors.extend(overview.violations((ROOT / target).parent / 'Docs' / f'{Path(target).stem}.md'))
+errors.extend(method_order_violations({t: ROOT / t for t in CONVERTED if t not in LAYOUT_PENDING and (ROOT / t).is_file()}))
 for target in LAYOUT_PENDING:
     require(target in CONVERTED and not UNGROUPED.fullmatch(target) and (ROOT / target).is_file(), f'LAYOUT_PENDING lists {target}, which is no converted header with groups of functions; remove it')
 # Closing-brace rule for headers whose inventory row and owning package are both verified, and their C++ testers.

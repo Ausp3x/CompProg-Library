@@ -1,30 +1,30 @@
-# 004-sparsetable.hpp — Evidence
+# 004-sparsetable.hpp
 
 ## Overview
 
-This header combines the elements of any range of a list that does not change. You choose what "combine" means, such as finding the smallest element or the greatest common divisor. After building the table once, `prod` takes only a fixed number of steps, however long the range is. `SparseTable2D` does the same for the rectangles of a grid. If the elements change, use [`SegmentTree`](003-segmenttree.md) instead.
+This header combines the elements of any range of a list that does not change. You choose what "combine" means, such as finding the smallest element or the greatest common divisor. After building the table once, `prod` takes only a fixed number of steps, however long the range is. `SparseTable2D` does the same for the rectangles of a grid. For sums, [`PrefixSum`](005-prefix_sum.md) is faster. For operations such as a matrix product, use [`DisjointSparseTable`](028-disjointsparsetable.md). If the elements change, use [`SegmentTree`](003-segmenttree.md).
 
 **Terms:**
 
-- **Range `[l, r)`:** the positions from `l` up to `r - 1`. The position `r` itself is not included. The range `[1, 4)` holds the positions 1, 2, and 3.
-- **Operation:** a struct from [`000-monoids.hpp`](000-monoids.md) whose function `op` combines two values. `Sum<int>` adds them, and `Min<int>` takes the smaller one.
-- **Condition `pred`:** a function that gets the result of a range, such as its sum, and returns `true` or `false`. If it returns `false` for a range, it must also return `false` for every longer range that contains this one.
+- **Range `[l, r)`:** the positions from `l` up to `r - 1`, where the first element has position 0. The range `[1, 4)` holds the positions 1, 2, and 3. If a problem counts from 1 and includes both ends, its range from `l` to `r` is `[l - 1, r)` here.
+- **Operation:** a struct from [`000-monoids.hpp`](000-monoids.md) whose function `op` combines two values. `Sum<lng>` adds them, and `Min<int>` takes the smaller one.
+- **Condition `pred`:** a function that gets the result of a range, such as its sum, and returns `true` or `false`. If it returns `false` for a range, it must also return `false` for every longer range that contains this one. So a limit on the sum, such as `s <= 14`, works only if no element is negative.
 
 ### Which One to Use
 
-This table shows the most common tasks, and the code for each. The last column links an example. The part Functions below lists everything in this header.
+This table shows the most common tasks, and the code for each. The last column links an example. The part [Functions](#functions) lists everything in this header. The library writes `lng` for a whole number with 64 bits.
 
 <table class="overview">
 <tr><th>You Want To</th><th>Use</th><th>Example</th></tr>
 <tr><td>Find the minimum, the maximum, or the greatest common divisor of a range</td><td><code>SparseTable&lt;Min&lt;int&gt;&gt; t(a)</code><br><code>t.prod(l, r)</code></td><td class=mid><a href="#sparsetable">SparseTable</a></td></tr>
-<tr><td>Find the sum of a range, or another result for which each element must count only once</td><td><code>t.associativeProd(l, r)</code></td><td class=mid><a href="#sparsetable">SparseTable</a></td></tr>
+<tr><td>Find a result for which each element must count only once, such as a product of matrices</td><td><code>t.associativeProd(l, r)</code></td><td class=mid><a href="#sparsetable">SparseTable</a></td></tr>
 <tr><td>Find the longest range that starts at <code>l</code> and has a result that <code>pred</code> accepts</td><td><code>t.maxRight(l, pred)</code></td><td class=mid><a href="#sparsetable">SparseTable</a></td></tr>
 <tr><td>Find the minimum of a rectangle in a grid</td><td><code>SparseTable2D&lt;Min&lt;int&gt;&gt; t2(grid)</code><br><code>t2.prod(x1, y1, x2, y2)</code></td><td class=mid><a href="#sparsetable2d">SparseTable2D</a></td></tr>
 </table>
 
 ### How to Use It
 
-The note above each step says what the step does. A result stands behind its line: `// = 12` means that the line gives 12.
+To use this header, write `#include "02-Data Structures/004-sparsetable.hpp"` at the top of your program. The path starts at the folder of the library. The note above each step says what the step does. The comment after a line shows its result: `// = 12` means that the line gives 12.
 
 #### SparseTable
 
@@ -74,8 +74,9 @@ t2.prod(0, 1, 2, 3);    // = 1
 The most important points come first.
 
 - **Which operations:** `prod` counts some elements twice. This is right only if an element combined with itself stays the same, as for `Min`, `Max`, `Gcd`, `And`, and `Or`. For `Sum`, `prod` gives wrong answers without a warning.
+- **Large numbers:** every result must fit the type of the elements. If a sum can be greater than about 2 billion, use `SparseTable<Sum<lng>>` with a `vector<lng>`. A `vector<int>` does not compile there.
 - **Valid ranges:** a range or a rectangle must be inside the list or the grid, and must not be empty. Otherwise the program stops at an `assert`.
-- **Memory:** the table keeps up to log *n* + 1 values for each element. A million values of type `int` need about 76 MB.
+- **Memory:** the table keeps up to log *n* + 1 values for each element. A million values of type `int` need about 76 MB. A `SparseTable2D` needs far more: a grid of 1000 by 1000 `int` values takes about 323 MB.
 - **Printing:** `cout << t` writes the values of the list, separated by spaces. A `SparseTable2D` writes one row per line.
 
 ### Functions
@@ -105,16 +106,17 @@ The most important points come first.
 <tr data-seen="9ad4f10e"><td><code>t.maxRight(l, pred)</code><br><code class="more">int</code></td><td>The greatest <code>r</code> for which <code>pred</code> accepts the result of the range <code>[l, r)</code><br><code>l</code> if <code>pred</code> does not accept the element at <code>l</code></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="eaa95441"><td><code>t.minLeft(r, pred)</code><br><code class="more">int</code></td><td>The smallest <code>l</code> for which <code>pred</code> accepts the result of the range <code>[l, r)</code><br><code>r</code> if <code>pred</code> does not accept the element at <code>r - 1</code></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="ce894832"><th rowspan="2">SparseTable2D</th><td><code>SparseTable2D&lt;M&gt; t2(grid)</code></td><td>A table for the rectangles of a grid, whose rows must have the same length</td><td class=time>O(<i>rows</i> <i>cols</i> log&nbsp;<i>rows</i> log&nbsp;<i>cols</i>)<br><span class="more">O(<i>rows</i> <i>cols</i> log&nbsp;<i>rows</i> log&nbsp;<i>cols</i>)</span></td></tr>
-<tr data-seen="b10b7dac" data-bound="Q; O(1)"><td><code>t2.prod(x1, y1, x2, y2)</code><br><code class="more">S</code></td><td>The result of the rows <code>x1</code> to <code>x2 - 1</code> and the columns <code>y1</code> to <code>y2 - 1</code><br>For operations where cells may count twice and their order does not matter</td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="b10b7dac" data-bound="Q; O(1)"><td><code>t2.prod(x1, y1, x2, y2)</code><br><code class="more">S</code></td><td>The result of the rows <code>x1</code> to <code>x2 - 1</code> and the columns <code>y1</code> to <code>y2 - 1</code><br><span class="more">Use it for operations such as <code>Min</code>, where a cell may count twice and in any order</span></td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
 </table>
 
 ### Copying by Hand
 
-You only need this if you cannot run `grab`.
+The tool [`grab`](<../../09-Contest Testing/10-grab.py>) prints any function or struct with all the code it needs. You only need this part if you cannot run it.
 
 1. Paste `01-Core/01-template.hpp`.
-2. Find your function in the list and paste its pieces from top to bottom. The numbers behind a name are its first and last line.
-3. Paste every piece only once, even if two functions need it.
+2. Find your function in the list and paste its pieces from top to bottom. The numbers after a name are its first and last line in [`004-sparsetable.hpp`](<../004-sparsetable.hpp>).
+3. Paste your operation too, such as `Sum`. Its pieces are in the list of [`000-monoids.hpp`](000-monoids.md#copying-by-hand).
+4. Paste every piece only once, even if two functions need it.
 
 <details>
 <summary>Show the List</summary>

@@ -230,16 +230,16 @@ inline BinaryRectangle largestBinarySquare(const vector<vector<int>> &a, int val
     return ans;}
 
 // T: O(n * m + n); M: O(n * m)
-// D: a rectangular, cells in {0, 1}; R: the largest square of alternating cells, ties as largestBinaryRectangle
-inline BinaryRectangle largestCheckerboardSquare(const vector<vector<int>> &a) {
-    assert(monotone_detail::isBinaryMatrix(a));
-    return monotone_detail::checkerboard(a, largestBinarySquare);}
-
-// T: O(n * m + n); M: O(n * m)
 // D: a rectangular, cells in {0, 1}; R: the largest rectangle of alternating cells, ties as largestBinaryRectangle
 inline BinaryRectangle largestCheckerboardRectangle(const vector<vector<int>> &a) {
     assert(monotone_detail::isBinaryMatrix(a));
     return monotone_detail::checkerboard(a, largestBinaryRectangle);}
+
+// T: O(n * m + n); M: O(n * m)
+// D: a rectangular, cells in {0, 1}; R: the largest square of alternating cells, ties as largestBinaryRectangle
+inline BinaryRectangle largestCheckerboardSquare(const vector<vector<int>> &a) {
+    assert(monotone_detail::isBinaryMatrix(a));
+    return monotone_detail::checkerboard(a, largestBinarySquare);}
 
 
 // --- COUNTING RECTANGLES ---

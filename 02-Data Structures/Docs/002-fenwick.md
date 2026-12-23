@@ -1,22 +1,23 @@
-# 002-fenwick.hpp — Evidence
+# 002-fenwick.hpp
 
 ## Overview
 
-This header keeps a list of numbers. You can change single elements, and find the sum of any range quickly. You can also find the first position at which the sum of all elements so far reaches a given number. `FenwickTimestamp` can also set the whole list back to zeros in one step, which helps when there are many small test cases. If the numbers never change, use [`PrefixSum1D`](005-prefix_sum.md) instead. For the minimum or the maximum of a range, use [`SegmentTree`](003-segmenttree.md).
+This header keeps a list of numbers. You can change single elements, and find the sum of any range quickly. The structure is also called "binary indexed tree". `FenwickTimestamp` can also set the whole list back to zeros in one step, which helps with many small test cases. If the numbers never change, use [`PrefixSum`](005-prefix_sum.md) instead. To add a number to whole ranges, use [`FenwickRangeAdd`](011-fenwick_tree_advanced.md). For the minimum or the maximum of a range, use [`SegmentTree`](003-segmenttree.md).
 
 **Terms:**
 
-- **Range `[l, r)`:** the positions from `l` up to `r - 1`. The position `r` itself is not included. The range `[1, 4)` holds the positions 1, 2, and 3.
-- **Prefix:** the first few elements of a list. The prefix of length 2 of the list 3, 1, 4 is 3, 1.
-- **Condition `pred`:** a function that gets the result of a range, such as its sum, and returns `true` or `false`. If it returns `false` for a range, it must also return `false` for every longer range that contains this one.
+- **Range `[l, r)`:** the positions from `l` up to `r - 1`, where the first element has position 0. The range `[1, 4)` holds the positions 1, 2, and 3. If a problem counts from 1 and includes both ends, its range from `l` to `r` is `[l - 1, r)` here.
+- **Prefix:** the elements from the start of a list up to some position. The prefix of length 2 of the list 3, 1, 4 is 3, 1.
+- **Condition `pred`:** a function that gets the result of a range, such as its sum, and returns `true` or `false`. If it returns `false` for a range, it must also return `false` for every longer range that contains this one. So a limit on the sum, such as `s <= 14`, works only if no element is negative.
 
 ### Which One to Use
 
-This table shows the most common tasks, and the code for each. The last column links an example. The part Functions below lists everything in this header. The library writes `lng` for a whole number with 64 bits.
+This table shows the most common tasks, and the code for each. The last column links an example. The part [Functions](#functions) lists everything in this header. The library writes `lng` for a whole number with 64 bits.
 
 <table class="overview">
 <tr><th>You Want To</th><th>Use</th><th>Example</th></tr>
 <tr><td>Change single elements, and find the sum of a range</td><td><code>Fenwick&lt;lng&gt; f(a)</code><br><code>f.add(i, x)</code><br><code>f.sum(l, r)</code></td><td class=mid><a href="#fenwick">Fenwick</a></td></tr>
+<tr><td>Keep a collection of small numbers, and find the <code>k</code>-th smallest one</td><td><code>Fenwick&lt;int&gt; f(n)</code><br><code>f.add(x, 1)</code><br><code>f.lowerBound(k)</code></td><td class=mid><a href="#fenwick">Fenwick</a></td></tr>
 <tr><td>Find the longest range that starts at <code>l</code> and has a sum that <code>pred</code> accepts</td><td><code>f.maxRight(l, pred)</code></td><td class=mid><a href="#fenwick">Fenwick</a></td></tr>
 <tr><td>Find the first position at which the sum of all elements so far reaches <code>x</code></td><td><code>f.lowerBound(x)</code></td><td class=mid><a href="#fenwick">Fenwick</a></td></tr>
 <tr><td>Set all elements back to zero in one step</td><td><code>FenwickTimestamp&lt;lng&gt; g(n)</code><br><code>g.clear()</code></td><td class=mid><a href="#fenwicktimestamp">FenwickTimestamp</a></td></tr>
@@ -24,7 +25,7 @@ This table shows the most common tasks, and the code for each. The last column l
 
 ### How to Use It
 
-The note above each step says what the step does. A result stands behind its line: `// = 12` means that the line gives 12.
+To use this header, write `#include "02-Data Structures/002-fenwick.hpp"` at the top of your program. The path starts at the folder of the library. The note above each step says what the step does. The comment after a line shows its result: `// = 12` means that the line gives 12.
 
 #### Fenwick
 
@@ -66,6 +67,20 @@ f.maxRight(1, [](lng s) { return s <= 14; });    // = 4
 f.minLeft(5, [](lng s) { return s <= 10; });     // = 3
 ```
 
+```cpp
+// Keep a collection of numbers from 0 to 9. Element x of the list is the number of times x occurs.
+Fenwick<int> seen(10);
+seen.add(4, 1);
+seen.add(7, 1);
+seen.add(4, 1);
+
+// Find the third smallest number of the collection 4, 4, 7.
+seen.lowerBound(3);    // = 7
+
+// Count the numbers of the collection that are less than 7.
+seen.prefixSum(7);     // = 2
+```
+
 #### FenwickTimestamp
 
 ```cpp
@@ -86,9 +101,9 @@ g.prefixSum(5);    // = 4
 
 The most important points come first.
 
-- **Negative elements:** `lowerBound` and `upperBound` give wrong answers without a warning if any element is negative.
-- **Large sums:** every sum must fit the type of the elements. Use `Fenwick<lng>` if a sum can be greater than about 2 billion.
-- **Valid positions:** a position must be inside the list, and a range needs `0 <= l <= r <= n`. Otherwise the program stops at an `assert`.
+- **Negative elements:** `lowerBound` and `upperBound` give wrong answers without a warning if any element is negative. So do `maxRight` and `minLeft` if their condition is a limit on the sum.
+- **Large numbers:** every sum must fit the type of the elements. If a sum can be greater than about 2 billion, use `Fenwick<lng>` with a `vector<lng>`. A `vector<int>` does not compile there.
+- **Valid positions:** a position must be inside the list of length `n`, and a range needs `0 <= l <= r <= n`. Otherwise the program stops at an `assert`.
 - **Empty range:** its sum is 0. The condition for `maxRight` and `minLeft` must accept it, so `pred(0)` must be `true`.
 - **One element:** `Fenwick<lng> f{5}` is a list with the single element 5. `Fenwick<lng> f(5)` is a list of five zeros.
 - **Printing:** `cout << f` writes the elements, separated by spaces.
@@ -116,15 +131,15 @@ The most important points come first.
 <tr data-seen="a4f9aa18"><td><code>Fenwick&lt;T&gt; f{x, y, z}</code></td><td>A list with exactly the elements between the braces</td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
 <tr data-seen="7d31ca01" data-bound="Q; O(1)"><td><code>f.get(i)</code><br><code class="more">T</code></td><td>The element at position <code>i</code></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="75837b9f"><td><code>f.values()</code><br><code class="more">vector&lt;T&gt;</code></td><td>All elements in order</td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
-<tr data-seen="29a4442f" data-bound="U; O(1)"><td><code>f.add(i, x)</code><br><code class="more">void</code></td><td>Adds <code>x</code> to the element at position <code>i</code></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="afda7de9" data-bound="U; O(1)"><td><code>f.set(i, x)</code><br><code class="more">void</code></td><td>Replaces the element at position <code>i</code> by <code>x</code></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="29a4442f" data-bound="U; O(1)"><td><code>f.add(i, x)</code><br><code class="more">void</code></td><td>Adds <code>x</code> to the element at position <code>i</code></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="cd3a1471" data-bound="Q; O(1)"><td><code>f.prefixSum(r)</code><br><code class="more">T</code></td><td>The sum of the first <code>r</code> elements</td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="b4c4ceef" data-bound="Q; O(1)"><td><code>f.sum(l, r)</code><br><code class="more">T</code></td><td>The sum of the elements at the positions <code>l</code> to <code>r - 1</code></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="e0e5df66" data-bound="Q; O(1)"><td><code>f.maxRight(l, pred)</code><br><code class="more">int</code></td><td>The greatest <code>r</code> for which <code>pred</code> accepts the sum of the positions <code>l</code> to <code>r - 1</code><br><code>l</code> if <code>pred</code> does not accept the element at <code>l</code></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="a4e05dff" data-bound="Q; O(1)"><td><code>f.minLeft(r, pred)</code><br><code class="more">int</code></td><td>The smallest <code>l</code> for which <code>pred</code> accepts the sum of the positions <code>l</code> to <code>r - 1</code><br><code>r</code> if <code>pred</code> does not accept the element at <code>r - 1</code></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="986fd3a1" data-bound="Q; O(1)"><td><code>f.lowerBound(x)</code><br><code class="more">int</code></td><td>The first position <code>i</code> at which the sum of the elements 0 to <code>i</code> is at least <code>x</code><br>The length of the list if the sum of all elements is less than <code>x</code></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="1ccbdb1b" data-bound="Q; O(1)"><td><code>f.upperBound(x)</code><br><code class="more">int</code></td><td>The first position <code>i</code> at which the sum of the elements 0 to <code>i</code> is greater than <code>x</code><br>The length of the list if the sum of all elements is at most <code>x</code></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="f2d590f4"><th rowspan="5">FenwickTimestamp</th><td><code>FenwickTimestamp&lt;T&gt; g(n)</code></td><td>A list of <code>n</code> zeros, which <code>clear</code> can bring back in one step<br><span class="more">Use it when you solve many small test cases with one large list</span></td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
+<tr data-seen="f2d590f4"><th rowspan="5">FenwickTimestamp</th><td><code>FenwickTimestamp&lt;T&gt; g(n)</code></td><td>A list of <code>n</code> zeros, which <code>clear</code> can bring back in one step<br><span class="more">Use it when you solve many small test cases with one large list</span><br>Has only the functions <code>add</code>, <code>clear</code>, <code>prefixSum</code>, and <code>sum</code><br><code>g.sum(i, i + 1)</code> is the element at position <code>i</code></td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
 <tr data-seen="7357be33" data-bound="U; O(1)"><td><code>g.add(i, x)</code><br><code class="more">void</code></td><td>Adds <code>x</code> to the element at position <code>i</code></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="f04cd062"><td><code>g.clear()</code><br><code class="more">void</code></td><td>Sets all elements to zero</td><td class=time>O(<i>n</i>)<br>O(1) for all but one in 2^32 calls<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="3e0e46c6" data-bound="Q; O(1)"><td><code>g.prefixSum(r)</code><br><code class="more">T</code></td><td>The sum of the first <code>r</code> elements</td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
@@ -133,10 +148,10 @@ The most important points come first.
 
 ### Copying by Hand
 
-You only need this if you cannot run `grab`.
+The tool [`grab`](<../../09-Contest Testing/10-grab.py>) prints any function or struct with all the code it needs. You only need this part if you cannot run it.
 
 1. Paste `01-Core/01-template.hpp`.
-2. Find your function in the list and paste its pieces from top to bottom. The numbers behind a name are its first and last line.
+2. Find your function in the list and paste its pieces from top to bottom. The numbers after a name are its first and last line in [`002-fenwick.hpp`](<../002-fenwick.hpp>).
 3. Paste every piece only once, even if two functions need it.
 
 <details>

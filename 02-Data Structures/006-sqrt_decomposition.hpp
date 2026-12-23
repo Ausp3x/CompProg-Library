@@ -79,6 +79,10 @@ struct SqrtRangeSum {
             for (int i = l; i < r; ++i) { res[i] = lazy_mul[bi] * v[i] + lazy_add[bi]; }}
         return res;}
 
+    void set(int i, T x) { assert(0 <= i && i < n); assign(i, i + 1, x); }
+    void add(int l, int r, T x) { affine(l, r, T(1), x); }
+    void assign(int l, int r, T x) { affine(l, r, T(0), x); }
+    void multiply(int l, int r, T x) { affine(l, r, x, T(0)); }
     void affine(int l, int r, T a, T b) {
         assert(0 <= l && l <= r && r <= n);
         while (l < min(r, n)) { // guard
@@ -89,10 +93,6 @@ struct SqrtRangeSum {
                 for (int i = l; i < stop; ++i) { v[i] = a * v[i] + b; }
                 pull(bi);}
             l = stop;}}
-    void add(int l, int r, T x) { affine(l, r, T(1), x); }
-    void assign(int l, int r, T x) { affine(l, r, T(0), x); }
-    void multiply(int l, int r, T x) { affine(l, r, x, T(0)); }
-    void set(int i, T x) { assert(0 <= i && i < n); assign(i, i + 1, x); }
 
     T sum(int l, int r) const {
         assert(0 <= l && l <= r && r <= n);

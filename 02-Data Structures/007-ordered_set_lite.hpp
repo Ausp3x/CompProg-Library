@@ -30,9 +30,9 @@ struct OrderedMultiSetOfflineLite {
     // T: O(m); M: O(1)
     void clear() { cnt.assign(cnt.size(), 0); n = 0; }
 
-    int count(const T &x) const { int i = index(x); return i < 0 ? 0 : sum(i + 1) - sum(i); }
     int rank(const T &x) const { return sum(int(lower_bound(keys.begin(), keys.end(), x) - keys.begin())); }
     int upperRank(const T &x) const { return sum(int(upper_bound(keys.begin(), keys.end(), x) - keys.begin())); }
+    int count(const T &x) const { int i = index(x); return i < 0 ? 0 : sum(i + 1) - sum(i); }
     // D: 0 <= k < size()
     T findByOrder(int k) const {
         assert(0 <= k && k < n);

@@ -6,8 +6,8 @@ The user's review of the first documents changed parts of sections 4 and 9: `00-
 
 The approved sample and the scripts of the trial are in the main checkout only, because git ignores them:
 
-- `99-Workspace/readability-sample.md` is the sample. In VS Code, open it and press Ctrl+Shift+V.
-- `.claude/finish/SUP51-proto/` holds the scripts, with a `README.md`.
+- `.claude/finish/SUP51-proto/readability-sample.md` is the sample. In VS Code, open it and press Ctrl+Shift+V.
+- The same folder holds the scripts, with a `README.md`.
 
 A worktree does not have these two. `git worktree list` shows the path of the main checkout first.
 

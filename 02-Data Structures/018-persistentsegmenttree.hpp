@@ -49,8 +49,6 @@ struct PersistentSegmentTree {
 
     // --- ACCESS ---
 
-    int nodeCount() const { return int(t.size()) - 1; }
-    int versionCount() const { return int(roots.size()); }
     S get(int v, lng i) const {
         assert(0 <= v && v < versionCount() && 0 <= i && i < n);
         F g = id();
@@ -74,6 +72,8 @@ struct PersistentSegmentTree {
             dfs(dfs, t[k].l, h, a, mid); dfs(dfs, t[k].r, h, mid, b);};
         dfs(dfs, roots[v], id(), 0, n);
         return res;}
+    int versionCount() const { return int(roots.size()); }
+    int nodeCount() const { return int(t.size()) - 1; }
 
     // --- MUTATION ---
 
@@ -211,8 +211,6 @@ struct PersistentDualSegmentTree {
     void reserve(int nodes) { t.reserve(size_t(nodes) + 1); }
     void reset() { t.erase(t.begin() + 1, t.end()); roots.assign(1, 0); }
 
-    int nodeCount() const { return int(t.size()) - 1; }
-    int versionCount() const { return int(roots.size()); }
     // R: the composition of the actions applied at i, the newest outermost
     F get(int v, lng i) const {
         assert(0 <= v && v < versionCount() && 0 <= i && i < n);
@@ -235,6 +233,8 @@ struct PersistentDualSegmentTree {
             dfs(dfs, t[k].l, h, a, mid); dfs(dfs, t[k].r, h, mid, b);};
         if (n) { dfs(dfs, roots[v], m.id(), 0, n); }
         return res;}
+    int versionCount() const { return int(roots.size()); }
+    int nodeCount() const { return int(t.size()) - 1; }
 
     int apply(int v, lng l, lng r, F f) {
         assert(0 <= v && v < versionCount() && 0 <= l && l <= r && r <= n);
@@ -304,19 +304,19 @@ struct PersistentValueTree {
         W res = W();
         leaf(l, r, k, &res);
         return res;}
-    // N: false when no value of a[l, r) is <= x, res unchanged
-    bool maxLeq(int l, int r, const T &x, T &res) const {
-        assert(0 <= l && l <= r && r <= n);
-        int c = below(l, r, upperRank(x));
-        if (!c) { return false; }
-        res = vals[leaf(l, r, c - 1)];
-        return true;}
     // N: false when no value of a[l, r) is >= x, res unchanged
     bool minGeq(int l, int r, const T &x, T &res) const {
         assert(0 <= l && l <= r && r <= n);
         int c = below(l, r, lowerRank(x));
         if (c == r - l) { return false; }
         res = vals[leaf(l, r, c)];
+        return true;}
+    // N: false when no value of a[l, r) is <= x, res unchanged
+    bool maxLeq(int l, int r, const T &x, T &res) const {
+        assert(0 <= l && l <= r && r <= n);
+        int c = below(l, r, upperRank(x));
+        if (!c) { return false; }
+        res = vals[leaf(l, r, c - 1)];
         return true;}
 
     // T: O(n * log(n)); M: O(1)

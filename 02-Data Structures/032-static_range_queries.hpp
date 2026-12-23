@@ -26,6 +26,9 @@ namespace static_range_queries_detail {
         return res;}
 } // namespace static_range_queries_detail
 
+
+// --- COUNTING VALUES ---
+
 // T: O((n + q) * log(n)); M: O(n + q)
 template<typename T>
 vector<int> staticRangeCountDistinct(const vector<T> &a, const vector<pair<int, int>> &qs) {
@@ -75,6 +78,9 @@ protected:
         return res;}
 };
 
+
+// --- MEX ---
+
 // T: O((n + q) * log(n)); M: O(n + q)
 // D: T an integer type other than bool and the character types, n <= 2^29
 template<typename T>
@@ -118,6 +124,9 @@ struct PersistentRangeMex {
         for (int r = 1; r <= a.n; ++r) { res[r - 1] = a.mex(0, r); }
         out(res);}
 };
+
+
+// --- FREQUENT VALUES ---
 
 // S: O(n * log(n)); U: NA; Q: O(log(n)); M: O(n)
 // D: T default-constructible, totally ordered by < and comparable by ==, n <= 2^29

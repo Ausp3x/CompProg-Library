@@ -1,4 +1,4 @@
-# 032-static_range_queries.hpp — Evidence
+# 032-static_range_queries.hpp
 
 ## Overview
 
@@ -6,28 +6,28 @@ This header works on a list that never changes. For any range of it, you can cou
 
 **Terms:**
 
-- **Range `[l, r)`:** the positions from `l` up to `r - 1`. The position `r` itself is not included. The range `[1, 4)` holds the positions 1, 2, and 3.
+- **Range `[l, r)`:** the positions from `l` up to `r - 1`, where the first element has position 0. The range `[1, 4)` holds the positions 1, 2, and 3. If a problem counts from 1 and includes both ends, its range from `l` to `r` is `[l - 1, r)` here.
 - **Mex:** the smallest of the numbers 0, 1, 2, and so on that does not occur. The mex of 2, 0, 1 is 3, and the mex of 2, 5 is 0.
 
 ### Which One to Use
 
-This table shows the most common tasks, and the code for each. The last column links an example. The part Functions below lists everything in this header. The library writes `lng` for a whole number with 64 bits.
+This table shows the most common tasks, and the code for each. The last column links an example. The part [Functions](#functions) lists everything in this header. The library writes `lng` for a whole number with 64 bits.
 
 <table class="overview">
 <tr><th>You Want To</th><th>Use</th><th>Example</th></tr>
-<tr><td>Count the number of times <code>x</code> occurs in a range</td><td><code>StaticRangeFrequency&lt;int&gt; f(a)</code><br><code>f.count(l, r, x)</code></td><td class=mid><a href="#staticrangefrequency">StaticRangeFrequency</a></td></tr>
-<tr><td>Find the mex of a range when you do not know the other ranges yet</td><td><code>PersistentRangeMex p(a)</code><br><code>p.mex(l, r)</code></td><td class=mid><a href="#persistentrangemex">PersistentRangeMex</a></td></tr>
-<tr><td>Put the value that fills more than half of a range into the variable <code>res</code></td><td><code>RangeMajority&lt;int&gt; m(a)</code><br><code>m.majority(l, r, res)</code></td><td class=mid><a href="#rangemajority">RangeMajority</a></td></tr>
-<tr><td>Find all values that occur at least <code>t</code> times in a range</td><td><code>RangeThresholdFrequency&lt;int&gt; h(a)</code><br><code>h.frequent(l, r, t)</code></td><td class=mid><a href="#rangethresholdfrequency">RangeThresholdFrequency</a></td></tr>
-<tr><td>Count the number of different values in each of many ranges that you know in advance</td><td><code>staticRangeCountDistinct(a, qs)</code></td><td class=mid><a href="#functions">Functions</a></td></tr>
-<tr><td>Find the mex of each of many ranges that you know in advance</td><td><code>rangeMex(a, qs)</code></td><td class=mid><a href="#functions">Functions</a></td></tr>
+<tr><td>Count the number of different values in each of many ranges that you know in advance</td><td><code>staticRangeCountDistinct(a, qs)</code></td><td class=mid><a href="#counting-values">Counting Values</a></td></tr>
+<tr><td>Count the number of times <code>x</code> occurs in a range</td><td><code>StaticRangeFrequency&lt;int&gt; Counting Values</code><br><code>f.count(l, r, x)</code></td><td class=mid><a href="#counting-values">Counting Values</a></td></tr>
+<tr><td>Find the mex of each of many ranges that you know in advance</td><td><code>rangeMex(a, qs)</code></td><td class=mid><a href="#mex">Mex</a></td></tr>
+<tr><td>Find the mex of a range when you do not know the other ranges yet</td><td><code>PersistentRangeMex p(a)</code><br><code>p.mex(l, r)</code></td><td class=mid><a href="#mex">Mex</a></td></tr>
+<tr><td>Find the value that fills more than half of a range</td><td><code>RangeMajority&lt;int&gt; Frequent Values</code><br><code>m.majority(l, r, res)</code></td><td class=mid><a href="#frequent-values">Frequent Values</a></td></tr>
+<tr><td>Find all values that occur at least <code>t</code> times in a range</td><td><code>RangeThresholdFrequency&lt;int&gt; Frequent Values</code><br><code>h.frequent(l, r, t)</code></td><td class=mid><a href="#frequent-values">Frequent Values</a></td></tr>
 </table>
 
 ### How to Use It
 
-The note above each step says what the step does. A result stands behind its line: `// = 12` means that the line gives 12. The first block makes what the other blocks use.
+To use this header, write `#include "02-Data Structures/032-static_range_queries.hpp"` at the top of your program. The path starts at the folder of the library. The note above each step says what the step does. The comment after a line shows its result: `// = 12` means that the line gives 12. The first block makes what the other blocks use.
 
-#### StaticRangeFrequency
+#### Counting Values
 
 ```cpp
 // Build a counter for the list 2, 0, 2, 1, 2, 5.
@@ -42,7 +42,15 @@ f.count(1, 3, 2);    // = 1
 f.count(0, 6, 9);    // = 0
 ```
 
-#### PersistentRangeMex
+```cpp
+// Write down three ranges: the whole list 2, 0, 2, 1, 2, 5, then [1, 3), and an empty range.
+vector<pair<int, int>> qs = {{0, 6}, {1, 3}, {4, 4}};
+
+// Count the number of different values in each range.
+staticRangeCountDistinct(a, qs);    // = {4, 2, 0}
+```
+
+#### Mex
 
 ```cpp
 // Build the struct for the list 2, 0, 2, 1, 2, 5.
@@ -60,7 +68,15 @@ later = PersistentRangeMex(a);
 later.mex(0, 2);    // = 1
 ```
 
-#### RangeMajority
+```cpp
+// Write down three ranges: the whole list 2, 0, 2, 1, 2, 5, then [1, 3), and an empty range.
+vector<pair<int, int>> qs = {{0, 6}, {1, 3}, {4, 4}};
+
+// Find the mex of each range.
+rangeMex(a, qs);    // = {3, 1, 0}
+```
+
+#### Frequent Values
 
 ```cpp
 // Build the struct for the list 2, 0, 2, 1, 2, 5.
@@ -76,8 +92,6 @@ res;                      // = 2
 m.majority(0, 6, res);    // = false
 ```
 
-#### RangeThresholdFrequency
-
 ```cpp
 // Build the struct for the list 2, 0, 2, 1, 2, 5.
 RangeThresholdFrequency<int> h(a);
@@ -90,27 +104,16 @@ h.frequent(0, 6, 2);    // = {(2, 3)}
 h.frequent(0, 4, 1);    // = {(0, 1), (1, 1), (2, 2)}
 ```
 
-#### Functions
-
-```cpp
-// Write down three ranges: the whole list 2, 0, 2, 1, 2, 5, then [1, 3), and an empty range.
-vector<pair<int, int>> qs = {{0, 6}, {1, 3}, {4, 4}};
-
-// Count the number of different values in each range.
-staticRangeCountDistinct(a, qs);    // = {4, 2, 0}
-
-// Find the mex of each range.
-rangeMex(a, qs);                    // = {3, 1, 0}
-```
-
 ### Good to Know
 
 The most important points come first.
 
-- **Valid ranges:** a range needs `0 <= l <= r <= n`. Otherwise the program stops at an `assert`.
 - **Mex types:** for the mex, the elements must be whole numbers of a type such as `int` or `lng`. With `char` or `bool`, the code does not compile. Negative elements have no effect.
-- **Mex length:** a `PersistentRangeMex` needs a list with fewer than 2^26 elements, which is about 67 million.
-- **Smaller parts:** to find all values that fill more than one third of a range, call `h.frequent(l, r, (r - l) / 3 + 1)`. This works for every other part in the same way.
+- **Valid ranges:** in a list of length `n`, a range needs `0 <= l <= r <= n`. Otherwise the program stops at an `assert`.
+- **Mex memory:** a `PersistentRangeMex` of 500000 elements needs about 120 MB. If you know all ranges in advance, `rangeMex` needs much less.
+- **Smaller parts:** a `RangeThresholdFrequency` also finds the values that fill more than one third of a range. Call `h.frequent(l, r, (r - l) / 3 + 1)` for that. This works for every other part in the same way.
+- **List comes later:** declare any of the structs without a list, such as `RangeMajority<int> m;`. Later, write `m = RangeMajority<int>(a);`.
+- **Other questions:** for the `k`-th smallest value of a range, or the number of elements less than `x`, use [`WaveletMatrix`](017-waveletmatrix.md). For the sum, use [`PrefixSum`](005-prefix_sum.md), and for the minimum, use [`SparseTable`](004-sparsetable.md).
 - **Printing:** `cout << f` writes the list, separated by spaces. A `PersistentRangeMex` does not store the list, so it writes the mex of `[0, 1)`, `[0, 2)`, and so on.
 
 ### Functions
@@ -134,17 +137,17 @@ The most important points come first.
 
 <table class="overview">
 <tr><th></th><th>Call</th><th>Gives</th><th>Time<br><span class="more">Memory</span></th></tr>
-<tr data-seen="0c5feea1"><th rowspan="2">StaticRangeFrequency</th><td><code>StaticRangeFrequency&lt;T&gt; f(a)</code></td><td>A counter for the list <code>a</code></td><td class=time>O(<i>n</i> log&nbsp;<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
+<tr data-seen="ec19855e"><th rowspan="3">Counting Values</th><td><code>staticRangeCountDistinct(a, qs)</code><br><code class="more">vector&lt;int&gt;</code></td><td>A list with the number of different values in each range of <code>qs</code><br><code>qs</code> is a list of pairs <code>{l, r}</code>, and the result has the same order</td><td class=time>O((<i>n</i> + <i>q</i>) log&nbsp;<i>n</i>)<br><span class="more">O(<i>n</i> + <i>q</i>)</span></td></tr>
+<tr data-seen="0c5feea1"><td><code>StaticRangeFrequency&lt;T&gt; f(a)</code></td><td>A counter for the list <code>a</code></td><td class=time>O(<i>n</i> log&nbsp;<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
 <tr data-seen="c8c257c8" data-bound="Q; O(1)"><td><code>f.count(l, r, x)</code><br><code class="more">int</code></td><td>The number of times <code>x</code> occurs in the range <code>[l, r)</code></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="92ada99f" data-bound="O(1); O(1)"><th rowspan="3">PersistentRangeMex</th><td><code>PersistentRangeMex p</code></td><td>A struct for an empty list<br><span class="more">Use it when you get the list later, and then write <code>p = PersistentRangeMex(a)</code></span></td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="5b35c210"><th rowspan="4">Mex</th><td><code>rangeMex(a, qs)</code><br><code class="more">vector&lt;int&gt;</code></td><td>A list with the mex of each range of <code>qs</code><br><code>qs</code> is a list of pairs <code>{l, r}</code>, and the result has the same order<br><span class="more">Use it when you know all ranges in advance, because it needs less memory</span></td><td class=time>O((<i>n</i> + <i>q</i>) log&nbsp;<i>n</i>)<br><span class="more">O(<i>n</i> + <i>q</i>)</span></td></tr>
+<tr data-seen="92ada99f" data-bound="O(1); O(1)"><td><code>PersistentRangeMex p</code></td><td>A struct for an empty list<br><span class="more">Use it when you get the list later, and then write <code>p = PersistentRangeMex(a)</code></span></td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="92ada99f"><td><code>PersistentRangeMex p(a)</code></td><td>A struct for the list <code>a</code><br><span class="more">Use it when you do not know all ranges in advance</span></td><td class=time>O(<i>n</i> log&nbsp;<i>n</i>)<br><span class="more">O(<i>n</i> log&nbsp;<i>n</i>)</span></td></tr>
 <tr data-seen="a6faa823" data-bound="Q; O(1)"><td><code>p.mex(l, r)</code><br><code class="more">int</code></td><td>The mex of the range <code>[l, r)</code></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="65a702e0"><th rowspan="2">RangeMajority</th><td><code>RangeMajority&lt;T&gt; m(a)</code></td><td>A struct for the list <code>a</code><br><span class="more">Use it to find the value that fills more than half of a range</span></td><td class=time>O(<i>n</i> log&nbsp;<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
+<tr data-seen="65a702e0"><th rowspan="4">Frequent Values</th><td><code>RangeMajority&lt;T&gt; m(a)</code></td><td>A struct for the list <code>a</code><br><span class="more">Use it to find the value that fills more than half of a range</span></td><td class=time>O(<i>n</i> log&nbsp;<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
 <tr data-seen="b73e5533" data-bound="Q; O(1)"><td><code>m.majority(l, r, res)</code><br><code class="more">bool</code></td><td>Writes the value that fills more than half of the range <code>[l, r)</code> into <code>res</code><br><code>true</code> if there is one. Otherwise <code>false</code>, and <code>res</code> does not change</td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="d4d3f9d6"><th rowspan="2">RangeThresholdFrequency</th><td><code>RangeThresholdFrequency&lt;T&gt; h(a)</code></td><td>A struct for the list <code>a</code><br><span class="more">Use it to find all values that occur often in a range</span></td><td class=time>O(<i>n</i> log&nbsp;<i>n</i>)<br><span class="more">O(<i>n</i> log&nbsp;<i>n</i>)</span></td></tr>
+<tr data-seen="d4d3f9d6"><td><code>RangeThresholdFrequency&lt;T&gt; h(a)</code></td><td>A struct for the list <code>a</code><br><span class="more">Use it to find all values that occur often in a range</span></td><td class=time>O(<i>n</i> log&nbsp;<i>n</i>)<br><span class="more">O(<i>n</i> log&nbsp;<i>n</i>)</span></td></tr>
 <tr data-seen="f8ca4607" data-bound="O((1 + d / t) * log(n)); O(1 + d / t)"><td><code>h.frequent(l, r, t)</code><br><code class="more">vector&lt;pair&lt;T, int&gt;&gt;</code></td><td>All values that occur at least <code>t</code> times in the range <code>[l, r)</code>, the smallest one first<br>Each pair holds a value and the number of times it occurs<br><code>t</code> must be at least 1</td><td class=time>O((1 + <i>d</i> / <i>t</i>) log&nbsp;<i>n</i>)<br><span class="more">O(1 + <i>d</i> / <i>t</i>)</span></td></tr>
-<tr data-seen="ec19855e"><th rowspan="2">Functions</th><td><code>staticRangeCountDistinct(a, qs)</code><br><code class="more">vector&lt;int&gt;</code></td><td>A list with the number of different values in each range of <code>qs</code><br><code>qs</code> is a list of pairs <code>{l, r}</code>, and the result has the same order</td><td class=time>O((<i>n</i> + <i>q</i>) log&nbsp;<i>n</i>)<br><span class="more">O(<i>n</i> + <i>q</i>)</span></td></tr>
-<tr data-seen="5b35c210"><td><code>rangeMex(a, qs)</code><br><code class="more">vector&lt;int&gt;</code></td><td>A list with the mex of each range of <code>qs</code><br><code>qs</code> is a list of pairs <code>{l, r}</code>, and the result has the same order<br><span class="more">Use it when you know all ranges in advance, because it needs less memory</span></td><td class=time>O((<i>n</i> + <i>q</i>) log&nbsp;<i>n</i>)<br><span class="more">O(<i>n</i> + <i>q</i>)</span></td></tr>
 </table>
 
 ### Lite Forms
@@ -164,27 +167,27 @@ ml.majority(0, 5, best);    // = true
 best;                       // = 2
 ```
 
-**Lines** counts the whole struct and all other code that it needs, without blank lines. `StaticRangeFrequency`, `RangeThresholdFrequency`, `staticRangeCountDistinct`, and `rangeMex` are short enough to copy as they are.
+**Lines** counts the whole struct and all other code that it needs, without blank lines. `staticRangeCountDistinct`, `StaticRangeFrequency`, `rangeMex`, and `RangeThresholdFrequency` are short enough to copy as they are.
 
 <table class="overview">
-<tr><th>Call</th><th>What Is Different</th><th>Lines</th></tr>
-<tr data-seen="119fe4a9"><td><code>PersistentRangeMexLite pl(a)</code></td><td>Always starts from a list, so <code>PersistentRangeMexLite pl;</code> does not compile<br>Cannot be printed with <code>cout</code></td><td class=time>29</td></tr>
-<tr data-seen="b5084a36"><td><code>RangeMajorityLite&lt;int&gt; ml(a)</code></td><td>Always starts from a list, so <code>RangeMajorityLite&lt;int&gt; ml;</code> does not compile<br>Cannot be printed with <code>cout</code></td><td class=time>27</td></tr>
+<tr><th></th><th>Call</th><th>What Is Different</th><th>Lines</th></tr>
+<tr data-seen="119fe4a9"><th rowspan="1">Mex</th><td><code>PersistentRangeMexLite pl(a)</code></td><td>Always starts from a list, so <code>PersistentRangeMexLite pl;</code> does not compile<br>Cannot be printed with <code>cout</code></td><td class=time>29</td></tr>
+<tr data-seen="b5084a36"><th rowspan="1">Frequent Values</th><td><code>RangeMajorityLite&lt;int&gt; ml(a)</code></td><td>Always starts from a list, so <code>RangeMajorityLite&lt;int&gt; ml;</code> does not compile<br>Cannot be printed with <code>cout</code></td><td class=time>27</td></tr>
 </table>
 
 ### Copying by Hand
 
-You only need this if you cannot run `grab`.
+The tool [`grab`](<../../09-Contest Testing/10-grab.py>) prints any function or struct with all the code it needs. You only need this part if you cannot run it.
 
 1. Paste `01-Core/01-template.hpp`.
-2. Find your function in the list and paste its pieces from top to bottom. The numbers behind a name are its first and last line.
+2. Find your function in the list and paste its pieces from top to bottom. The numbers after a name are its first and last line in [`032-static_range_queries.hpp`](<../032-static_range_queries.hpp>), or in the file that its row names. A row under Lite File counts the lines of the Lite file.
 3. "All of `Min`" means every step in the row of `Min`. That row also links its file.
 4. "In `static_range_queries_detail`" means that the pieces go inside that namespace. Write the namespace around them yourself, as shown below.
 5. Paste every piece only once, even if two functions need it.
 
 ```cpp
 namespace static_range_queries_detail {
-    // Paste occurrences and byRight here.
+    // Paste the pieces here, such as `occurrences`.
 } // namespace static_range_queries_detail
 ```
 
@@ -194,17 +197,17 @@ namespace static_range_queries_detail {
 <table class="overview">
 <tr><th></th><th>To Use</th><th>Paste From Top to Bottom</th></tr>
 <tr><th rowspan="6">Shared Pieces</th><td><code>MajorityVote</code><br>in <a href="../../02-Data%20Structures/000-monoids.hpp"><code>02-Data Structures/000-monoids.hpp</code></a></td><td><ol><li><code>MajorityVote</code> <span class="more">272–280</span></li></ol></td></tr>
-<tr><td><code>Min</code><br>in <a href="../../02-Data%20Structures/000-monoids.hpp"><code>02-Data Structures/000-monoids.hpp</code></a></td><td><ol><li>In <code>monoid_detail</code>: <code>highest</code> <span class="more">29–32</span></li><li><code>Min</code> <span class="more">43–48</span></li></ol></td></tr>
+<tr><td><code>Min</code><br>in <a href="../../02-Data%20Structures/000-monoids.hpp"><code>02-Data Structures/000-monoids.hpp</code></a></td><td><ol><li>In <code>monoid_detail</code>: <code>highest</code> <span class="more">75–78</span></li><li><code>Min</code> <span class="more">92–97</span></li></ol></td></tr>
 <tr><td><code>Fenwick</code><br>in <a href="../../02-Data%20Structures/002-fenwick.hpp"><code>02-Data Structures/002-fenwick.hpp</code></a></td><td><ol><li><code>Fenwick</code> <span class="more">7–82</span></li></ol></td></tr>
 <tr><td><code>SegmentTree</code><br>in <a href="../../02-Data%20Structures/003-segmenttree.hpp"><code>02-Data Structures/003-segmenttree.hpp</code></a></td><td><ol><li><code>SegmentTree</code> <span class="more">7–129</span></li></ol></td></tr>
 <tr><td><code>WaveletMatrix</code><br>in <a href="../../02-Data%20Structures/017-waveletmatrix.hpp"><code>02-Data Structures/017-waveletmatrix.hpp</code></a></td><td><ol><li><code>WaveletMatrix</code> <span class="more">7–117</span></li></ol></td></tr>
 <tr><td><code>PersistentSegmentTree</code><br>in <a href="../../02-Data%20Structures/018-persistentsegmenttree.hpp"><code>02-Data Structures/018-persistentsegmenttree.hpp</code></a></td><td><ol><li>In <code>persistentsegmenttree_detail</code>: <code>NoAction</code> <span class="more">6</span>, <code>Action</code> <span class="more">8–10</span></li><li><code>PersistentSegmentTree</code> <span class="more">15–195</span></li></ol></td></tr>
-<tr><th rowspan="6">This File</th><td><code>staticRangeCountDistinct</code></td><td><ol><li>All of <code>Fenwick</code></li><li>In <code>static_range_queries_detail</code>: <code>occurrences</code> <span class="more">11–18</span>, <code>byRight</code> <span class="more">20–26</span></li><li><code>staticRangeCountDistinct</code> <span class="more">30–45</span></li></ol></td></tr>
-<tr><td><code>StaticRangeFrequency</code></td><td><ol><li>In <code>static_range_queries_detail</code>: <code>occurrences</code> <span class="more">11–18</span></li><li><code>StaticRangeFrequency</code> <span class="more">48–76</span></li></ol></td></tr>
-<tr><td><code>rangeMex</code></td><td><ol><li>All of <code>Min</code></li><li>All of <code>SegmentTree</code></li><li>In <code>static_range_queries_detail</code>: <code>byRight</code> <span class="more">20–26</span></li><li><code>rangeMex</code> <span class="more">80–92</span></li></ol></td></tr>
-<tr><td><code>PersistentRangeMex</code></td><td><ol><li>All of <code>Min</code></li><li>All of <code>PersistentSegmentTree</code></li><li><code>PersistentRangeMex</code> <span class="more">95–120</span></li></ol></td></tr>
-<tr><td><code>RangeMajority</code></td><td><ol><li>All of <code>MajorityVote</code></li><li>All of <code>SegmentTree</code></li><li>In <code>static_range_queries_detail</code>: <code>occurrences</code> <span class="more">11–18</span></li><li><code>StaticRangeFrequency</code> <span class="more">48–76</span></li><li><code>RangeMajority</code> <span class="more">124–150</span></li></ol></td></tr>
-<tr><td><code>RangeThresholdFrequency</code></td><td><ol><li>All of <code>WaveletMatrix</code></li><li><code>RangeThresholdFrequency</code> <span class="more">154–179</span></li></ol></td></tr>
+<tr><th rowspan="2">Counting Values</th><td><code>staticRangeCountDistinct</code></td><td><ol><li>All of <code>Fenwick</code></li><li>In <code>static_range_queries_detail</code>: <code>occurrences</code> <span class="more">11–18</span>, <code>byRight</code> <span class="more">20–26</span></li><li><code>staticRangeCountDistinct</code> <span class="more">33–48</span></li></ol></td></tr>
+<tr><td><code>StaticRangeFrequency</code></td><td><ol><li>In <code>static_range_queries_detail</code>: <code>occurrences</code> <span class="more">11–18</span></li><li><code>StaticRangeFrequency</code> <span class="more">51–79</span></li></ol></td></tr>
+<tr><th rowspan="2">Mex</th><td><code>rangeMex</code></td><td><ol><li>All of <code>Min</code></li><li>All of <code>SegmentTree</code></li><li>In <code>static_range_queries_detail</code>: <code>byRight</code> <span class="more">20–26</span></li><li><code>rangeMex</code> <span class="more">86–98</span></li></ol></td></tr>
+<tr><td><code>PersistentRangeMex</code></td><td><ol><li>All of <code>Min</code></li><li>All of <code>PersistentSegmentTree</code></li><li><code>PersistentRangeMex</code> <span class="more">101–126</span></li></ol></td></tr>
+<tr><th rowspan="2">Frequent Values</th><td><code>RangeMajority</code></td><td><ol><li>All of <code>MajorityVote</code></li><li>All of <code>SegmentTree</code></li><li>In <code>static_range_queries_detail</code>: <code>occurrences</code> <span class="more">11–18</span></li><li><code>StaticRangeFrequency</code> <span class="more">51–79</span></li><li><code>RangeMajority</code> <span class="more">133–159</span></li></ol></td></tr>
+<tr><td><code>RangeThresholdFrequency</code></td><td><ol><li>All of <code>WaveletMatrix</code></li><li><code>RangeThresholdFrequency</code> <span class="more">163–188</span></li></ol></td></tr>
 <tr><th rowspan="2">Lite File</th><td><code>PersistentRangeMexLite</code></td><td><ol><li><code>PersistentRangeMexLite</code> <span class="more">7–41</span></li></ol></td></tr>
 <tr><td><code>RangeMajorityLite</code></td><td><ol><li><code>RangeMajorityLite</code> <span class="more">45–77</span></li></ol></td></tr>
 </table>

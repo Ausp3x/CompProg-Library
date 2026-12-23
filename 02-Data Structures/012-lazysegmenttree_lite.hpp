@@ -119,14 +119,14 @@ struct RollbackLazySegmentTreeLite {
     T get(int p) { assert(0 <= p && p < n); return prod(p, p + 1); }
     // T: O(1); M: O(1)
     T allProd() const { return d[1]; }
-    // T: O(1); M: O(1)
-    int snapshot() const { return int(his.size()); }
     // T: O(n); M: O(n)
     vector<T> values() const {
         vector<U> f = lz; vector<T> res(d.begin() + base, d.begin() + base + n);
         for (int k = 2; k < base; ++k) { f[k] = composition(f[k / 2], f[k]); }
         for (int i = 0; i < n; ++i) { res[i] = mapping(f[(base + i) / 2], res[i]); }
         return res;}
+    // T: O(1); M: O(1)
+    int snapshot() const { return int(his.size()); }
 
     void set(int p, const T &x) {
         assert(0 <= p && p < n);

@@ -13,6 +13,9 @@ struct RollbackDSU {
         par.resize(n); iota(par.begin(), par.end(), 0);
         siz.assign(n, 1);}
 
+    // R: the number of live records
+    int snapshot() const { return int(his.size()); }
+
     // E: appends one record, for a redundant call too
     bool uniteSets(int u, int v) {
         u = findSet(u); v = findSet(v);
@@ -39,8 +42,6 @@ struct RollbackDSU {
     bool isSameSet(int u, int v) const { return findSet(u) == findSet(v); }
     int size(int u) const { return siz[findSet(u)]; }
     int count() const { return ncon; }
-    // R: the number of live records
-    int snapshot() const { return int(his.size()); }
     // T: O(n); M: O(n)
     vector<vector<int>> groups() const {
         vector<int> id(n, -1);

@@ -28,6 +28,7 @@ with groups alone, and the validator holds every other one to the layout and its
 `### Internals` of the evidence document: missing while the header has tags, a tag without its Guard item or with two, a Guard item on an untagged
 statement or on two tagged lines, an item without a note, a statement and a name the header does not hold -> test_internals; a Lite form's
 tags against the items of its header's document that name a `...Lite` declaration, the others left to the header -> test_internals_lite;
+one order of methods in the structs of a folder, and none across folders -> test_layout_methods;
 a header outside CONVERTED under `--braces` keeps the cap and is not held to the shapes -> test_unconverted;
 a module (`#`, 04-python.md): the shapes, tag and Internals of a header, with a comment mark inside a string literal, a decorator and a nested
 function; docstrings of a module, class and function, a trailing note, a comment in a body, a sentence, a data line naming another name, a
@@ -387,6 +388,19 @@ class Box:
             (folder / '001-x.hpp').write_text(body)
             r = run(folder / '001-x.hpp')
             self.assertEqual((r.returncode, part in r.stdout), (code, True), r.stdout + r.stderr)
+
+    def test_layout_methods(self):
+        """Two structs of one folder hold their methods in one order; structs of two folders need not."""
+        paths = {}
+        for name, folder, methods in (('A', 'a', 'size get'), ('B', 'a', 'get size'), ('C', 'b', 'get size')):
+            paths[name] = Path(self.dir.name) / folder / f'00{len(paths) + 1}-{name.lower()}.hpp'
+            paths[name].parent.mkdir(exist_ok=True)
+            paths[name].write_text(f'#pragma once\n\nstruct {name} {{\n' + ''.join(f'    int {m}() {{ return 1; }}\n' for m in methods.split()) + '};\n')
+        run = lambda *k: subprocess.run([sys.executable, str(VALIDATOR), '--layout', *(str(paths[n]) for n in k)], capture_output=True, text=True)
+        self.assertEqual((run('A', 'C').returncode, run('A', 'C').stdout.strip()), (0, 'no layout violations'))
+        r = run('A', 'B', 'C')
+        self.assertEqual((r.returncode, r.stdout.strip()),
+                         (1, f'Layout: {paths["B"]}:5: `B` holds `get` above `size`, and `A` holds them the other way round'), r.stderr)
 
     def test_layout_pending(self):
         """The real lists: LAYOUT_PENDING holds converted headers with groups alone, and each other one passes its rules."""

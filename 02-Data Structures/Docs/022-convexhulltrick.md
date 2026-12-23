@@ -1,4 +1,4 @@
-# 022-convexhulltrick.hpp — Evidence
+# 022-convexhulltrick.hpp
 
 ## Overview
 
@@ -7,29 +7,30 @@ This header keeps a set of lines `y = m * x + b`. At any position `x`, it finds 
 **Terms:**
 
 - **Slope:** the number `m` of a line `m * x + b`. The line `2 * x + 1` has the slope 2.
-- **Range `[l, r)`:** the positions from `l` up to `r - 1`. The position `r` itself is not included. The range `[1, 4)` holds the positions 1, 2, and 3.
+- **Range `[l, r)` of `x`:** the whole numbers from `l` up to `r - 1`. The range `[1, 4)` holds 1, 2, and 3. If a problem includes both ends `l` and `r`, this is the range `[l, r + 1)` here.
 - **Segment:** a line that counts only at the positions of a range `[l, r)`.
 - **Version:** one state of the data. The versions have the numbers 0, 1, 2, and so on, in the order in which they were made.
-- **Id:** the number of a line. The first line added has the id 0, the next one has the id 1, and so on. In a `PerMonotoneCHT`, the id is the number of the version that the line made.
+- **Id:** the number of a line. The first line added has the id 0, the next one has the id 1, and so on.
 - **Parabola:** the function `a * (x - p)^2 + c`. With `a = 1`, `p = 3`, and `c = 2`, it has the value 3 at `x = 4`.
 
 ### Which One to Use
 
-This table shows the most common tasks, and the code for each. The last column links an example. The part Functions below lists everything in this header. The library writes `lng` for a whole number with 64 bits.
+This table shows the most common tasks, and the code for each. The last column links an example. The part [Functions](#functions) lists everything in this header. The library writes `lng` for a whole number with 64 bits.
 
 <table class="overview">
 <tr><th>You Want To</th><th>Use</th><th>Example</th></tr>
 <tr><td>Find the smallest value and its line, when the slopes only grow or only shrink</td><td><code>MonotoneCHT&lt;&gt; h</code><br><code>h.query(x)</code></td><td class=mid><a href="#monotonecht">MonotoneCHT</a></td></tr>
-<tr><td>Do the same for many positions <code>x</code> when these also only grow or only shrink</td><td><code>MonotoneCHT&lt;&gt; h</code><br><code>h.queryMonotone(x)</code></td><td class=mid><a href="#monotonecht">MonotoneCHT</a></td></tr>
-<tr><td>Take back the line that you added last</td><td><code>RollbackCHT&lt;&gt; r</code><br><code>r.undo()</code></td><td class=mid><a href="#rollbackcht">RollbackCHT</a></td></tr>
-<tr><td>Keep every version, and find the smallest value at <code>x</code> in any of them</td><td><code>PerMonotoneCHT&lt;&gt; p</code><br><code>p.query(v, x)</code></td><td class=mid><a href="#permonotonecht">PerMonotoneCHT</a></td></tr>
+<tr><td>Find the smallest value at many <code>x</code>, when both these and the slopes only grow or shrink</td><td><code>MonotoneCHT&lt;&gt; h</code><br><code>h.queryMonotone(x)</code></td><td class=mid><a href="#monotonecht">MonotoneCHT</a></td></tr>
+<tr><td>Find the smallest value of <code>a * (x - p)^2 + c</code> when the numbers <code>p</code> only grow or shrink</td><td><code>MonotoneCHT&lt;&gt; h</code><br><code>h.addParabola(a, p, c)</code><br><code>h.queryParabola(a, x)</code></td><td class=mid><a href="#monotonecht">MonotoneCHT</a></td></tr>
+<tr><td>Take back the last line, when no slope is greater than the one before it</td><td><code>RollbackCHT&lt;&gt; r</code><br><code>r.undo()</code></td><td class=mid><a href="#rollbackcht">RollbackCHT</a></td></tr>
+<tr><td>Keep every version, when no slope is greater than the one before it</td><td><code>PerMonotoneCHT&lt;&gt; p</code><br><code>p.query(v, x)</code></td><td class=mid><a href="#permonotonecht">PerMonotoneCHT</a></td></tr>
 <tr><td>Find the smallest value of all lines at <code>x</code>, for lines in any order</td><td><code>LineContainer&lt;&gt; c</code><br><code>c.query(x)</code></td><td class=mid><a href="#linecontainer">LineContainer</a></td></tr>
 <tr><td>Add lines and segments first, and then find the smallest value at many positions at once</td><td><code>StaticSegmentCHT&lt;&gt; s</code><br><code>s.query(positions)</code></td><td class=mid><a href="#staticsegmentcht">StaticSegmentCHT</a></td></tr>
 </table>
 
 ### How to Use It
 
-The note above each step says what the step does. A result stands behind its line: `// = 12` means that the line gives 12.
+To use this header, write `#include "02-Data Structures/022-convexhulltrick.hpp"` at the top of your program. The path starts at the folder of the library. The note above each step says what the step does. The comment after a line shows its result: `// = 12` means that the line gives 12.
 
 #### MonotoneCHT
 
@@ -172,12 +173,12 @@ s.query({1, 3, 6});    // = {1, -5, 6}
 
 The most important points come first.
 
-- **Large values:** `m * x` and `m * x + b` must fit into 64 bits at every `x` that you ask for. Otherwise the results can be wrong. `m` and `b` must also lie strictly between -2^62 and 2^62, or the program stops at an `assert`.
+- **Large numbers:** `m * x` and `m * x + b` must fit into 64 bits at every `x` that you ask for. Otherwise the results can be wrong. `m` and `b` must also lie strictly between -2^62 and 2^62, or the program stops at an `assert`.
 - **Parabolas:** all parabolas of a struct must have the same `a`, and `queryParabola` needs this `a` too. Never put lines and parabolas into the same struct. A parabola is stored as the line with `m = -2 * a * p` and `b = a * p^2 + c`. Every rule for lines holds for this line too.
-- **Order for `MonotoneCHT`:** no slope may lie strictly between two earlier slopes. After the slopes 5 and 2, the slopes 7 and 1 are fine, but 3 is not. Otherwise the program stops at an `assert`.
-- **Order otherwise:** in `RollbackCHT` and `PerMonotoneCHT`, no slope may be greater than the one before it. For the greatest value, no slope may be smaller. Otherwise the program stops at an `assert`.
+- **Order for `MonotoneCHT`:** no slope may lie strictly between two earlier slopes. After the slopes 5 and 2, the slopes 7 and 1 are fine, but 3 stops the program at an `assert`.
+- **Order otherwise:** in `RollbackCHT` and `PerMonotoneCHT`, no slope may be greater than the one before it. For the greatest value, none may be smaller. Otherwise the program stops at an `assert`. If your slopes go the other way, add every line with `-m` in place of `m`, and ask for `-x` in place of `x`.
 - **Nothing to undo:** `r.undo()` needs at least one line. Otherwise the program stops at an `assert`.
-- **No line there:** if no line counts at `x`, the value is the constant `NONE`, and the id is -1. `NONE` is the greatest possible number, or the smallest possible one in a struct for the greatest value.
+- **No line there:** if no line counts at `x`, the value is the constant `h.NONE`, and the id is -1. Check the id before you calculate with the value. `NONE` is the greatest possible number, or the smallest possible one in a struct for the greatest value.
 - **Decimal numbers:** write `MonotoneCHT<false, double>`. The results then have small rounding errors.
 - **Printing:** `cout << h` writes `m` and `b` of the lines. A line that can no longer have the smallest value may be missing. A `PerMonotoneCHT` writes only its newest version, and a `StaticSegmentCHT` leaves out the ranges.
 
@@ -209,13 +210,13 @@ The most important points come first.
 <tr data-seen="3d54588b" data-bound="Q; O(1)"><td><code>h.query(x)</code><br><code class="more">pair&lt;T, int&gt;</code></td><td>A pair: the smallest value of all lines at <code>x</code>, and the id of the line that has it<br>The greatest value instead for <code>MonotoneCHT&lt;true&gt;</code><br>Of several such lines, the one with the greatest slope, or the smallest slope for <code>true</code><br>The pair (<code>NONE</code>, -1) if there is no line<br><span class="more">Use it for positions in any order</span></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="d210b1b9" data-bound="Q; O(1)"><td><code>h.queryParabola(a, x)</code><br><code class="more">pair&lt;T, int&gt;</code></td><td>A pair: the smallest value of all parabolas at <code>x</code>, and the id of the parabola that has it<br>The greatest value instead for <code>MonotoneCHT&lt;true&gt;</code><br>The pair (<code>NONE</code>, -1) if there is no parabola</td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="bdff85a6" data-bound="O(n), O(1) amortized for sorted whole numbers; O(1)"><td><code>h.queryMonotone(x)</code><br><code class="more">pair&lt;T, int&gt;</code></td><td>A pair: the smallest value of all lines at <code>x</code>, and the id of the line that has it<br>The greatest value instead for <code>MonotoneCHT&lt;true&gt;</code><br>Of several such lines, the one with the greatest slope, or the smallest slope for <code>true</code><br>The pair (<code>NONE</code>, -1) if there is no line<br><span class="more">Use it when the positions are whole numbers that only grow or only shrink</span></td><td class=time>O(<i>n</i>)<br>O(1) amortized for sorted whole numbers<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="8dc942d4"><th rowspan="6">RollbackCHT</th><td><code>RollbackCHT&lt;&gt; r</code></td><td>A struct without lines<br><span class="more">Use it when you must take back lines, such as in a walk through a tree</span></td><td class=time>O(1)<br><span class="more">O(<i>n</i>)</span></td></tr>
+<tr data-seen="8dc942d4"><th rowspan="6">RollbackCHT</th><td><code>RollbackCHT&lt;&gt; r</code></td><td>A struct without lines<br><span class="more">Use it when you must take back lines, such as in a walk through a tree</span><br>No slope may be greater than the one before it, or smaller for <code>RollbackCHT&lt;true&gt;</code></td><td class=time>O(1)<br><span class="more">O(<i>n</i>)</span></td></tr>
 <tr data-seen="89f36703" data-bound="U; O(1)"><td><code>r.addLine(m, b)</code><br><code class="more">void</code></td><td>Adds the line <code>m * x + b</code>, whose id is the number of lines before it<br>Lines that you took back do not count</td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="35cbcc7e" data-bound="U; O(1)"><td><code>r.addParabola(a, p, c)</code><br><code class="more">void</code></td><td>Adds the parabola <code>a * (x - p)^2 + c</code>, whose id is the number of parabolas before it<br>Parabolas that you took back do not count</td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="22a356fe" data-bound="O(1); O(1)"><td><code>r.undo()</code><br><code class="more">void</code></td><td>Takes back the last line or parabola</td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="93baaf9d" data-bound="Q; O(1)"><td><code>r.query(x)</code><br><code class="more">pair&lt;T, int&gt;</code></td><td>A pair: the smallest value of all lines at <code>x</code>, and the id of the line that has it<br>The greatest value instead for <code>RollbackCHT&lt;true&gt;</code><br>Of several such lines, the one with the greatest slope, or the smallest slope for <code>true</code><br>The pair (<code>NONE</code>, -1) if there is no line</td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="69b5521e" data-bound="Q; O(1)"><td><code>r.queryParabola(a, x)</code><br><code class="more">pair&lt;T, int&gt;</code></td><td>A pair: the smallest value of all parabolas at <code>x</code>, and the id of the parabola that has it<br>The greatest value instead for <code>RollbackCHT&lt;true&gt;</code><br>The pair (<code>NONE</code>, -1) if there is no parabola</td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="6dcdffca"><th rowspan="5">PerMonotoneCHT</th><td><code>PerMonotoneCHT&lt;&gt; p</code></td><td>A struct whose version 0 has no lines<br><span class="more">Use it when you still need older versions after a change</span></td><td class=time>O(1)<br><span class="more">O(<i>n</i>)</span></td></tr>
+<tr data-seen="6dcdffca"><th rowspan="5">PerMonotoneCHT</th><td><code>PerMonotoneCHT&lt;&gt; p</code></td><td>A struct whose version 0 has no lines<br><span class="more">Use it when you still need older versions after a change</span><br>No slope may be greater than the one before it, or smaller for <code>PerMonotoneCHT&lt;true&gt;</code></td><td class=time>O(1)<br><span class="more">O(<i>n</i>)</span></td></tr>
 <tr data-seen="da49cce3" data-bound="U; O(1)"><td><code>p.addLine(v, m, b)</code><br><code class="more">int</code></td><td>Makes a new version from version <code>v</code>, with the line <code>m * x + b</code><br>Returns the number of the new version, which is also the id of the line</td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="ec510659" data-bound="U; O(1)"><td><code>p.addParabola(v, a, p, c)</code><br><code class="more">int</code></td><td>Makes a new version from version <code>v</code>, with the parabola <code>a * (x - p)^2 + c</code><br>Returns the number of the new version, which is also the id of the parabola</td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="bc50e428" data-bound="Q; O(1)"><td><code>p.query(v, x)</code><br><code class="more">pair&lt;T, int&gt;</code></td><td>A pair: the smallest value at <code>x</code> in version <code>v</code>, and the id of the line that has it<br>The greatest value instead for <code>PerMonotoneCHT&lt;true&gt;</code><br>Of several such lines, the one with the greatest slope, or the smallest slope for <code>true</code><br>The pair (<code>NONE</code>, -1) if version <code>v</code> has no lines</td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
@@ -258,16 +259,16 @@ hl.query(3);    // = (7, 1)
 
 ### Copying by Hand
 
-You only need this if you cannot run `grab`.
+The tool [`grab`](<../../09-Contest Testing/10-grab.py>) prints any function or struct with all the code it needs. You only need this part if you cannot run it.
 
 1. Paste `01-Core/01-template.hpp`.
-2. Find your function in the list and paste its pieces from top to bottom. The numbers behind a name are its first and last line.
+2. Find your function in the list and paste its pieces from top to bottom. The numbers after a name are its first and last line in [`022-convexhulltrick.hpp`](<../022-convexhulltrick.hpp>). A row under Lite File counts the lines of the Lite file.
 3. "In `cht_detail`" means that the pieces go inside that namespace. Write the namespace around them yourself, as shown below.
 4. Paste every piece only once, even if two functions need it.
 
 ```cpp
 namespace cht_detail {
-    // Paste inDomain, Wide, bad, notWorse, and plusSquare here.
+    // Paste the pieces here, such as `inDomain`.
 } // namespace cht_detail
 ```
 

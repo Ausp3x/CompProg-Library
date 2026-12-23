@@ -1,4 +1,4 @@
-# 018-persistentsegmenttree.hpp — Evidence
+# 018-persistentsegmenttree.hpp
 
 ## Overview
 
@@ -7,34 +7,35 @@ This header keeps every version of a list. Each change makes a new version, and 
 **Terms:**
 
 - **Version:** one state of the data. The versions have the numbers 0, 1, 2, and so on, in the order in which they were made.
-- **Range `[l, r)`:** the positions from `l` up to `r - 1`. The position `r` itself is not included. The range `[1, 4)` holds the positions 1, 2, and 3.
-- **Operation:** a struct from [`000-monoids.hpp`](000-monoids.md) whose function `op` combines two values. `Sum<int>` adds them, and `Min<int>` takes the smaller one.
+- **Range `[l, r)`:** the positions from `l` up to `r - 1`, where the first element has position 0. The range `[1, 4)` holds the positions 1, 2, and 3. If a problem counts from 1 and includes both ends, its range from `l` to `r` is `[l - 1, r)` here.
+- **Operation:** a struct from [`000-monoids.hpp`](000-monoids.md) whose function `op` combines two values. `Sum<lng>` adds them, and `Min<int>` takes the smaller one.
 - **Change:** something that happens to every element of a range at once, such as adding 5 to each.
-- **Operation with changes:** an operation that also says what a change does to an element. `RangeAddRangeMin<int>` adds a number to each element of a range, and finds the minimum of a range.
+- **Operation with changes:** a struct from [`000-monoids.hpp`](000-monoids.md) whose function `op` combines two elements. It also says what a change does to an element. `RangeAddRangeMin<int>` adds a number to each element of a range, and finds the minimum of a range.
 - **Neutral value:** the value that changes nothing when it is combined with another. It is 0 for `Sum`, and the greatest possible number for `Min`.
-- **Condition `pred`:** a function that gets the result of a range, such as its sum, and returns `true` or `false`. If it returns `false` for a range, it must also return `false` for every longer range that contains this one.
+- **Condition `pred`:** a function that gets the result of a range, such as its sum, and returns `true` or `false`. If it returns `false` for a range, it must also return `false` for every longer range that contains this one. So a limit on the sum, such as `s <= 14`, works only if no element is negative.
 
 ### Which One to Use
 
-This table shows the most common tasks, and the code for each. The last column links an example. The part Functions below lists everything in this header. The library writes `lng` for a whole number with 64 bits.
+This table shows the most common tasks, and the code for each. The last column links an example. The part [Functions](#functions) lists everything in this header. The library writes `lng` for a whole number with 64 bits.
 
-Here, `A` stands for an operation, `a` for a list, `n` for the length of a list, and `f` for a change.
+Here, `A` stands for an operation, `a` for a list, `n` for the length of a list, and `f` for a change. The table of [`000-monoids.hpp`](000-monoids.md#which-one-to-use) helps to choose `A`.
 
 <table class="overview">
 <tr><th>You Want To</th><th>Use</th><th>Example</th></tr>
-<tr><td>Change a list, and find the minimum, the sum, or a similar result in any version</td><td><code>PersistentSegmentTree&lt;A&gt; t(a)</code><br><code>t.set(v, i, x)</code><br><code>t.prod(v, l, r)</code></td><td class=mid><a href="#mutation">Mutation</a></td></tr>
-<tr><td>Replace the range <code>[l, r)</code> of version <code>v</code> by the same range of version <code>w</code></td><td><code>PersistentSegmentTree&lt;A&gt; t(a)</code><br><code>t.copyRange(v, w, l, r)</code></td><td class=mid><a href="#mutation">Mutation</a></td></tr>
+<tr><td>Change a list, and find the minimum, the sum, or a similar result in any version</td><td><code>PersistentSegmentTree&lt;A&gt; t(a)</code><br><code>t.set(v, i, x)</code><br><code>t.prod(v, l, r)</code></td><td class=mid><a href="#persistentsegmenttree-mutation">PersistentSegmentTree: Mutation</a></td></tr>
+<tr><td>Change whole ranges, and find the result of a range in any version</td><td><code>PersistentSegmentTree&lt;A&gt; t(a)</code><br><code>t.apply(v, l, r, f)</code><br><code>t.prod(v, l, r)</code></td><td class=mid><a href="#persistentsegmenttree-mutation">PersistentSegmentTree: Mutation</a></td></tr>
+<tr><td>Replace the range <code>[l, r)</code> of version <code>v</code> by the same range of version <code>w</code></td><td><code>PersistentSegmentTree&lt;A&gt; t(a)</code><br><code>t.copyRange(v, w, l, r)</code></td><td class=mid><a href="#persistentsegmenttree-mutation">PersistentSegmentTree: Mutation</a></td></tr>
 <tr><td>Change whole ranges, and read only single positions</td><td><code>PersistentDualSegmentTree&lt;A&gt; u(n)</code><br><code>u.apply(v, l, r, f)</code><br><code>u.get(v, i)</code></td><td class=mid><a href="#persistentdualsegmenttree">PersistentDualSegmentTree</a></td></tr>
-<tr><td>Find the k-th smallest value of a range in a list that never changes</td><td><code>PersistentValueTree&lt;int&gt; w(a)</code><br><code>w.rangeKth(l, r, k)</code></td><td class=mid><a href="#persistentvaluetree">PersistentValueTree</a></td></tr>
+<tr><td>Find the <code>k</code>-th smallest value of a range in a list that never changes, from <code>k = 0</code> on</td><td><code>PersistentValueTree&lt;int&gt; w(a)</code><br><code>w.rangeKth(l, r, k)</code></td><td class=mid><a href="#persistentvaluetree">PersistentValueTree</a></td></tr>
 <tr><td>Count the number of elements of a range that are less than <code>x</code></td><td><code>PersistentValueTree&lt;int&gt; w(a)</code><br><code>w.countLess(l, r, x)</code></td><td class=mid><a href="#persistentvaluetree">PersistentValueTree</a></td></tr>
 <tr><td>Count the number of different values in a range</td><td><code>PersistentDistinctCount&lt;int&gt; y(a)</code><br><code>y.countDistinct(l, r)</code></td><td class=mid><a href="#persistentdistinctcount">PersistentDistinctCount</a></td></tr>
 </table>
 
 ### How to Use It
 
-The note above each step says what the step does. A result stands behind its line: `// = 12` means that the line gives 12. The first block makes what the other blocks use.
+To use this header, write `#include "02-Data Structures/018-persistentsegmenttree.hpp"` at the top of your program. The path starts at the folder of the library. The note above each step says what the step does. The comment after a line shows its result: `// = 12` means that the line gives 12. The first block makes what the other blocks use.
 
-#### Construction
+#### PersistentSegmentTree: Construction
 
 ```cpp
 // Include one more header. It holds `Sum`, `RangeAddRangeMin`, and many other operations.
@@ -45,7 +46,7 @@ The note above each step says what the step does. A result stands behind its lin
 vector<lng> a = {5, 3, 8, 4};
 PersistentSegmentTree<RangeAddRangeMin<lng>> t(a);
 
-// Build a tree with a billion zeros. This needs almost no time and no memory.
+// Build a tree with a billion zeros. This takes almost no time and almost no memory.
 PersistentSegmentTree<Sum<lng>> z(1000000000, 0);
 
 // Build a tree with 5 neutral values, which are zeros here. Make room for 1000 tree nodes.
@@ -66,7 +67,7 @@ s.reset();
 s.versionCount();    // = 1
 ```
 
-#### Access
+#### PersistentSegmentTree: Access
 
 ```cpp
 // Read the element at position 1 of version 0.
@@ -85,7 +86,7 @@ t.versionCount();    // = 1
 t.nodeCount();       // = 7
 ```
 
-#### Mutation
+#### PersistentSegmentTree: Mutation
 
 ```cpp
 // Make a new version from version 0, with 9 at position 1.
@@ -119,7 +120,7 @@ int whole = t.merge(parts.first, parts.second);    // = 7
 t.toVector(whole);                                 // = {5, 3, 8, 4}
 ```
 
-#### Queries
+#### PersistentSegmentTree: Queries
 
 ```cpp
 // Build a tree that finds sums, from the list 5, 3, 8, 4.
@@ -187,7 +188,7 @@ u.toVector(0);       // = {0, 0, 0, 0, 0}
 vector<int> v = {4, 1, 3, 1, 5};
 PersistentValueTree<int> w(v);
 
-// Find the third smallest value of the range [0, 5). The numbers of the places start at 0.
+// Find the third smallest value of the range [0, 5). Here, `k` counts from 0, so it is 2.
 w.rangeKth(0, 5, 2);         // = 3
 
 // Find the second greatest value of the range [0, 5).
@@ -233,8 +234,8 @@ x.sumLess(0, 5, 4);    // = 90
 
 ```cpp
 // Build a counter for the list 7, 2, 7, 5, 2.
-vector<int> colors = {7, 2, 7, 5, 2};
-PersistentDistinctCount<int> y(colors);
+vector<int> colours = {7, 2, 7, 5, 2};
+PersistentDistinctCount<int> y(colours);
 
 // Count the number of different values in the whole list. They are 2, 5, and 7.
 y.countDistinct(0, 5);    // = 3
@@ -247,12 +248,12 @@ y.countDistinct(0, 3);    // = 2
 
 The most important points come first.
 
-- **Neutral values:** most operations leave a neutral value as it is, so adding 5 to it does nothing. All positions of `t(n)` hold it. Call `set` first, or start from a list.
-- **Sums with changes:** with `RangeAddRangeSum<lng>`, store `RangeAddRangeSum<lng>::leaf(x)` for the element `x`, and read the field `sum` of a result. If both versions of a `merge` hold an element at a position, later changes count twice there.
-- **Empty range:** its result is the neutral value. The condition for `maxRight` and `minLeft` must accept it.
-- **Valid arguments:** the version must exist, a position must be inside the list, and a range needs `0 <= l <= r <= n`. Otherwise the program stops at an `assert`.
+- **Neutral values:** every position of `PersistentSegmentTree<A> t(n)` starts with the neutral value, and most changes do nothing to it. So adding 5 to such a list has no effect. Give each position an element with `set` first, or start from a list.
+- **Sums:** with `RangeAddRangeSum<lng>`, store `RangeAddRangeSum<lng>::leaf(x)` for the element `x`, and read the field `sum` of a result. If both versions of a `merge` hold an element at a position, later changes count twice there.
+- **Valid positions:** a position must be inside the list of length `n`, and a range needs `0 <= l <= r <= n`. The version must exist. Otherwise the program stops at an `assert`.
 - **Weights:** `kthSum` and `sumLess` need a tree with weights. Otherwise the program stops at an `assert`. If the weights do not have the type `lng`, write their type second, as in `PersistentValueTree<int, double>`.
-- **Memory:** in a list of 200000 elements, one call of `apply` can add about 70 tree nodes. If memory is tight, call `reserve` first, so that the tree does not take more than it needs.
+- **Empty range:** its result is the neutral value. The condition for `maxRight` and `minLeft` must accept it.
+- **Memory:** in a list of 200000 elements, one call of `set` adds up to 19 tree nodes, or up to 37 after calls of `apply`. One call of `apply` can add about 70. If memory is tight, add up the nodes of all calls, and pass the sum to `reserve` first.
 - **Less memory:** if the order of the changes does not matter, such as for adding, write `PersistentSegmentTree<A, true>`. Then `apply` adds fewer nodes.
 - **Printing:** `cout << t` writes the elements of the newest version, and `cout << u` its changes. A `PersistentValueTree` writes its list. A `PersistentDistinctCount` writes the position of the previous equal element for each element, or -1.
 
@@ -269,7 +270,7 @@ The most important points come first.
 - **`A`:** the operation, such as `Sum<lng>`, or the operation with changes, such as `RangeAddRangeMin<lng>`
 - **`F`:** the type of a change, such as `lng`
 - **`S`:** the type of the elements, such as `lng`
-- **`T`:** the type of the elements in the last two structs, such as `int`
+- **`T`:** the type of the elements of a `PersistentValueTree` or a `PersistentDistinctCount`
 - **`W`:** the type of the weights. It is `lng` if you leave it out
 
 **Symbols in the Last Column:**
@@ -280,15 +281,42 @@ The most important points come first.
 - ***n*:** the length of the list
 - ***q*:** the number of changes
 
+**`PersistentSegmentTree`:**
+
+<table class="overview">
+<tr><th></th><th>Call</th><th>Gives</th><th>Time<br><span class="more">Memory</span></th></tr>
+<tr data-seen="12aa4d8c" data-bound="O(1); O(q * log(n) + K)"><th rowspan="5">Construction</th><td><code>PersistentSegmentTree&lt;A&gt; t(n)</code></td><td>Version 0 holds <code>n</code> neutral values<br><span class="more">Use it for a long list in which only few positions ever get a value</span></td><td class=time>O(1)<br><span class="more">O(<i>q</i> log&nbsp;<i>n</i> + <i>K</i>)</span></td></tr>
+<tr data-seen="12aa4d8c" data-bound="O(log(n)^2); O(q * log(n) + K)"><td><code>PersistentSegmentTree&lt;A&gt; t(n, x)</code></td><td>Version 0 holds <code>n</code> copies of <code>x</code></td><td class=time>O(log<sup>2</sup>&nbsp;<i>n</i>)<br><span class="more">O(<i>q</i> log&nbsp;<i>n</i> + <i>K</i>)</span></td></tr>
+<tr data-seen="12aa4d8c" data-bound="O(n); O(n + q * log(n) + K)"><td><code>PersistentSegmentTree&lt;A&gt; t(a)</code></td><td>Version 0 holds the elements of the list <code>a</code></td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i> + <i>q</i> log&nbsp;<i>n</i> + <i>K</i>)</span></td></tr>
+<tr data-seen="6656222f" data-bound="O(N); O(N)"><td><code>t.reserve(nodes)</code><br><code class="more">void</code></td><td>Makes room for that many tree nodes, which saves time and memory while the tree grows</td><td class=time>O(<i>N</i>)<br><span class="more">O(<i>N</i>)</span></td></tr>
+<tr data-seen="0ffd2982" data-bound="O(N); O(1)"><td><code>t.reset()</code><br><code class="more">void</code></td><td>Deletes all versions, and starts again with version 0, which holds <code>n</code> neutral values</td><td class=time>O(<i>N</i>)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="70672b2f" data-bound="Q; O(1)"><th rowspan="5">Access</th><td><code>t.get(v, i)</code><br><code class="more">S</code></td><td>The element at position <code>i</code> of version <code>v</code></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="5ea69007" data-bound="O(1); O(1)"><td><code>t.allProd(v)</code><br><code class="more">S</code></td><td>The result of the whole list in version <code>v</code></td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="7f2697ab"><td><code>t.toVector(v)</code><br><code class="more">vector&lt;S&gt;</code></td><td>All elements of version <code>v</code> in order</td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
+<tr data-seen="4a408481" data-bound="O(1); O(1)"><td><code>t.versionCount()</code><br><code class="more">int</code></td><td>The number of versions, with version 0 included</td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="4bd2711f" data-bound="O(1); O(1)"><td><code>t.nodeCount()</code><br><code class="more">int</code></td><td>The number of tree nodes that all versions need together</td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="e780221b" data-bound="O(log(n)); O(log(n))"><th rowspan="6">Mutation</th><td><code>t.set(v, i, x)</code><br><code class="more">int</code></td><td>Makes a new version from version <code>v</code>, with the element <code>x</code> at position <code>i</code><br>Returns the number of the new version</td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(log&nbsp;<i>n</i>)</span></td></tr>
+<tr data-seen="294d82b1" data-bound="O(log(n)); O(log(n))"><td><code>t.apply(v, l, r, f)</code><br><code class="more">int</code></td><td>Makes a new version from version <code>v</code>, and applies the change <code>f</code> to the range <code>[l, r)</code><br>Returns the number of the new version<br><span class="more">Use it only with an operation with changes, such as <code>RangeAddRangeMin&lt;lng&gt;</code></span></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(log&nbsp;<i>n</i>)</span></td></tr>
+<tr data-seen="caf15e20" data-bound="O(log(n)); O(log(n))"><td><code>t.copyRange(v, w, l, r)</code><br><code class="more">int</code></td><td>Makes a new version from version <code>v</code>, but takes the range <code>[l, r)</code> from version <code>w</code><br>Returns the number of the new version<br><span class="more">Use it when the elements from version <code>w</code> stay as they are</span></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(log&nbsp;<i>n</i>)</span></td></tr>
+<tr data-seen="4e3c3f54" data-bound="O(log(n)); O(log(n))"><td><code>t.copyRange(v, w, l, r, f)</code><br><code class="more">int</code></td><td>Makes a new version from version <code>v</code>, but takes the range <code>[l, r)</code> from version <code>w</code><br>Applies the change <code>f</code> to the elements from version <code>w</code><br>Returns the number of the new version<br><span class="more">Use it when the elements from version <code>w</code> must also change</span></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(log&nbsp;<i>n</i>)</span></td></tr>
+<tr data-seen="97fa5338" data-bound="O(log(n)); O(log(n))"><td><code>t.split(v, i)</code><br><code class="more">pair&lt;int, int&gt;</code></td><td>Makes two new versions from version <code>v</code><br>The first keeps the range <code>[0, i)</code>, and the second keeps the range <code>[i, n)</code><br>All other positions hold the neutral value<br>Returns a pair with the numbers of the two new versions</td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(log&nbsp;<i>n</i>)</span></td></tr>
+<tr data-seen="ea60faea" data-bound="O(c); O(c)"><td><code>t.merge(v, w)</code><br><code class="more">int</code></td><td>Makes a new version. Each element is the one of version <code>v</code> combined with the one of <code>w</code><br>Returns the number of the new version</td><td class=time>O(<i>c</i>)<br><span class="more">O(<i>c</i>)</span></td></tr>
+<tr data-seen="d8eaf18d" data-bound="Q; O(log(n))"><th rowspan="3">Queries</th><td><code>t.prod(v, l, r)</code><br><code class="more">S</code></td><td>The result of the range <code>[l, r)</code> in version <code>v</code>, combined from left to right</td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(log&nbsp;<i>n</i>)</span></td></tr>
+<tr data-seen="5ec009ee" data-bound="Q; O(log(n))"><td><code>t.maxRight(v, l, pred)</code><br><code class="more">lng</code></td><td>The greatest <code>r</code> for which <code>pred</code> accepts the result of the range <code>[l, r)</code><br><code>l</code> if <code>pred</code> does not accept the element at <code>l</code></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(log&nbsp;<i>n</i>)</span></td></tr>
+<tr data-seen="562db2a6" data-bound="Q; O(log(n))"><td><code>t.minLeft(v, r, pred)</code><br><code class="more">lng</code></td><td>The smallest <code>l</code> for which <code>pred</code> accepts the result of the range <code>[l, r)</code><br><code>r</code> if <code>pred</code> does not accept the element at <code>r - 1</code></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(log&nbsp;<i>n</i>)</span></td></tr>
+</table>
+
+**`PersistentDualSegmentTree`, `PersistentValueTree`, and `PersistentDistinctCount`:**
+
 <table class="overview">
 <tr><th></th><th>Call</th><th>Gives</th><th>Time<br><span class="more">Memory</span></th></tr>
 <tr data-seen="a0854360"><th rowspan="8">PersistentDualSegmentTree</th><td><code>PersistentDualSegmentTree&lt;A&gt; u(n)</code></td><td>Version 0 has <code>n</code> positions that have no changes yet<br><span class="more">Use it when you never need the result of a range</span></td><td class=time>O(1)<br><span class="more">O(<i>q</i> log&nbsp;<i>n</i>)</span></td></tr>
 <tr data-seen="e314bb0b" data-bound="O(N); O(N)"><td><code>u.reserve(nodes)</code><br><code class="more">void</code></td><td>Makes room for that many tree nodes, which saves time and memory while the tree grows</td><td class=time>O(<i>N</i>)<br><span class="more">O(<i>N</i>)</span></td></tr>
 <tr data-seen="dfad2a43" data-bound="O(N); O(1)"><td><code>u.reset()</code><br><code class="more">void</code></td><td>Deletes all versions, and starts again with version 0, which has no changes</td><td class=time>O(<i>N</i>)<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="c73ddb19" data-bound="O(1); O(1)"><td><code>u.nodeCount()</code><br><code class="more">int</code></td><td>The number of tree nodes that all versions need together</td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="9731e155" data-bound="O(1); O(1)"><td><code>u.versionCount()</code><br><code class="more">int</code></td><td>The number of versions, with version 0 included</td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="25a3ef94" data-bound="Q; O(1)"><td><code>u.get(v, i)</code><br><code class="more">F</code></td><td>All changes of position <code>i</code> in version <code>v</code>, combined into one</td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="c4bf42fa"><td><code>u.toVector(v)</code><br><code class="more">vector&lt;F&gt;</code></td><td>A list with all changes of each position in version <code>v</code>, combined into one</td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
+<tr data-seen="9731e155" data-bound="O(1); O(1)"><td><code>u.versionCount()</code><br><code class="more">int</code></td><td>The number of versions, with version 0 included</td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="c73ddb19" data-bound="O(1); O(1)"><td><code>u.nodeCount()</code><br><code class="more">int</code></td><td>The number of tree nodes that all versions need together</td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="ea48a3df" data-bound="U; O(log(n))"><td><code>u.apply(v, l, r, f)</code><br><code class="more">int</code></td><td>Makes a new version from version <code>v</code>, and applies the change <code>f</code> to the range <code>[l, r)</code><br>Returns the number of the new version</td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(log&nbsp;<i>n</i>)</span></td></tr>
 <tr data-seen="1d647810"><th rowspan="11">PersistentValueTree</th><td><code>PersistentValueTree&lt;T&gt; w(a)</code></td><td>A tree for the list <code>a</code></td><td class=time>O(<i>n</i> log&nbsp;<i>n</i>)<br><span class="more">O(<i>n</i> log&nbsp;<i>n</i>)</span></td></tr>
 <tr data-seen="1d647810"><td><code>PersistentValueTree&lt;T&gt; w(a, weight)</code></td><td>A tree for the list <code>a</code>, in which the element at position <code>i</code> has the weight <code>weight[i]</code><br><span class="more">Use it for <code>kthSum</code> and <code>sumLess</code></span></td><td class=time>O(<i>n</i> log&nbsp;<i>n</i>)<br><span class="more">O(<i>n</i> log&nbsp;<i>n</i>)</span></td></tr>
@@ -299,35 +327,10 @@ The most important points come first.
 <tr data-seen="c60c65d1" data-bound="Q; O(1)"><td><code>w.kthMax(l, r, k)</code><br><code class="more">T</code></td><td>The <code>k</code>-th greatest value of the range <code>[l, r)</code>, where <code>k = 0</code> means the greatest<br>Equal values count separately<br><code>k</code> must be at least 0 and less than <code>r - l</code></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="b904bf26" data-bound="Q; O(1)"><td><code>w.sumLess(l, r, x)</code><br><code class="more">W</code></td><td>The sum of the weights of all elements of the range <code>[l, r)</code> that are less than <code>x</code></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="e82f4d7c" data-bound="Q; O(1)"><td><code>w.kthSum(l, r, k)</code><br><code class="more">W</code></td><td>The sum of the weights of the <code>k</code> smallest elements of the range <code>[l, r)</code><br>Of equal elements, it takes the ones further left first</td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="0a9f834a" data-bound="Q; O(1)"><td><code>w.maxLeq(l, r, x, res)</code><br><code class="more">bool</code></td><td>Writes the greatest element of the range <code>[l, r)</code> that is at most <code>x</code> into <code>res</code><br><code>true</code> if there is one. Otherwise <code>false</code>, and <code>res</code> does not change</td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="2cc15aef" data-bound="Q; O(1)"><td><code>w.minGeq(l, r, x, res)</code><br><code class="more">bool</code></td><td>Writes the smallest element of the range <code>[l, r)</code> that is at least <code>x</code> into <code>res</code><br><code>true</code> if there is one. Otherwise <code>false</code>, and <code>res</code> does not change</td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="0a9f834a" data-bound="Q; O(1)"><td><code>w.maxLeq(l, r, x, res)</code><br><code class="more">bool</code></td><td>Writes the greatest element of the range <code>[l, r)</code> that is at most <code>x</code> into <code>res</code><br><code>true</code> if there is one. Otherwise <code>false</code>, and <code>res</code> does not change</td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="c248f572"><th rowspan="2">PersistentDistinctCount</th><td><code>PersistentDistinctCount&lt;T&gt; y(a)</code></td><td>A counter for the list <code>a</code></td><td class=time>O(<i>n</i> log&nbsp;<i>n</i>)<br><span class="more">O(<i>n</i> log&nbsp;<i>n</i>)</span></td></tr>
 <tr data-seen="ccf0e12b" data-bound="Q; O(1)"><td><code>y.countDistinct(l, r)</code><br><code class="more">int</code></td><td>The number of different values in the range <code>[l, r)</code></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
-</table>
-
-**`PersistentSegmentTree`:**
-
-<table class="overview">
-<tr><th></th><th>Call</th><th>Gives</th><th>Time<br><span class="more">Memory</span></th></tr>
-<tr data-seen="12aa4d8c" data-bound="O(1); O(q * log(n) + K)"><th rowspan="5">Construction</th><td><code>PersistentSegmentTree&lt;A&gt; t(n)</code></td><td>Version 0 holds <code>n</code> neutral values<br><span class="more">Use it for a long list in which only few positions ever get a value</span></td><td class=time>O(1)<br><span class="more">O(<i>q</i> log&nbsp;<i>n</i> + <i>K</i>)</span></td></tr>
-<tr data-seen="12aa4d8c" data-bound="O(log(n)^2); O(q * log(n) + K)"><td><code>PersistentSegmentTree&lt;A&gt; t(n, x)</code></td><td>Version 0 holds <code>n</code> copies of <code>x</code></td><td class=time>O(log<sup>2</sup>&nbsp;<i>n</i>)<br><span class="more">O(<i>q</i> log&nbsp;<i>n</i> + <i>K</i>)</span></td></tr>
-<tr data-seen="12aa4d8c" data-bound="O(n); O(n + q * log(n) + K)"><td><code>PersistentSegmentTree&lt;A&gt; t(a)</code></td><td>Version 0 holds the elements of the list <code>a</code></td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i> + <i>q</i> log&nbsp;<i>n</i> + <i>K</i>)</span></td></tr>
-<tr data-seen="6656222f" data-bound="O(N); O(N)"><td><code>t.reserve(nodes)</code><br><code class="more">void</code></td><td>Makes room for that many tree nodes, which saves time and memory while the tree grows</td><td class=time>O(<i>N</i>)<br><span class="more">O(<i>N</i>)</span></td></tr>
-<tr data-seen="0ffd2982" data-bound="O(N); O(1)"><td><code>t.reset()</code><br><code class="more">void</code></td><td>Deletes all versions, and starts again with version 0, which holds <code>n</code> neutral values</td><td class=time>O(<i>N</i>)<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="4bd2711f" data-bound="O(1); O(1)"><th rowspan="5">Access</th><td><code>t.nodeCount()</code><br><code class="more">int</code></td><td>The number of tree nodes that all versions need together</td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="4a408481" data-bound="O(1); O(1)"><td><code>t.versionCount()</code><br><code class="more">int</code></td><td>The number of versions, with version 0 included</td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="70672b2f" data-bound="Q; O(1)"><td><code>t.get(v, i)</code><br><code class="more">S</code></td><td>The element at position <code>i</code> of version <code>v</code></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="5ea69007" data-bound="O(1); O(1)"><td><code>t.allProd(v)</code><br><code class="more">S</code></td><td>The result of the whole list in version <code>v</code></td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="7f2697ab"><td><code>t.toVector(v)</code><br><code class="more">vector&lt;S&gt;</code></td><td>All elements of version <code>v</code> in order</td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
-<tr data-seen="e780221b" data-bound="O(log(n)); O(log(n))"><th rowspan="6">Mutation</th><td><code>t.set(v, i, x)</code><br><code class="more">int</code></td><td>Makes a new version from version <code>v</code>, with the element <code>x</code> at position <code>i</code><br>Returns the number of the new version</td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(log&nbsp;<i>n</i>)</span></td></tr>
-<tr data-seen="294d82b1" data-bound="O(log(n)); O(log(n))"><td><code>t.apply(v, l, r, f)</code><br><code class="more">int</code></td><td>Makes a new version from version <code>v</code>, and applies the change <code>f</code> to the range <code>[l, r)</code><br>Returns the number of the new version<br><span class="more">Use it only with an operation with changes, such as <code>RangeAddRangeMin&lt;lng&gt;</code></span></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(log&nbsp;<i>n</i>)</span></td></tr>
-<tr data-seen="caf15e20" data-bound="O(log(n)); O(log(n))"><td><code>t.copyRange(v, w, l, r)</code><br><code class="more">int</code></td><td>Makes a new version from version <code>v</code>, but takes the range <code>[l, r)</code> from version <code>w</code><br>Returns the number of the new version<br><span class="more">Use it when the elements from version <code>w</code> stay as they are</span></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(log&nbsp;<i>n</i>)</span></td></tr>
-<tr data-seen="4e3c3f54" data-bound="O(log(n)); O(log(n))"><td><code>t.copyRange(v, w, l, r, f)</code><br><code class="more">int</code></td><td>Makes a new version from version <code>v</code>, but takes the range <code>[l, r)</code> from version <code>w</code><br>Applies the change <code>f</code> to the elements from version <code>w</code><br>Returns the number of the new version<br><span class="more">Use it when the elements from version <code>w</code> must also change</span></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(log&nbsp;<i>n</i>)</span></td></tr>
-<tr data-seen="97fa5338" data-bound="O(log(n)); O(log(n))"><td><code>t.split(v, i)</code><br><code class="more">pair&lt;int, int&gt;</code></td><td>Makes two new versions from version <code>v</code><br>The first keeps the range <code>[0, i)</code>, and the second keeps the range <code>[i, n)</code><br>All other positions hold the neutral value<br>Returns a pair with the numbers of the two new versions</td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(log&nbsp;<i>n</i>)</span></td></tr>
-<tr data-seen="ea60faea" data-bound="O(c); O(c)"><td><code>t.merge(v, w)</code><br><code class="more">int</code></td><td>Makes a new version. Each element is the one of version <code>v</code> combined with the one of <code>w</code><br>Returns the number of the new version</td><td class=time>O(<i>c</i>)<br><span class="more">O(<i>c</i>)</span></td></tr>
-<tr data-seen="d8eaf18d" data-bound="Q; O(log(n))"><th rowspan="3">Queries</th><td><code>t.prod(v, l, r)</code><br><code class="more">S</code></td><td>The result of the range <code>[l, r)</code> in version <code>v</code>, combined from left to right</td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(log&nbsp;<i>n</i>)</span></td></tr>
-<tr data-seen="5ec009ee" data-bound="Q; O(log(n))"><td><code>t.maxRight(v, l, pred)</code><br><code class="more">lng</code></td><td>The greatest <code>r</code> for which <code>pred</code> accepts the result of the range <code>[l, r)</code><br><code>l</code> if <code>pred</code> does not accept the element at <code>l</code></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(log&nbsp;<i>n</i>)</span></td></tr>
-<tr data-seen="562db2a6" data-bound="Q; O(log(n))"><td><code>t.minLeft(v, r, pred)</code><br><code class="more">lng</code></td><td>The smallest <code>l</code> for which <code>pred</code> accepts the result of the range <code>[l, r)</code><br><code>r</code> if <code>pred</code> does not accept the element at <code>r - 1</code></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(log&nbsp;<i>n</i>)</span></td></tr>
 </table>
 
 ### Lite Forms
@@ -368,21 +371,22 @@ ll.prod(k2, 1, 4);                 // = 13
 <table class="overview">
 <tr><th>Call</th><th>What Is Different</th><th>Lines</th></tr>
 <tr data-seen="c5b484cb"><td><code>PersistentSegmentTreeLite tl(a, op, e)</code></td><td>Cannot change ranges, so it has no <code>apply</code><br>Always starts from a list, and has no <code>toVector</code><br>Cannot be printed with <code>cout</code></td><td class=time>81</td></tr>
-<tr data-seen="53b6a75a"><td><code>PersistentLazySegmentTreeLite ll(a, op, e, mapping, composition, id)</code></td><td>Takes the type of a change from <code>id</code>, so write <code>lng(0)</code> there and not <code>0</code><br>Has no <code>split</code>, <code>merge</code>, and <code>minLeft</code>, and no <code>copyRange</code> with a change<br>Always starts from a list, and has no <code>toVector</code><br>Cannot be printed with <code>cout</code></td><td class=time>82</td></tr>
+<tr data-seen="53b6a75a"><td><code>PersistentLazySegmentTreeLite ll(a, op, e, mapping, composition, id)</code></td><td>Takes the type of a change from <code>id</code>, so write <code>lng(0)</code> there and not <code>0</code><br>Has no <code>split</code>, <code>merge</code>, or <code>minLeft</code>, and no <code>copyRange</code> with a change<br>Always starts from a list, and has no <code>toVector</code><br>Cannot be printed with <code>cout</code></td><td class=time>82</td></tr>
 </table>
 
 ### Copying by Hand
 
-You only need this if you cannot run `grab`.
+The tool [`grab`](<../../09-Contest Testing/10-grab.py>) prints any function or struct with all the code it needs. You only need this part if you cannot run it.
 
 1. Paste `01-Core/01-template.hpp`.
-2. Find your function in the list and paste its pieces from top to bottom. The numbers behind a name are its first and last line.
+2. Find your function in the list and paste its pieces from top to bottom. The numbers after a name are its first and last line in [`018-persistentsegmenttree.hpp`](<../018-persistentsegmenttree.hpp>). A row under Lite File counts the lines of the Lite file.
 3. "In `persistentsegmenttree_detail`" means that the pieces go inside that namespace. Write the namespace around them yourself, as shown below.
-4. Paste every piece only once, even if two functions need it.
+4. Paste your operation too, such as `Sum`. Its pieces are in the list of [`000-monoids.hpp`](000-monoids.md#copying-by-hand).
+5. Paste every piece only once, even if two functions need it.
 
 ```cpp
 namespace persistentsegmenttree_detail {
-    // Paste NoAction and Action here.
+    // Paste the pieces here, such as `NoAction`.
 } // namespace persistentsegmenttree_detail
 ```
 

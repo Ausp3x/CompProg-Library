@@ -1,28 +1,31 @@
-# 012-lazysegmenttree.hpp — Evidence
+# 012-lazysegmenttree.hpp
 
 ## Overview
 
-This header keeps a list. You can change whole ranges of it at once, and combine the elements of any range quickly. For example, `LazySegmentTree` adds 10 to one range, and then finds the smallest element of another one. `RollbackLazySegmentTree` can also go back to an earlier state. The other structs can do less, but they are faster. Two of them only read single positions. `StarrySkyTree` only adds to ranges, and finds minimums or maximums. If you only change single elements, use [`SegmentTree`](003-segmenttree.md) instead. Short versions for typing by hand are under [Lite Forms](#lite-forms).
+This header keeps a list. You can change whole ranges of it at once, and combine the elements of any range quickly. For example, `LazySegmentTree` adds 10 to one range, and then finds the smallest element of another one. `RollbackLazySegmentTree` can also go back to an earlier state. The other structs can do less, but they are faster. Two of them change whole ranges, but read only single positions. `StarrySkyTree` only adds to ranges, and finds minimums or maximums. If you only change single elements, use [`SegmentTree`](003-segmenttree.md) instead. Short versions for typing by hand are under [Lite Forms](#lite-forms).
 
 **Terms:**
 
-- **Range `[l, r)`:** the positions from `l` up to `r - 1`. The position `r` itself is not included. The range `[1, 4)` holds the positions 1, 2, and 3.
+- **Range `[l, r)`:** the positions from `l` up to `r - 1`, where the first element has position 0. The range `[1, 4)` holds the positions 1, 2, and 3. If a problem counts from 1 and includes both ends, its range from `l` to `r` is `[l - 1, r)` here.
 - **Change:** something that happens to every element of a range at once, such as adding 5 to each.
 - **Operation with changes:** a struct from [`000-monoids.hpp`](000-monoids.md) whose function `op` combines two elements. It also says what a change does to an element. `RangeAddRangeMin<int>` adds a number to each element of a range, and finds the minimum of a range.
 - **Neutral value:** the value that changes nothing when it is combined with another. It is 0 for `Sum`, and the greatest possible number for `Min`.
-- **Condition `pred`:** a function that gets the result of a range, such as its sum, and returns `true` or `false`. If it returns `false` for a range, it must also return `false` for every longer range that contains this one.
+- **Condition `pred`:** a function that gets the result of a range, such as its sum, and returns `true` or `false`. If it returns `false` for a range, it must also return `false` for every longer range that contains this one. So a limit on the sum, such as `s <= 14`, works only if no element is negative.
 
 ### Which One to Use
 
-This table shows the most common tasks, and the code for each. The last column links an example. The part Functions below lists everything in this header. The library writes `lng` for a whole number with 64 bits.
+This table shows the most common tasks, and the code for each. The last column links an example. The part [Functions](#functions) lists everything in this header. The library writes `lng` for a whole number with 64 bits.
 
-Here, `A` stands for an operation with changes, `a` for a list, `n` for the length of a list, and `f` for a change.
+Here, `A` stands for an operation with changes, `a` for a list, `n` for the length of a list, and `f` for a change. The table of [`000-monoids.hpp`](000-monoids.md#which-one-to-use) helps to choose `A`.
 
 <table class="overview">
 <tr><th>You Want To</th><th>Use</th><th>Example</th></tr>
-<tr><td>Change whole ranges, and find the minimum, the sum, or a similar result of a range</td><td><code>LazySegmentTree&lt;A&gt; t(a)</code><br><code>t.apply(l, r, f)</code><br><code>t.prod(l, r)</code></td><td class=mid><a href="#mutation">Mutation</a></td></tr>
-<tr><td>Change whole ranges, and go back to an earlier state of the list</td><td><code>RollbackLazySegmentTree&lt;A&gt; b(a)</code><br><code>b.rollback(s)</code></td><td class=mid><a href="#mutation">Mutation</a></td></tr>
-<tr><td>Find the longest range that starts at <code>l</code> and has a result that <code>pred</code> accepts</td><td><code>t.maxRight(l, pred)</code></td><td class=mid><a href="#queries">Queries</a></td></tr>
+<tr><td>Change whole ranges, and find the minimum, the sum, or a similar result of a range</td><td><code>LazySegmentTree&lt;A&gt; t(a)</code><br><code>t.apply(l, r, f)</code><br><code>t.prod(l, r)</code></td><td class=mid><a href="#lazysegmenttree-mutation">LazySegmentTree: Mutation</a></td></tr>
+<tr><td>Change whole ranges, and go back to an earlier state of the list</td><td><code>RollbackLazySegmentTree&lt;A&gt; b(a)</code><br><code>int s = b.snapshot()</code><br><code>b.rollback(s)</code></td><td class=mid><a href="#lazysegmenttree-mutation">LazySegmentTree: Mutation</a></td></tr>
+<tr><td>Find the longest range that starts at <code>l</code> and has a result that <code>pred</code> accepts</td><td><code>t.maxRight(l, pred)</code></td><td class=mid><a href="#lazysegmenttree-queries">LazySegmentTree: Queries</a></td></tr>
+<tr><td>Add a number to a whole range, and find the sum of a range</td><td><code>LazySegmentTree&lt;RangeAddRangeSum&lt;lng&gt;&gt; q(leaves)</code><br><code>q.apply(l, r, x)</code><br><code>q.prod(l, r).sum</code></td><td class=mid><a href="#lazysegmenttree-queries">LazySegmentTree: Queries</a></td></tr>
+<tr><td>Replace a whole range by one number, and find the sum of a range</td><td><code>LazySegmentTree&lt;RangeAssignRangeSum&lt;lng&gt;&gt; h(leaves)</code><br><code>h.apply(l, r, RangeAssignRangeSum&lt;lng&gt;::assign(x))</code><br><code>h.prod(l, r).sum</code></td><td class=mid><a href="#lazysegmenttree-queries">LazySegmentTree: Queries</a></td></tr>
+<tr><td>Find the first element from position <code>l</code> on that is less than <code>x</code></td><td><code>LazySegmentTree&lt;RangeAddRangeMin&lt;lng&gt;&gt; t(a)</code><br><code>t.maxRight(l, [x]&#40;lng y) { return y &gt;= x; })</code></td><td class=mid><a href="#lazysegmenttree-queries">LazySegmentTree: Queries</a></td></tr>
 <tr><td>Change whole ranges in an order that matters, and read only single positions</td><td><code>DualSegmentTree&lt;A&gt; u(n)</code><br><code>u.apply(l, r, f)</code><br><code>u.get(i)</code></td><td class=mid><a href="#dualsegmenttree">DualSegmentTree</a></td></tr>
 <tr><td>Change whole ranges in any order, such as by adding, and read only single positions</td><td><code>CommutativeDualSegmentTree&lt;A&gt; c(n)</code><br><code>c.apply(l, r, f)</code><br><code>c.get(i)</code></td><td class=mid><a href="#commutativedualsegmenttree">CommutativeDualSegmentTree</a></td></tr>
 <tr><td>Add a number to a whole range, and find the minimum or the maximum of a range</td><td><code>StarrySkyTree&lt;lng&gt; s(a)</code><br><code>s.add(l, r, x)</code><br><code>s.prod(l, r)</code></td><td class=mid><a href="#starryskytree">StarrySkyTree</a></td></tr>
@@ -30,9 +33,9 @@ Here, `A` stands for an operation with changes, `a` for a list, `n` for the leng
 
 ### How to Use It
 
-The note above each step says what the step does. A result stands behind its line: `// = 12` means that the line gives 12. The first block makes what the other blocks use.
+To use this header, write `#include "02-Data Structures/012-lazysegmenttree.hpp"` at the top of your program. The path starts at the folder of the library. The note above each step says what the step does. The comment after a line shows its result: `// = 12` means that the line gives 12. The first block makes what the other blocks use.
 
-#### Construction
+#### LazySegmentTree: Construction
 
 ```cpp
 // Include one more header. It holds `RangeAddRangeMin`, `RangeAddRangeSum`, and many others.
@@ -53,7 +56,7 @@ w.allProd();    // = 7
 RollbackLazySegmentTree<RangeAddRangeMin<lng>> b(a);
 ```
 
-#### Access
+#### LazySegmentTree: Access
 
 ```cpp
 // Read the element at position 1.
@@ -69,7 +72,7 @@ t.values();      // = {5, 3, 8, 4}
 b.snapshot();    // = 0
 ```
 
-#### Mutation
+#### LazySegmentTree: Mutation
 
 ```cpp
 // Add 10 to each element of the range [1, 4), which holds the positions 1, 2, and 3.
@@ -97,7 +100,7 @@ b.rollback(before);
 b.values();    // = {5, 3, 8, 4}
 ```
 
-#### Queries
+#### LazySegmentTree: Queries
 
 ```cpp
 // The list of `t` is now 6, 13, 9, 12. Find the smallest element at the positions 2 and 3.
@@ -114,6 +117,18 @@ q.apply(0, 3, 10);
 
 // Find the sum of the range [1, 4). The result has several fields, and `sum` holds the sum.
 q.prod(1, 4).sum;    // = 35
+```
+
+```cpp
+// Build a tree that can replace a whole range by one number, and finds sums.
+// Its list is 5, 3, 8, 4.
+LazySegmentTree<RangeAssignRangeSum<lng>> h(4);
+for (int i = 0; i < 4; ++i) { h.set(i, RangeAssignRangeSum<lng>::leaf(a[i])); }
+
+// Replace the elements of the range [1, 3) by 6. The list is now 5, 6, 6, 4.
+// The function `assign` turns the number 6 into a change.
+h.apply(1, 3, RangeAssignRangeSum<lng>::assign(6));
+h.prod(0, 4).sum;    // = 21
 ```
 
 ```cpp
@@ -234,7 +249,7 @@ s.get(0);        // = 14
 
 ```cpp
 // The list is now 14, 13, 18, 20. Start at position 0, and extend the range to the right
-// as long as its minimum is at least 14. The range [0, 1) is the longest, so the result is 1.
+// as long as its minimum is at least 14. The first smaller element is at position 1.
 s.maxRight(0, [](lng x) { return x >= 14; });    // = 1
 
 // Let the range end with the last element, and extend it to the left as long as its minimum
@@ -268,11 +283,12 @@ z.maxRight(0, high);    // = 1
 
 The most important points come first.
 
-- **Neutral values:** most operations leave a neutral value as it is, so adding 5 to it does nothing. All positions of `t(n)` hold it. Call `set` first, or start from a list.
+- **Neutral values:** every position of `LazySegmentTree<A> t(n)` starts with the neutral value, and most changes do nothing to it. So adding 5 to such a list has no effect. Give each position an element with `set` first, or start from a list.
 - **Differences:** `StarrySkyTree` stores differences of elements, and each must fit the type. Decimal numbers can lose digits, so use `LazySegmentTree<RangeAddRangeMin<double>>` for them.
-- **Old states:** after `b.rollback(s)`, you can go back to `s` again later, but no longer to a state that came after it.
+- **Sums:** with `RangeAddRangeSum<lng>`, store `RangeAddRangeSum<lng>::leaf(x)` for the element `x`, and read the field `sum` of a result. A `vector<lng>` does not compile.
+- **Valid positions:** a position must be inside the list of length `n`, and a range needs `0 <= l <= r <= n`. Otherwise the program stops at an `assert`.
 - **Empty range:** its result is the neutral value. The condition for `maxRight` and `minLeft` must accept it. For `MinIndex` and `MaxIndex`, it has the position -1.
-- **Valid positions:** a position must be inside the list, and a range needs `0 <= l <= r <= n`. Otherwise the program stops at an `assert`.
+- **Old states:** after `b.rollback(s)`, you can go back to `s` again later, but no longer to a state that came after it.
 - **Memory:** a `RollbackLazySegmentTree` stores old values in almost every call, even in `get` and `prod`. It frees them when you go back.
 - **Printing:** `cout << t` writes the elements, separated by spaces, and the two dual trees write the change of each position. Elements and changes that are structs, as in `RangeAddRangeSum`, need a `<<`.
 
@@ -298,6 +314,31 @@ The most important points come first.
 - ***k*:** the number of old values that `rollback` restores
 - ***n*:** the length of the list
 - ***q*:** the number of calls since the oldest state that you may still go back to
+
+**`LazySegmentTree`:**
+
+<table class="overview">
+<tr><th></th><th>Call</th><th>Gives</th><th>Time<br><span class="more">Memory</span></th></tr>
+<tr data-seen="c5329988"><th rowspan="3">Construction</th><td><code>LazySegmentTree&lt;A&gt; t(n)</code></td><td>A list of <code>n</code> neutral values</td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
+<tr data-seen="c5329988"><td><code>LazySegmentTree&lt;A&gt; t(a)</code></td><td>A list with the elements of <code>a</code><br><span class="more">Use it for sums, and for everything else that <code>StarrySkyTree</code> cannot do</span></td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
+<tr data-seen="c5329988" data-bound="O(n); O(n + q * log(n))"><td><code>RollbackLazySegmentTree&lt;A&gt; b(a)</code></td><td>A list with the elements of <code>a</code>, which can also go back to an earlier state<br>Has every function of <code>LazySegmentTree</code> too<br><span class="more">Use it only when you need to go back, because it is slower</span></td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i> + <i>q</i> log&nbsp;<i>n</i>)</span></td></tr>
+<tr data-seen="14af4738" data-bound="Q; O(1)"><th rowspan="4">Access</th><td><code>t.get(i)</code><br><code class="more">S</code></td><td>The element at position <code>i</code></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="4bb6a228"><td><code>t.allProd()</code><br><code class="more">const S &amp;</code></td><td>The result of the whole list</td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="86cf5d90"><td><code>t.values()</code><br><code class="more">vector&lt;S&gt;</code></td><td>All elements in order</td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
+<tr data-seen="acab0af4"><td><code>b.snapshot()</code><br><code class="more">int</code></td><td>A number for the present state, so that <code>rollback</code> can go back to it</td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="a00a2494" data-bound="U; O(1)"><th rowspan="5">Mutation</th><td><code>t.set(i, x)</code><br><code class="more">void</code></td><td>Replaces the element at position <code>i</code> by <code>x</code></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="1f7a65ef" data-bound="U; O(1)"><td><code>t.combine(i, x)</code><br><code class="more">void</code></td><td>Replaces the element at position <code>i</code> by the element combined with <code>x</code></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="470a2d10" data-bound="U; O(1)"><td><code>t.apply(i, f)</code><br><code class="more">void</code></td><td>Applies the change <code>f</code> to the element at position <code>i</code>, for example adds <code>f</code></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="e55a51dc" data-bound="U; O(1)"><td><code>t.apply(l, r, f)</code><br><code class="more">void</code></td><td>Applies the change <code>f</code> to each element of the range <code>[l, r)</code>, for example adds <code>f</code></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="66676890" data-bound="O(k); O(1)"><td><code>b.rollback(s)</code><br><code class="more">void</code></td><td>Goes back to the state in which <code>b.snapshot()</code> returned <code>s</code></td><td class=time>O(<i>k</i>)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="d468a6be" data-bound="Q; O(1)"><th rowspan="5">Queries</th><td><code>t.prod(l, r)</code><br><code class="more">S</code></td><td>The result of the range <code>[l, r)</code>, combined from left to right</td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="e3443148" data-bound="Q; O(1)"><td><code>t.fold(l, r, x, act)</code><br><code class="more">X</code></td><td>Starts with <code>x</code>, and goes through the range <code>[l, r)</code> from left to right<br>Replaces <code>x</code> by <code>act(x, y)</code>, where <code>y</code> is one element or the result of several<br><code>act(act(x, y), z)</code> must be equal to <code>act(x, op(y, z))</code><br><span class="more">Use it when <code>act</code> is faster than <code>op</code>, such as a vector times a matrix</span></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="1dc64f0d" data-bound="Q; O(1)"><td><code>t.foldRight(l, r, x, act)</code><br><code class="more">X</code></td><td>Starts with <code>x</code>, and goes through the range <code>[l, r)</code> from right to left<br>Replaces <code>x</code> by <code>act(y, x)</code>, where <code>y</code> is one element or the result of several<br><code>act(y, act(z, x))</code> must be equal to <code>act(op(y, z), x)</code><br><span class="more">Use it when <code>act</code> is faster than <code>op</code>, such as a matrix times a vector</span></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="300a2312" data-bound="Q; O(1)"><td><code>t.maxRight(l, pred)</code><br><code class="more">int</code></td><td>The greatest <code>r</code> for which <code>pred</code> accepts the result of the range <code>[l, r)</code><br><code>l</code> if <code>pred</code> does not accept the element at <code>l</code><br>If it is less than <code>n</code>, the element there is the first one that breaks the condition</td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="b00d387e" data-bound="Q; O(1)"><td><code>t.minLeft(r, pred)</code><br><code class="more">int</code></td><td>The smallest <code>l</code> for which <code>pred</code> accepts the result of the range <code>[l, r)</code><br><code>r</code> if <code>pred</code> does not accept the element at <code>r - 1</code></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
+</table>
+
+**`DualSegmentTree`, `CommutativeDualSegmentTree`, and `StarrySkyTree`:**
 
 <table class="overview">
 <tr><th></th><th>Call</th><th>Gives</th><th>Time<br><span class="more">Memory</span></th></tr>
@@ -326,31 +367,8 @@ The most important points come first.
 <tr data-seen="856ae8e5" data-bound="U; O(1)"><td><code>s.combine(i, x)</code><br><code class="more">void</code></td><td>Replaces the element at position <code>i</code> by <code>x</code> if <code>x</code> is smaller<br>For a maximum, replaces it if <code>x</code> is greater</td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="a03ef033" data-bound="U; O(1)"><td><code>s.add(l, r, x)</code><br><code class="more">void</code></td><td>Adds <code>x</code> to the range <code>[l, r)</code></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="7a63f3a3" data-bound="Q; O(1)"><td><code>s.prod(l, r)</code><br><code class="more">S</code></td><td>The minimum or maximum of the range <code>[l, r)</code><br>With <code>MinIndex</code> or <code>MaxIndex</code>, a pair of the value <code>x</code> and its position <code>i</code><br>If the value occurs more than once, <code>i</code> is its leftmost position</td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="46b4d6d0" data-bound="Q; O(1)"><td><code>s.maxRight(l, pred)</code><br><code class="more">int</code></td><td>The greatest <code>r</code> for which <code>pred</code> accepts the minimum or maximum of the range <code>[l, r)</code><br><code>l</code> if <code>pred</code> does not accept the element at <code>l</code><br>With <code>MinIndex</code> or <code>MaxIndex</code>, <code>pred</code> gets the pair of value and position</td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="46b4d6d0" data-bound="Q; O(1)"><td><code>s.maxRight(l, pred)</code><br><code class="more">int</code></td><td>The greatest <code>r</code> for which <code>pred</code> accepts the minimum or maximum of the range <code>[l, r)</code><br><code>l</code> if <code>pred</code> does not accept the element at <code>l</code><br>If it is less than <code>n</code>, the element there is the first one that breaks the condition<br>With <code>MinIndex</code> or <code>MaxIndex</code>, <code>pred</code> gets the pair of value and position</td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="18aaedd4" data-bound="Q; O(1)"><td><code>s.minLeft(r, pred)</code><br><code class="more">int</code></td><td>The smallest <code>l</code> for which <code>pred</code> accepts the minimum or maximum of the range <code>[l, r)</code><br><code>r</code> if <code>pred</code> does not accept the element at <code>r - 1</code><br>With <code>MinIndex</code> or <code>MaxIndex</code>, <code>pred</code> gets the pair of value and position</td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
-</table>
-
-**`LazySegmentTree`:**
-
-<table class="overview">
-<tr><th></th><th>Call</th><th>Gives</th><th>Time<br><span class="more">Memory</span></th></tr>
-<tr data-seen="c5329988"><th rowspan="5">Construction</th><td><code>LazySegmentTree&lt;A&gt; t(n)</code></td><td>A list of <code>n</code> neutral values</td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
-<tr data-seen="c5329988"><td><code>LazySegmentTree&lt;A&gt; t(a)</code></td><td>A list with the elements of <code>a</code><br><span class="more">Use it for sums, and for everything else that <code>StarrySkyTree</code> cannot do</span></td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
-<tr data-seen="c5329988" data-bound="O(n); O(n + q * log(n))"><td><code>RollbackLazySegmentTree&lt;A&gt; b(a)</code></td><td>A list with the elements of <code>a</code>, which can also go back to an earlier state<br>Has every function of <code>LazySegmentTree</code> too<br><span class="more">Use it only when you need to go back, because it is slower</span></td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i> + <i>q</i> log&nbsp;<i>n</i>)</span></td></tr>
-<tr data-seen="acab0af4"><td><code>b.snapshot()</code><br><code class="more">int</code></td><td>A number for the present state, so that <code>rollback</code> can go back to it</td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="66676890" data-bound="O(k); O(1)"><td><code>b.rollback(s)</code><br><code class="more">void</code></td><td>Goes back to the state in which <code>b.snapshot()</code> returned <code>s</code></td><td class=time>O(<i>k</i>)<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="14af4738" data-bound="Q; O(1)"><th rowspan="3">Access</th><td><code>t.get(i)</code><br><code class="more">S</code></td><td>The element at position <code>i</code></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="4bb6a228"><td><code>t.allProd()</code><br><code class="more">const S &amp;</code></td><td>The result of the whole list</td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="86cf5d90"><td><code>t.values()</code><br><code class="more">vector&lt;S&gt;</code></td><td>All elements in order</td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
-<tr data-seen="a00a2494" data-bound="U; O(1)"><th rowspan="4">Mutation</th><td><code>t.set(i, x)</code><br><code class="more">void</code></td><td>Replaces the element at position <code>i</code> by <code>x</code></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="470a2d10" data-bound="U; O(1)"><td><code>t.apply(i, f)</code><br><code class="more">void</code></td><td>Applies the change <code>f</code> to the element at position <code>i</code>, for example adds <code>f</code></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="1f7a65ef" data-bound="U; O(1)"><td><code>t.combine(i, x)</code><br><code class="more">void</code></td><td>Replaces the element at position <code>i</code> by the element combined with <code>x</code></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="e55a51dc" data-bound="U; O(1)"><td><code>t.apply(l, r, f)</code><br><code class="more">void</code></td><td>Applies the change <code>f</code> to each element of the range <code>[l, r)</code>, for example adds <code>f</code></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="d468a6be" data-bound="Q; O(1)"><th rowspan="5">Queries</th><td><code>t.prod(l, r)</code><br><code class="more">S</code></td><td>The result of the range <code>[l, r)</code>, combined from left to right</td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="e3443148" data-bound="Q; O(1)"><td><code>t.fold(l, r, x, act)</code><br><code class="more">X</code></td><td>Starts with <code>x</code>, and goes through the range <code>[l, r)</code> from left to right<br>Replaces <code>x</code> by <code>act(x, y)</code>, where <code>y</code> is one element or the result of several<br><code>act(act(x, y), z)</code> must be equal to <code>act(x, op(y, z))</code><br><span class="more">Use it when <code>act</code> is faster than <code>op</code>, such as a vector times a matrix</span></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="1dc64f0d" data-bound="Q; O(1)"><td><code>t.foldRight(l, r, x, act)</code><br><code class="more">X</code></td><td>Starts with <code>x</code>, and goes through the range <code>[l, r)</code> from right to left<br>Replaces <code>x</code> by <code>act(y, x)</code>, where <code>y</code> is one element or the result of several<br><code>act(y, act(z, x))</code> must be equal to <code>act(op(y, z), x)</code><br><span class="more">Use it when <code>act</code> is faster than <code>op</code>, such as a matrix times a vector</span></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="300a2312" data-bound="Q; O(1)"><td><code>t.maxRight(l, pred)</code><br><code class="more">int</code></td><td>The greatest <code>r</code> for which <code>pred</code> accepts the result of the range <code>[l, r)</code><br><code>l</code> if <code>pred</code> does not accept the element at <code>l</code></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="b00d387e" data-bound="Q; O(1)"><td><code>t.minLeft(r, pred)</code><br><code class="more">int</code></td><td>The smallest <code>l</code> for which <code>pred</code> accepts the result of the range <code>[l, r)</code><br><code>r</code> if <code>pred</code> does not accept the element at <code>r - 1</code></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
 </table>
 
 ### Lite Forms
@@ -390,24 +408,25 @@ sl.prod(0, 3);    // = 13
 
 <table class="overview">
 <tr><th>Call</th><th>What Is Different</th><th>Lines</th></tr>
-<tr data-seen="b7170d99"><td><code>LazySegmentTreeLite tl(a, op, e, mapping, composition, id)</code></td><td>Has no <code>minLeft</code>, <code>fold</code>, <code>foldRight</code>, and <code>combine</code><br>Takes the type of a change from <code>id</code>, so write <code>lng(0)</code> there and not <code>0</code><br>Always starts from a list, so write <code>vector&lt;lng&gt;(n, x)</code> for <code>n</code> copies of <code>x</code><br>Cannot be printed with <code>cout</code></td><td class=time>80</td></tr>
-<tr data-seen="6b67a0fe"><td><code>RollbackLazySegmentTreeLite bl(a, op, e, mapping, composition, id)</code></td><td>Has no <code>maxRight</code>, <code>minLeft</code>, <code>fold</code>, <code>foldRight</code>, and <code>combine</code><br>Takes the type of a change from <code>id</code>, so write <code>lng(0)</code> there and not <code>0</code><br>Always starts from a list, so write <code>vector&lt;lng&gt;(n, x)</code> for <code>n</code> copies of <code>x</code><br>Cannot be printed with <code>cout</code></td><td class=time>81</td></tr>
-<tr data-seen="ab4ed41e"><td><code>StarrySkyTreeLite&lt;lng&gt; sl(a)</code></td><td>Finds only minimums. For maximums, store <code>-x</code> instead of <code>x</code><br>Has no <code>minLeft</code>, <code>combine</code>, and <code>allProd</code>, and finds no positions<br>Always starts from a list, so write <code>vector&lt;lng&gt;(n)</code> for <code>n</code> zeros<br>Cannot be printed with <code>cout</code></td><td class=time>66</td></tr>
+<tr data-seen="b7170d99"><td><code>LazySegmentTreeLite tl(a, op, e, mapping, composition, id)</code></td><td>Has no <code>minLeft</code>, <code>fold</code>, <code>foldRight</code>, or <code>combine</code><br>Takes the type of a change from <code>id</code>, so write <code>lng(0)</code> there and not <code>0</code><br>Always starts from a list, so write <code>vector&lt;lng&gt;(n, x)</code> for <code>n</code> copies of <code>x</code><br>Cannot be printed with <code>cout</code></td><td class=time>80</td></tr>
+<tr data-seen="6b67a0fe"><td><code>RollbackLazySegmentTreeLite bl(a, op, e, mapping, composition, id)</code></td><td>Has no <code>maxRight</code>, <code>minLeft</code>, <code>fold</code>, <code>foldRight</code>, or <code>combine</code><br>Takes the type of a change from <code>id</code>, so write <code>lng(0)</code> there and not <code>0</code><br>Always starts from a list, so write <code>vector&lt;lng&gt;(n, x)</code> for <code>n</code> copies of <code>x</code><br>Cannot be printed with <code>cout</code></td><td class=time>81</td></tr>
+<tr data-seen="ab4ed41e"><td><code>StarrySkyTreeLite&lt;lng&gt; sl(a)</code></td><td>Finds only minimums. For maximums, store <code>-x</code> instead of <code>x</code><br>Has no <code>minLeft</code>, <code>combine</code>, or <code>allProd</code>, and finds no positions<br>Always starts from a list, so write <code>vector&lt;lng&gt;(n)</code> for <code>n</code> zeros<br>Cannot be printed with <code>cout</code></td><td class=time>66</td></tr>
 </table>
 
 ### Copying by Hand
 
-You only need this if you cannot run `grab`.
+The tool [`grab`](<../../09-Contest Testing/10-grab.py>) prints any function or struct with all the code it needs. You only need this part if you cannot run it.
 
 1. Paste `01-Core/01-template.hpp`.
-2. Find your function in the list and paste its pieces from top to bottom. The numbers behind a name are its first and last line.
+2. Find your function in the list and paste its pieces from top to bottom. The numbers after a name are its first and last line in [`012-lazysegmenttree.hpp`](<../012-lazysegmenttree.hpp>), or in the file that its row names. A row under Lite File counts the lines of the Lite file.
 3. "All of `Min`" means every step in the row of `Min`. That row also links its file.
 4. "In `monoid_detail`" means that the pieces go inside that namespace. Write the namespace around them yourself, as shown below.
-5. Paste every piece only once, even if two functions need it.
+5. Paste your operation too, such as `Sum`. Its pieces are in the list of [`000-monoids.hpp`](000-monoids.md#copying-by-hand).
+6. Paste every piece only once, even if two functions need it.
 
 ```cpp
 namespace monoid_detail {
-    // Paste highest here.
+    // Paste the pieces here, such as `highest`.
 } // namespace monoid_detail
 ```
 
@@ -416,7 +435,7 @@ namespace monoid_detail {
 
 <table class="overview">
 <tr><th></th><th>To Use</th><th>Paste From Top to Bottom</th></tr>
-<tr><th rowspan="1">Shared Pieces</th><td><code>Min</code><br>in <a href="../../02-Data%20Structures/000-monoids.hpp"><code>02-Data Structures/000-monoids.hpp</code></a></td><td><ol><li>In <code>monoid_detail</code>: <code>highest</code> <span class="more">29–32</span></li><li><code>Min</code> <span class="more">43–48</span></li></ol></td></tr>
+<tr><th rowspan="1">Shared Pieces</th><td><code>Min</code><br>in <a href="../../02-Data%20Structures/000-monoids.hpp"><code>02-Data Structures/000-monoids.hpp</code></a></td><td><ol><li>In <code>monoid_detail</code>: <code>highest</code> <span class="more">75–78</span></li><li><code>Min</code> <span class="more">92–97</span></li></ol></td></tr>
 <tr><th rowspan="5">This File</th><td><code>LazySegmentTree</code></td><td><ol><li><code>LazySegmentTree</code> <span class="more">8–177</span></li></ol></td></tr>
 <tr><td><code>RollbackLazySegmentTree</code></td><td><ol><li><code>LazySegmentTree</code> <span class="more">8–177</span></li><li><code>RollbackLazySegmentTree</code> <span class="more">181</span></li></ol></td></tr>
 <tr><td><code>DualSegmentTree</code></td><td><ol><li><code>DualSegmentTree</code> <span class="more">185–243</span></li></ol></td></tr>

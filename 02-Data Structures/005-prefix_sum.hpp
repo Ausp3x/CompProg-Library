@@ -265,7 +265,6 @@ struct DifferenceArray {
         for (int i = 1; i < n; ++i) { d[i] = a[i] - a[i - 1]; }}
     DifferenceArray(std::initializer_list<T> a) : DifferenceArray(vector<T>(a)) {}
 
-    void clear() { fill(d.begin(), d.end(), T(0)); s.clear(); }
     void add(int l, int r, T x) {
         assert(0 <= l && l <= r && r <= n);
         if (l == r) { return; }
@@ -281,6 +280,7 @@ struct DifferenceArray {
             s[l + 1] += step;
             if (r < n) { s[r] -= step; }}
         if (r < n) { d[r] -= x + T(r - 1 - l) * step; }}
+    void clear() { fill(d.begin(), d.end(), T(0)); s.clear(); }
 
     vector<T> values() const {
         vector<T> a = d;
@@ -292,91 +292,6 @@ struct DifferenceArray {
 
     friend ostream &operator<<(ostream &os, const DifferenceArray &a) { return prefix_sum_detail::print(os, a.values()); }
     template<class Out> friend void debugView(const DifferenceArray &a, Out &out) { out(a.values()); }
-};
-
-// S: O(n); U: as DifferenceArray; Q: O(1) amortized; M: O(n)
-template<typename T>
-struct OnlineDifferenceArray : DifferenceArray<T> {
-    // a = the values read so far, a prefix of values()
-    vector<T> a;
-    T slope = T(0);
-
-    using DifferenceArray<T>::DifferenceArray;
-
-    void clear() { DifferenceArray<T>::clear(); a.clear(); slope = T(0); }
-    // D: every index read by get is below l
-    void add(int l, int r, T x) { assert(l >= int(a.size())); DifferenceArray<T>::add(l, r, x); }
-    // D: as add, and as DifferenceArray::addArithmetic
-    void addArithmetic(int l, int r, T x, T step) { assert(l >= int(a.size())); DifferenceArray<T>::addArithmetic(l, r, x, step); }
-
-    // R: the value at i; E: closes [0, i] to later updates
-    T get(int i) {
-        assert(0 <= i && i < this->n);
-        i = min(i, this->n - 1); // guard
-        for (int j = int(a.size()); j <= i; ++j) {
-            if (!this->s.empty()) { slope += this->s[j]; }
-            a.push_back((j ? a[j - 1] : T(0)) + this->d[j] + slope);}
-        return a[i];}
-};
-
-// S: O((n + 1) * (K + 1)); U: O(k^2 + 1); Q: O((n + 1) * (K + 1)); M: O((n + 1) * (K + 1))
-// D: T a commutative ring, k <= K in every update
-template<typename T>
-struct PolynomialDifferenceArray {
-    int n, K;
-    // d[k] = the part of the values still to be summed k + 1 times; inv[t] = t^(-1)
-    vector<vector<T>> d;
-    vector<T> inv;
-
-    explicit PolynomialDifferenceArray(int n = 0, int K = 0) : n(n), K(K) {
-        assert(0 <= n && n < INT_MAX && 0 <= K && K < INT_MAX);
-        d.assign(K + 1, vector<T>(n, T(0)));}
-    explicit PolynomialDifferenceArray(const vector<T> &a, int K = 0) :
-        PolynomialDifferenceArray(prefix_sum_detail::checkedSize(a.size()), K) {
-        for (int i = 0; i < n; ++i) { d[0][i] = i ? a[i] - a[i - 1] : a[i]; }}
-    PolynomialDifferenceArray(std::initializer_list<T> a, int K = 0) : PolynomialDifferenceArray(vector<T>(a), K) {}
-
-    // T: O((n + 1) * (K + 1)); M: O(1)
-    void clear() { for (auto &row : d) { fill(row.begin(), row.end(), T(0)); }}
-    // D: f(lng) a polynomial of degree at most k, called past r - l too; E: adds f(i - l) at each i in [l, r)
-    template<typename F>
-    void addPolynomial(int l, int r, int k, F f) {
-        assert(0 <= l && l <= r && r <= n && 0 <= k && k <= K);
-        if (k > K) { return; } // guard
-        if (l == r) { return; }
-        for (int at : {l, r}) {
-            vector<T> v(min(k + 1, n - at));
-            for (int i = 0; i < int(v.size()); ++i) { v[i] = f(lng(at - l) + i); }
-            for (int t = 0; t <= k; ++t) {
-                for (int i = int(v.size()) - 1; i > 0; --i) { v[i] -= v[i - 1]; }}
-            for (int i = 0; i < int(v.size()); ++i) {
-                if (at == l) { d[k][at + i] += v[i]; }
-                else { d[k][at + i] -= v[i]; }}}}
-    // T: O(k + 1) amortized; M: O(K)
-    // D: 1, ..., k invertible in T; E: adds binomial(k + i - l, k) at each i in [l, r)
-    void addBinomial(int l, int r, int k) {
-        assert(0 <= l && l <= r && r <= n && 0 <= k && k <= K);
-        assert(k < 2 || !std::is_integral_v<T>);
-        if (k > K) { return; } // guard
-        if (l == r) { return; }
-        d[k][l] += T(1);
-        if (r == n) { return; }
-        while (int(inv.size()) <= k) { inv.push_back(inv.empty() ? T(0) : T(1) / T(int(inv.size()))); }
-        T c = T(1);
-        for (int t = 0; t <= k; ++t) {
-            if (t) { c = c * T(r - l - 1 + t) * inv[t]; }
-            d[k - t][r] -= c;}}
-
-    vector<T> values() const {
-        vector<T> a(n, T(0));
-        for (int k = K; k >= 0; --k) {
-            for (int i = 0; i < n; ++i) {
-                a[i] += d[k][i];
-                if (i) { a[i] += a[i - 1]; }}}
-        return a;}
-
-    friend ostream &operator<<(ostream &os, const PolynomialDifferenceArray &a) { return prefix_sum_detail::print(os, a.values()); }
-    template<class Out> friend void debugView(const PolynomialDifferenceArray &a, Out &out) { out(a.values()); }
 };
 
 // S: O((n + 1) * (m + 1)); U: O(1); Q: O((n + 1) * (m + 1)); M: O((n + 1) * (m + 1))
@@ -398,8 +313,6 @@ struct DifferenceArray2D {
                 if (j) { d[i][j] -= a[i][j - 1]; }
                 if (i && j) { d[i][j] += a[i - 1][j - 1]; }}}}
 
-    // T: O((n + 1) * (m + 1)); M: O(1)
-    void clear() { for (auto &row : d) { fill(row.begin(), row.end(), T(0)); }}
     void add(int x1, int y1, int x2, int y2, T w) {
         assert(0 <= x1 && x1 <= x2 && x2 <= n && 0 <= y1 && y1 <= y2 && y2 <= m);
         if (x1 == x2 || y1 == y2) { return; }
@@ -407,6 +320,8 @@ struct DifferenceArray2D {
         if (x2 < n) { d[x2][y1] -= w; }
         if (y2 < m) { d[x1][y2] -= w; }
         if (x2 < n && y2 < m) { d[x2][y2] += w; }}
+    // T: O((n + 1) * (m + 1)); M: O(1)
+    void clear() { for (auto &row : d) { fill(row.begin(), row.end(), T(0)); }}
 
     vector<vector<T>> values() const {
         auto a = d;
@@ -418,43 +333,6 @@ struct DifferenceArray2D {
 
     friend ostream &operator<<(ostream &os, const DifferenceArray2D &a) { return prefix_sum_detail::print(os, a.values()); }
     template<class Out> friend void debugView(const DifferenceArray2D &a, Out &out) { out(a.values()); }
-};
-
-// S: O((n + 1) * (m + 1)); U: O(1); Q: O((n + 1) * (m + 1)); M: O((n + 1) * (m + 1))
-template<typename T>
-struct TriangleDifferenceArray {
-    int n, m;
-    // dv = the row differences still to be summed down the columns; dg = those still to be summed down the diagonals
-    vector<vector<T>> dv, dg;
-
-    explicit TriangleDifferenceArray(int n = 0, int m = 0) : n(n), m(m) {
-        assert(0 <= n && n < INT_MAX && 0 <= m && m < INT_MAX);
-        dv.assign(n, vector<T>(m, T(0))); dg = dv;}
-
-    // T: O((n + 1) * (m + 1)); M: O(1)
-    void clear() { for (auto *d : {&dv, &dg}) { for (auto &row : *d) { fill(row.begin(), row.end(), T(0)); }}}
-    // D: r >= 0, x + r < n, y + r < m; E: adds w at the cells (x + s, y + t), 0 <= t <= s <= r
-    void add(int x, int y, int r, T w) {
-        assert(0 <= x && 0 <= y && 0 <= r && r < n - x && r < m - y);
-        dv[x][y] += w;
-        if (y + 1 < m) { dg[x][y + 1] -= w; }
-        if (x + r + 1 < n) {
-            dv[x + r + 1][y] -= w;
-            if (y + r + 2 < m) { dg[x + r + 1][y + r + 2] += w; }}}
-
-    vector<vector<T>> values() const {
-        auto v = dv, g = dg;
-        for (int i = 0; i < n; ++i) {
-            for (int j = 0; j < m; ++j) {
-                if (i) { v[i][j] += v[i - 1][j]; }
-                if (i && j) { g[i][j] += g[i - 1][j - 1]; }}}
-        for (int i = 0; i < n; ++i) {
-            T row = T(0);
-            for (int j = 0; j < m; ++j) { row += v[i][j]; row += g[i][j]; v[i][j] = row; }}
-        return v;}
-
-    friend ostream &operator<<(ostream &os, const TriangleDifferenceArray &a) { return prefix_sum_detail::print(os, a.values()); }
-    template<class Out> friend void debugView(const TriangleDifferenceArray &a, Out &out) { out(a.values()); }
 };
 
 // S: O(n * m * k + n * m + n); U: O(1); Q: O(n * m * k + n * m + n); M: O(n * m * k)
@@ -474,8 +352,6 @@ struct DifferenceArray3D {
             for (int y = 0; y < m; ++y) { std::ranges::copy(a[x][y], d.begin() + id(x, y, 0)); }}
         prefix_sum_detail::differentiateAxes(d, {m * k, k, 1});}
 
-    // T: O(n * m * k); M: O(1)
-    void clear() { fill(d.begin(), d.end(), T(0)); }
     void add(int x1, int y1, int z1, int x2, int y2, int z2, T w) {
         assert(0 <= x1 && x1 <= x2 && x2 <= n && 0 <= y1 && y1 <= y2 && y2 <= m && 0 <= z1 && z1 <= z2 && z2 <= k);
         if (x1 == x2 || y1 == y2 || z1 == z2) { return; }
@@ -484,6 +360,8 @@ struct DifferenceArray3D {
             if (x == n || y == m || z == k) { continue; }
             if (std::popcount(uint(c)) & 1) { d[id(x, y, z)] -= w; }
             else { d[id(x, y, z)] += w; }}}
+    // T: O(n * m * k); M: O(1)
+    void clear() { fill(d.begin(), d.end(), T(0)); }
 
     vector<vector<vector<T>>> values() const {
         vector<T> a = d;
@@ -519,8 +397,6 @@ struct DifferenceArrayND {
         std::ranges::copy(a.begin(), a.begin() + min(a.size(), d.size()), d.begin());  // guard
         prefix_sum_detail::differentiateAxes(d, stride);}
 
-    // T: O(N); M: O(1)
-    void clear() { fill(d.begin(), d.end(), T(0)); }
     void add(const vector<int> &lo, const vector<int> &hi, T w) {
         if (prefix_sum_detail::emptyBox(lo, hi, n)) { return; }
         int off = 0;
@@ -534,6 +410,8 @@ struct DifferenceArrayND {
             off += ((t ^ t >> 1) >> b & 1) ? delta[b] : -delta[b];
             if (t & 1) { d[off] -= w; }
             else { d[off] += w; }}}
+    // T: O(N); M: O(1)
+    void clear() { fill(d.begin(), d.end(), T(0)); }
 
     vector<T> values() const {
         vector<T> a = d;
@@ -542,6 +420,128 @@ struct DifferenceArrayND {
 
     friend ostream &operator<<(ostream &os, const DifferenceArrayND &a) { return prefix_sum_detail::print(os, a.values()); }
     template<class Out> friend void debugView(const DifferenceArrayND &a, Out &out) { out("shape", a.n); out("cells", a.values()); }
+};
+
+// S: O(n); U: as DifferenceArray; Q: O(1) amortized; M: O(n)
+template<typename T>
+struct OnlineDifferenceArray : DifferenceArray<T> {
+    // a = the values read so far, a prefix of values()
+    vector<T> a;
+    T slope = T(0);
+
+    using DifferenceArray<T>::DifferenceArray;
+
+    // D: every index read by get is below l
+    void add(int l, int r, T x) { assert(l >= int(a.size())); DifferenceArray<T>::add(l, r, x); }
+    // D: as add, and as DifferenceArray::addArithmetic
+    void addArithmetic(int l, int r, T x, T step) { assert(l >= int(a.size())); DifferenceArray<T>::addArithmetic(l, r, x, step); }
+    void clear() { DifferenceArray<T>::clear(); a.clear(); slope = T(0); }
+
+    // R: the value at i; E: closes [0, i] to later updates
+    T get(int i) {
+        assert(0 <= i && i < this->n);
+        i = min(i, this->n - 1); // guard
+        for (int j = int(a.size()); j <= i; ++j) {
+            if (!this->s.empty()) { slope += this->s[j]; }
+            a.push_back((j ? a[j - 1] : T(0)) + this->d[j] + slope);}
+        return a[i];}
+};
+
+// S: O((n + 1) * (K + 1)); U: O(k^2 + 1); Q: O((n + 1) * (K + 1)); M: O((n + 1) * (K + 1))
+// D: T a commutative ring, k <= K in every update
+template<typename T>
+struct PolynomialDifferenceArray {
+    int n, K;
+    // d[k] = the part of the values still to be summed k + 1 times; inv[t] = t^(-1)
+    vector<vector<T>> d;
+    vector<T> inv;
+
+    explicit PolynomialDifferenceArray(int n = 0, int K = 0) : n(n), K(K) {
+        assert(0 <= n && n < INT_MAX && 0 <= K && K < INT_MAX);
+        d.assign(K + 1, vector<T>(n, T(0)));}
+    explicit PolynomialDifferenceArray(const vector<T> &a, int K = 0) :
+        PolynomialDifferenceArray(prefix_sum_detail::checkedSize(a.size()), K) {
+        for (int i = 0; i < n; ++i) { d[0][i] = i ? a[i] - a[i - 1] : a[i]; }}
+    PolynomialDifferenceArray(std::initializer_list<T> a, int K = 0) : PolynomialDifferenceArray(vector<T>(a), K) {}
+
+    // D: f(lng) a polynomial of degree at most k, called past r - l too; E: adds f(i - l) at each i in [l, r)
+    template<typename F>
+    void addPolynomial(int l, int r, int k, F f) {
+        assert(0 <= l && l <= r && r <= n && 0 <= k && k <= K);
+        if (k > K) { return; } // guard
+        if (l == r) { return; }
+        for (int at : {l, r}) {
+            vector<T> v(min(k + 1, n - at));
+            for (int i = 0; i < int(v.size()); ++i) { v[i] = f(lng(at - l) + i); }
+            for (int t = 0; t <= k; ++t) {
+                for (int i = int(v.size()) - 1; i > 0; --i) { v[i] -= v[i - 1]; }}
+            for (int i = 0; i < int(v.size()); ++i) {
+                if (at == l) { d[k][at + i] += v[i]; }
+                else { d[k][at + i] -= v[i]; }}}}
+    // T: O(k + 1) amortized; M: O(K)
+    // D: 1, ..., k invertible in T; E: adds binomial(k + i - l, k) at each i in [l, r)
+    void addBinomial(int l, int r, int k) {
+        assert(0 <= l && l <= r && r <= n && 0 <= k && k <= K);
+        assert(k < 2 || !std::is_integral_v<T>);
+        if (k > K) { return; } // guard
+        if (l == r) { return; }
+        d[k][l] += T(1);
+        if (r == n) { return; }
+        while (int(inv.size()) <= k) { inv.push_back(inv.empty() ? T(0) : T(1) / T(int(inv.size()))); }
+        T c = T(1);
+        for (int t = 0; t <= k; ++t) {
+            if (t) { c = c * T(r - l - 1 + t) * inv[t]; }
+            d[k - t][r] -= c;}}
+    // T: O((n + 1) * (K + 1)); M: O(1)
+    void clear() { for (auto &row : d) { fill(row.begin(), row.end(), T(0)); }}
+
+    vector<T> values() const {
+        vector<T> a(n, T(0));
+        for (int k = K; k >= 0; --k) {
+            for (int i = 0; i < n; ++i) {
+                a[i] += d[k][i];
+                if (i) { a[i] += a[i - 1]; }}}
+        return a;}
+
+    friend ostream &operator<<(ostream &os, const PolynomialDifferenceArray &a) { return prefix_sum_detail::print(os, a.values()); }
+    template<class Out> friend void debugView(const PolynomialDifferenceArray &a, Out &out) { out(a.values()); }
+};
+
+// S: O((n + 1) * (m + 1)); U: O(1); Q: O((n + 1) * (m + 1)); M: O((n + 1) * (m + 1))
+template<typename T>
+struct TriangleDifferenceArray {
+    int n, m;
+    // dv = the row differences still to be summed down the columns; dg = those still to be summed down the diagonals
+    vector<vector<T>> dv, dg;
+
+    explicit TriangleDifferenceArray(int n = 0, int m = 0) : n(n), m(m) {
+        assert(0 <= n && n < INT_MAX && 0 <= m && m < INT_MAX);
+        dv.assign(n, vector<T>(m, T(0))); dg = dv;}
+
+    // D: r >= 0, x + r < n, y + r < m; E: adds w at the cells (x + s, y + t), 0 <= t <= s <= r
+    void add(int x, int y, int r, T w) {
+        assert(0 <= x && 0 <= y && 0 <= r && r < n - x && r < m - y);
+        dv[x][y] += w;
+        if (y + 1 < m) { dg[x][y + 1] -= w; }
+        if (x + r + 1 < n) {
+            dv[x + r + 1][y] -= w;
+            if (y + r + 2 < m) { dg[x + r + 1][y + r + 2] += w; }}}
+    // T: O((n + 1) * (m + 1)); M: O(1)
+    void clear() { for (auto *d : {&dv, &dg}) { for (auto &row : *d) { fill(row.begin(), row.end(), T(0)); }}}
+
+    vector<vector<T>> values() const {
+        auto v = dv, g = dg;
+        for (int i = 0; i < n; ++i) {
+            for (int j = 0; j < m; ++j) {
+                if (i) { v[i][j] += v[i - 1][j]; }
+                if (i && j) { g[i][j] += g[i - 1][j - 1]; }}}
+        for (int i = 0; i < n; ++i) {
+            T row = T(0);
+            for (int j = 0; j < m; ++j) { row += v[i][j]; row += g[i][j]; v[i][j] = row; }}
+        return v;}
+
+    friend ostream &operator<<(ostream &os, const TriangleDifferenceArray &a) { return prefix_sum_detail::print(os, a.values()); }
+    template<class Out> friend void debugView(const TriangleDifferenceArray &a, Out &out) { out(a.values()); }
 };
 
 

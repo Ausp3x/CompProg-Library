@@ -1,19 +1,19 @@
-# 005-prefix_sum.hpp — Evidence
+# 005-prefix_sum.hpp
 
 ## Overview
 
-This header has two kinds of structs. The first kind finds the sum of any part of a list or grid that does not change. The second kind does the reverse: you add numbers to many ranges, and read the finished list at the end. Each call takes only a few steps, however large the range is. There are versions for more dimensions, other operations, lists that repeat, and triangles and diamonds in a grid. If you must change and read in any order, use [`Fenwick`](002-fenwick.md). Short versions for typing by hand are under [Lite Forms](#lite-forms).
+This header has two kinds of structs. The first kind finds the sum of any part of a list or grid that does not change. The second kind does the reverse: you add numbers to many ranges, and read the finished list at the end. Almost every sum and every change takes only a few steps, however large the range is. There are versions for more dimensions, other operations, lists that repeat, and triangles and diamonds in a grid. If you must change and read in any order, use [`Fenwick`](002-fenwick.md). Short versions for typing by hand are under [Lite Forms](#lite-forms).
 
 **Terms:**
 
-- **Range `[l, r)`:** the positions from `l` up to `r - 1`. The position `r` itself is not included. The range `[1, 4)` holds the positions 1, 2, and 3.
-- **Prefix:** the first few elements of a list. The prefix of length 2 of the list 3, 1, 4 is 3, 1.
-- **Operation:** a struct from [`000-monoids.hpp`](000-monoids.md) whose function `op` combines two values. `Sum<int>` adds them, and `Min<int>` takes the smaller one.
+- **Range `[l, r)`:** the positions from `l` up to `r - 1`, where the first element has position 0. The range `[1, 4)` holds the positions 1, 2, and 3. If a problem counts from 1 and includes both ends, its range from `l` to `r` is `[l - 1, r)` here.
+- **Prefix:** the elements from the start of a list up to some position. The prefix of length 2 of the list 3, 1, 4 is 3, 1.
+- **Operation:** a struct from [`000-monoids.hpp`](000-monoids.md) whose function `op` combines two values. `Sum<lng>` adds them, and `Min<int>` takes the smaller one.
 - **Product:** what an operation gives for several elements together. It need not be a multiplication.
 
 ### Which One to Use
 
-This table shows the most common tasks, and the code for each. The last column links an example. The part Functions below lists everything in this header. The library writes `lng` for a whole number with 64 bits.
+This table shows the most common tasks, and the code for each. The last column links an example. The part [Functions](#functions) lists everything in this header. The library writes `lng` for a whole number with 64 bits.
 
 <table class="overview">
 <tr><th>You Want To</th><th>Use</th><th>Example</th></tr>
@@ -22,16 +22,16 @@ This table shows the most common tasks, and the code for each. The last column l
 <tr><td>Add a number to many ranges, and then read the whole list</td><td><code>DifferenceArray&lt;lng&gt; d(n)</code><br><code>d.add(l, r, x)</code><br><code>d.values()</code></td><td class=mid><a href="#difference-arrays">Difference Arrays</a></td></tr>
 <tr><td>Add numbers that grow by equal steps to a range, such as 5, 7, and 9</td><td><code>DifferenceArray&lt;lng&gt; d(n)</code><br><code>d.addArithmetic(l, r, x, step)</code></td><td class=mid><a href="#difference-arrays">Difference Arrays</a></td></tr>
 <tr><td>Read the elements from left to right, and add numbers to later ranges in between</td><td><code>OnlineDifferenceArray&lt;lng&gt; o(n)</code><br><code>o.get(i)</code><br><code>o.add(l, r, x)</code></td><td class=mid><a href="#difference-arrays">Difference Arrays</a></td></tr>
+<tr><td>Find the xor of a range</td><td><code>PrefixProduct&lt;Xor&lt;int&gt;&gt; g(a)</code><br><code>g.prod(l, r)</code></td><td class=mid><a href="#prefix-products">Prefix Products</a></td></tr>
 <tr><td>For each element, multiply or combine all the others</td><td><code>PrefixProductCompanion::productsExceptSelf&lt;M&gt;(a)</code></td><td class=mid><a href="#prefix-products">Prefix Products</a></td></tr>
 <tr><td>Find the sum of the positions <code>k</code>, <code>k + step</code>, <code>k + 2 * step</code>, and so on, in a range</td><td><code>StepSum&lt;lng&gt; s(a, step)</code><br><code>s.sum(k, l, r)</code></td><td class=mid><a href="#periodic-sums">Periodic Sums</a></td></tr>
 <tr><td>Find the sum of a range of a list that repeats without end</td><td><code>PeriodicPrefixSum&lt;lng&gt; c(a)</code><br><code>c.sum(l, r)</code></td><td class=mid><a href="#periodic-sums">Periodic Sums</a></td></tr>
 <tr><td>Find the sum of a diamond in a grid: all cells within <code>r</code> steps of one cell</td><td><code>RhombusSum&lt;lng&gt; h(grid)</code><br><code>h.sum(x, y, r)</code></td><td class=mid><a href="#grid-shapes">Grid Shapes</a></td></tr>
-<tr><td>Find the sum of a pyramid in a grid: one cell, three cells below it, then five</td><td><code>TrianglePrefixSum&lt;lng&gt; t(grid)</code><br><code>t.pyramidSum(x, y, r)</code></td><td class=mid><a href="#grid-shapes">Grid Shapes</a></td></tr>
 </table>
 
 ### How to Use It
 
-The note above each step says what the step does. A result stands behind its line: `// = 12` means that the line gives 12. The first block makes what the other blocks use.
+To use this header, write `#include "02-Data Structures/005-prefix_sum.hpp"` at the top of your program. The path starts at the folder of the library. The note above each step says what the step does. The comment after a line shows its result: `// = 12` means that the line gives 12. The first block makes what the other blocks use.
 
 #### Prefix Sums
 
@@ -112,6 +112,26 @@ e.values();    // = {4, 2, 4, 1, 5}
 ```
 
 ```cpp
+// Start with a grid of zeros that has 2 rows and 3 columns.
+// Add 5 to the cells in the rows 0 and 1 and in the columns 1 and 2.
+DifferenceArray2D<lng> d2(2, 3);
+d2.add(0, 1, 2, 3, 5);
+d2.values();    // = {{0, 5, 5}, {0, 5, 5}}
+
+// Start with a 3D array of zeros of size 2 x 1 x 2. Add 4 to all cells whose third coordinate is 1.
+DifferenceArray3D<lng> d3(2, 1, 2);
+d3.add(0, 0, 1, 2, 1, 2, 4);
+d3.values();    // = {{{0, 4}}, {{0, 4}}}
+
+// Start with a grid of zeros that has 2 rows and 3 columns. Add 7 to the columns 1 and 2.
+// The result lists all cells, row after row.
+vector<int> shape = {2, 3};
+DifferenceArrayND<lng> dn(shape);
+dn.add({0, 1}, {2, 3}, 7);
+dn.values();    // = {0, 7, 7, 0, 7, 7}
+```
+
+```cpp
 // This struct lets you read elements between the changes, from left to right.
 // Start with 4 zeros, add 2 to the positions 0 to 2, and read position 0.
 OnlineDifferenceArray<lng> o(4);
@@ -125,7 +145,9 @@ o.get(1);      // = 7
 // Add 1 to position 2, and 2 to position 3.
 o.addArithmetic(2, 4, 1, 1);
 o.values();    // = {2, 7, 8, 7}
+```
 
+```cpp
 // Add numbers that a polynomial gives. The struct starts with 5 zeros here, and it allows
 // polynomials of degree 2 or less.
 PolynomialDifferenceArray<lng> q(5, 2);
@@ -139,32 +161,12 @@ q.values();    // = {0, 1, 2, 5, 10}
 // These are 1, 2, and 3. The last argument is the second number of each, which is 1.
 q.addBinomial(0, 3, 1);
 q.values();    // = {1, 3, 5, 5, 10}
-```
-
-```cpp
-// Start with a grid of zeros that has 2 rows and 3 columns.
-// Add 5 to the cells in the rows 0 and 1 and in the columns 1 and 2.
-DifferenceArray2D<lng> d2(2, 3);
-d2.add(0, 1, 2, 3, 5);
-d2.values();    // = {{0, 5, 5}, {0, 5, 5}}
 
 // Add 1 to a triangle in a grid of 3 rows and 3 columns. Its top is the cell (0, 0).
 // Below the top are 2 more rows, and each has one more cell than the row above.
 TriangleDifferenceArray<lng> w(3, 3);
 w.add(0, 0, 2, 1);
-w.values();     // = {{1, 0, 0}, {1, 1, 0}, {1, 1, 1}}
-
-// Start with a 3D array of zeros of size 2 x 1 x 2. Add 4 to all cells whose third coordinate is 1.
-DifferenceArray3D<lng> d3(2, 1, 2);
-d3.add(0, 0, 1, 2, 1, 2, 4);
-d3.values();    // = {{{0, 4}}, {{0, 4}}}
-
-// Start with a grid of zeros that has 2 rows and 3 columns. Add 7 to the columns 1 and 2.
-// The result lists all cells, row after row.
-vector<int> shape = {2, 3};
-DifferenceArrayND<lng> dn(shape);
-dn.add({0, 1}, {2, 3}, 7);
-dn.values();    // = {0, 7, 7, 0, 7, 7}
+w.values();    // = {{1, 0, 0}, {1, 1, 0}, {1, 1, 1}}
 ```
 
 #### Prefix Products
@@ -257,11 +259,12 @@ u.rhombusSum(0, 0, 1);            // = 7
 
 The most important points come first.
 
-- **Large sums:** every sum that a struct stores must fit the type `T`, even if your answers are small. A `SubarraySums` stores numbers up to about `n * n * n` times the greatest element.
-- **Valid ranges:** a range needs `0 <= l <= r <= n`. In the two periodic structs, `r` can be any number. Otherwise the program stops at an `assert`.
-- **Operations with `inv`:** `g.prod(l, r)` needs an operation that can be undone, such as `Sum` or `Xor`. With `Min`, `Max`, or `Gcd`, it does not compile.
-- **Reading too early:** `d.values()` goes through the whole list each time, so call it after the last change.
-- **Changing too late:** after `o.get(i)`, a change of position `i` or an earlier one stops the program at an `assert`.
+- **Large numbers:** every sum that a struct stores must fit the type `T`, even if your answers are small. With elements up to 10^9, a `SubarraySums<lng>` is enough for about 2000 elements. If the answer is asked modulo `P`, use [`ModIntMini<P>`](../../01-Core/Docs/08-modintmini.md) in place of `lng`.
+- **Element type:** `PrefixSum<lng>` needs a `vector<lng>`. A `vector<int>` does not compile, so copy it first: `vector<lng> b(a.begin(), a.end())`.
+- **Valid ranges:** in a list of length `n`, a range needs `0 <= l <= r <= n`. Otherwise the program stops at an `assert`. In the two periodic structs, `r` can be greater than `n`. Diamonds, triangles, and pyramids may reach over the edge of the grid, where cells count as 0.
+- **Changing too late:** after `get(i)`, an `OnlineDifferenceArray` allows changes only at positions greater than `i`. Otherwise the program stops at an `assert`.
+- **Operations with `inv`:** `prod(l, r)` of a `PrefixProduct` needs an operation that can be undone, such as `Sum` or `Xor`. It does not compile with `Min`, `Max`, or `Gcd`. For these, use [`SparseTable`](004-sparsetable.md).
+- **Reading too early:** `values()` goes through the whole list each time, so call it after the last change.
 - **Copies:** each struct copies your list. If you change the list later, the answers stay the same.
 - **Printing:** `cout << x` writes the values, one row of a grid per line. A `PrefixSuffixProduct` writes its products of prefixes and of suffixes instead.
 
@@ -284,8 +287,8 @@ The most important points come first.
 
 **Symbols in the Last Column:**
 
-- ***d*:** the number of dimensions of an array with any number of them
-- ***k*:** the number of layers of a 3D array
+- ***d*:** the number of dimensions of a `PrefixSumND` or a `DifferenceArrayND`
+- ***k*:** the size of a 3D array in its third dimension
 - ***m*:** the number of columns
 - ***N*:** the number of cells of an array with *d* dimensions, as if each dimension were one longer
 - ***n*:** the length of the list, or the number of rows
@@ -315,40 +318,40 @@ The most important points come first.
 <tr data-seen="8e605b1c" data-bound="Q; O(1)"><td><code>v.sum(l, r)</code><br><code class="more">T</code></td><td>Adds up the sums of all nonempty ranges that are inside the range <code>[l, r)</code></td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="05ec5633"><th rowspan="36">Difference Arrays</th><td><code>DifferenceArray&lt;lng&gt; d(a)</code><br><code>DifferenceArray&lt;lng&gt; d = {3, 1, 4}</code></td><td>A list that starts with the given elements</td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
 <tr data-seen="05ec5633"><td><code>DifferenceArray&lt;lng&gt; d(n)</code></td><td>A list of <code>n</code> zeros<br><span class="more">Use it when you read the list only after the last change</span></td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
-<tr data-seen="bbc8c197" data-bound="O(n); O(1)"><td><code>d.clear()</code><br><code class="more">void</code></td><td>Sets all elements to zero<br>The next <code>d.addArithmetic</code> is then as slow as the first one</td><td class=time>O(<i>n</i>)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="31d55d45" data-bound="O(1); O(1)"><td><code>d.add(l, r, x)</code><br><code class="more">void</code></td><td>Adds <code>x</code> to each element of the range <code>[l, r)</code></td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="8def7540" data-bound="O(1), O(n) for the first call; O(1), O(n) for the first call"><td><code>d.addArithmetic(l, r, x, step)</code><br><code class="more">void</code></td><td>Adds <code>x</code> at position <code>l</code>, <code>x + step</code> at <code>l + 1</code>, and so on, up to position <code>r - 1</code></td><td class=time>O(1)<br>O(<i>n</i>) for the first call<br><span class="more">O(1)<br>O(<i>n</i>) for the first call</span></td></tr>
+<tr data-seen="bbc8c197" data-bound="O(n); O(1)"><td><code>d.clear()</code><br><code class="more">void</code></td><td>Sets all elements to zero<br>The next <code>d.addArithmetic</code> is then as slow as the first one</td><td class=time>O(<i>n</i>)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="c0ab7d22" data-bound="Q; O(n)"><td><code>d.values()</code><br><code class="more">vector&lt;T&gt;</code></td><td>The list after all changes</td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
-<tr data-seen="bd5aa3ef"><td><code>OnlineDifferenceArray&lt;lng&gt; o(a)</code><br><code>OnlineDifferenceArray&lt;lng&gt; o(n)</code></td><td>A list that starts with the elements of <code>a</code>, or with <code>n</code> zeros<br><span class="more">Use it when a change depends on elements further left, as in many dynamic programs</span></td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
-<tr data-seen="2f954a50" data-bound="O(n); O(1)"><td><code>o.clear()</code><br><code class="more">void</code></td><td>Sets all elements to zero, and allows changes at every position again<br>The next <code>o.addArithmetic</code> is then as slow as the first one</td><td class=time>O(<i>n</i>)<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="1fa2724b" data-bound="O(1); O(1)"><td><code>o.add(l, r, x)</code><br><code class="more">void</code></td><td>Adds <code>x</code> to each element of the range <code>[l, r)</code><br>The range must start after the last position that you read</td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="e11aeb12" data-bound="O(1), O(n) for the first call; O(1), O(n) for the first call"><td><code>o.addArithmetic(l, r, x, step)</code><br><code class="more">void</code></td><td>Adds <code>x</code> at position <code>l</code>, <code>x + step</code> at <code>l + 1</code>, and so on, up to position <code>r - 1</code><br>The range must start after the last position that you read</td><td class=time>O(1)<br>O(<i>n</i>) for the first call<br><span class="more">O(1)<br>O(<i>n</i>) for the first call</span></td></tr>
-<tr data-seen="19e680b9" data-bound="Q; O(1)"><td><code>o.get(i)</code><br><code class="more">T</code></td><td>The element at position <code>i</code><br>After this call, you may change only positions greater than <code>i</code></td><td class=time>O(1)&nbsp;amortized<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="63a0e476"><td><code>PolynomialDifferenceArray&lt;lng&gt; q(a, K)</code><br><code>PolynomialDifferenceArray&lt;lng&gt; q({3, 1, 4}, K)</code></td><td>A list that starts with the given elements<br>Allows changes by polynomials of degree <code>K</code> or less</td><td class=time>O((<i>n</i> + 1) (<i>K</i> + 1))<br><span class="more">O((<i>n</i> + 1) (<i>K</i> + 1))</span></td></tr>
-<tr data-seen="63a0e476"><td><code>PolynomialDifferenceArray&lt;lng&gt; q(n, K)</code></td><td>A list of <code>n</code> zeros<br>Allows changes by polynomials of degree <code>K</code> or less<br><span class="more">Use it when the numbers that you add follow a polynomial, such as 1, 2, 5, 10</span></td><td class=time>O((<i>n</i> + 1) (<i>K</i> + 1))<br><span class="more">O((<i>n</i> + 1) (<i>K</i> + 1))</span></td></tr>
-<tr data-seen="0e92d6b8"><td><code>q.clear()</code><br><code class="more">void</code></td><td>Sets all elements to zero, and keeps <code>K</code></td><td class=time>O((<i>n</i> + 1) (<i>K</i> + 1))<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="ebe5ce3c" data-bound="U; O(k); k -&gt; p"><td><code>q.addPolynomial(l, r, k, f)</code><br><code class="more">void</code></td><td>Adds <code>f(0)</code> at position <code>l</code>, <code>f(1)</code> at <code>l + 1</code>, and so on, up to position <code>r - 1</code><br><code>f</code> must be a polynomial of degree <code>k</code> or less<br>It is called with numbers up to <code>r - l + k</code></td><td class=time>O(<i>p</i><sup>2</sup> + 1)<br><span class="more">O(<i>p</i>)</span></td></tr>
-<tr data-seen="587b1c39" data-bound="O(k + 1) amortized; O(K); k -&gt; p"><td><code>q.addBinomial(l, r, k)</code><br><code class="more">void</code></td><td>Adds C(<code>k</code>, <code>k</code>) at position <code>l</code>, C(<code>k + 1</code>, <code>k</code>) at <code>l + 1</code>, and so on, up to <code>r - 1</code><br>If <code>k</code> is 2 or more, <code>T</code> must compute modulo a prime greater than <code>k</code>, such as <code>mint</code></td><td class=time>O(<i>p</i>)&nbsp;amortized<br><span class="more">O(<i>K</i>)</span></td></tr>
-<tr data-seen="d1010439" data-bound="Q; O(n)"><td><code>q.values()</code><br><code class="more">vector&lt;T&gt;</code></td><td>The list after all changes by polynomials and binomial coefficients</td><td class=time>O((<i>n</i> + 1) (<i>K</i> + 1))<br><span class="more">O(<i>n</i>)</span></td></tr>
 <tr data-seen="84a83d75"><td><code>DifferenceArray2D&lt;lng&gt; d2(grid)</code></td><td>A grid that starts with the given cells</td><td class=time>O((<i>n</i> + 1) (<i>m</i> + 1))<br><span class="more">O((<i>n</i> + 1) (<i>m</i> + 1))</span></td></tr>
 <tr data-seen="84a83d75"><td><code>DifferenceArray2D&lt;lng&gt; d2(n, m)</code></td><td>A grid of zeros with <code>n</code> rows and <code>m</code> columns, for changes of rectangles</td><td class=time>O((<i>n</i> + 1) (<i>m</i> + 1))<br><span class="more">O((<i>n</i> + 1) (<i>m</i> + 1))</span></td></tr>
-<tr data-seen="f7d3efba"><td><code>d2.clear()</code><br><code class="more">void</code></td><td>Sets all cells to zero</td><td class=time>O((<i>n</i> + 1) (<i>m</i> + 1))<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="b46bd781" data-bound="U; O(1)"><td><code>d2.add(x1, y1, x2, y2, w)</code><br><code class="more">void</code></td><td>Adds <code>w</code> to the cells in the rows <code>x1</code> to <code>x2 - 1</code> and the columns <code>y1</code> to <code>y2 - 1</code></td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="f7d3efba"><td><code>d2.clear()</code><br><code class="more">void</code></td><td>Sets all cells to zero</td><td class=time>O((<i>n</i> + 1) (<i>m</i> + 1))<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="56645459" data-bound="Q; O((n + 1) * (m + 1))"><td><code>d2.values()</code><br><code class="more">vector&lt;vector&lt;T&gt;&gt;</code></td><td>The grid after all changes of rectangles</td><td class=time>O((<i>n</i> + 1) (<i>m</i> + 1))<br><span class="more">O((<i>n</i> + 1) (<i>m</i> + 1))</span></td></tr>
-<tr data-seen="5ae0e459"><td><code>TriangleDifferenceArray&lt;lng&gt; w(n, m)</code></td><td>A grid of zeros with <code>n</code> rows and <code>m</code> columns, for changes of triangles</td><td class=time>O((<i>n</i> + 1) (<i>m</i> + 1))<br><span class="more">O((<i>n</i> + 1) (<i>m</i> + 1))</span></td></tr>
-<tr data-seen="a28f27b5"><td><code>w.clear()</code><br><code class="more">void</code></td><td>Sets all cells to zero and forgets the triangles</td><td class=time>O((<i>n</i> + 1) (<i>m</i> + 1))<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="d64b43d2" data-bound="U; O(1)"><td><code>w.add(x, y, r, v)</code><br><code class="more">void</code></td><td>Adds <code>v</code> to a triangle in the rows <code>x</code> to <code>x + r</code><br>Its first row is the cell <code>(x, y)</code>, and each later row has one more cell on the right<br>The whole triangle must be inside the grid</td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="52b10c4a" data-bound="Q; O((n + 1) * (m + 1))"><td><code>w.values()</code><br><code class="more">vector&lt;vector&lt;T&gt;&gt;</code></td><td>The grid after all changes of triangles</td><td class=time>O((<i>n</i> + 1) (<i>m</i> + 1))<br><span class="more">O((<i>n</i> + 1) (<i>m</i> + 1))</span></td></tr>
 <tr data-seen="33b480fd"><td><code>DifferenceArray3D&lt;lng&gt; d3(cube)</code></td><td>A 3D array that starts with the given cells</td><td class=time>O(<i>n</i> <i>m</i> <i>k</i> + <i>n</i> <i>m</i> + <i>n</i>)<br><span class="more">O(<i>n</i> <i>m</i> <i>k</i>)</span></td></tr>
 <tr data-seen="33b480fd"><td><code>DifferenceArray3D&lt;lng&gt; d3(n, m, k)</code></td><td>A 3D array of zeros of size <code>n</code> x <code>m</code> x <code>k</code>, for changes of boxes</td><td class=time>O(<i>n</i> <i>m</i> <i>k</i> + <i>n</i> <i>m</i> + <i>n</i>)<br><span class="more">O(<i>n</i> <i>m</i> <i>k</i>)</span></td></tr>
-<tr data-seen="31c21b05"><td><code>d3.clear()</code><br><code class="more">void</code></td><td>Sets all cells of the 3D array to zero</td><td class=time>O(<i>n</i> <i>m</i> <i>k</i>)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="2600ed5b" data-bound="U; O(1)"><td><code>d3.add(x1, y1, z1, x2, y2, z2, w)</code><br><code class="more">void</code></td><td>Adds <code>w</code> to the cells <code>(x, y, z)</code> in a box<br><code>x</code> goes from <code>x1</code> to <code>x2 - 1</code>, <code>y</code> from <code>y1</code> to <code>y2 - 1</code>, and <code>z</code> from <code>z1</code> to <code>z2 - 1</code></td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="31c21b05"><td><code>d3.clear()</code><br><code class="more">void</code></td><td>Sets all cells of the 3D array to zero</td><td class=time>O(<i>n</i> <i>m</i> <i>k</i>)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="77153091" data-bound="Q; O(n * m * k + n * m + n)"><td><code>d3.values()</code><br><code class="more">vector&lt;vector&lt;vector&lt;T&gt;&gt;&gt;</code></td><td>The 3D array after all changes</td><td class=time>O(<i>n</i> <i>m</i> <i>k</i> + <i>n</i> <i>m</i> + <i>n</i>)<br><span class="more">O(<i>n</i> <i>m</i> <i>k</i> + <i>n</i> <i>m</i> + <i>n</i>)</span></td></tr>
 <tr data-seen="727a4660" data-bound="S; M; k -&gt; d"><td><code>DifferenceArrayND&lt;lng&gt; dn(cells, shape)</code></td><td>An array with any number of dimensions that starts with the given cells<br><code>shape</code> lists the length of each dimension<br><code>cells</code> lists all cells, and the last coordinate changes fastest</td><td class=time>O(<i>N</i> log&nbsp;<i>N</i> + <i>d</i>)<br><span class="more">O(<i>N</i> + <i>d</i>)</span></td></tr>
 <tr data-seen="727a4660" data-bound="S; M; k -&gt; d"><td><code>DifferenceArrayND&lt;lng&gt; dn(shape)</code></td><td>An array of zeros, where <code>shape</code> lists the length of each dimension<br><span class="more">Use it when you add numbers to many boxes, and read the cells at the end</span></td><td class=time>O(<i>N</i> log&nbsp;<i>N</i> + <i>d</i>)<br><span class="more">O(<i>N</i> + <i>d</i>)</span></td></tr>
-<tr data-seen="a0c7fb0e"><td><code>dn.clear()</code><br><code class="more">void</code></td><td>Sets the cells of every dimension to zero</td><td class=time>O(<i>N</i>)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="37b05b35" data-bound="O(2^d); O(d)"><td><code>dn.add(lo, hi, w)</code><br><code class="more">void</code></td><td>Adds <code>w</code> to the cells whose coordinate <code>i</code> goes from <code>lo[i]</code> to <code>hi[i] - 1</code>, for each <code>i</code></td><td class=time>O(2<sup><i>d</i></sup>)<br><span class="more">O(<i>d</i>)</span></td></tr>
+<tr data-seen="a0c7fb0e"><td><code>dn.clear()</code><br><code class="more">void</code></td><td>Sets the cells of every dimension to zero</td><td class=time>O(<i>N</i>)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="ed927c27" data-bound="Q; O(N + d); k -&gt; d"><td><code>dn.values()</code><br><code class="more">vector&lt;T&gt;</code></td><td>A list of all cells after all changes</td><td class=time>O(<i>N</i> log&nbsp;<i>N</i> + <i>d</i>)<br><span class="more">O(<i>N</i> + <i>d</i>)</span></td></tr>
+<tr data-seen="bd5aa3ef"><td><code>OnlineDifferenceArray&lt;lng&gt; o(a)</code><br><code>OnlineDifferenceArray&lt;lng&gt; o(n)</code></td><td>A list that starts with the elements of <code>a</code>, or with <code>n</code> zeros<br><span class="more">Use it when a change depends on elements further left, as in many dynamic programs</span></td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
+<tr data-seen="1fa2724b" data-bound="O(1); O(1)"><td><code>o.add(l, r, x)</code><br><code class="more">void</code></td><td>Adds <code>x</code> to each element of the range <code>[l, r)</code><br>The range must start after the last position that you read</td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="e11aeb12" data-bound="O(1), O(n) for the first call; O(1), O(n) for the first call"><td><code>o.addArithmetic(l, r, x, step)</code><br><code class="more">void</code></td><td>Adds <code>x</code> at position <code>l</code>, <code>x + step</code> at <code>l + 1</code>, and so on, up to position <code>r - 1</code><br>The range must start after the last position that you read</td><td class=time>O(1)<br>O(<i>n</i>) for the first call<br><span class="more">O(1)<br>O(<i>n</i>) for the first call</span></td></tr>
+<tr data-seen="2f954a50" data-bound="O(n); O(1)"><td><code>o.clear()</code><br><code class="more">void</code></td><td>Sets all elements to zero, and allows changes at every position again<br>The next <code>o.addArithmetic</code> is then as slow as the first one</td><td class=time>O(<i>n</i>)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="19e680b9" data-bound="Q; O(1)"><td><code>o.get(i)</code><br><code class="more">T</code></td><td>The element at position <code>i</code><br>After this call, you may change only positions greater than <code>i</code></td><td class=time>O(1)&nbsp;amortized<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="63a0e476"><td><code>PolynomialDifferenceArray&lt;lng&gt; q(a, K)</code><br><code>PolynomialDifferenceArray&lt;lng&gt; q({3, 1, 4}, K)</code></td><td>A list that starts with the given elements<br>Allows changes by polynomials of degree <code>K</code> or less</td><td class=time>O((<i>n</i> + 1) (<i>K</i> + 1))<br><span class="more">O((<i>n</i> + 1) (<i>K</i> + 1))</span></td></tr>
+<tr data-seen="63a0e476"><td><code>PolynomialDifferenceArray&lt;lng&gt; q(n, K)</code></td><td>A list of <code>n</code> zeros<br>Allows changes by polynomials of degree <code>K</code> or less<br><span class="more">Use it when the numbers that you add follow a polynomial, such as 1, 2, 5, 10</span></td><td class=time>O((<i>n</i> + 1) (<i>K</i> + 1))<br><span class="more">O((<i>n</i> + 1) (<i>K</i> + 1))</span></td></tr>
+<tr data-seen="ebe5ce3c" data-bound="U; O(k); k -&gt; p"><td><code>q.addPolynomial(l, r, k, f)</code><br><code class="more">void</code></td><td>Adds <code>f(0)</code> at position <code>l</code>, <code>f(1)</code> at <code>l + 1</code>, and so on, up to position <code>r - 1</code><br><code>f</code> must be a polynomial of degree <code>k</code> or less<br>It is called with numbers up to <code>r - l + k</code></td><td class=time>O(<i>p</i><sup>2</sup> + 1)<br><span class="more">O(<i>p</i>)</span></td></tr>
+<tr data-seen="587b1c39" data-bound="O(k + 1) amortized; O(K); k -&gt; p"><td><code>q.addBinomial(l, r, k)</code><br><code class="more">void</code></td><td>Adds C(<code>k</code>, <code>k</code>) at position <code>l</code>, C(<code>k + 1</code>, <code>k</code>) at <code>l + 1</code>, and so on, up to <code>r - 1</code><br>If <code>k</code> is 2 or more, <code>T</code> must compute modulo a prime greater than <code>k</code><br>For example, <code>T</code> can be <code>ModIntMini&lt;998244353&gt;</code></td><td class=time>O(<i>p</i>)&nbsp;amortized<br><span class="more">O(<i>K</i>)</span></td></tr>
+<tr data-seen="0e92d6b8"><td><code>q.clear()</code><br><code class="more">void</code></td><td>Sets all elements to zero, and keeps <code>K</code></td><td class=time>O((<i>n</i> + 1) (<i>K</i> + 1))<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="d1010439" data-bound="Q; O(n)"><td><code>q.values()</code><br><code class="more">vector&lt;T&gt;</code></td><td>The list after all changes by polynomials and binomial coefficients</td><td class=time>O((<i>n</i> + 1) (<i>K</i> + 1))<br><span class="more">O(<i>n</i>)</span></td></tr>
+<tr data-seen="5ae0e459"><td><code>TriangleDifferenceArray&lt;lng&gt; w(n, m)</code></td><td>A grid of zeros with <code>n</code> rows and <code>m</code> columns, for changes of triangles</td><td class=time>O((<i>n</i> + 1) (<i>m</i> + 1))<br><span class="more">O((<i>n</i> + 1) (<i>m</i> + 1))</span></td></tr>
+<tr data-seen="d64b43d2" data-bound="U; O(1)"><td><code>w.add(x, y, r, v)</code><br><code class="more">void</code></td><td>Adds <code>v</code> to a triangle in the rows <code>x</code> to <code>x + r</code><br>Its first row is the cell <code>(x, y)</code>, and each later row has one more cell on the right<br>The whole triangle must be inside the grid</td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="a28f27b5"><td><code>w.clear()</code><br><code class="more">void</code></td><td>Sets all cells to zero and forgets the triangles</td><td class=time>O((<i>n</i> + 1) (<i>m</i> + 1))<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="52b10c4a" data-bound="Q; O((n + 1) * (m + 1))"><td><code>w.values()</code><br><code class="more">vector&lt;vector&lt;T&gt;&gt;</code></td><td>The grid after all changes of triangles</td><td class=time>O((<i>n</i> + 1) (<i>m</i> + 1))<br><span class="more">O((<i>n</i> + 1) (<i>m</i> + 1))</span></td></tr>
 <tr data-seen="612b45ef"><th rowspan="7">Prefix Products</th><td><code>PrefixProduct&lt;G&gt; g(a)</code></td><td>A table for the products of ranges, for an operation <code>G</code> that has <code>inv</code></td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
 <tr data-seen="08eb22c1" data-bound="U; O(1)"><td><code>g.push(x)</code><br><code class="more">void</code></td><td>Appends the element <code>x</code> to the list</td><td class=time>O(1)&nbsp;amortized<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="612cf724" data-bound="Q; O(1)"><td><code>g.prefixProd(r)</code><br><code class="more">S</code></td><td>The product of the first <code>r</code> elements, from left to right<br>This also works for an operation without <code>inv</code>, such as <code>Min</code></td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
@@ -402,16 +405,17 @@ tl.rhombusSum(1, 1, 1);    // = 25
 
 ### Copying by Hand
 
-You only need this if you cannot run `grab`.
+The tool [`grab`](<../../09-Contest Testing/10-grab.py>) prints any function or struct with all the code it needs. You only need this part if you cannot run it.
 
 1. Paste `01-Core/01-template.hpp`.
-2. Find your function in the list and paste its pieces from top to bottom. The numbers behind a name are its first and last line.
+2. Find your function in the list and paste its pieces from top to bottom. The numbers after a name are its first and last line in [`005-prefix_sum.hpp`](<../005-prefix_sum.hpp>). A row under Lite File counts the lines of the Lite file.
 3. "In `prefix_sum_detail`" means that the pieces go inside that namespace. Write the namespace around them yourself, as shown below.
-4. Paste every piece only once, even if two functions need it.
+4. Paste your operation too, such as `Sum`. Its pieces are in the list of [`000-monoids.hpp`](000-monoids.md#copying-by-hand).
+5. Paste every piece only once, even if two functions need it.
 
 ```cpp
 namespace prefix_sum_detail {
-    // Paste checkedSize, table, DEPTH, and print here.
+    // Paste the pieces here, such as `checkedSize`.
 } // namespace prefix_sum_detail
 ```
 
@@ -426,12 +430,12 @@ namespace prefix_sum_detail {
 <tr><td><code>PrefixSumND</code></td><td><ol><li>In <code>prefix_sum_detail</code>: <code>checkedSize</code> <span class="more">6</span>, <code>strides</code> <span class="more">9–15</span>, <code>emptyBox</code> <span class="more">18–24</span>, <code>integrateAxes</code> <span class="more">27–33</span>, <code>differentiateAxes</code> <span class="more">36–42</span>, <code>DEPTH</code> <span class="more">64–65</span>, <code>print</code> <span class="more">68–73</span></li><li><code>PrefixSumND</code> <span class="more">173–223</span></li></ol></td></tr>
 <tr><td><code>SubarraySums</code></td><td><ol><li>In <code>prefix_sum_detail</code>: <code>checkedSize</code> <span class="more">6</span>, <code>table</code> <span class="more">53–61</span>, <code>DEPTH</code> <span class="more">64–65</span>, <code>print</code> <span class="more">68–73</span></li><li><code>SubarraySums</code> <span class="more">227–250</span></li></ol></td></tr>
 <tr><th rowspan="7">Difference Arrays</th><td><code>DifferenceArray</code></td><td><ol><li>In <code>prefix_sum_detail</code>: <code>checkedSize</code> <span class="more">6</span>, <code>DEPTH</code> <span class="more">64–65</span>, <code>print</code> <span class="more">68–73</span></li><li><code>DifferenceArray</code> <span class="more">256–295</span></li></ol></td></tr>
-<tr><td><code>OnlineDifferenceArray</code></td><td><ol><li>In <code>prefix_sum_detail</code>: <code>checkedSize</code> <span class="more">6</span>, <code>DEPTH</code> <span class="more">64–65</span>, <code>print</code> <span class="more">68–73</span></li><li><code>DifferenceArray</code> <span class="more">256–295</span></li><li><code>OnlineDifferenceArray</code> <span class="more">298–320</span></li></ol></td></tr>
-<tr><td><code>PolynomialDifferenceArray</code></td><td><ol><li>In <code>prefix_sum_detail</code>: <code>checkedSize</code> <span class="more">6</span>, <code>DEPTH</code> <span class="more">64–65</span>, <code>print</code> <span class="more">68–73</span></li><li><code>PolynomialDifferenceArray</code> <span class="more">324–380</span></li></ol></td></tr>
-<tr><td><code>DifferenceArray2D</code></td><td><ol><li>In <code>prefix_sum_detail</code>: <code>checkedSize</code> <span class="more">6</span>, <code>DEPTH</code> <span class="more">64–65</span>, <code>print</code> <span class="more">68–73</span></li><li><code>DifferenceArray2D</code> <span class="more">383–421</span></li></ol></td></tr>
-<tr><td><code>TriangleDifferenceArray</code></td><td><ol><li>In <code>prefix_sum_detail</code>: <code>DEPTH</code> <span class="more">64–65</span>, <code>print</code> <span class="more">68–73</span></li><li><code>TriangleDifferenceArray</code> <span class="more">424–458</span></li></ol></td></tr>
-<tr><td><code>DifferenceArray3D</code></td><td><ol><li>In <code>prefix_sum_detail</code>: <code>checkedSize</code> <span class="more">6</span>, <code>integrateAxes</code> <span class="more">27–33</span>, <code>differentiateAxes</code> <span class="more">36–42</span>, <code>shape3D</code> <span class="more">45–50</span>, <code>DEPTH</code> <span class="more">64–65</span>, <code>print</code> <span class="more">68–73</span></li><li><code>DifferenceArray3D</code> <span class="more">462–502</span></li></ol></td></tr>
-<tr><td><code>DifferenceArrayND</code></td><td><ol><li>In <code>prefix_sum_detail</code>: <code>checkedSize</code> <span class="more">6</span>, <code>strides</code> <span class="more">9–15</span>, <code>emptyBox</code> <span class="more">18–24</span>, <code>integrateAxes</code> <span class="more">27–33</span>, <code>differentiateAxes</code> <span class="more">36–42</span>, <code>DEPTH</code> <span class="more">64–65</span>, <code>print</code> <span class="more">68–73</span></li><li><code>DifferenceArrayND</code> <span class="more">506–545</span></li></ol></td></tr>
+<tr><td><code>DifferenceArray2D</code></td><td><ol><li>In <code>prefix_sum_detail</code>: <code>checkedSize</code> <span class="more">6</span>, <code>DEPTH</code> <span class="more">64–65</span>, <code>print</code> <span class="more">68–73</span></li><li><code>DifferenceArray2D</code> <span class="more">298–336</span></li></ol></td></tr>
+<tr><td><code>DifferenceArray3D</code></td><td><ol><li>In <code>prefix_sum_detail</code>: <code>checkedSize</code> <span class="more">6</span>, <code>integrateAxes</code> <span class="more">27–33</span>, <code>differentiateAxes</code> <span class="more">36–42</span>, <code>shape3D</code> <span class="more">45–50</span>, <code>DEPTH</code> <span class="more">64–65</span>, <code>print</code> <span class="more">68–73</span></li><li><code>DifferenceArray3D</code> <span class="more">340–380</span></li></ol></td></tr>
+<tr><td><code>DifferenceArrayND</code></td><td><ol><li>In <code>prefix_sum_detail</code>: <code>checkedSize</code> <span class="more">6</span>, <code>strides</code> <span class="more">9–15</span>, <code>emptyBox</code> <span class="more">18–24</span>, <code>integrateAxes</code> <span class="more">27–33</span>, <code>differentiateAxes</code> <span class="more">36–42</span>, <code>DEPTH</code> <span class="more">64–65</span>, <code>print</code> <span class="more">68–73</span></li><li><code>DifferenceArrayND</code> <span class="more">384–423</span></li></ol></td></tr>
+<tr><td><code>OnlineDifferenceArray</code></td><td><ol><li>In <code>prefix_sum_detail</code>: <code>checkedSize</code> <span class="more">6</span>, <code>DEPTH</code> <span class="more">64–65</span>, <code>print</code> <span class="more">68–73</span></li><li><code>DifferenceArray</code> <span class="more">256–295</span></li><li><code>OnlineDifferenceArray</code> <span class="more">426–448</span></li></ol></td></tr>
+<tr><td><code>PolynomialDifferenceArray</code></td><td><ol><li>In <code>prefix_sum_detail</code>: <code>checkedSize</code> <span class="more">6</span>, <code>DEPTH</code> <span class="more">64–65</span>, <code>print</code> <span class="more">68–73</span></li><li><code>PolynomialDifferenceArray</code> <span class="more">452–508</span></li></ol></td></tr>
+<tr><td><code>TriangleDifferenceArray</code></td><td><ol><li>In <code>prefix_sum_detail</code>: <code>DEPTH</code> <span class="more">64–65</span>, <code>print</code> <span class="more">68–73</span></li><li><code>TriangleDifferenceArray</code> <span class="more">511–545</span></li></ol></td></tr>
 <tr><th rowspan="3">Prefix Products</th><td><code>PrefixProduct</code></td><td><ol><li>In <code>prefix_sum_detail</code>: <code>checkedSize</code> <span class="more">6</span>, <code>table</code> <span class="more">53–61</span>, <code>DEPTH</code> <span class="more">64–65</span>, <code>print</code> <span class="more">68–73</span></li><li><code>PrefixProduct</code> <span class="more">552–577</span></li></ol></td></tr>
 <tr><td><code>PrefixProductCompanion</code></td><td><ol><li>In <code>prefix_sum_detail</code>: <code>checkedSize</code> <span class="more">6</span></li><li><code>PrefixProductCompanion</code> <span class="more">579–590</span></li></ol></td></tr>
 <tr><td><code>PrefixSuffixProduct</code></td><td><ol><li>In <code>prefix_sum_detail</code>: <code>checkedSize</code> <span class="more">6</span>, <code>DEPTH</code> <span class="more">64–65</span>, <code>print</code> <span class="more">68–73</span></li><li><code>PrefixSuffixProduct</code> <span class="more">594–614</span></li></ol></td></tr>

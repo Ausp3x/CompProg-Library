@@ -114,8 +114,6 @@ struct OrderedMultiSet {
     explicit OrderedMultiSet(C cmp = C()) : tree(Compare{std::move(cmp)}) {}
     explicit OrderedMultiSet(const vector<T> &a, C cmp = C()) : OrderedMultiSet(std::move(cmp)) { rebuild(a); }
 
-    // T: O(n); M: O(1)
-    void clear() { tree.clear(); }
     // T: O(n + k * log(k + 1)); M: O(k)
     // D: k = a.size()
     void rebuild(const vector<T> &a) {
@@ -153,18 +151,20 @@ struct OrderedMultiSet {
                || cmp(std::prev(other.end())->first, begin()->first));
         tree.join(other.tree);
         next_id = max(next_id, other.next_id);}
+    // T: O(n); M: O(1)
+    void clear() { tree.clear(); }
 
     // --- QUERIES ---
 
-    Iterator lowerBound(const T &x) const { return tree.lower_bound(Key(x, 0)); }
-    Iterator upperBound(const T &x) const { return tree.lower_bound(Key(x, LLONG_MAX)); }
-    // N: end() when no element is <= x
-    Iterator prev(const T &x) const { auto it = upperBound(x); return it == begin() ? end() : std::prev(it); }
     int rank(const T &x) const { return int(tree.order_of_key(Key(x, 0))); }
     int upperRank(const T &x) const { return int(tree.order_of_key(Key(x, LLONG_MAX))); }
     int count(const T &x) const { return upperRank(x) - rank(x); }
     // N: end() for k outside [0, size())
     Iterator findByOrder(int k) const { return k < 0 ? end() : tree.find_by_order(k); }
+    Iterator lowerBound(const T &x) const { return tree.lower_bound(Key(x, 0)); }
+    Iterator upperBound(const T &x) const { return tree.lower_bound(Key(x, LLONG_MAX)); }
+    // N: end() when no element is <= x
+    Iterator prev(const T &x) const { auto it = upperBound(x); return it == begin() ? end() : std::prev(it); }
 
     // --- OPERATORS ---
 
@@ -204,9 +204,9 @@ struct OrderedMultiSetOffline {
     // T: O(m); M: O(m)
     void clear() { cnt = Fenwick<int>(keys.size()); n = 0; }
 
-    int count(const T &x) const { int i = keys.index(x); return i < 0 ? 0 : cnt.get(i); }
     int rank(const T &x) const { return cnt.prefixSum(keys.rank(x)); }
     int upperRank(const T &x) const { return cnt.prefixSum(keys.upperRank(x)); }
+    int count(const T &x) const { int i = keys.index(x); return i < 0 ? 0 : cnt.get(i); }
     // D: 0 <= k < size()
     typename vector<T>::const_reference findByOrder(int k) const { assert(0 <= k && k < n); return keys.decode(cnt.upperBound(k)); }
     // R: res = the least element >= x; N: false when there is none, res unchanged

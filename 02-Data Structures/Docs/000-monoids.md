@@ -1,4 +1,4 @@
-# 000-monoids.hpp — Evidence
+# 000-monoids.hpp
 
 ## Overview
 
@@ -11,7 +11,7 @@ Each struct in this header is an operation: a rule that combines two elements in
 
 ### Shared Functions
 
-The structs share the names below. `m` stands for an object of any of them, such as `Sum<int> m`. A tree calls most of these functions for you. You only call `leaf` and the functions that make a change, such as `m.add(5)`.
+The structs share the names below. `m` stands for an object of any of them, such as `Sum<int> m`. A tree calls most of these functions for you. You mainly call `leaf`, `eval`, and the functions that make a change, such as `m.add(5)`. Most operations need no object: `Sum<int>::op(x, y)` is the same as `m.op(x, y)`.
 
 Every operation has these:
 
@@ -43,10 +43,10 @@ The name of an operation that changes ranges has two halves, and both start with
 - **`ArithmeticAdd`:** adds numbers that grow by equal steps, such as 5 to the first element, 7 to the second, and 9 to the third.
 - **`Chmin`:** replaces every element that is greater than a limit by this limit.
 - **`Chmax`:** replaces every element that is less than a limit by this limit.
-- **`Affine`:** replaces every element `x` by `a * x + b`, with the same `a` and `b` for all elements.
-- **`Linear`:** multiplies every element by the same matrix. Here, each element is a list of numbers.
 - **`Assign`:** replaces every element by the same value.
 - **`Flip`:** turns every 0 into 1, and every 1 into 0.
+- **`Affine`:** replaces every element `x` by `a * x + b`, with the same `a` and `b` for all elements.
+- **`Linear`:** multiplies every element by the same matrix. Here, each element is a list of numbers.
 - **`AndOrXor`:** combines every element with the same number by `&`, `|`, or `^`.
 - **`GcdLcm`:** replaces every element by its greatest common divisor or its least common multiple with the same number.
 
@@ -58,41 +58,41 @@ The name of an operation that changes ranges has two halves, and both start with
 - **`Index`:** additionally finds the position of the minimum or the maximum.
 - **`Count`:** additionally counts the number of times the minimum or the maximum occurs.
 - **`TopKCount`:** finds the `K` greatest different values, and counts the number of times each occurs.
-- **`HistoricMax`:** finds the greatest value that any element of the range has ever had. `HistoricMin` finds the smallest one.
-- **`HistoricSum`:** finds the sum of all values that were recorded. The change `tick()` records the present value of every element.
-- **`SumSquares`:** finds the sum of the squares of all elements.
-- **`PowerSums`:** finds the sum of `x^i` over all elements `x`, for each `i` below `K`.
-- **`Composite`:** finds one function that does the same as all functions of the range, one after the other. Here, each element is a function. For `2 * x` and then `x + 1`, the result is `2 * x + 1`.
 - **`Product`:** finds the result of any operation, which stands in the angle brackets. `RangeAssignRangeProduct<Gcd<int>>` finds the greatest common divisor.
+- **`Composite`:** finds one function that does the same as all functions of the range, one after the other. Here, each element is a function. For `2 * x` and then `x + 1`, the result is `2 * x + 1`.
 - **`MaxSubarray`:** finds the greatest sum of elements that stand next to each other. `MinSubarray` finds the smallest one.
 - **`RunCount`:** counts the number of blocks of equal elements. The list 1, 1, 2, 1 has three such blocks: 1 1, then 2, and then 1.
 - **`Inversion`:** counts the number of pairs of a 1 and a 0 to its right.
-- **`AndOrXor`:** combines all elements by `&`, by `|`, and by `^`.
+- **`SumSquares`:** finds the sum of the squares of all elements.
+- **`PowerSums`:** finds the sum of `x^i` over all elements `x`, for each `i` below `K`.
+- **`AndOrXor`:** combines all elements with `&`, with `|`, and with `^`.
 - **`GcdLcm`:** finds the greatest common divisor or the least common multiple of all elements.
+- **`HistoricMax`:** finds the greatest value that any element of the range has ever had. `HistoricMin` finds the smallest one.
+- **`HistoricSum`:** finds the sum of all values that were recorded. The change `tick()` records the present value of every element.
 
 Every struct with `AndOrXor`, `GcdLcm`, or `Chmin` in its name also has the change `assign`, which its name does not show.
 
 ### Which One to Use
 
-This table shows the most common tasks, and the code for each. The last column links an example. The part Functions below lists everything in this header. The library writes `lng` for a whole number with 64 bits.
+This table shows the most common tasks, and the code for each. The last column links an example. The part [Functions](#functions) lists everything in this header. The library writes `lng` for a whole number with 64 bits.
 
 <table class="overview">
 <tr><th>You Want To</th><th>Use</th><th>Example</th></tr>
-<tr><td>Find the sum, the minimum, the maximum, or the greatest common divisor</td><td><code>Sum&lt;T&gt;</code><br><code>Min&lt;T&gt;</code><br><code>Max&lt;T&gt;</code><br><code>Gcd&lt;T&gt;</code></td><td class=mid><a href="#single-values">Single Values</a></td></tr>
-<tr><td>Find the minimum and its position, or how often it occurs</td><td><code>MinIndex&lt;T&gt;</code><br><code>MinCount&lt;T&gt;</code></td><td class=mid><a href="#extremes-with-detail">Extremes with Detail</a></td></tr>
-<tr><td>Find the greatest sum of elements that stand next to each other</td><td><code>MaxSubarray&lt;T&gt;</code></td><td class=mid><a href="#sequences">Sequences</a></td></tr>
-<tr><td>Apply functions <code>a * x + b</code> one after the other</td><td><code>AffineComposite&lt;T&gt;</code></td><td class=mid><a href="#functions-under-composition">Functions Under Composition</a></td></tr>
-<tr><td>Multiply square matrices, each with <code>K</code> rows and <code>K</code> columns</td><td><code>MatrixProduct&lt;T, K&gt;</code></td><td class=mid><a href="#matrices-and-tables">Matrices and Tables</a></td></tr>
+<tr><td>Find the sum or the greatest common divisor</td><td><code>Sum&lt;T&gt;</code><br><code>Gcd&lt;T&gt;</code></td><td class=mid><a href="#basic-operations">Basic Operations</a></td></tr>
+<tr><td>Find the minimum, its position, or how often it occurs</td><td><code>Min&lt;T&gt;</code><br><code>MinIndex&lt;T&gt;</code><br><code>MinCount&lt;T&gt;</code></td><td class=mid><a href="#minimum-and-maximum">Minimum and Maximum</a></td></tr>
+<tr><td>Find the greatest sum of elements that stand next to each other</td><td><code>MaxSubarray&lt;T&gt;</code></td><td class=mid><a href="#subarrays-and-runs">Subarrays and Runs</a></td></tr>
+<tr><td>Apply functions <code>a * x + b</code> one after the other</td><td><code>AffineComposite&lt;T&gt;</code></td><td class=mid><a href="#function-composition">Function Composition</a></td></tr>
+<tr><td>Multiply square matrices, each with <code>K</code> rows and <code>K</code> columns</td><td><code>MatrixProduct&lt;T, K&gt;</code></td><td class=mid><a href="#matrices">Matrices</a></td></tr>
 <tr><td>Add a number to a range, and find the sum or the minimum of a range</td><td><code>RangeAddRangeSum&lt;T&gt;</code><br><code>RangeAddRangeMin&lt;T&gt;</code></td><td class=mid><a href="#range-add">Range Add</a></td></tr>
-<tr><td>Replace every <code>x</code> of a range by <code>a * x + b</code>, and find the sum of a range</td><td><code>RangeAffineRangeSum&lt;T&gt;</code></td><td class=mid><a href="#range-affine-maps">Range Affine Maps</a></td></tr>
-<tr><td>Replace all elements of a range by one value, and find the sum of a range</td><td><code>RangeAssignRangeSum&lt;T&gt;</code></td><td class=mid><a href="#range-assignment-and-flips">Range Assignment and Flips</a></td></tr>
-<tr><td>Change the lowest <code>B</code> bits of all elements of a range, and find the sum of a range</td><td><code>RangeAndOrXorRangeSum&lt;T, B&gt;</code></td><td class=mid><a href="#range-bitwise-and-gcd">Range Bitwise and GCD</a></td></tr>
+<tr><td>Add to a range or replace it by one value, and find the minimum or maximum of a range</td><td><code>RangeAddChminChmaxRangeMinMax&lt;T&gt;</code></td><td class=mid><a href="#range-add">Range Add</a></td></tr>
+<tr><td>Replace all elements of a range by one value, and find the sum of a range</td><td><code>RangeAssignRangeSum&lt;T&gt;</code></td><td class=mid><a href="#range-assign-and-flip">Range Assign and Flip</a></td></tr>
+<tr><td>Add to a range, multiply it, or replace it by one value, and find the sum of a range</td><td><code>RangeAffineRangeSum&lt;T&gt;</code></td><td class=mid><a href="#range-affine">Range Affine</a></td></tr>
 <tr><td>Build an operation from your own function</td><td><code>Monoid{unit, f}</code></td><td class=mid><a href="#adapters">Adapters</a></td></tr>
 </table>
 
 ### How to Use It
 
-The note above each step says what the step does. A result stands behind its line: `// = 12` means that the line gives 12. The first block makes what the other blocks use.
+To use this header, write `#include "02-Data Structures/000-monoids.hpp"` at the top of your program. The path starts at the folder of the library. The note above each step says what the step does. The comment after a line shows its result: `// = 12` means that the line gives 12. The first block makes what the other blocks use.
 
 ```cpp
 // Include one more header. It holds `LazySegmentTree`, which the examples use.
@@ -117,24 +117,17 @@ LazySegmentTree<M> makeTree(M m, const vector<T> &list) {
     return LazySegmentTree<M>(leaves, m);}
 ```
 
-#### Single Values
+#### Basic Operations
 
 ```cpp
 // Combine the numbers 6 and 4 with each operation.
 Sum<int>::op(6, 4);    // = 10
 Mul<int>::op(6, 4);    // = 24
-Min<int>::op(6, 4);    // = 4
-Max<int>::op(6, 4);    // = 6
 Gcd<int>::op(6, 4);    // = 2
 Lcm<int>::op(6, 4);    // = 12
-Xor<int>::op(6, 4);    // = 2
 And<int>::op(6, 4);    // = 4
 Or<int>::op(6, 4);     // = 6
-
-// Find the minimum and the maximum of the list together.
-auto both = combineAll(MinMax<lng>(), a);
-both.mn;               // = -3
-both.mx;               // = 4
+Xor<int>::op(6, 4);    // = 2
 
 // Get the neutral value of `Sum`. Adding it to a number changes nothing.
 Sum<int>::e();         // = 0
@@ -146,7 +139,18 @@ Sum<int>::inv(6);      // = -6
 Xor<int>::inv(6);      // = 6
 ```
 
-#### Extremes with Detail
+#### Minimum and Maximum
+
+```cpp
+// Combine the numbers 6 and 4 with each operation.
+Min<int>::op(6, 4);    // = 4
+Max<int>::op(6, 4);    // = 6
+
+// Find the minimum and the maximum of the list 2, -3, 4, 1 together.
+auto both = combineAll(MinMax<lng>(), a);
+both.mn;               // = -3
+both.mx;               // = 4
+```
 
 ```cpp
 // Make a list, and find its minimum and the position of the minimum.
@@ -193,11 +197,12 @@ bottom.c2;    // = 1
 ```
 
 ```cpp
-// Find the 3 smallest elements of the list 5, 2, 7, 2. Both 2s count.
-combineAll(TopK<int, 3, std::greater<int>>(), b).x;    // = {2, 2, 5}
-
-// Find the 3 greatest elements.
+// Find the 3 greatest elements of the list 5, 2, 7, 2.
 combineAll(TopK<int, 3>(), b).x;                       // = {7, 5, 2}
+
+// Find the 3 smallest elements. Both 2s count.
+// The comparison `std::greater<int>` turns the order around.
+combineAll(TopK<int, 3, std::greater<int>>(), b).x;    // = {2, 2, 5}
 
 // Now each element has a value and a colour, and the colour is the key.
 // Three elements have the values 9, 8, and 5, and the colours 1, 1, and 2, respectively.
@@ -210,7 +215,7 @@ two = best.op(two, best.leaf(5, 2));
 two.x;                                                 // = {(9, 1), (5, 2)}
 ```
 
-#### Sequences
+#### Subarrays and Runs
 
 ```cpp
 // Choose elements of the list 2, -3, 4, 1 that stand next to each other.
@@ -254,7 +259,7 @@ left.open;     // = 2
 left.close;    // = 1
 ```
 
-#### Functions Under Composition
+#### Function Composition
 
 ```cpp
 // The elements are functions now, and {a, b} stands for the function a * x + b.
@@ -327,7 +332,7 @@ perm.op(p, q);      // = {2, 1, 0}
 perm.inv(p);        // = {2, 0, 1}
 ```
 
-#### Matrices and Tables
+#### Matrices
 
 ```cpp
 // Multiply the matrix with the rows 1 1 and 1 0 by itself.
@@ -346,16 +351,10 @@ MaxPlusMatrix<lng, 2>::op(edges, edges)[0][0];    // = 7
 ```
 
 ```cpp
-// Do the same for the lightest path. There are two ways from 0 to 0 with 2 edges.
+// Do the same for the lightest path. There are two paths from 0 to 0 with 2 edges.
 // They weigh 1 + 1 and 5 + 2.
 array<array<lng, 2>, 2> roads = {{{1, 5}, {2, 3}}};
 MinPlusMatrix<lng, 2>::op(roads, roads)[0][0];    // = 2
-
-// Write an operation on the numbers 0 and 1 as a table. Row a and column b hold the result
-// for a and b. The last argument is the neutral value.
-TableMonoid table{{{0, 1}, {1, 0}}, 0};
-table.op(1, 1);                                   // = 0
-table.op(1, 0);                                   // = 1
 ```
 
 #### Powers
@@ -473,110 +472,7 @@ limited.apply(0, 1, clamp.assign(4));
 limited.allProd().mn;    // = 3
 ```
 
-#### Range Add with History
-
-```cpp
-// Add 10 to every element of the list 2, -3, 4, 1. Then subtract 20 from every element.
-RangeAddRangeHistoricMax<lng> addRecord;
-auto records = makeTree(addRecord, a);
-records.apply(0, 4, addRecord.add(10));
-records.apply(0, 4, addRecord.add(-20));
-
-// Find the maximum now, and the greatest value that any element has ever had.
-records.allProd().x;    // = -6
-records.allProd().h;    // = 14
-
-// Make the same two changes. Find the minimum now, and the smallest value ever.
-RangeAddRangeHistoricMin<lng> addWorst;
-auto worst = makeTree(addWorst, a);
-worst.apply(0, 4, addWorst.add(10));
-worst.apply(0, 4, addWorst.add(-20));
-worst.allProd().x;      // = -13
-worst.allProd().h;      // = -13
-```
-
-```cpp
-// Replace the first two elements by 9, which gives 9, 9, 4, 1. Then subtract 5 from every element.
-RangeAddAssignRangeMaxHistoricMax<lng> setRecord;
-auto best = makeTree(setRecord, a);
-best.apply(0, 2, setRecord.assign(9));
-best.apply(0, 4, setRecord.add(-5));
-
-// Find the maximum now, and the greatest value ever.
-best.allProd().x;     // = 4
-best.allProd().h;     // = 9
-
-// Make the same two changes. Find the minimum now, and the smallest value ever.
-RangeAddAssignRangeMinHistoricMin<lng> setWorst;
-auto least = makeTree(setWorst, a);
-least.apply(0, 2, setWorst.assign(9));
-least.apply(0, 4, setWorst.add(-5));
-least.allProd().x;    // = -4
-least.allProd().h;    // = -4
-```
-
-```cpp
-// Give every element a history, which starts at 0. `tick` adds the present value to the history.
-// Call it for the list 2, -3, 4, 1. Then add 1 to every element, and call it again.
-RangeAddRangeHistoricSum<lng> history;
-auto past = makeTree(history, a);
-past.apply(0, 4, history.tick());
-past.apply(0, 4, history.add(1));
-past.apply(0, 4, history.tick());
-
-// Find the sum of the present values. Then find the sum of the histories, which is 4 + 8.
-past.allProd().sum;    // = 8
-past.allProd().h;      // = 12
-```
-
-#### Range Affine Maps
-
-```cpp
-// Build a tree from the list 2, -3, 4, 1. Replace each x at the positions 0 to 2 by 2 * x + 1.
-// The list is now 5, -5, 9, 1. Find the sum.
-RangeAffineRangeSum<lng> affineSum;
-auto sums = makeTree(affineSum, a);
-sums.apply(0, 3, affineSum.affine(2, 1));
-sums.allProd().sum;      // = 10
-
-// Make the same change. Find the sum of the squares, which is 25 + 25 + 81 + 1.
-RangeAffineRangeSumSquares<lng> affineSquares;
-auto squares = makeTree(affineSquares, a);
-squares.apply(0, 3, affineSquares.affine(2, 1));
-squares.allProd().sq;    // = 132
-
-// Make the same change. Find the sums of x^0, x^1, x^2, and x^3 over all elements x.
-RangeAffineRangePowerSums<lng, 4> affinePowers;
-auto powers = makeTree(affinePowers, a);
-powers.apply(0, 3, affinePowers.affine(2, 1));
-powers.allProd();        // = {4, 10, 132, 730}
-```
-
-```cpp
-// Build a tree from the list 2, -3, 4, 1. Each leaf gets the position of an element and its value.
-RangeAffineRangeSumMinMaxIndex<lng> affineMax;
-LazySegmentTree<RangeAffineRangeSumMinMaxIndex<lng>> extremes(4);
-for (int i = 0; i < 4; ++i) { extremes.set(i, affineMax.leaf(i, a[i])); }
-
-// Multiply every element by -1, which gives -2, 3, -4, -1.
-extremes.apply(0, 4, affineMax.affine(-1, 0));
-
-// Find the maximum and its position, and then the minimum and its position.
-extremes.allProd().mx;     // = 3
-extremes.allProd().mxi;    // = 1
-extremes.allProd().mn;     // = -4
-extremes.allProd().mni;    // = 2
-
-// Each element is a pair of numbers here. The list holds the pairs (1, 10) and (2, 20).
-vector<array<lng, 2>> pairs = {{1, 10}, {2, 20}};
-LazySegmentTree<RangeLinearRangeSum<lng, 2>> vectors(pairs);
-
-// Replace every pair (x, y) by (x + y, y). The matrix with the rows 1 1 and 0 1 does this.
-vectors.apply(0, 2, {{{1, 1}, {0, 1}}});
-vectors.allProd();         // = {33, 30}
-```
-
-#### Range Assignment and Flips
+#### Range Assign and Flip
 
 ```cpp
 // Build a tree from the list 2, -3, 4, 1. Replace the elements at the positions 0 to 2 by 5.
@@ -654,6 +550,53 @@ inversions.apply(0, 1, flipPairs.flip());
 inversions.allProd().inv;    // = 0
 ```
 
+#### Range Affine
+
+```cpp
+// Build a tree from the list 2, -3, 4, 1. Replace each x at the positions 0 to 2 by 2 * x + 1.
+// The list is now 5, -5, 9, 1. Find the sum.
+RangeAffineRangeSum<lng> affineSum;
+auto sums = makeTree(affineSum, a);
+sums.apply(0, 3, affineSum.affine(2, 1));
+sums.allProd().sum;      // = 10
+
+// Make the same change. Find the sum of the squares, which is 25 + 25 + 81 + 1.
+RangeAffineRangeSumSquares<lng> affineSquares;
+auto squares = makeTree(affineSquares, a);
+squares.apply(0, 3, affineSquares.affine(2, 1));
+squares.allProd().sq;    // = 132
+
+// Make the same change. Find the sums of x^0, x^1, x^2, and x^3 over all elements x.
+RangeAffineRangePowerSums<lng, 4> affinePowers;
+auto powers = makeTree(affinePowers, a);
+powers.apply(0, 3, affinePowers.affine(2, 1));
+powers.allProd();        // = {4, 10, 132, 730}
+```
+
+```cpp
+// Build a tree from the list 2, -3, 4, 1. Each leaf gets the position of an element and its value.
+RangeAffineRangeSumMinMaxIndex<lng> affineMax;
+LazySegmentTree<RangeAffineRangeSumMinMaxIndex<lng>> extremes(4);
+for (int i = 0; i < 4; ++i) { extremes.set(i, affineMax.leaf(i, a[i])); }
+
+// Multiply every element by -1, which gives -2, 3, -4, -1.
+extremes.apply(0, 4, affineMax.affine(-1, 0));
+
+// Find the maximum and its position, and then the minimum and its position.
+extremes.allProd().mx;     // = 3
+extremes.allProd().mxi;    // = 1
+extremes.allProd().mn;     // = -4
+extremes.allProd().mni;    // = 2
+
+// Each element is a pair of numbers here. The list holds the pairs (1, 10) and (2, 20).
+vector<array<lng, 2>> pairs = {{1, 10}, {2, 20}};
+LazySegmentTree<RangeLinearRangeSum<lng, 2>> vectors(pairs);
+
+// Replace every pair (x, y) by (x + y, y). The matrix with the rows 1 1 and 0 1 does this.
+vectors.apply(0, 2, {{{1, 1}, {0, 1}}});
+vectors.allProd();         // = {33, 30}
+```
+
 #### Range Bitwise and GCD
 
 ```cpp
@@ -664,7 +607,7 @@ RangeAndOrXorRangeAndOrXor<int> bitAll;
 auto all = makeTree(bitAll, numbers);
 all.apply(0, 3, bitAll.andWith(6));
 
-// Combine all elements by and, by or, and by xor.
+// Combine all elements with `&`, with `|`, and with `^`.
 all.allProd().band;    // = 0
 all.allProd().bor;     // = 6
 all.allProd().bxor;    // = 0
@@ -675,7 +618,7 @@ all.apply(0, 3, bitAll.orWith(1));
 // Flip the bit of 2 in every element, which gives 7, 1, 5.
 all.apply(0, 3, bitAll.xorWith(2));
 
-// Replace the last element by 3, which gives 7, 1, 3. Combine all elements by and.
+// Replace the last element by 3, which gives 7, 1, 3. Combine all elements with `&`.
 all.apply(2, 3, bitAll.assign(3));
 all.allProd().band;    // = 1
 ```
@@ -715,6 +658,64 @@ divisors.allProd().g;    // = 4
 divisors.allProd().l;    // = 24
 ```
 
+#### Range Add with History
+
+```cpp
+// Add 10 to every element of the list 2, -3, 4, 1. Then subtract 20 from every element.
+RangeAddRangeHistoricMax<lng> addRecord;
+auto records = makeTree(addRecord, a);
+records.apply(0, 4, addRecord.add(10));
+records.apply(0, 4, addRecord.add(-20));
+
+// Find the maximum now, and the greatest value that any element has ever had.
+records.allProd().x;    // = -6
+records.allProd().h;    // = 14
+
+// Take the list 2, -3, 4, 1 again. Subtract 10 from every element, and then add 20.
+// Find the minimum now, and the smallest value that any element has ever had.
+RangeAddRangeHistoricMin<lng> addWorst;
+auto worst = makeTree(addWorst, a);
+worst.apply(0, 4, addWorst.add(-10));
+worst.apply(0, 4, addWorst.add(20));
+worst.allProd().x;      // = 7
+worst.allProd().h;      // = -13
+```
+
+```cpp
+// Replace the first two elements by 9, which gives 9, 9, 4, 1. Then subtract 5 from every element.
+RangeAddAssignRangeMaxHistoricMax<lng> setRecord;
+auto best = makeTree(setRecord, a);
+best.apply(0, 2, setRecord.assign(9));
+best.apply(0, 4, setRecord.add(-5));
+
+// Find the maximum now, and the greatest value ever.
+best.allProd().x;     // = 4
+best.allProd().h;     // = 9
+
+// Take the list 2, -3, 4, 1 again. Replace the first two elements by 9, and then add 5 to
+// every element. Find the minimum now, and the smallest value ever.
+RangeAddAssignRangeMinHistoricMin<lng> setWorst;
+auto least = makeTree(setWorst, a);
+least.apply(0, 2, setWorst.assign(9));
+least.apply(0, 4, setWorst.add(5));
+least.allProd().x;    // = 6
+least.allProd().h;    // = -3
+```
+
+```cpp
+// Give every element a history, which starts at 0. `tick` adds the present value to the history.
+// Call it for the list 2, -3, 4, 1. Then add 1 to every element, and call it again.
+RangeAddRangeHistoricSum<lng> history;
+auto past = makeTree(history, a);
+past.apply(0, 4, history.tick());
+past.apply(0, 4, history.add(1));
+past.apply(0, 4, history.tick());
+
+// Find the sum of the present values. Then find the sum of the histories, which is 4 + 8.
+past.allProd().sum;    // = 8
+past.allProd().h;      // = 12
+```
+
 #### Adapters
 
 ```cpp
@@ -728,6 +729,12 @@ vector<string> words = {"ab", "c", "d"};
 string text = join.e();
 for (string word : words) { text = join.op(text, word); }
 text;                  // = "abcd"
+
+// Write an operation on the numbers 0 and 1 as a table. Row a and column b hold the result
+// for a and b. The last argument is the neutral value.
+TableMonoid table{{{0, 1}, {1, 0}}, 0};
+table.op(1, 1);        // = 0
+table.op(1, 0);        // = 1
 ```
 
 ```cpp
@@ -767,10 +774,10 @@ arrays.op({1, 2, 3}, {4, 5, 6});    // = {5, 7, 9}
 
 ```cpp
 // Add up every prefix of the list 2, -3, 4, 1. The sums are 0, 2, -1, 3, and 4.
-// Find the greatest of these sums, and the sum of the whole list.
-PrefixFold<Sum<lng>, Max<lng>> prefix;
+// Find the smallest of these sums, and the sum of the whole list.
+PrefixFold<Sum<lng>, Min<lng>> prefix;
 auto sums = combineAll(prefix, a);
-sums.best;                // = 4
+sums.best;                // = -1
 sums.total;               // = 4
 
 // Swap the two sides of `join`. The right string now stands first.
@@ -808,8 +815,9 @@ functions.mapping(change, lng(10));    // = 23
 
 The most important points come first.
 
-- **Missing leaves:** a tree of `n` neutral values stays empty for `RangeAddRangeSum` and every other operation with `leaf`. Set every element to a leaf before you change a range.
-- **Too large numbers:** a tree joins changes before it applies them to an element. So the sums and products of the changes must fit the type `T` too.
+- **Your own operation:** `op(op(x, y), z)` and `op(x, op(y, z))` must be equal for all elements. Otherwise the results are wrong. `op(x, y)` and `op(y, x)` may differ.
+- **Large numbers:** every result must fit the type `T`. So write `Sum<lng>`, not `Sum<int>`, if a sum can be greater than about 2 billion. A tree also joins changes, so the sums and products of the changes must fit too.
+- **Start values:** the tree `LazySegmentTree<M> t(n)` holds neutral values, and a change such as `add` leaves them as they are. So set every element first, for example to `m.leaf(0)`. `RangeAddRangeMin` and `RangeAddRangeMax` have no `leaf`. Build their tree from a list, such as `vector<lng>(n)` for zeros.
 - **Reserved values:** the minimum and maximum operations use the greatest or smallest number of `T` as their neutral value. No element should ever reach it.
 - **No majority:** `MajorityVote` returns some value even if none fills more than half of the range. Count how often the value occurs to be sure.
 - **Order of functions:** `op(f, g)` applies `f` first and then `g`. This holds for all operations that combine functions, such as `AffineComposite`. For changes, `composition(f, g)` does `g` first and then `f`.
@@ -823,6 +831,8 @@ The most important points come first.
 - **Type:** the paler text under a call is the type of its result.
 - **Time and Memory:** both are for one call. Memory does not count the input.
 - **Per call:** the time for one call of a function of the struct, such as `op`. The memory below it is for the struct and one element.
+- **In calls of `M`:** the number of times that the code calls the functions of `M`. Multiply it by the time of one such call.
+- **Beside `M`:** the time of the functions of `M` comes on top of this time.
 
 **Names in the Calls:**
 
@@ -832,7 +842,7 @@ The most important points come first.
 - **`M`:** an operation, such as `Min<int>`
 - **`N`:** an operation that combines the results of `M`
 - **`S`:** the type of the elements that `M` combines
-- **`T`:** the type of the numbers, such as `lng`
+- **`T`:** the type of the numbers, such as `lng`. For sums and products modulo `P`, write [`ModIntMini<P>`](../../01-Core/Docs/08-modintmini.md)
 - **`U`:** the type of the keys, such as `int`
 
 **Symbols in the Last Column:**
@@ -844,36 +854,35 @@ The most important points come first.
 
 <table class="overview">
 <tr><th></th><th>Call</th><th>Gives</th><th>Time<br><span class="more">Memory</span></th></tr>
-<tr data-seen="329b028c"><th rowspan="10">Single Values</th><td><code>Sum&lt;T&gt;</code></td><td>Adds elements<br><code>inv(x)</code>: the number <code>-x</code></td><td class=time>O(1) per call<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="329b028c"><th rowspan="7">Basic Operations</th><td><code>Sum&lt;T&gt;</code></td><td>Adds elements<br><code>inv(x)</code>: the number <code>-x</code></td><td class=time>O(1) per call<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="fa1fcfe3"><td><code>Mul&lt;T&gt;</code></td><td>Multiplies elements</td><td class=time>O(1) per call<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="7ba17c97"><td><code>Min&lt;T&gt;</code></td><td>Takes the smaller element</td><td class=time>O(1) per call<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="65ea989b"><td><code>Max&lt;T&gt;</code></td><td>Takes the greater element</td><td class=time>O(1) per call<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="a4d6419c"><td><code>MinMax&lt;T&gt;</code></td><td>Finds the minimum <code>mn</code> and the maximum <code>mx</code><br><code>leaf(x)</code>: the element <code>x</code>, which is its own minimum and maximum</td><td class=time>O(1) per call<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="47e8c623"><td><code>Gcd&lt;T&gt;</code></td><td>Finds the greatest common divisor<br>The elements must be at least 0</td><td class=time>O(log&nbsp;<i>x</i>) per call<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="2457c10f"><td><code>Lcm&lt;T&gt;</code></td><td>Finds the least common multiple<br>The elements must be at least 1, and every result must fit the type <code>T</code></td><td class=time>O(log&nbsp;<i>x</i>) per call<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="9bd96d00"><td><code>Xor&lt;T&gt;</code></td><td>Combines the bits of whole numbers with xor<br><code>inv(x)</code>: the number <code>x</code> itself</td><td class=time>O(1) per call<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="42bbe650"><td><code>And&lt;T&gt;</code></td><td>Keeps the bits that are 1 in every element</td><td class=time>O(1) per call<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="7ba744a3"><td><code>Or&lt;T&gt;</code></td><td>Keeps the bits that are 1 in at least one element</td><td class=time>O(1) per call<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="46855ca7"><th rowspan="5">Extremes with Detail</th><td><code>MinIndex&lt;T&gt;</code><br><code>MaxIndex&lt;T&gt;</code></td><td><code>MinIndex</code> finds the minimum, and <code>MaxIndex</code> finds the maximum<br><code>x</code> is this value, and <code>i</code> is its position<br>The leftmost position if the value occurs several times<br><code>i</code> is -1 in the neutral value<br><code>leaf(i, x)</code>: the element <code>x</code> at position <code>i</code></td><td class=time>O(1) per call<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="9bd96d00"><td><code>Xor&lt;T&gt;</code></td><td>Combines the bits of whole numbers with xor<br><code>inv(x)</code>: the number <code>x</code> itself</td><td class=time>O(1) per call<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="7ba17c97"><th rowspan="8">Minimum and Maximum</th><td><code>Min&lt;T&gt;</code></td><td>Takes the smaller element</td><td class=time>O(1) per call<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="65ea989b"><td><code>Max&lt;T&gt;</code></td><td>Takes the greater element</td><td class=time>O(1) per call<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="a4d6419c"><td><code>MinMax&lt;T&gt;</code></td><td>Finds the minimum <code>mn</code> and the maximum <code>mx</code><br><code>leaf(x)</code>: the element <code>x</code>, which is its own minimum and maximum</td><td class=time>O(1) per call<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="46855ca7"><td><code>MinIndex&lt;T&gt;</code><br><code>MaxIndex&lt;T&gt;</code></td><td><code>MinIndex</code> finds the minimum, and <code>MaxIndex</code> finds the maximum<br><code>x</code> is this value, and <code>i</code> is its position<br>The leftmost position if the value occurs several times<br><code>i</code> is -1 in the neutral value<br><code>leaf(i, x)</code>: the element <code>x</code> at position <code>i</code></td><td class=time>O(1) per call<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="db7e174d"><td><code>MinCount&lt;T&gt;</code><br><code>MaxCount&lt;T&gt;</code></td><td><code>MinCount</code> finds the minimum, and <code>MaxCount</code> finds the maximum<br><code>x</code> is this value, and <code>cnt</code> is the number of times it occurs<br><code>leaf(x)</code>: the element <code>x</code></td><td class=time>O(1) per call<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="d80fd676"><td><code>Max2&lt;T&gt;</code><br><code>Min2&lt;T&gt;</code></td><td><code>Max2</code> finds the two greatest different values, and <code>Min2</code> finds the two smallest<br><code>x1</code> is the greatest or smallest value, and <code>x2</code> is the next one<br><code>c1</code> and <code>c2</code> are the numbers of times that <code>x1</code> and <code>x2</code> occur<br><code>c2</code> is 0 if there is no second value<br><code>leaf(x)</code>: the element <code>x</code></td><td class=time>O(1) per call<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="3c5d4f76"><td><code>TopK&lt;T, K&gt;</code></td><td>Finds the <code>K</code> greatest elements, and equal elements count one by one<br><code>x</code> lists them from the greatest on<br><code>cnt</code> is their number, which is less than <code>K</code> if there are fewer elements<br>For the <code>K</code> smallest elements, write <code>TopK&lt;T, K, std::greater&lt;T&gt;&gt;</code><br><code>leaf(x)</code>: the element <code>x</code></td><td class=time>O(<i>K</i>) per call<br><span class="more">O(<i>K</i>)</span></td></tr>
-<tr data-seen="bf4229e4"><td><code>TopKDistinctKeys&lt;T, U, K&gt;</code></td><td>Each element is a value with a key. Finds the <code>K</code> greatest values with different keys<br><code>x</code> lists the pairs (value, key) from the greatest value on, and <code>cnt</code> is their number<br><code>leaf(x, key)</code>: the value <code>x</code> with the key <code>key</code></td><td class=time>O(<i>K</i><sup>2</sup>) per call<br><span class="more">O(<i>K</i>)</span></td></tr>
-<tr data-seen="d195c75c"><th rowspan="6">Sequences</th><td><code>MaxSubarray&lt;T&gt;</code><br><code>MinSubarray&lt;T&gt;</code></td><td><code>MaxSubarray</code> finds the greatest sum of elements that stand next to each other<br><code>MinSubarray</code> finds the smallest such sum<br><code>best</code> is this sum. At least one element is always chosen<br><code>pre</code> and <code>suf</code> are the best sums that start at the left end or stop at the right end<br><code>sum</code> is the sum of all elements, and <code>len</code> is their number<br><code>leaf(x)</code>: the element <code>x</code></td><td class=time>O(1) per call<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="2c3e216b"><td><code>MaxGain&lt;T&gt;</code><br><code>MinGain&lt;T&gt;</code></td><td>Subtracts an element from one that stands to its right<br><code>MaxGain</code> finds the greatest result, and <code>MinGain</code> finds the smallest one<br><code>best</code> is this result. It is 0 if <code>MaxGain</code> finds none above 0, or <code>MinGain</code> none below 0<br><code>mn</code> is the minimum, and <code>mx</code> is the maximum<br><code>leaf(x)</code>: the element <code>x</code></td><td class=time>O(1) per call<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="3c5d4f76"><td><code>TopK&lt;T, K&gt;</code></td><td>Finds the <code>K</code> greatest elements, and equal elements count one by one<br><code>x</code> lists them, the greatest first<br><code>cnt</code> is their number, which is less than <code>K</code> if there are fewer elements<br>For the <code>K</code> smallest elements, write <code>TopK&lt;T, K, std::greater&lt;T&gt;&gt;</code><br><code>leaf(x)</code>: the element <code>x</code></td><td class=time>O(<i>K</i>) per call<br><span class="more">O(<i>K</i>)</span></td></tr>
+<tr data-seen="bf4229e4"><td><code>TopKDistinctKeys&lt;T, U, K&gt;</code></td><td>Each element is a value with a key. Finds the <code>K</code> greatest values with different keys<br><code>x</code> lists the pairs (value, key), the greatest value first, and <code>cnt</code> is their number<br><code>leaf(x, key)</code>: the value <code>x</code> with the key <code>key</code></td><td class=time>O(<i>K</i><sup>2</sup>) per call<br><span class="more">O(<i>K</i>)</span></td></tr>
+<tr data-seen="d195c75c"><th rowspan="6">Subarrays and Runs</th><td><code>MaxSubarray&lt;T&gt;</code><br><code>MinSubarray&lt;T&gt;</code></td><td><code>MaxSubarray</code> finds the greatest sum of elements that stand next to each other<br><code>MinSubarray</code> finds the smallest such sum<br><code>best</code> is this sum. At least one element is always chosen<br><code>pre</code> and <code>suf</code> are the best sums that start at the left end or stop at the right end<br><code>sum</code> is the sum of all elements, and <code>len</code> is their number<br><code>leaf(x)</code>: the element <code>x</code></td><td class=time>O(1) per call<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="2c3e216b"><td><code>MaxGain&lt;T&gt;</code><br><code>MinGain&lt;T&gt;</code></td><td>Subtracts an element from one that stands to its right<br><code>best</code> is the greatest result for <code>MaxGain</code>, and the smallest one for <code>MinGain</code><br>It is at least 0 for <code>MaxGain</code>, and at most 0 for <code>MinGain</code>, even if no pair gives 0<br>The greatest loss is <code>-best</code> of <code>MinGain</code><br><code>mn</code> is the minimum, and <code>mx</code> is the maximum<br><code>leaf(x)</code>: the element <code>x</code></td><td class=time>O(1) per call<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="8f15b474"><td><code>RunCount&lt;T&gt;</code></td><td><code>runs</code> is the number of blocks of equal elements that stand next to each other<br><code>first</code> and <code>last</code> are the first and the last element<br><code>leaf(x)</code>: the element <code>x</code></td><td class=time>O(1) per call<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="530747de"><td><code>LongestRun</code></td><td>Works on a list of zeros and ones<br><code>best</code> is the length of the longest block of ones<br><code>pre</code> and <code>suf</code> are the lengths of the blocks of ones at the left and at the right end<br><code>ones</code> is the number of ones, and <code>len</code> is the length of the list<br><code>leaf(bit)</code>: a one if <code>bit</code> is true, otherwise a zero</td><td class=time>O(1) per call<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="2e7b8187"><td><code>BracketBalance</code></td><td><code>open</code> is the number of <code>(</code> that no later <code>)</code> closes<br><code>close</code> is the number of <code>)</code> that have no <code>(</code> before them to close<br>The brackets are balanced if both numbers are 0<br><code>leaf(opening)</code>: the bracket <code>(</code> if <code>opening</code> is true, otherwise <code>)</code></td><td class=time>O(1) per call<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="f52e5b85"><td><code>MajorityVote&lt;T&gt;</code></td><td><code>x</code> is the only element that can fill more than half of the range<br><code>x</code> can be any element if none fills more than half<br><code>leaf(x)</code>: the element <code>x</code></td><td class=time>O(1) per call<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="3a187f19"><th rowspan="6">Functions Under Composition</th><td><code>Assign&lt;T&gt;</code></td><td>The elements are functions that replace every value by a fixed one, or keep every value<br><code>eval(f, x)</code>: the fixed value of <code>f</code>, or <code>x</code> if <code>f</code> keeps every value<br><code>assign(x)</code>: the function that turns every value into <code>x</code></td><td class=time>O(1) per call<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="3a187f19"><th rowspan="6">Function Composition</th><td><code>Assign&lt;T&gt;</code></td><td>The elements are functions that replace every value by a fixed one, or keep every value<br><code>eval(f, x)</code>: the fixed value of <code>f</code>, or <code>x</code> if <code>f</code> keeps every value<br><code>assign(x)</code>: the function that turns every value into <code>x</code></td><td class=time>O(1) per call<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="b678584e"><td><code>AffineComposite&lt;T&gt;</code></td><td>The elements are functions <code>a * x + b</code>, written as <code>{a, b}</code><br><code>eval(f, x)</code>: the number <code>f.a * x + f.b</code></td><td class=time>O(1) per call<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="b85e42bf"><td><code>AddChminChmax&lt;T&gt;</code></td><td>The elements are functions that add a number or keep a value within limits<br><code>eval(f, x)</code>: the value of <code>f</code> at <code>x</code><br><code>add(x)</code>: the function that adds <code>x</code><br><code>chmin(x)</code>: the function that lowers a value greater than <code>x</code> to <code>x</code><br><code>chmax(x)</code>: the function that raises a value less than <code>x</code> to <code>x</code><br><code>assign(x)</code>: the function that turns every value into <code>x</code></td><td class=time>O(1) per call<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="0b841d80"><td><code>BitwiseComposite&lt;T&gt;</code></td><td>The elements are functions that change the bits of a whole number<br><code>eval(f, x)</code>: the value of <code>f</code> at <code>x</code><br><code>andWith(x)</code>: the function that keeps only the bits that are 1 in <code>x</code><br><code>orWith(x)</code>: the function that sets the bits that are 1 in <code>x</code><br><code>xorWith(x)</code>: the function that flips the bits that are 1 in <code>x</code><br><code>assign(x)</code>: the function that turns every value into <code>x</code></td><td class=time>O(1) per call<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="38e306b2"><td><code>AddFloorDivComposite</code></td><td>The elements add a number to an <code>lng</code>, or divide it by a number and round down<br>Every number before and after a function must stay between -2^61 and 2^61<br><code>eval(f, x)</code>: the value of <code>f</code> at <code>x</code><br><code>add(x)</code>: the function that adds <code>x</code><br><code>floorDiv(d)</code>: the function that divides by <code>d</code> and rounds down. <code>d</code> is from 1 to 2^62</td><td class=time>O(1) per call<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="96f67092"><td><code>PermutationComposite&lt;K&gt;</code></td><td>The elements are permutations of the numbers 0 to <code>K - 1</code>, written as lists<br>The permutation <code>f</code> moves <code>i</code> to <code>f[i]</code><br><code>eval(f, i)</code>: the number <code>f[i]</code><br><code>inv(f)</code>: the permutation that undoes <code>f</code></td><td class=time>O(<i>K</i>) per call<br><span class="more">O(<i>K</i>)</span></td></tr>
-<tr data-seen="ea5cc3d5"><th rowspan="3">Matrices and Tables</th><td><code>MatrixProduct&lt;T, K&gt;</code></td><td>Multiplies matrices with <code>K</code> rows and <code>K</code> columns</td><td class=time>O(<i>K</i><sup>3</sup>) per op<br><span class="more">O(<i>K</i><sup>2</sup>)</span></td></tr>
-<tr data-seen="c87ab343"><td><code>MaxPlusMatrix&lt;T, K&gt;</code><br><code>MinPlusMatrix&lt;T, K&gt;</code></td><td>The elements are tables of weights, where entry <code>[i][j]</code> is the weight from <code>i</code> to <code>j</code><br><code>op(a, b)</code> joins a way in <code>a</code> from <code>i</code> to any <code>k</code> with a way in <code>b</code> from <code>k</code> to <code>j</code><br><code>MaxPlusMatrix</code> keeps the greatest total weight, and <code>MinPlusMatrix</code> the smallest<br>The entry <code>NONE</code> means that there is no way</td><td class=time>O(<i>K</i><sup>3</sup>) per op<br><span class="more">O(<i>K</i><sup>2</sup>)</span></td></tr>
-<tr data-seen="03869f08"><td><code>TableMonoid{table, unit}</code></td><td>Combines the whole numbers <code>a</code> and <code>b</code> to <code>table[a][b]</code><br><code>unit</code> is the neutral value</td><td class=time>O(1) per call<br><span class="more">O(<i>m</i><sup>2</sup>)</span></td></tr>
+<tr data-seen="ea5cc3d5"><th rowspan="2">Matrices</th><td><code>MatrixProduct&lt;T, K&gt;</code></td><td>Multiplies matrices with <code>K</code> rows and <code>K</code> columns</td><td class=time>O(<i>K</i><sup>3</sup>) per op<br><span class="more">O(<i>K</i><sup>2</sup>)</span></td></tr>
+<tr data-seen="c87ab343"><td><code>MaxPlusMatrix&lt;T, K&gt;</code><br><code>MinPlusMatrix&lt;T, K&gt;</code></td><td>The elements are tables of weights, where entry <code>[i][j]</code> is the weight from <code>i</code> to <code>j</code><br><code>op(a, b)</code> joins a path in <code>a</code> from <code>i</code> to any <code>k</code> with a path in <code>b</code> from <code>k</code> to <code>j</code><br><code>MaxPlusMatrix</code> keeps the greatest total weight, and <code>MinPlusMatrix</code> the smallest<br>The entry <code>NONE</code> means that no path exists<br>With <code>monoidPow(x, k)</code>, you get the paths with exactly <code>k</code> edges</td><td class=time>O(<i>K</i><sup>3</sup>) per op<br><span class="more">O(<i>K</i><sup>2</sup>)</span></td></tr>
 <tr data-seen="b8df0aea"><th rowspan="1">Powers</th><td><code>monoidPow&lt;M&gt;(x, k)</code><br><code class="more">M::S</code></td><td>Combines <code>k</code> copies of <code>x</code> with the operation <code>M</code><br>The neutral value if <code>k</code> is 0<br>If <code>k</code> is negative, <code>M</code> must have <code>inv</code>. Otherwise the program stops at an <code>assert</code></td><td class=time>O(log&nbsp;abs(<i>k</i>)) per call in calls of M<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="55f60c74"><th rowspan="8">Range Add</th><td><code>RangeAddRangeSum&lt;T&gt;</code></td><td>Adds a number to a range, and finds the sum<br><code>sum</code> is the sum, and <code>len</code> is the number of elements<br><code>leaf(x)</code>: the element <code>x</code><br><code>add(x)</code>: the change that adds <code>x</code></td><td class=time>O(1) per call<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="c4f0bdda"><td><code>RangeArithmeticAddRangeSum&lt;T&gt;</code></td><td>Adds numbers that grow by equal steps to a range, and finds the sum <code>sum</code><br><code>leaf(i, x)</code>: the element <code>x</code> at position <code>i</code><br><code>progression(l, x, d)</code>: adds <code>x</code> at position <code>l</code>, <code>x + d</code> at <code>l + 1</code>, and so on<br>Apply a <code>progression</code> only to a range that starts at its <code>l</code></td><td class=time>O(1) per call<br><span class="more">O(1)</span></td></tr>
@@ -881,27 +890,28 @@ The most important points come first.
 <tr data-seen="d1e115a9"><td><code>RangeAddRangeMax&lt;T&gt;</code></td><td>Adds a number to a range, and finds the maximum<br><code>add(x)</code>: the change that adds <code>x</code></td><td class=time>O(1) per call<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="4156764c"><td><code>RangeAddRangeMinIndex&lt;T&gt;</code><br><code>RangeAddRangeMaxIndex&lt;T&gt;</code></td><td>Adds a number to a range, and finds the minimum or the maximum with its position<br><code>x</code> is this value, and <code>i</code> is its leftmost position<br><code>leaf(i, x)</code>: the element <code>x</code> at position <code>i</code><br><code>add(x)</code>: the change that adds <code>x</code></td><td class=time>O(1) per call<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="004cff61"><td><code>RangeAddRangeMinCount&lt;T&gt;</code><br><code>RangeAddRangeMaxCount&lt;T&gt;</code></td><td>Adds a number to a range, and finds how many times the minimum or the maximum occurs<br><code>x</code> is this value, and <code>cnt</code> is the number of times it occurs<br><code>leaf(x)</code>: the element <code>x</code><br><code>add(x)</code>: the change that adds <code>x</code></td><td class=time>O(1) per call<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="dc289db3"><td><code>RangeAddRangeTopKCount&lt;T, K&gt;</code></td><td>Adds a number to a range, and finds the <code>K</code> greatest different values<br><code>x</code> lists the values from the greatest on, and <code>size</code> is their number<br><code>cnt</code> lists how often each of them occurs<br>For the smallest values, write <code>RangeAddRangeTopKCount&lt;T, K, std::greater&lt;T&gt;&gt;</code><br><code>leaf(x)</code>: the element <code>x</code>. Write <code>leaf(x, w)</code> if it counts <code>w</code> times<br><code>add(x)</code>: the change that adds <code>x</code></td><td class=time>O(<i>K</i>) per call<br><span class="more">O(<i>K</i>)</span></td></tr>
+<tr data-seen="dc289db3"><td><code>RangeAddRangeTopKCount&lt;T, K&gt;</code></td><td>Adds a number to a range, and finds the <code>K</code> greatest different values<br><code>x</code> lists the values, the greatest first, and <code>size</code> is their number<br><code>cnt</code> lists how often each of them occurs<br>For the smallest values, write <code>RangeAddRangeTopKCount&lt;T, K, std::greater&lt;T&gt;&gt;</code><br><code>leaf(x)</code>: the element <code>x</code>. Write <code>leaf(x, w)</code> if it counts <code>w</code> times<br><code>add(x)</code>: the change that adds <code>x</code></td><td class=time>O(<i>K</i>) per call<br><span class="more">O(<i>K</i>)</span></td></tr>
 <tr data-seen="fdbd43bd"><td><code>RangeAddChminChmaxRangeMinMax&lt;T&gt;</code></td><td>Adds to a range or keeps it within limits, and finds the minimum <code>mn</code> and the maximum <code>mx</code><br><code>leaf(x)</code>: the element <code>x</code><br><code>add(x)</code>: the change that adds <code>x</code><br><code>chmin(x)</code>: the change that lowers every element greater than <code>x</code> to <code>x</code><br><code>chmax(x)</code>: the change that raises every element less than <code>x</code> to <code>x</code><br><code>assign(x)</code>: the change that replaces every element by <code>x</code></td><td class=time>O(1) per call<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="7fbb03bc"><th rowspan="3">Range Add with History</th><td><code>RangeAddRangeHistoricMax&lt;T&gt;</code><br><code>RangeAddRangeHistoricMin&lt;T&gt;</code></td><td>Adds a number to a range, and finds the maximum or the minimum<br><code>x</code> is this value now, and <code>h</code> is the greatest or smallest value that there ever was<br><code>leaf(x)</code>: the element <code>x</code><br><code>add(x)</code>: the change that adds <code>x</code></td><td class=time>O(1) per call<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="d916c8ab"><td><code>RangeAddAssignRangeMaxHistoricMax&lt;T&gt;</code><br><code>RangeAddAssignRangeMinHistoricMin&lt;T&gt;</code></td><td>Adds a number to a range or replaces its elements, and finds the maximum or the minimum<br><code>x</code> is this value now, and <code>h</code> is the greatest or smallest value that there ever was<br><code>leaf(x)</code>: the element <code>x</code><br><code>add(x)</code>: the change that adds <code>x</code><br><code>assign(x)</code>: the change that replaces every element by <code>x</code></td><td class=time>O(1) per call<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="fef15d26"><td><code>RangeAddRangeHistoricSum&lt;T&gt;</code></td><td>Adds a number to a range, and finds the sum of all values that were recorded<br><code>sum</code> is the sum now, and <code>h</code> is the sum of the recorded values<br><code>leaf(x)</code>: the element <code>x</code>, with no recorded value yet<br><code>add(x)</code>: the change that adds <code>x</code><br><code>tick()</code>: the change that records the present value of every element</td><td class=time>O(1) per call<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="a23de9e0"><th rowspan="5">Range Affine Maps</th><td><code>RangeAffineRangeSum&lt;T&gt;</code></td><td>Replaces every <code>x</code> of a range by <code>a * x + b</code>, and finds the sum<br><code>sum</code> is the sum, and <code>len</code> is the number of elements<br><code>leaf(x)</code>: the element <code>x</code><br><code>affine(a, b)</code>: the change that replaces every <code>x</code> by <code>a * x + b</code></td><td class=time>O(1) per call<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="78260851"><td><code>RangeAffineRangeSumSquares&lt;T&gt;</code></td><td>Replaces every <code>x</code> of a range by <code>a * x + b</code>, and finds the sum of the squares<br><code>sq</code> is the sum of the squares, <code>sum</code> is the sum, and <code>len</code> is the number of elements<br><code>leaf(x)</code>: the element <code>x</code><br><code>affine(a, b)</code>: the change that replaces every <code>x</code> by <code>a * x + b</code></td><td class=time>O(1) per call<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="376edc50"><td><code>RangeAffineRangePowerSums&lt;T, K&gt;</code></td><td>Replaces every <code>x</code> of a range by <code>a * x + b</code>, and finds sums of powers<br>Entry <code>[i]</code> of the result is the sum of <code>x^i</code> over all elements <code>x</code>, for <code>i</code> below <code>K</code><br><code>leaf(x)</code>: the element <code>x</code><br><code>affine(a, b)</code>: the change that replaces every <code>x</code> by <code>a * x + b</code></td><td class=time>O(<i>K</i><sup>2</sup>) for mapping<br>O(<i>K</i>) for the rest<br><span class="more">O(<i>K</i>)</span></td></tr>
-<tr data-seen="3fe87bc8"><td><code>RangeAffineRangeSumMinMaxIndex&lt;T&gt;</code></td><td>Replaces every <code>x</code> of a range by <code>a * x + b</code>, and finds the sum and both extremes<br><code>sum</code> is the sum, <code>mx</code> is the maximum, and <code>mn</code> is the minimum<br><code>mxi</code> and <code>mni</code> are the leftmost positions of <code>mx</code> and <code>mn</code><br><code>leaf(i, x)</code>: the element <code>x</code> at position <code>i</code><br><code>affine(a, b)</code>: the change that replaces every <code>x</code> by <code>a * x + b</code></td><td class=time>O(1) per call<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="e0bc2df3"><td><code>RangeLinearRangeSum&lt;T, K&gt;</code></td><td>Multiplies every element of a range by a matrix, and finds the sum of the elements<br>Each element is a list of <code>K</code> numbers, and the change is a matrix with <code>K</code> rows</td><td class=time>O(<i>K</i><sup>3</sup>) for composition<br>O(<i>K</i><sup>2</sup>) for mapping and id<br>O(<i>K</i>) for the rest<br><span class="more">O(<i>K</i><sup>2</sup>)</span></td></tr>
-<tr data-seen="ace6df7e"><th rowspan="7">Range Assignment and Flips</th><td><code>RangeAssignRangeSum&lt;T&gt;</code></td><td>Replaces the elements of a range by one value, and finds the sum of a range<br><code>sum</code> is the sum, and <code>len</code> is the number of elements<br><code>leaf(x)</code>: the element <code>x</code><br><code>assign(x)</code>: the change that replaces every element by <code>x</code></td><td class=time>O(1) per call<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="5d734bb2"><td><code>RangeAssignRangeComposite&lt;T&gt;</code></td><td>The elements are functions <code>a * x + b</code>. Replaces those of a range by one function<br><code>a</code> and <code>b</code> describe the function that applies a whole range from left to right<br><code>leaf(a, b)</code>: the function <code>a * x + b</code><br><code>assign(a, b)</code>: the change that replaces every function by <code>a * x + b</code></td><td class=time>O(log&nbsp;<i>len</i>) for mapping<br>O(1) for the rest<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="ace6df7e"><th rowspan="7">Range Assign and Flip</th><td><code>RangeAssignRangeSum&lt;T&gt;</code></td><td>Replaces the elements of a range by one value, and finds the sum of a range<br><code>sum</code> is the sum, and <code>len</code> is the number of elements<br><code>leaf(x)</code>: the element <code>x</code><br><code>assign(x)</code>: the change that replaces every element by <code>x</code></td><td class=time>O(1) per call<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="41a846b0"><td><code>RangeAssignRangeProduct&lt;M&gt;</code></td><td>Replaces the elements of a range by one value, and combines a range with <code>M</code><br><code>x</code> is the result, and <code>len</code> is the number of elements<br><code>leaf(x)</code>: the element <code>x</code><br><code>assign(x)</code>: the change that replaces every element by <code>x</code></td><td class=time>O(log&nbsp;<i>len</i>) for mapping in calls of M<br>O(1) for the rest<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="5d734bb2"><td><code>RangeAssignRangeComposite&lt;T&gt;</code></td><td>The elements are functions <code>a * x + b</code>. Replaces those of a range by one function<br><code>a</code> and <code>b</code> describe the function that applies a whole range from left to right<br><code>leaf(a, b)</code>: the function <code>a * x + b</code><br><code>assign(a, b)</code>: the change that replaces every function by <code>a * x + b</code></td><td class=time>O(log&nbsp;<i>len</i>) for mapping<br>O(1) for the rest<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="23961d0e"><td><code>RangeAssignRangeMaxSubarray&lt;T&gt;</code><br><code>RangeAssignRangeMinSubarray&lt;T&gt;</code></td><td>Replaces the elements of a range by one value, and finds the best sum of neighbours<br><code>best</code> is the greatest or smallest sum of elements that stand next to each other<br><code>leaf(x)</code>: the element <code>x</code><br><code>assign(x)</code>: the change that replaces every element by <code>x</code></td><td class=time>O(1) per call<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="223c70a5"><td><code>RangeAssignRangeRunCount&lt;T&gt;</code></td><td>Replaces the elements of a range by one value, and counts blocks of equal elements<br><code>runs</code> is the number of blocks of equal elements that stand next to each other<br><code>leaf(x)</code>: the element <code>x</code><br><code>assign(x)</code>: the change that replaces every element by <code>x</code></td><td class=time>O(1) per call<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="9abccc43"><td><code>RangeAssignFlipRangeProduct&lt;M&gt;</code></td><td>Sets or flips the bits of a range, and combines a range with <code>M</code><br><code>x</code> is the result, and <code>y</code> is what the result would be if all bits were flipped<br><code>M</code> must combine bits, such as <code>LongestRun</code> or <code>RunCount&lt;bool&gt;</code><br><code>leaf(bit)</code>: a one if <code>bit</code> is true, otherwise a zero<br><code>assign(bit)</code>: the change that sets every bit to <code>bit</code><br><code>flip()</code>: the change that turns every 0 into 1, and every 1 into 0</td><td class=time>O(log&nbsp;<i>len</i>) for an assigning mapping in calls of M<br>O(1) for the rest<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="598281ed"><td><code>RangeFlipRangeInversion</code></td><td>Flips the bits of a range, and counts the number of pairs of a 1 and a 0 to its right<br><code>inv</code> is the number of these pairs<br><code>zero</code> and <code>one</code> are the numbers of zeros and ones<br><code>leaf(bit)</code>: a one if <code>bit</code> is true, otherwise a zero<br><code>flip()</code>: the change that turns every 0 into 1, and every 1 into 0</td><td class=time>O(1) per call<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="30bf4c1d"><th rowspan="3">Range Bitwise and GCD</th><td><code>RangeAndOrXorRangeAndOrXor&lt;T&gt;</code></td><td>Changes the bits of a range, and combines all elements of a range by and, or, and xor<br><code>band</code>, <code>bor</code>, and <code>bxor</code> are the three results, respectively<br><code>leaf(x)</code>: the element <code>x</code><br><code>andWith(x)</code>: the change that keeps only the bits that are 1 in <code>x</code><br><code>orWith(x)</code>: the change that sets the bits that are 1 in <code>x</code><br><code>xorWith(x)</code>: the change that flips the bits that are 1 in <code>x</code><br><code>assign(x)</code>: the change that replaces every element by <code>x</code></td><td class=time>O(1) per call<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="a23de9e0"><th rowspan="5">Range Affine</th><td><code>RangeAffineRangeSum&lt;T&gt;</code></td><td>Replaces every <code>x</code> of a range by <code>a * x + b</code>, and finds the sum<br><code>sum</code> is the sum, and <code>len</code> is the number of elements<br><code>leaf(x)</code>: the element <code>x</code><br><code>affine(a, b)</code>: the change that replaces every <code>x</code> by <code>a * x + b</code><br><code>affine(1, b)</code> adds <code>b</code>, <code>affine(a, 0)</code> multiplies by <code>a</code>, and <code>affine(0, b)</code> assigns <code>b</code></td><td class=time>O(1) per call<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="78260851"><td><code>RangeAffineRangeSumSquares&lt;T&gt;</code></td><td>Replaces every <code>x</code> of a range by <code>a * x + b</code>, and finds the sum of the squares<br><code>sq</code> is the sum of the squares, <code>sum</code> is the sum, and <code>len</code> is the number of elements<br><code>leaf(x)</code>: the element <code>x</code><br><code>affine(a, b)</code>: the change that replaces every <code>x</code> by <code>a * x + b</code></td><td class=time>O(1) per call<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="376edc50"><td><code>RangeAffineRangePowerSums&lt;T, K&gt;</code></td><td>Replaces every <code>x</code> of a range by <code>a * x + b</code>, and finds sums of powers<br>Entry <code>[i]</code> of the result is the sum of <code>x^i</code> over all elements <code>x</code>, for <code>i</code> below <code>K</code><br><code>leaf(x)</code>: the element <code>x</code><br><code>affine(a, b)</code>: the change that replaces every <code>x</code> by <code>a * x + b</code></td><td class=time>O(<i>K</i><sup>2</sup>) for mapping<br>O(<i>K</i>) for the rest<br><span class="more">O(<i>K</i>)</span></td></tr>
+<tr data-seen="3fe87bc8"><td><code>RangeAffineRangeSumMinMaxIndex&lt;T&gt;</code></td><td>Replaces every <code>x</code> of a range by <code>a * x + b</code>, and finds the sum and both extremes<br><code>sum</code> is the sum, <code>mx</code> is the maximum, and <code>mn</code> is the minimum<br><code>mxi</code> and <code>mni</code> are the leftmost positions of <code>mx</code> and <code>mn</code><br><code>leaf(i, x)</code>: the element <code>x</code> at position <code>i</code><br><code>affine(a, b)</code>: the change that replaces every <code>x</code> by <code>a * x + b</code></td><td class=time>O(1) per call<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="e0bc2df3"><td><code>RangeLinearRangeSum&lt;T, K&gt;</code></td><td>Multiplies every element of a range by a matrix, and finds the sum of the elements<br>Each element is a list of <code>K</code> numbers, and the change is a matrix with <code>K</code> rows</td><td class=time>O(<i>K</i><sup>3</sup>) for composition<br>O(<i>K</i><sup>2</sup>) for mapping and id<br>O(<i>K</i>) for the rest<br><span class="more">O(<i>K</i><sup>2</sup>)</span></td></tr>
+<tr data-seen="30bf4c1d"><th rowspan="3">Range Bitwise and GCD</th><td><code>RangeAndOrXorRangeAndOrXor&lt;T&gt;</code></td><td>Changes the bits of a range, and combines a range with <code>&amp;</code>, <code>|</code>, and <code>^</code><br><code>band</code>, <code>bor</code>, and <code>bxor</code> are the three results, respectively<br><code>leaf(x)</code>: the element <code>x</code><br><code>andWith(x)</code>: the change that keeps only the bits that are 1 in <code>x</code><br><code>orWith(x)</code>: the change that sets the bits that are 1 in <code>x</code><br><code>xorWith(x)</code>: the change that flips the bits that are 1 in <code>x</code><br><code>assign(x)</code>: the change that replaces every element by <code>x</code></td><td class=time>O(1) per call<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="3a59fa17"><td><code>RangeAndOrXorRangeSum&lt;T, B&gt;</code></td><td>Changes the bits of a range, and finds the sum<br>The elements must be from 0 to 2^<code>B</code> - 1. A small <code>B</code> saves time and memory<br><code>leaf(x)</code>: the element <code>x</code><br><code>sum(s)</code>: the sum of a range, where <code>s</code> is what the tree returns for it<br><code>andWith(x)</code>: the change that keeps only the bits that are 1 in <code>x</code><br><code>orWith(x)</code>: the change that sets the bits that are 1 in <code>x</code><br><code>xorWith(x)</code>: the change that flips the bits that are 1 in <code>x</code><br><code>assign(x)</code>: the change that replaces every element by <code>x</code></td><td class=time>O(<i>B</i>) per call<br><span class="more">O(<i>B</i>)</span></td></tr>
 <tr data-seen="768ca8c4"><td><code>RangeGcdLcmRangeGcdLcm&lt;T&gt;</code></td><td>Changes a range by a gcd or an lcm, and finds the gcd <code>g</code> of a range<br>For the lcm <code>l</code> of a range too, write <code>RangeGcdLcmRangeGcdLcm&lt;T, true&gt;</code><br>The elements must be at least 0, and every lcm must fit the type <code>T</code><br><code>leaf(x)</code>: the element <code>x</code><br><code>gcdWith(x)</code>: the change that replaces every element by its gcd with <code>x</code><br><code>lcmWith(x)</code>: the change that replaces every element by its lcm with <code>x</code><br><code>assign(x)</code>: the change that replaces every element by <code>x</code></td><td class=time>O(log&nbsp;<i>x</i>) per call<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="e1edb16a"><th rowspan="9">Adapters</th><td><code>Monoid{unit, f}</code></td><td>Combines the elements <code>x</code> and <code>y</code> to <code>f(x, y)</code>, where <code>f</code> is your function<br><code>unit</code> is the neutral value. It must have the type of the elements, such as <code>lng(0)</code></td><td class=time>O(1) per call beside f<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="7fbb03bc"><th rowspan="3">Range Add with History</th><td><code>RangeAddRangeHistoricMax&lt;T&gt;</code><br><code>RangeAddRangeHistoricMin&lt;T&gt;</code></td><td>Adds a number to a range, and finds the maximum or the minimum<br><code>x</code> is this value now, and <code>h</code> is the greatest or smallest value that there ever was<br><code>leaf(x)</code>: the element <code>x</code><br><code>add(x)</code>: the change that adds <code>x</code></td><td class=time>O(1) per call<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="d916c8ab"><td><code>RangeAddAssignRangeMaxHistoricMax&lt;T&gt;</code><br><code>RangeAddAssignRangeMinHistoricMin&lt;T&gt;</code></td><td>Adds a number to a range or replaces its elements, and finds the maximum or the minimum<br><code>x</code> is this value now, and <code>h</code> is the greatest or smallest value that there ever was<br><code>leaf(x)</code>: the element <code>x</code><br><code>add(x)</code>: the change that adds <code>x</code><br><code>assign(x)</code>: the change that replaces every element by <code>x</code></td><td class=time>O(1) per call<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="fef15d26"><td><code>RangeAddRangeHistoricSum&lt;T&gt;</code></td><td>Adds a number to a range, and finds the sum of all values that were recorded<br><code>sum</code> is the sum now, and <code>h</code> is the sum of the recorded values<br><code>leaf(x)</code>: the element <code>x</code>, with no recorded value yet<br><code>add(x)</code>: the change that adds <code>x</code><br><code>tick()</code>: the change that records the present value of every element</td><td class=time>O(1) per call<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="e1edb16a"><th rowspan="10">Adapters</th><td><code>Monoid{unit, f}</code></td><td>Combines the elements <code>x</code> and <code>y</code> to <code>f(x, y)</code>, where <code>f</code> is your function<br><code>unit</code> is the neutral value. It must have the type of the elements, such as <code>lng(0)</code></td><td class=time>O(1) per call beside f<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="03869f08"><td><code>TableMonoid{table, unit}</code></td><td>Combines the whole numbers <code>a</code> and <code>b</code> to <code>table[a][b]</code><br><code>unit</code> is the neutral value</td><td class=time>O(1) per call<br><span class="more">O(<i>m</i><sup>2</sup>)</span></td></tr>
 <tr data-seen="86f09dd7"><td><code>ActedMonoid{m, noop, act, compose}</code></td><td>The operation <code>m</code>, together with your own changes for ranges<br><code>noop</code> is the change that does nothing<br><code>act(f, x)</code> returns the element <code>x</code> after the change <code>f</code><br><code>compose(f, g)</code> returns one change that does <code>g</code> first and then <code>f</code></td><td class=time>O(1) per call beside act and compose<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="6780cd0b"><td><code>OptionalMonoid&lt;M&gt;</code></td><td>The operation <code>M</code>, with an empty <code>optional</code> as the neutral value<br><span class="more">Use it when <code>M</code> has no neutral value of its own</span></td><td class=time>O(1) per call beside M<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="f2dfef59"><td><code>PairMonoid&lt;A, B&gt;</code></td><td>Combines pairs: the first values with <code>A</code>, and the second values with <code>B</code></td><td class=time>O(1) per call beside A and B<br><span class="more">O(1)</span></td></tr>
@@ -909,21 +919,21 @@ The most important points come first.
 <tr data-seen="3acfb428"><td><code>PrefixFold&lt;M, N&gt;</code></td><td>Combines each prefix of a range with <code>M</code>, and then combines all these results with <code>N</code><br><code>best</code> is the final result, and <code>total</code> is the whole range combined with <code>M</code><br>The empty prefix counts too, and its result is the neutral value of <code>M</code><br><code>leaf(x)</code>: the element <code>x</code></td><td class=time>O(1) per call in calls of M and N<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="4e75ad4f"><td><code>Opposite&lt;M&gt;</code></td><td>The operation <code>M</code> with its two sides swapped, so <code>op(x, y)</code> is <code>op(y, x)</code> of <code>M</code></td><td class=time>O(1) per call beside M<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="776272ea"><td><code>Reversible&lt;M&gt;</code></td><td>Combines a range with <code>M</code> in both directions, for a tree that can reverse ranges<br><code>x</code> is the result from left to right, and <code>y</code> is the result from right to left<br><code>leaf(x)</code>: the element <code>x</code><br><code>reverse(s)</code>: the result <code>s</code> for the reversed range</td><td class=time>O(1) per call in calls of M<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="899bfa74"><td><code>MonoidAction&lt;M&gt;</code></td><td>Turns the elements of <code>M</code> into changes, for a <code>DualSegmentTree</code><br>A later change stands on the right of an earlier one when <code>M</code> combines them<br><code>mapping(f, x)</code>: for functions, <code>f</code> applied to <code>x</code>. Otherwise, <code>x</code> and <code>f</code> combined</td><td class=time>O(1) per call beside M<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="899bfa74"><td><code>MonoidAction&lt;M&gt;</code></td><td>Turns the elements of <code>M</code> into changes, for a <code>DualSegmentTree</code><br>If an element gets the change <code>g</code> and then <code>f</code>, both together are <code>op(g, f)</code> of <code>M</code><br><code>mapping(f, x)</code>: the value <code>x</code> after the change <code>f</code>. It exists only if <code>M</code> has <code>eval</code></td><td class=time>O(1) per call beside M<br><span class="more">O(1)</span></td></tr>
 </table>
 
 ### Copying by Hand
 
-You only need this if you cannot run `grab`.
+The tool [`grab`](<../../09-Contest Testing/10-grab.py>) prints any function or struct with all the code it needs. You only need this part if you cannot run it.
 
 1. Paste `01-Core/01-template.hpp`.
-2. Find your function in the list and paste its pieces from top to bottom. The numbers behind a name are its first and last line.
+2. Find your function in the list and paste its pieces from top to bottom. The numbers after a name are its first and last line in [`000-monoids.hpp`](<../000-monoids.hpp>).
 3. "In `monoid_detail`" means that the pieces go inside that namespace. Write the namespace around them yourself, as shown below.
 4. Paste every piece only once, even if two functions need it.
 
 ```cpp
 namespace monoid_detail {
-    // Paste highest here.
+    // Paste the pieces here, such as `highest`.
 } // namespace monoid_detail
 ```
 
@@ -932,69 +942,80 @@ namespace monoid_detail {
 
 <table class="overview">
 <tr><th></th><th>To Use</th><th>Paste From Top to Bottom</th></tr>
-<tr><th rowspan="10">Single Values</th><td><code>Sum</code></td><td><ol><li><code>Sum</code> <span class="more">10–16</span></li></ol></td></tr>
+<tr><th rowspan="7">Basic Operations</th><td><code>Sum</code></td><td><ol><li><code>Sum</code> <span class="more">10–16</span></li></ol></td></tr>
 <tr><td><code>Mul</code></td><td><ol><li><code>Mul</code> <span class="more">20–25</span></li></ol></td></tr>
-<tr><td><code>Min</code></td><td><ol><li>In <code>monoid_detail</code>: <code>highest</code> <span class="more">29–32</span></li><li><code>Min</code> <span class="more">43–48</span></li></ol></td></tr>
-<tr><td><code>Max</code></td><td><ol><li>In <code>monoid_detail</code>: <code>lowest</code> <span class="more">35–38</span></li><li><code>Max</code> <span class="more">52–57</span></li></ol></td></tr>
-<tr><td><code>MinMax</code></td><td><ol><li>In <code>monoid_detail</code>: <code>highest</code> <span class="more">29–32</span>, <code>lowest</code> <span class="more">35–38</span></li><li><code>MinMax</code> <span class="more">61–67</span></li></ol></td></tr>
-<tr><td><code>Gcd</code></td><td><ol><li><code>Gcd</code> <span class="more">71–76</span></li></ol></td></tr>
-<tr><td><code>Lcm</code></td><td><ol><li><code>Lcm</code> <span class="more">80–85</span></li></ol></td></tr>
-<tr><td><code>Xor</code></td><td><ol><li><code>Xor</code> <span class="more">89–95</span></li></ol></td></tr>
-<tr><td><code>And</code></td><td><ol><li><code>And</code> <span class="more">99–104</span></li></ol></td></tr>
-<tr><td><code>Or</code></td><td><ol><li><code>Or</code> <span class="more">108–113</span></li></ol></td></tr>
-<tr><th rowspan="5">Extremes with Detail</th><td><code>MinIndex</code></td><td><ol><li><code>MinIndex</code> <span class="more">120–127</span></li></ol></td></tr>
+<tr><td><code>Gcd</code></td><td><ol><li><code>Gcd</code> <span class="more">29–34</span></li></ol></td></tr>
+<tr><td><code>Lcm</code></td><td><ol><li><code>Lcm</code> <span class="more">38–43</span></li></ol></td></tr>
+<tr><td><code>And</code></td><td><ol><li><code>And</code> <span class="more">47–52</span></li></ol></td></tr>
+<tr><td><code>Or</code></td><td><ol><li><code>Or</code> <span class="more">56–61</span></li></ol></td></tr>
+<tr><td><code>Xor</code></td><td><ol><li><code>Xor</code> <span class="more">65–71</span></li></ol></td></tr>
+<tr><th rowspan="11">Minimum and Maximum</th><td><code>Min</code></td><td><ol><li>In <code>monoid_detail</code>: <code>highest</code> <span class="more">75–78</span></li><li><code>Min</code> <span class="more">92–97</span></li></ol></td></tr>
+<tr><td><code>Max</code></td><td><ol><li>In <code>monoid_detail</code>: <code>lowest</code> <span class="more">81–84</span></li><li><code>Max</code> <span class="more">101–106</span></li></ol></td></tr>
+<tr><td><code>MinMax</code></td><td><ol><li>In <code>monoid_detail</code>: <code>highest</code> <span class="more">75–78</span>, <code>lowest</code> <span class="more">81–84</span></li><li><code>MinMax</code> <span class="more">110–116</span></li></ol></td></tr>
+<tr><td><code>MinIndex</code></td><td><ol><li><code>MinIndex</code> <span class="more">120–127</span></li></ol></td></tr>
+<tr><td><code>MaxIndex</code></td><td><ol><li><code>MinIndex</code> <span class="more">120–127</span></li><li><code>MaxIndex</code> <span class="more">128</span></li></ol></td></tr>
 <tr><td><code>MinCount</code></td><td><ol><li><code>MinCount</code> <span class="more">132–142</span></li></ol></td></tr>
+<tr><td><code>MaxCount</code></td><td><ol><li><code>MinCount</code> <span class="more">132–142</span></li><li><code>MaxCount</code> <span class="more">143</span></li></ol></td></tr>
 <tr><td><code>Max2</code></td><td><ol><li><code>Max2</code> <span class="more">147–161</span></li></ol></td></tr>
+<tr><td><code>Min2</code></td><td><ol><li><code>Max2</code> <span class="more">147–161</span></li><li><code>Min2</code> <span class="more">162</span></li></ol></td></tr>
 <tr><td><code>TopK</code></td><td><ol><li><code>TopK</code> <span class="more">166–179</span></li></ol></td></tr>
 <tr><td><code>TopKDistinctKeys</code></td><td><ol><li><code>TopKDistinctKeys</code> <span class="more">183–198</span></li></ol></td></tr>
-<tr><th rowspan="6">Sequences</th><td><code>MaxSubarray</code></td><td><ol><li><code>MaxSubarray</code> <span class="more">205–216</span></li></ol></td></tr>
+<tr><th rowspan="8">Subarrays and Runs</th><td><code>MaxSubarray</code></td><td><ol><li><code>MaxSubarray</code> <span class="more">205–216</span></li></ol></td></tr>
+<tr><td><code>MinSubarray</code></td><td><ol><li><code>MaxSubarray</code> <span class="more">205–216</span></li><li><code>MinSubarray</code> <span class="more">217</span></li></ol></td></tr>
 <tr><td><code>MaxGain</code></td><td><ol><li><code>MaxGain</code> <span class="more">221–232</span></li></ol></td></tr>
+<tr><td><code>MinGain</code></td><td><ol><li><code>MaxGain</code> <span class="more">221–232</span></li><li><code>MinGain</code> <span class="more">233</span></li></ol></td></tr>
 <tr><td><code>RunCount</code></td><td><ol><li><code>RunCount</code> <span class="more">236–246</span></li></ol></td></tr>
 <tr><td><code>LongestRun</code></td><td><ol><li><code>LongestRun</code> <span class="more">249–257</span></li></ol></td></tr>
 <tr><td><code>BracketBalance</code></td><td><ol><li><code>BracketBalance</code> <span class="more">260–268</span></li></ol></td></tr>
 <tr><td><code>MajorityVote</code></td><td><ol><li><code>MajorityVote</code> <span class="more">272–280</span></li></ol></td></tr>
-<tr><th rowspan="6">Functions Under Composition</th><td><code>Assign</code></td><td><ol><li><code>Assign</code> <span class="more">287–295</span></li></ol></td></tr>
+<tr><th rowspan="6">Function Composition</th><td><code>Assign</code></td><td><ol><li><code>Assign</code> <span class="more">287–295</span></li></ol></td></tr>
 <tr><td><code>AffineComposite</code></td><td><ol><li><code>AffineComposite</code> <span class="more">299–306</span></li></ol></td></tr>
 <tr><td><code>AddChminChmax</code></td><td><ol><li><code>AddChminChmax</code> <span class="more">310–324</span></li></ol></td></tr>
 <tr><td><code>BitwiseComposite</code></td><td><ol><li><code>BitwiseComposite</code> <span class="more">328–339</span></li></ol></td></tr>
 <tr><td><code>AddFloorDivComposite</code></td><td><ol><li><code>AddFloorDivComposite</code> <span class="more">343–356</span></li></ol></td></tr>
 <tr><td><code>PermutationComposite</code></td><td><ol><li><code>PermutationComposite</code> <span class="more">360–374</span></li></ol></td></tr>
-<tr><th rowspan="3">Matrices and Tables</th><td><code>MatrixProduct</code></td><td><ol><li><code>MatrixProduct</code> <span class="more">381–394</span></li></ol></td></tr>
+<tr><th rowspan="3">Matrices</th><td><code>MatrixProduct</code></td><td><ol><li><code>MatrixProduct</code> <span class="more">381–394</span></li></ol></td></tr>
 <tr><td><code>MaxPlusMatrix</code></td><td><ol><li><code>MaxPlusMatrix</code> <span class="more">398–417</span></li></ol></td></tr>
-<tr><td><code>TableMonoid</code></td><td><ol><li><code>TableMonoid</code> <span class="more">422–428</span></li></ol></td></tr>
-<tr><th rowspan="8">Range Add</th><td><code>RangeAddRangeSum</code></td><td><ol><li>In <code>monoid_detail</code>: <code>SumLen</code> <span class="more">451–457</span></li><li><code>RangeAddRangeSum</code> <span class="more">465–473</span></li></ol></td></tr>
-<tr><td><code>RangeArithmeticAddRangeSum</code></td><td><ol><li><code>RangeArithmeticAddRangeSum</code> <span class="more">477–490</span></li></ol></td></tr>
-<tr><td><code>RangeAddRangeMin</code></td><td><ol><li>In <code>monoid_detail</code>: <code>highest</code> <span class="more">29–32</span></li><li><code>Min</code> <span class="more">43–48</span></li><li><code>RangeAddRangeMin</code> <span class="more">494–502</span></li></ol></td></tr>
-<tr><td><code>RangeAddRangeMax</code></td><td><ol><li>In <code>monoid_detail</code>: <code>lowest</code> <span class="more">35–38</span></li><li><code>Max</code> <span class="more">52–57</span></li><li><code>RangeAddRangeMax</code> <span class="more">506–514</span></li></ol></td></tr>
-<tr><td><code>RangeAddRangeMinIndex</code></td><td><ol><li><code>MinIndex</code> <span class="more">120–127</span></li><li><code>RangeAddRangeMinIndex</code> <span class="more">518–526</span></li></ol></td></tr>
-<tr><td><code>RangeAddRangeMinCount</code></td><td><ol><li><code>MinCount</code> <span class="more">132–142</span></li><li><code>RangeAddRangeMinCount</code> <span class="more">531–539</span></li></ol></td></tr>
-<tr><td><code>RangeAddRangeTopKCount</code></td><td><ol><li><code>RangeAddRangeTopKCount</code> <span class="more">544–566</span></li></ol></td></tr>
-<tr><td><code>RangeAddChminChmaxRangeMinMax</code></td><td><ol><li>In <code>monoid_detail</code>: <code>highest</code> <span class="more">29–32</span>, <code>lowest</code> <span class="more">35–38</span></li><li><code>MinMax</code> <span class="more">61–67</span>, <code>AddChminChmax</code> <span class="more">310–324</span></li><li><code>RangeAddChminChmaxRangeMinMax</code> <span class="more">570–582</span></li></ol></td></tr>
-<tr><th rowspan="3">Range Add with History</th><td><code>RangeAddRangeHistoricMax</code></td><td><ol><li><code>RangeAddRangeHistoricMax</code> <span class="more">589–603</span></li></ol></td></tr>
-<tr><td><code>RangeAddAssignRangeMaxHistoricMax</code></td><td><ol><li><code>RangeAddRangeHistoricMax</code> <span class="more">589–603</span></li><li><code>RangeAddAssignRangeMaxHistoricMax</code> <span class="more">608–622</span></li></ol></td></tr>
-<tr><td><code>RangeAddRangeHistoricSum</code></td><td><ol><li><code>RangeAddRangeHistoricSum</code> <span class="more">627–641</span></li></ol></td></tr>
-<tr><th rowspan="5">Range Affine Maps</th><td><code>RangeAffineRangeSum</code></td><td><ol><li><code>AffineComposite</code> <span class="more">299–306</span></li><li>In <code>monoid_detail</code>: <code>SumLen</code> <span class="more">451–457</span></li><li><code>RangeAffineRangeSum</code> <span class="more">648–656</span></li></ol></td></tr>
-<tr><td><code>RangeAffineRangeSumSquares</code></td><td><ol><li><code>AffineComposite</code> <span class="more">299–306</span></li><li><code>RangeAffineRangeSumSquares</code> <span class="more">660–673</span></li></ol></td></tr>
-<tr><td><code>RangeAffineRangePowerSums</code></td><td><ol><li><code>AffineComposite</code> <span class="more">299–306</span></li><li><code>RangeAffineRangePowerSums</code> <span class="more">677–704</span></li></ol></td></tr>
-<tr><td><code>RangeAffineRangeSumMinMaxIndex</code></td><td><ol><li><code>AffineComposite</code> <span class="more">299–306</span></li><li><code>RangeAffineRangeSumMinMaxIndex</code> <span class="more">708–733</span></li></ol></td></tr>
-<tr><td><code>RangeLinearRangeSum</code></td><td><ol><li><code>MatrixProduct</code> <span class="more">381–394</span></li><li><code>RangeLinearRangeSum</code> <span class="more">737–753</span></li></ol></td></tr>
-<tr><th rowspan="7">Range Assignment and Flips</th><td><code>RangeAssignRangeSum</code></td><td><ol><li>In <code>monoid_detail</code>: <code>SumLen</code> <span class="more">451–457</span></li><li><code>RangeAssignRangeSum</code> <span class="more">760–768</span></li></ol></td></tr>
-<tr><td><code>RangeAssignRangeComposite</code></td><td><ol><li>In <code>monoid_detail</code>: <code>monoidPow</code> <span class="more">433–442</span></li><li><code>monoidPow</code> <span class="more">448</span></li><li><code>RangeAssignRangeComposite</code> <span class="more">772–785</span></li></ol></td></tr>
-<tr><td><code>RangeAssignRangeProduct</code></td><td><ol><li><code>Assign</code> <span class="more">287–295</span></li><li>In <code>monoid_detail</code>: <code>monoidPow</code> <span class="more">433–442</span></li><li><code>monoidPow</code> <span class="more">448</span></li><li><code>RangeAssignRangeProduct</code> <span class="more">788–800</span></li></ol></td></tr>
-<tr><td><code>RangeAssignRangeMaxSubarray</code></td><td><ol><li><code>MaxSubarray</code> <span class="more">205–216</span></li><li><code>RangeAssignRangeMaxSubarray</code> <span class="more">804–815</span></li></ol></td></tr>
-<tr><td><code>RangeAssignRangeRunCount</code></td><td><ol><li><code>RunCount</code> <span class="more">236–246</span></li><li><code>RangeAssignRangeRunCount</code> <span class="more">819–827</span></li></ol></td></tr>
-<tr><td><code>RangeAssignFlipRangeProduct</code></td><td><ol><li>In <code>monoid_detail</code>: <code>monoidPow</code> <span class="more">433–442</span></li><li><code>monoidPow</code> <span class="more">448</span></li><li><code>RangeAssignFlipRangeProduct</code> <span class="more">831–849</span></li></ol></td></tr>
-<tr><td><code>RangeFlipRangeInversion</code></td><td><ol><li><code>RangeFlipRangeInversion</code> <span class="more">852–864</span></li></ol></td></tr>
-<tr><th rowspan="3">Range Bitwise and GCD</th><td><code>RangeAndOrXorRangeAndOrXor</code></td><td><ol><li><code>BitwiseComposite</code> <span class="more">328–339</span></li><li><code>RangeAndOrXorRangeAndOrXor</code> <span class="more">871–893</span></li></ol></td></tr>
-<tr><td><code>RangeAndOrXorRangeSum</code></td><td><ol><li><code>BitwiseComposite</code> <span class="more">328–339</span></li><li><code>RangeAndOrXorRangeSum</code> <span class="more">897–927</span></li></ol></td></tr>
-<tr><td><code>RangeGcdLcmRangeGcdLcm</code></td><td><ol><li><code>RangeGcdLcmRangeGcdLcm</code> <span class="more">931–951</span></li></ol></td></tr>
-<tr><th rowspan="5">Adapters</th><td><code>Monoid</code></td><td><ol><li><code>Monoid</code> <span class="more">958–965</span></li></ol></td></tr>
+<tr><td><code>MinPlusMatrix</code></td><td><ol><li><code>MaxPlusMatrix</code> <span class="more">398–417</span></li><li><code>MinPlusMatrix</code> <span class="more">418</span></li></ol></td></tr>
+<tr><th rowspan="1">Powers</th><td><code>monoidPow</code></td><td><ol><li>In <code>monoid_detail</code>: <code>monoidPow</code> <span class="more">423–432</span></li><li><code>monoidPow</code> <span class="more">438</span></li></ol></td></tr>
+<tr><th rowspan="10">Range Add</th><td><code>RangeAddRangeSum</code></td><td><ol><li>In <code>monoid_detail</code>: <code>SumLen</code> <span class="more">441–447</span></li><li><code>RangeAddRangeSum</code> <span class="more">455–463</span></li></ol></td></tr>
+<tr><td><code>RangeArithmeticAddRangeSum</code></td><td><ol><li><code>RangeArithmeticAddRangeSum</code> <span class="more">467–480</span></li></ol></td></tr>
+<tr><td><code>RangeAddRangeMin</code></td><td><ol><li>In <code>monoid_detail</code>: <code>highest</code> <span class="more">75–78</span></li><li><code>Min</code> <span class="more">92–97</span></li><li><code>RangeAddRangeMin</code> <span class="more">484–492</span></li></ol></td></tr>
+<tr><td><code>RangeAddRangeMax</code></td><td><ol><li>In <code>monoid_detail</code>: <code>lowest</code> <span class="more">81–84</span></li><li><code>Max</code> <span class="more">101–106</span></li><li><code>RangeAddRangeMax</code> <span class="more">496–504</span></li></ol></td></tr>
+<tr><td><code>RangeAddRangeMinIndex</code></td><td><ol><li><code>MinIndex</code> <span class="more">120–127</span></li><li><code>RangeAddRangeMinIndex</code> <span class="more">508–516</span></li></ol></td></tr>
+<tr><td><code>RangeAddRangeMaxIndex</code></td><td><ol><li><code>MinIndex</code> <span class="more">120–127</span>, <code>RangeAddRangeMinIndex</code> <span class="more">508–516</span></li><li><code>RangeAddRangeMaxIndex</code> <span class="more">517</span></li></ol></td></tr>
+<tr><td><code>RangeAddRangeMinCount</code></td><td><ol><li><code>MinCount</code> <span class="more">132–142</span></li><li><code>RangeAddRangeMinCount</code> <span class="more">521–529</span></li></ol></td></tr>
+<tr><td><code>RangeAddRangeMaxCount</code></td><td><ol><li><code>MinCount</code> <span class="more">132–142</span>, <code>RangeAddRangeMinCount</code> <span class="more">521–529</span></li><li><code>RangeAddRangeMaxCount</code> <span class="more">530</span></li></ol></td></tr>
+<tr><td><code>RangeAddRangeTopKCount</code></td><td><ol><li><code>RangeAddRangeTopKCount</code> <span class="more">534–556</span></li></ol></td></tr>
+<tr><td><code>RangeAddChminChmaxRangeMinMax</code></td><td><ol><li>In <code>monoid_detail</code>: <code>highest</code> <span class="more">75–78</span>, <code>lowest</code> <span class="more">81–84</span></li><li><code>MinMax</code> <span class="more">110–116</span>, <code>AddChminChmax</code> <span class="more">310–324</span></li><li><code>RangeAddChminChmaxRangeMinMax</code> <span class="more">560–572</span></li></ol></td></tr>
+<tr><th rowspan="8">Range Assign and Flip</th><td><code>RangeAssignRangeSum</code></td><td><ol><li>In <code>monoid_detail</code>: <code>SumLen</code> <span class="more">441–447</span></li><li><code>RangeAssignRangeSum</code> <span class="more">579–587</span></li></ol></td></tr>
+<tr><td><code>RangeAssignRangeProduct</code></td><td><ol><li><code>Assign</code> <span class="more">287–295</span></li><li>In <code>monoid_detail</code>: <code>monoidPow</code> <span class="more">423–432</span></li><li><code>monoidPow</code> <span class="more">438</span></li><li><code>RangeAssignRangeProduct</code> <span class="more">590–602</span></li></ol></td></tr>
+<tr><td><code>RangeAssignRangeComposite</code></td><td><ol><li>In <code>monoid_detail</code>: <code>monoidPow</code> <span class="more">423–432</span></li><li><code>monoidPow</code> <span class="more">438</span></li><li><code>RangeAssignRangeComposite</code> <span class="more">606–619</span></li></ol></td></tr>
+<tr><td><code>RangeAssignRangeMaxSubarray</code></td><td><ol><li><code>MaxSubarray</code> <span class="more">205–216</span></li><li><code>RangeAssignRangeMaxSubarray</code> <span class="more">623–634</span></li></ol></td></tr>
+<tr><td><code>RangeAssignRangeMinSubarray</code></td><td><ol><li><code>MaxSubarray</code> <span class="more">205–216</span>, <code>RangeAssignRangeMaxSubarray</code> <span class="more">623–634</span></li><li><code>RangeAssignRangeMinSubarray</code> <span class="more">635</span></li></ol></td></tr>
+<tr><td><code>RangeAssignRangeRunCount</code></td><td><ol><li><code>RunCount</code> <span class="more">236–246</span></li><li><code>RangeAssignRangeRunCount</code> <span class="more">638–646</span></li></ol></td></tr>
+<tr><td><code>RangeAssignFlipRangeProduct</code></td><td><ol><li>In <code>monoid_detail</code>: <code>monoidPow</code> <span class="more">423–432</span></li><li><code>monoidPow</code> <span class="more">438</span></li><li><code>RangeAssignFlipRangeProduct</code> <span class="more">650–668</span></li></ol></td></tr>
+<tr><td><code>RangeFlipRangeInversion</code></td><td><ol><li><code>RangeFlipRangeInversion</code> <span class="more">671–683</span></li></ol></td></tr>
+<tr><th rowspan="5">Range Affine</th><td><code>RangeAffineRangeSum</code></td><td><ol><li><code>AffineComposite</code> <span class="more">299–306</span></li><li>In <code>monoid_detail</code>: <code>SumLen</code> <span class="more">441–447</span></li><li><code>RangeAffineRangeSum</code> <span class="more">690–698</span></li></ol></td></tr>
+<tr><td><code>RangeAffineRangeSumSquares</code></td><td><ol><li><code>AffineComposite</code> <span class="more">299–306</span></li><li><code>RangeAffineRangeSumSquares</code> <span class="more">702–715</span></li></ol></td></tr>
+<tr><td><code>RangeAffineRangePowerSums</code></td><td><ol><li><code>AffineComposite</code> <span class="more">299–306</span></li><li><code>RangeAffineRangePowerSums</code> <span class="more">719–746</span></li></ol></td></tr>
+<tr><td><code>RangeAffineRangeSumMinMaxIndex</code></td><td><ol><li><code>AffineComposite</code> <span class="more">299–306</span></li><li><code>RangeAffineRangeSumMinMaxIndex</code> <span class="more">750–775</span></li></ol></td></tr>
+<tr><td><code>RangeLinearRangeSum</code></td><td><ol><li><code>MatrixProduct</code> <span class="more">381–394</span></li><li><code>RangeLinearRangeSum</code> <span class="more">779–795</span></li></ol></td></tr>
+<tr><th rowspan="3">Range Bitwise and GCD</th><td><code>RangeAndOrXorRangeAndOrXor</code></td><td><ol><li><code>BitwiseComposite</code> <span class="more">328–339</span></li><li><code>RangeAndOrXorRangeAndOrXor</code> <span class="more">802–824</span></li></ol></td></tr>
+<tr><td><code>RangeAndOrXorRangeSum</code></td><td><ol><li><code>BitwiseComposite</code> <span class="more">328–339</span></li><li><code>RangeAndOrXorRangeSum</code> <span class="more">828–858</span></li></ol></td></tr>
+<tr><td><code>RangeGcdLcmRangeGcdLcm</code></td><td><ol><li><code>RangeGcdLcmRangeGcdLcm</code> <span class="more">862–882</span></li></ol></td></tr>
+<tr><th rowspan="5">Range Add with History</th><td><code>RangeAddRangeHistoricMax</code></td><td><ol><li><code>RangeAddRangeHistoricMax</code> <span class="more">889–903</span></li></ol></td></tr>
+<tr><td><code>RangeAddRangeHistoricMin</code></td><td><ol><li><code>RangeAddRangeHistoricMax</code> <span class="more">889–903</span></li><li><code>RangeAddRangeHistoricMin</code> <span class="more">904</span></li></ol></td></tr>
+<tr><td><code>RangeAddAssignRangeMaxHistoricMax</code></td><td><ol><li><code>RangeAddRangeHistoricMax</code> <span class="more">889–903</span></li><li><code>RangeAddAssignRangeMaxHistoricMax</code> <span class="more">908–922</span></li></ol></td></tr>
+<tr><td><code>RangeAddAssignRangeMinHistoricMin</code></td><td><ol><li><code>RangeAddRangeHistoricMax</code> <span class="more">889–903</span>, <code>RangeAddAssignRangeMaxHistoricMax</code> <span class="more">908–922</span></li><li><code>RangeAddAssignRangeMinHistoricMin</code> <span class="more">923</span></li></ol></td></tr>
+<tr><td><code>RangeAddRangeHistoricSum</code></td><td><ol><li><code>RangeAddRangeHistoricSum</code> <span class="more">927–941</span></li></ol></td></tr>
+<tr><th rowspan="10">Adapters</th><td><code>Monoid</code></td><td><ol><li><code>Monoid</code> <span class="more">948–955</span></li></ol></td></tr>
+<tr><td><code>TableMonoid</code></td><td><ol><li><code>TableMonoid</code> <span class="more">959–965</span></li></ol></td></tr>
 <tr><td><code>ActedMonoid</code></td><td><ol><li><code>ActedMonoid</code> <span class="more">969–979</span></li></ol></td></tr>
 <tr><td><code>OptionalMonoid</code></td><td><ol><li><code>OptionalMonoid</code> <span class="more">983–989</span></li></ol></td></tr>
 <tr><td><code>PairMonoid</code></td><td><ol><li><code>PairMonoid</code> <span class="more">992–999</span></li></ol></td></tr>
 <tr><td><code>ArrayMonoid</code></td><td><ol><li><code>ArrayMonoid</code> <span class="more">1003–1012</span></li></ol></td></tr>
-<tr><th rowspan="1">Powers</th><td><code>monoidPow</code></td><td><ol><li>In <code>monoid_detail</code>: <code>monoidPow</code> <span class="more">433–442</span></li><li><code>monoidPow</code> <span class="more">448</span></li></ol></td></tr>
-<tr><th rowspan="4">Adapters</th><td><code>PrefixFold</code></td><td><ol><li><code>PrefixFold</code> <span class="more">1016–1025</span></li></ol></td></tr>
+<tr><td><code>PrefixFold</code></td><td><ol><li><code>PrefixFold</code> <span class="more">1016–1025</span></li></ol></td></tr>
 <tr><td><code>Opposite</code></td><td><ol><li><code>Opposite</code> <span class="more">1029–1033</span></li></ol></td></tr>
 <tr><td><code>Reversible</code></td><td><ol><li><code>Reversible</code> <span class="more">1036–1046</span></li></ol></td></tr>
 <tr><td><code>MonoidAction</code></td><td><ol><li><code>MonoidAction</code> <span class="more">1050–1057</span></li></ol></td></tr>
@@ -1048,23 +1069,22 @@ Under `NDEBUG`:
 - `monoidPow(x, k)` with `k < 0` and an operation without `inv` returns `x^abs(k)`.
 - Every other function is a formula on its arguments, without a loop or an index that depends on a precondition.
 
-### Sum, Mul, Min, Max, MinMax, Gcd, Lcm, Xor, And, Or
+### Sum, Mul, Gcd, Lcm, And, Or, Xor
 
 - **Input:**
   - `Sum<T>`, `Mul<T>`: ring or modular `T`; `Sum::inv` is negation.
-  - `Min<T>`, `Max<T>`: `T` with numeric limits; infinite values allowed.
-  - `MinMax<T>`: as `Min`/`Max`.
   - `Gcd<T>`, `Lcm<T>`: values `>= 0` (gcd) and `>= 1` with every lcm fitting `T` (lcm); `gcd(0, x) = abs(x)` breaks the identity on negative values.
-  - `Xor<T>`, `And<T>`, `Or<T>`: integral `T`; `Xor::inv` is the identity map.
+  - `And<T>`, `Or<T>`, `Xor<T>`: integral `T`; `Xor::inv` is the identity map.
 - **Fields:**
   - `Sum<T>`, `Mul<T>`: `S` is `T`, the identity is `T(0)`, `T(1)`.
-  - `Min<T>`, `Max<T>`: `S` is `T`, the identity is numeric max, lowest; `inf`, `-inf` where `T` has infinities.
-  - `MinMax<T>`: `S` is `{mn, mx}`, the identity is `mn > mx`.
   - `Gcd<T>`, `Lcm<T>`: `S` is `T`, the identity is `0`, `1`.
-  - `Xor<T>`, `And<T>`, `Or<T>`: `S` is `T`, the identity is `0`, all ones, `0`.
+  - `And<T>`, `Or<T>`, `Xor<T>`: `S` is `T`, the identity is all ones, `0`, `0`.
 
-### MinIndex, MaxIndex, MinCount, MaxCount, Max2, Min2, TopK, TopKDistinctKeys
+### Min, Max, MinMax, MinIndex, MaxIndex, MinCount, MaxCount, Max2, Min2, TopK, TopKDistinctKeys
 
+- **Input:**
+  - `Min<T>`, `Max<T>`: `T` with numeric limits; infinite values allowed.
+  - `MinMax<T>`: as `Min`/`Max`.
 - **Result:**
   - `MinIndex<T, Less>`, `MaxIndex<T>`: leftmost extreme under `Less`; `leaf(i, x)`.
   - `MinCount<T, Less>`, `MaxCount<T>`: extreme and its multiplicity.
@@ -1072,6 +1092,8 @@ Under `NDEBUG`:
   - `TopK<T, K, Less>`: the `K` largest values under `Less` in descending order, duplicates kept, the first `cnt` present; `std::greater<T>` gives the `K` smallest, `T = pair<value, index>` the positions; `leaf(x)`; `O(K)` per `op` (user decision of the 2026-12-11 restructure discussion).
   - `TopKDistinctKeys<T, U, K, Less>`: the best value of each of the `K` best keys, as pairs in descending order of value; equal values stand left to right, so `op` commutes only up to ties; `leaf(x, key)`; `O(K^2)` per `op`.
 - **Fields:**
+  - `Min<T>`, `Max<T>`: `S` is `T`, the identity is numeric max, lowest; `inf`, `-inf` where `T` has infinities.
+  - `MinMax<T>`: `S` is `{mn, mx}`, the identity is `mn > mx`.
   - `MinIndex<T, Less>`, `MaxIndex<T>`: `S` is `{x, i}`, the identity is `i = -1`.
   - `MinCount<T, Less>`, `MaxCount<T>`: `S` is `{x, cnt}`, the identity is `cnt = 0`.
   - `Max2<T, Less>`, `Min2<T>`: `S` is `{x1, c1, x2, c2}`, the identity is counts `0`.
@@ -1130,16 +1152,14 @@ Under `NDEBUG`:
   - `AddFloorDivComposite`: with `y = c1 + a2 = q * b2 + r`, `floor((floor((x + a1) / b1) + y) / b2) = floor((x + a1 + b1 * r) / (b1 * b2)) + q`, and `0 <= a1 + b1 * r < b1 * b2`. The value at 0 is `c`, so the domain bounds `c`, and `y` fits.
     - For `b > LIM` the map takes at most the values `c - 1`, `c`, `c + 1`, stepping at `x = -a` and `x = b - a`; replacing `b` by `LIM` keeps the step that lies within `LIM / 2` of 0, if any, and leaves the others outside the domain.
 
-### MatrixProduct, MaxPlusMatrix, MinPlusMatrix, TableMonoid
+### MatrixProduct, MaxPlusMatrix, MinPlusMatrix
 
 - **Input:**
   - `MatrixProduct<T, K>`: ring `T`; `op(a, b) = a * b` in `O(K^3)`.
   - `MaxPlusMatrix<T, K, Less>`, `MinPlusMatrix<T, K>`: `(max, +)` and `(min, +)` product for segment-tree DP; `NONE`, numeric lowest and max respectively, means no entry; finite sums fit `T` and never reach `NONE`.
-  - `TableMonoid`: elements of a finite monoid by index, `op(a, b) = table[a][b]`; built as `TableMonoid{table, unit}`; the table is associative and `unit` its identity.
 - **Fields:**
   - `MatrixProduct<T, K>`: `S` is `array<array<T, K>, K>`, the identity is identity matrix.
   - `MaxPlusMatrix<T, K, Less>`, `MinPlusMatrix<T, K>`: `S` is `array<array<T, K>, K>`, the identity is `0` diagonal, `NONE` elsewhere.
-  - `TableMonoid`: `S` is `int`, the identity is `unit`.
 
 ### monoidPow
 
@@ -1170,19 +1190,28 @@ Under `NDEBUG`:
 - **Why It Works:**
   - The clamp map is that of `AddChminChmax` above.
 
-### RangeAddRangeHistoricMax, RangeAddRangeHistoricMin, RangeAddAssignRangeMaxHistoricMax, RangeAddAssignRangeMinHistoricMin, RangeAddRangeHistoricSum
+### RangeAssignRangeSum, RangeAssignRangeProduct, RangeAssignRangeComposite, RangeAssignRangeMaxSubarray, RangeAssignRangeMinSubarray, RangeAssignRangeRunCount, RangeAssignFlipRangeProduct, RangeFlipRangeInversion
 
+- **Input:**
+  - `RangeFlipRangeInversion`, `RangeAssignFlipRangeProduct<M>`: 0/1 sequences.
 - **Result:**
-  - `RangeAddRangeHistoricMax<T, Less>`, `RangeAddRangeHistoricMin<T>`: `x` the maximum under `Less`, `h` the largest value any element of the range has held since its `leaf`, its first value included; a point `set` starts a new history.
-  - `RangeAddAssignRangeMaxHistoricMax<T, Less>`, `RangeAddAssignRangeMinHistoricMin<T>`: Luogu P4314 and its mirror; the maximum of values held after each action.
-  - `RangeAddRangeHistoricSum<T>`: `tick()` adds each covered value to its history, on any range; histories start at 0, so LOJ 193, whose history starts at the array, ticks once after the build.
+  - `RangeAssignRangeSum<T>`: newer assignment wins.
+  - `RangeAssignRangeProduct<M>`: range assignment under any monoid `M`, stored as `m`; `mapping` calls `monoidPow`, so a range assignment costs `O(log(n)^2)` calls of `M`.
+  - `RangeAssignRangeComposite<T>`: `op(p, q)` applies `p` first; `mapping` powers the assigned map by squaring only while bits of `len` remain, so a range assignment costs `O(log(n)^2)`; `leaf(a, b)`.
+  - `RangeAssignRangeRunCount<T>`: range painting with block counts (SDOI2011 coloring).
+  - `RangeAssignFlipRangeProduct<M>`: `RangeAssignFlipRangeProduct<M>{}`, `leaf(bit)`, `assign(bit)`, `flip()`. Acted monoid: `S {x, y, len}` keeps `M`'s fold of the bits and of their complement; `F {assign, flip}` sets every bit to `assign` (unless `-1`), then flips; `M` needs a static `leaf(bit)`; an assigning mapping costs `O(log(len))` calls of `M` (power by squaring), so a range assignment is `O(log(n)^2)`.
+  - `RangeFlipRangeInversion`: inversions count a one before a zero; `leaf(bit)` (AtCoder practice2 L).
 - **Fields:**
-  - `RangeAddRangeHistoricMax<T, Less>`, `RangeAddRangeHistoricMin<T>`: `S` is `{x, h}`, the identity is `NONE` in both (numeric lowest, max for the minimum), `F` is add (`add`).
-  - `RangeAddAssignRangeMaxHistoricMax<T, Less>`, `RangeAddAssignRangeMinHistoricMin<T>`: `S` is on `RangeAddRangeHistoricMax`, `F` is add, assign (`add`, `assign`).
-  - `RangeAddRangeHistoricSum<T>`: `S` is `{sum, h, len}`, `F` is add (`add`), record (`tick`).
+  - `RangeAssignRangeSum<T>`: `S` is `SumLen`, `F` is `{assign, x}` (`assign`).
+  - `RangeAssignRangeProduct<M>`: `S` is `{x, len}`, `F` is `Assign<M::S>` (`assign`).
+  - `RangeAssignRangeComposite<T>`: `S` is `{a, b, len}`, `F` is `{assign, a, b}` (`assign`).
+  - `RangeAssignRangeMaxSubarray<T, Less>`, `RangeAssignRangeMinSubarray<T>`: `S` is on `MaxSubarray`, `MinSubarray`, `F` is `{assign, x}` (`assign`).
+  - `RangeAssignRangeRunCount<T>`: `S` is on `RunCount`, `F` is `{assign, x}` (`assign`).
+  - `RangeFlipRangeInversion`: `S` is `{zero, one, inv}` (`lng`), `F` is flip (`flip`).
+- **Cost:**
+  - Beside `O(log(n))` calls: an assignment of `RangeAssignRangeComposite`, `RangeAssignRangeProduct` or an assigning `RangeAssignFlipRangeProduct` costs `O(log(n)^2)`.
 - **Why It Works:**
-  - Historic maximum (the minimum mirrors it under `Less`): `up` is the largest prefix sum of the pending adds, the empty one included, so the history of a value `x` gains `x + up`. With assignments, `up` covers the adds before the first assignment and `top` every value held from it on. `h >= x` always holds, so the identity action changes nothing.
-  - Historic sum: one add or tick maps `(x, h)` linearly, and `(t, b, c)` composes to `(t1 + t2, b1 + b2, c1 + c2 + t2 * b1)`.
+  - Flip swaps zeros and ones and replaces inversions by `zero * one - inv`; `RangeAssignFlipRangeProduct` keeps both folds, so flip swaps them and an assignment builds `leaf(bit)^len` by squaring.
 
 ### RangeAffineRangeSum, RangeAffineRangeSumSquares, RangeAffineRangePowerSums, RangeAffineRangeSumMinMaxIndex, RangeLinearRangeSum
 
@@ -1205,29 +1234,6 @@ Under `NDEBUG`:
   - Sums under affine maps use `len`; sums of squares expand `(a x + b)^2`; min/max under affine maps swap on a negative scale; `RangeLinearRangeSum` is exact because a matrix action is linear and commutes with summation.
   - Power sums expand `(a x + b)^i` with the coefficients of the previous power, updated in place.
 
-### RangeAssignRangeSum, RangeAssignRangeComposite, RangeAssignRangeProduct, RangeAssignRangeMaxSubarray, RangeAssignRangeMinSubarray, RangeAssignRangeRunCount, RangeAssignFlipRangeProduct, RangeFlipRangeInversion
-
-- **Input:**
-  - `RangeFlipRangeInversion`, `RangeAssignFlipRangeProduct<M>`: 0/1 sequences.
-- **Result:**
-  - `RangeAssignRangeSum<T>`: newer assignment wins.
-  - `RangeAssignRangeComposite<T>`: `op(p, q)` applies `p` first; `mapping` powers the assigned map by squaring only while bits of `len` remain, so a range assignment costs `O(log(n)^2)`; `leaf(a, b)`.
-  - `RangeAssignRangeProduct<M>`: range assignment under any monoid `M`, stored as `m`; `mapping` calls `monoidPow`, so a range assignment costs `O(log(n)^2)` calls of `M`.
-  - `RangeAssignRangeRunCount<T>`: range painting with block counts (SDOI2011 coloring).
-  - `RangeAssignFlipRangeProduct<M>`: `RangeAssignFlipRangeProduct<M>{}`, `leaf(bit)`, `assign(bit)`, `flip()`. Acted monoid: `S {x, y, len}` keeps `M`'s fold of the bits and of their complement; `F {assign, flip}` sets every bit to `assign` (unless `-1`), then flips; `M` needs a static `leaf(bit)`; an assigning mapping costs `O(log(len))` calls of `M` (power by squaring), so a range assignment is `O(log(n)^2)`.
-  - `RangeFlipRangeInversion`: inversions count a one before a zero; `leaf(bit)` (AtCoder practice2 L).
-- **Fields:**
-  - `RangeAssignRangeSum<T>`: `S` is `SumLen`, `F` is `{assign, x}` (`assign`).
-  - `RangeAssignRangeComposite<T>`: `S` is `{a, b, len}`, `F` is `{assign, a, b}` (`assign`).
-  - `RangeAssignRangeProduct<M>`: `S` is `{x, len}`, `F` is `Assign<M::S>` (`assign`).
-  - `RangeAssignRangeMaxSubarray<T, Less>`, `RangeAssignRangeMinSubarray<T>`: `S` is on `MaxSubarray`, `MinSubarray`, `F` is `{assign, x}` (`assign`).
-  - `RangeAssignRangeRunCount<T>`: `S` is on `RunCount`, `F` is `{assign, x}` (`assign`).
-  - `RangeFlipRangeInversion`: `S` is `{zero, one, inv}` (`lng`), `F` is flip (`flip`).
-- **Cost:**
-  - Beside `O(log(n))` calls: an assignment of `RangeAssignRangeComposite`, `RangeAssignRangeProduct` or an assigning `RangeAssignFlipRangeProduct` costs `O(log(n)^2)`.
-- **Why It Works:**
-  - Flip swaps zeros and ones and replaces inversions by `zero * one - inv`; `RangeAssignFlipRangeProduct` keeps both folds, so flip swaps them and an assignment builds `leaf(bit)^len` by squaring.
-
 ### RangeAndOrXorRangeAndOrXor, RangeAndOrXorRangeSum, RangeGcdLcmRangeGcdLcm
 
 - **Input:**
@@ -1245,10 +1251,25 @@ Under `NDEBUG`:
   - The bitwise case split and the per-bit counts are those of `BitwiseComposite` above.
   - Gcd/lcm commute with `x -> lcm(gcd(x, a), b)` because gcd and lcm distribute over each other on the divisibility lattice.
 
-### Monoid, ActedMonoid, OptionalMonoid, PairMonoid, ArrayMonoid, PrefixFold, Opposite, Reversible, MonoidAction
+### RangeAddRangeHistoricMax, RangeAddRangeHistoricMin, RangeAddAssignRangeMaxHistoricMax, RangeAddAssignRangeMinHistoricMin, RangeAddRangeHistoricSum
+
+- **Result:**
+  - `RangeAddRangeHistoricMax<T, Less>`, `RangeAddRangeHistoricMin<T>`: `x` the maximum under `Less`, `h` the largest value any element of the range has held since its `leaf`, its first value included; a point `set` starts a new history.
+  - `RangeAddAssignRangeMaxHistoricMax<T, Less>`, `RangeAddAssignRangeMinHistoricMin<T>`: Luogu P4314 and its mirror; the maximum of values held after each action.
+  - `RangeAddRangeHistoricSum<T>`: `tick()` adds each covered value to its history, on any range; histories start at 0, so LOJ 193, whose history starts at the array, ticks once after the build.
+- **Fields:**
+  - `RangeAddRangeHistoricMax<T, Less>`, `RangeAddRangeHistoricMin<T>`: `S` is `{x, h}`, the identity is `NONE` in both (numeric lowest, max for the minimum), `F` is add (`add`).
+  - `RangeAddAssignRangeMaxHistoricMax<T, Less>`, `RangeAddAssignRangeMinHistoricMin<T>`: `S` is on `RangeAddRangeHistoricMax`, `F` is add, assign (`add`, `assign`).
+  - `RangeAddRangeHistoricSum<T>`: `S` is `{sum, h, len}`, `F` is add (`add`), record (`tick`).
+- **Why It Works:**
+  - Historic maximum (the minimum mirrors it under `Less`): `up` is the largest prefix sum of the pending adds, the empty one included, so the history of a value `x` gains `x + up`. With assignments, `up` covers the adds before the first assignment and `top` every value held from it on. `h >= x` always holds, so the identity action changes nothing.
+  - Historic sum: one add or tick maps `(x, h)` linearly, and `(t, b, c)` composes to `(t1 + t2, b1 + b2, c1 + c2 + t2 * b1)`.
+
+### Monoid, TableMonoid, ActedMonoid, OptionalMonoid, PairMonoid, ArrayMonoid, PrefixFold, Opposite, Reversible, MonoidAction
 
 - **Input:** How each is written:
   - `Monoid<T, Op>`: `Monoid{unit, f}` (CTAD; write `lng(0)`, not `0`, so `T` matches the tree's values).
+  - `TableMonoid`: `TableMonoid{table, unit}`; the table is associative and `unit` its identity.
   - `ActedMonoid<M, U, Map, Comp>`: `ActedMonoid{m, noop, act, compose}`.
   - `OptionalMonoid<M>`: `OptionalMonoid<M>{}` or `OptionalMonoid{m}`.
   - `PairMonoid<A, B>`: `PairMonoid<A, B>{}` or `PairMonoid{a, b}`.
@@ -1259,6 +1280,7 @@ Under `NDEBUG`:
   - `MonoidAction<M>`: `MonoidAction<M>{}` or `MonoidAction{m}`.
 - **Result:** What it gives:
   - `Monoid<T, Op>`: `op = f`, `e = unit`; `f` associative with identity `unit`; capturing lambdas carry runtime state.
+  - `TableMonoid`: elements of a finite monoid by index, `op(a, b) = table[a][b]`; `S` is `int`, the identity is `unit`.
   - `ActedMonoid<M, U, Map, Comp>`: extends monoid `m` with `mapping = act(f, x)`, `composition = compose(f, g)` (`f` after `g`), `id = noop`.
   - `OptionalMonoid<M>`: adds an identity to a semigroup: `S = optional<M::S>`, the empty optional is `e()`; `M` needs only `S` and `op`.
   - `PairMonoid<A, B>`: `S = pair<A::S, B::S>`, componentwise.

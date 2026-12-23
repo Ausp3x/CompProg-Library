@@ -1,4 +1,4 @@
-# 029-weighteddsu.hpp — Evidence
+# 029-weighteddsu.hpp
 
 ## Overview
 
@@ -10,16 +10,17 @@ This header works with elements whose values you do not know. The elements are t
 - **Difference from `u` to `v`:** the value of `v` minus the value of `u`. If `u` has the value 2 and `v` has the value 7, it is 5.
 - **Contradiction:** a fact that cannot be true together with the earlier ones. If the difference from 0 to 1 is 5, a fact that says it is 3 is a contradiction.
 - **Leader of a group:** one element of the group that stands for all of them. Two elements are in the same group exactly when their groups have the same leader.
-- **Operation:** a struct from [`000-monoids.hpp`](000-monoids.md) whose function `op` combines two values. `Sum<int>` adds them, and `Min<int>` takes the smaller one.
-- **Bipartite:** a graph is bipartite if each vertex can get one of two colors so that every edge joins two different colors.
+- **Operation:** a struct from [`000-monoids.hpp`](000-monoids.md) whose function `op` combines two values. `Sum<lng>` adds them, and `Min<int>` takes the smaller one.
+- **Bipartite:** a graph is bipartite if each vertex can get one of two colours so that every edge joins two different colours.
 
 ### Which One to Use
 
-This table shows the most common tasks, and the code for each. The last column links an example. The part Functions below lists everything in this header. The library writes `lng` for a whole number with 64 bits.
+This table shows the most common tasks, and the code for each. The last column links an example. The part [Functions](#functions) lists everything in this header. The library writes `lng` for a whole number with 64 bits.
 
 <table class="overview">
 <tr><th>You Want To</th><th>Use</th><th>Example</th></tr>
-<tr><td>Find the difference between the values of two elements</td><td><code>WeightedDSU&lt;Sum&lt;lng&gt;&gt; w(n)</code><br><code>w.diff(u, v)</code></td><td class=mid><a href="#weighteddsu">WeightedDSU</a></td></tr>
+<tr><td>Find the difference between the values of two elements</td><td><code>WeightedDSU&lt;Sum&lt;lng&gt;&gt; w(n)</code><br><code>w.uniteSets(u, v, x)</code><br><code>w.diff(u, v)</code></td><td class=mid><a href="#weighteddsu">WeightedDSU</a></td></tr>
+<tr><td>Find the sum of a range when you only know the sums of other ranges</td><td><code>WeightedDSU&lt;Sum&lt;lng&gt;&gt; s(n + 1)</code><br><code>s.uniteSets(l, r, x)</code><br><code>s.diff(l, r)</code></td><td class=mid><a href="#weighteddsu">WeightedDSU</a></td></tr>
 <tr><td>Find out whether two elements are of the same kind</td><td><code>ParityDSU p(n)</code><br><code>p.parity(u, v)</code></td><td class=mid><a href="#paritydsu">ParityDSU</a></td></tr>
 <tr><td>Add edges to a graph, and find out whether the group of <code>u</code> is still bipartite</td><td><code>p.uniteSets(u, v, true)</code><br><code>p.isBipartite(u)</code></td><td class=mid><a href="#paritydsu">ParityDSU</a></td></tr>
 <tr><td>Find differences, and take back the last facts</td><td><code>RollbackWeightedDSU&lt;Sum&lt;lng&gt;&gt; r(n)</code><br><code>r.undo()</code></td><td class=mid><a href="#rollbackweighteddsu">RollbackWeightedDSU</a></td></tr>
@@ -27,7 +28,7 @@ This table shows the most common tasks, and the code for each. The last column l
 
 ### How to Use It
 
-The note above each step says what the step does. A result stands behind its line: `// = 12` means that the line gives 12.
+To use this header, write `#include "02-Data Structures/029-weighteddsu.hpp"` at the top of your program. The path starts at the folder of the library. The note above each step says what the step does. The comment after a line shows its result: `// = 12` means that the line gives 12.
 
 #### WeightedDSU
 
@@ -72,6 +73,19 @@ w.size(0);               // = 3
 // Count the number of groups. Then list them with their elements.
 w.count();               // = 3
 w.groups();              // = {{0, 1, 2}, {3}, {4}}
+```
+
+```cpp
+// A list has 4 unknown numbers, and only the sums of some ranges are known.
+// Element i stands for the sum of the first i numbers, so 4 numbers need 5 elements.
+WeightedDSU<Sum<lng>> s(5);
+
+// The sum of the range [0, 2) is 8, and the sum of the range [2, 4) is 6.
+s.uniteSets(0, 2, 8);    // = true
+s.uniteSets(2, 4, 6);    // = true
+
+// Find the sum of the whole list.
+s.diff(0, 4);            // = 14
 ```
 
 #### ParityDSU
@@ -140,11 +154,11 @@ r.isSameSet(0, 2);       // = false
 The most important points come first.
 
 - **Contradictions:** after one, `p.parity(u, v)` is 0 for all elements of the group, so check `p.isBipartite(u)` first. A `WeightedDSU` only counts contradictions, and its differences stay as they were.
-- **What `false` means:** the two elements were already in one group. The fact can still be true, so compare it with `w.diff(u, v)`.
-- **Large values:** a difference is the sum of several facts, and every such sum must fit the type. So use `lng` for large numbers.
-- **Every call counts:** call `r.undo()` once for each call of `r.uniteSets`, not only for those that returned `true`. If no fact is left, the program stops at an `assert`.
+- **Large numbers:** a difference is the sum of several facts, and every such sum must fit the type. So use `lng` for large numbers.
 - **Passing it on:** never give a `RollbackWeightedDSU` to a function that takes a [`RollbackDSU &`](009-rollbackdsu.md). A join made there has no difference.
-- **Valid calls:** every element you pass must be at least 0 and less than `n`, and `diff(u, v)` needs two elements of one group. Otherwise the program stops at an `assert`.
+- **What `false` means:** the two elements were already in one group. The fact `w.uniteSets(u, v, x)` is a contradiction only if `w.diff(u, v)` is not `x`.
+- **Every call counts:** call `r.undo()` once for each call of `r.uniteSets`, not only for those that returned `true`. If no fact is left, the program stops at an `assert`.
+- **Valid elements:** every element you pass must be at least 0 and less than `n`. Before `w.diff(u, v)`, ask `w.isSameSet(u, v)`, because the two elements must be in one group. Otherwise the program stops at an `assert`.
 - **Other operations:** the operation must be able to undo itself. So `Sum` and `Xor` work, but `Max` does not. With `Xor`, a difference is the XOR of the two values.
 - **Printing:** `cout << w` writes the leader of each element, separated by spaces. A `ParityDSU` writes `2 * n` numbers, because it stores each element twice.
 
@@ -174,7 +188,7 @@ The most important points come first.
 <tr data-seen="5c8deac3"><th rowspan="10">WeightedDSU</th><td><code>WeightedDSU&lt;G&gt; w(n)</code></td><td><code>n</code> groups of one element each, without any facts<br><span class="more">Use it when you never take a fact back</span></td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
 <tr data-seen="bf88c9db" data-bound="U; O(1)"><td><code>w.uniteSets(u, v, x)</code><br><code class="more">bool</code></td><td>Says that the value of <code>v</code> is the value of <code>u</code> plus <code>x</code>, and joins their groups<br><code>true</code> if they were in two different groups, and <code>false</code> if not<br>If the fact is a contradiction, only counts it</td><td class=time>O(α(<i>n</i>))&nbsp;amortized<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="322463b0" data-bound="Q; O(1)"><td><code>w.findSet(u)</code><br><code class="more">int</code></td><td>The leader of the group that holds <code>u</code></td><td class=time>O(α(<i>n</i>))&nbsp;amortized<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="34fb5629" data-bound="Q; O(1)"><td><code>w.potential(u)</code><br><code class="more">const S &amp;</code></td><td>The difference from the leader of the group of <code>u</code> to <code>u</code></td><td class=time>O(α(<i>n</i>))&nbsp;amortized<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="34fb5629" data-bound="Q; O(1)"><td><code>w.potential(u)</code><br><code class="more">const S &amp;</code></td><td>The difference from the leader <code>w.findSet(u)</code> to <code>u</code></td><td class=time>O(α(<i>n</i>))&nbsp;amortized<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="44ba4a0b" data-bound="Q; O(1)"><td><code>w.diff(u, v)</code><br><code class="more">S</code></td><td>The difference from <code>u</code> to <code>v</code>, which must be in the same group</td><td class=time>O(α(<i>n</i>))&nbsp;amortized<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="cd1de6e9" data-bound="Q; O(1)"><td><code>w.isSameSet(u, v)</code><br><code class="more">bool</code></td><td><code>true</code> if <code>u</code> and <code>v</code> are in the same group, otherwise <code>false</code></td><td class=time>O(α(<i>n</i>))&nbsp;amortized<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="efde4e16" data-bound="Q; O(1)"><td><code>w.size(u)</code><br><code class="more">int</code></td><td>The number of elements in the group of <code>u</code></td><td class=time>O(α(<i>n</i>))&nbsp;amortized<br><span class="more">O(1)</span></td></tr>
@@ -189,20 +203,21 @@ The most important points come first.
 <tr data-seen="e7b6a84f" data-bound="O(1); O(1)"><td><code>r.snapshot()</code><br><code class="more">int</code></td><td>The number of facts that you have not taken back</td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="0a34e47b" data-bound="U; O(1)"><td><code>r.uniteSets(u, v, x)</code><br><code class="more">bool</code></td><td>Says that the value of <code>v</code> is the value of <code>u</code> plus <code>x</code>, and joins their groups<br><code>true</code> if they were in two different groups, and <code>false</code> if not<br>If the fact is a contradiction, only counts it<br>Counts as one fact for <code>undo</code> in every case</td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="2570f25b" data-bound="O(1); O(1)"><td><code>r.undo()</code><br><code class="more">void</code></td><td>Takes back the last fact</td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="fb2999f8" data-bound="O(k); O(1)"><td><code>r.rollback(t)</code><br><code class="more">void</code></td><td>Takes back the last facts until only the first <code>t</code> facts are left<br><span class="more">Use it with a number that <code>r.snapshot()</code> returned earlier</span></td><td class=time>O(<i>k</i>)<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="609e9d4a" data-bound="Q; O(1)"><td><code>r.potential(u)</code><br><code class="more">S</code></td><td>The difference from the leader of the group of <code>u</code> to <code>u</code></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="fb2999f8" data-bound="O(k); O(1)"><td><code>r.rollback(t)</code><br><code class="more">void</code></td><td>Takes back facts, the newest first, until only the first <code>t</code> are left<br><span class="more">Use it with a number that <code>r.snapshot()</code> returned earlier</span></td><td class=time>O(<i>k</i>)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="609e9d4a" data-bound="Q; O(1)"><td><code>r.potential(u)</code><br><code class="more">S</code></td><td>The difference from the leader <code>r.findSet(u)</code> to <code>u</code></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="20c4a4b5" data-bound="Q; O(1)"><td><code>r.diff(u, v)</code><br><code class="more">S</code></td><td>The difference from <code>u</code> to <code>v</code>, which must be in the same group</td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="90bbe297" data-bound="Q; O(1)"><td><code>r.contradictions(u)</code><br><code class="more">int</code></td><td>The number of contradictions in the group of <code>u</code></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
 </table>
 
 ### Copying by Hand
 
-You only need this if you cannot run `grab`.
+The tool [`grab`](<../../09-Contest Testing/10-grab.py>) prints any function or struct with all the code it needs. You only need this part if you cannot run it.
 
 1. Paste `01-Core/01-template.hpp`.
-2. Find your function in the list and paste its pieces from top to bottom. The numbers behind a name are its first and last line.
+2. Find your function in the list and paste its pieces from top to bottom. The numbers after a name are its first and last line in [`029-weighteddsu.hpp`](<../029-weighteddsu.hpp>), or in the file that its row names.
 3. "All of `DSU`" means every step in the row of `DSU`. That row also links its file.
-4. Paste every piece only once, even if two functions need it.
+4. Paste your operation too, such as `Sum`. Its pieces are in the list of [`000-monoids.hpp`](000-monoids.md#copying-by-hand).
+5. Paste every piece only once, even if two functions need it.
 
 <details>
 <summary>Show the List</summary>
@@ -210,7 +225,7 @@ You only need this if you cannot run `grab`.
 <table class="overview">
 <tr><th></th><th>To Use</th><th>Paste From Top to Bottom</th></tr>
 <tr><th rowspan="2">Shared Pieces</th><td><code>DSU</code><br>in <a href="../../02-Data%20Structures/001-dsu.hpp"><code>02-Data Structures/001-dsu.hpp</code></a></td><td><ol><li><code>DSU</code> <span class="more">7–65</span></li></ol></td></tr>
-<tr><td><code>RollbackDSU</code><br>in <a href="../../02-Data%20Structures/009-rollbackdsu.hpp"><code>02-Data Structures/009-rollbackdsu.hpp</code></a></td><td><ol><li><code>RollbackDSU</code> <span class="more">7–65</span></li></ol></td></tr>
+<tr><td><code>RollbackDSU</code><br>in <a href="../../02-Data%20Structures/009-rollbackdsu.hpp"><code>02-Data Structures/009-rollbackdsu.hpp</code></a></td><td><ol><li><code>RollbackDSU</code> <span class="more">7–66</span></li></ol></td></tr>
 <tr><th rowspan="3">This File</th><td><code>WeightedDSU</code></td><td><ol><li><code>WeightedDSU</code> <span class="more">9–77</span></li></ol></td></tr>
 <tr><td><code>ParityDSU</code></td><td><ol><li>All of <code>DSU</code></li><li><code>ParityDSU</code> <span class="more">81–103</span></li></ol></td></tr>
 <tr><td><code>RollbackWeightedDSU</code></td><td><ol><li>All of <code>RollbackDSU</code></li><li><code>RollbackWeightedDSU</code> <span class="more">107–168</span></li></ol></td></tr>

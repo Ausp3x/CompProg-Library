@@ -1,31 +1,31 @@
-# 006-sqrt_decomposition.hpp — Evidence
+# 006-sqrt_decomposition.hpp
 
 ## Overview
 
-This header has five structs that cut a list into blocks of about √n elements and store a result for each block. So a call for a range looks only at the whole blocks inside the range and at a few single elements at its ends. This is called square root decomposition. It is slower than a tree, but it can answer questions that a tree cannot. For a sum or a minimum of a range, [`SegmentTree`](003-segmenttree.md) is faster.
+This header has five structs that cut a list into blocks of about √n elements. Most of them store a result for each block. So a call for a range looks only at the whole blocks inside the range and at the single elements at its two ends. This takes about √n steps, and is called square root decomposition. It is slower than a tree, but it can answer questions that a tree cannot. For a sum or a minimum of a range, use [`SegmentTree`](003-segmenttree.md), or [`LazySegmentTree`](012-lazysegmenttree.md) if whole ranges change.
 
 **Terms:**
 
-- **Range `[l, r)`:** the positions from `l` up to `r - 1`. The position `r` itself is not included. The range `[1, 4)` holds the positions 1, 2, and 3.
-- **Operation:** a struct from [`000-monoids.hpp`](000-monoids.md) whose function `op` combines two values. `Sum<int>` adds them, and `Min<int>` takes the smaller one.
+- **Range `[l, r)`:** the positions from `l` up to `r - 1`, where the first element has position 0. The range `[1, 4)` holds the positions 1, 2, and 3. If a problem counts from 1 and includes both ends, its range from `l` to `r` is `[l - 1, r)` here.
+- **Operation:** a struct from [`000-monoids.hpp`](000-monoids.md) whose function `op` combines two values. `Sum<lng>` adds them, and `Min<int>` takes the smaller one.
 - **Neutral value:** the value that changes nothing when it is combined with another. It is 0 for `Sum`, and the greatest possible number for `Min`.
 
 ### Which One to Use
 
-This table shows the most common tasks, and the code for each. The last column links an example. The part Functions below lists everything in this header. The library writes `lng` for a whole number with 64 bits.
+This table shows the most common tasks, and the code for each. The last column links an example. The part [Functions](#functions) lists everything in this header. The library writes `lng` for a whole number with 64 bits.
 
 <table class="overview">
 <tr><th>You Want To</th><th>Use</th><th>Example</th></tr>
 <tr><td>Change single elements, and find the minimum of a range, with very little code</td><td><code>SqrtDecomp&lt;Min&lt;int&gt;&gt; t(a)</code><br><code>t.set(i, x)</code><br><code>t.prod(l, r)</code></td><td class=mid><a href="#sqrtdecomp">SqrtDecomp</a></td></tr>
 <tr><td>Add to, multiply, or replace a whole range, and find the sum of a range</td><td><code>SqrtRangeSum&lt;lng&gt; s(b)</code><br><code>s.add(l, r, x)</code><br><code>s.sum(l, r)</code></td><td class=mid><a href="#sqrtrangesum">SqrtRangeSum</a></td></tr>
-<tr><td>Add to or replace a whole range, and count the number of elements less than <code>x</code></td><td><code>SortedBlocks&lt;int&gt; c(a)</code><br><code>c.add(l, r, x)</code><br><code>c.countLess(l, r, x)</code></td><td class=mid><a href="#sortedblocks">SortedBlocks</a></td></tr>
-<tr><td>Write the code for a block yourself, for questions that no other struct answers</td><td><code>BlockDecomp&lt;Block, Min&lt;int&gt;&gt; d(n)</code></td><td class=mid><a href="#blockdecomp">BlockDecomp</a></td></tr>
+<tr><td>Add to or replace a whole range, and count the elements of a range less than <code>x</code></td><td><code>SortedBlocks&lt;int&gt; c(a)</code><br><code>c.add(l, r, x)</code><br><code>c.countLess(l, r, x)</code></td><td class=mid><a href="#sortedblocks">SortedBlocks</a></td></tr>
+<tr><td>Write the code for a block yourself, for questions that no other struct answers</td><td><code>BlockDecomp&lt;Block, Min&lt;int&gt;&gt; d(n, 0, block)</code><br><code>d.apply(l, r, x)</code><br><code>d.prod(l, r)</code></td><td class=mid><a href="#blockdecomp">BlockDecomp</a></td></tr>
 <tr><td>Insert and erase elements at any position</td><td><code>BlockList&lt;int&gt; f(a)</code><br><code>f.insert(i, x)</code><br><code>f.erase(i)</code></td><td class=mid><a href="#blocklist">BlockList</a></td></tr>
 </table>
 
 ### How to Use It
 
-The note above each step says what the step does. A result stands behind its line: `// = 12` means that the line gives 12. The first block makes what the other blocks use.
+To use this header, write `#include "02-Data Structures/006-sqrt_decomposition.hpp"` at the top of your program. The path starts at the folder of the library. The note above each step says what the step does. The comment after a line shows its result: `// = 12` means that the line gives 12. The first block makes what the other blocks use.
 
 #### SqrtDecomp
 
@@ -115,7 +115,7 @@ best;                        // = 4
 
 ```cpp
 // Write a struct for one block. It can add a number to its elements, and it finds the minimum.
-// `list` is the whole list, and the block has the positions `from` to `to - 1`.
+// `list` points to the whole list, and the block has the positions `from` to `to - 1`.
 struct AddMin {
     vector<int> *list;
     int from = 0, to = 0, added = 0, low = 0;
@@ -167,9 +167,9 @@ f.size();    // = 5
 The most important points come first.
 
 - **Large numbers:** `SqrtRangeSum` and `SortedBlocks` join the changes of a block into one. So the sums and products of the changes must fit the type `T` too, even if all elements are 0.
-- **Valid positions:** a position must be inside the list, and a range needs `0 <= l <= r <= n`. Otherwise the program stops at an `assert`.
+- **Valid positions:** a position must be inside the list of length `n`, and a range needs `0 <= l <= r <= n`. Otherwise the program stops at an `assert`.
 - **Old references:** `f.at(i)` returns a reference, so you can write to it. Do not use it after the next `insert` or `erase`.
-- **Your own block:** the struct calls `build` once for each block. `updatePart` and `queryPart` get positions of the whole list, not of the block.
+- **Your own block:** a `BlockDecomp` needs a struct with the functions `build`, `updateAll`, `updatePart`, `queryAll`, and `queryPart`. The positions that they get count in the whole list, not in the block.
 - **Block length:** you can choose it with the second argument, as in `SqrtDecomp<Min<int>> t(a, 300)`. Without it, the struct chooses a good length.
 - **Printing:** `cout << s` writes the elements, separated by spaces. A `BlockDecomp` can only be printed if your block has a `<<`.
 
@@ -209,11 +209,11 @@ The most important points come first.
 <tr data-seen="7cd6e4e8"><td><code>SqrtRangeSum&lt;T&gt; s{x, y, z}</code></td><td>A list with exactly the elements between the braces</td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
 <tr data-seen="39b279a4"><td><code>s.get(i)</code><br><code class="more">T</code></td><td>The element at position <code>i</code></td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="14da1706"><td><code>s.values()</code><br><code class="more">vector&lt;T&gt;</code></td><td>All elements in order</td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
-<tr data-seen="f7db1851" data-bound="U; O(1); m -&gt; k"><td><code>s.affine(l, r, p, q)</code><br><code class="more">void</code></td><td>Replaces each element <code>x</code> at the positions <code>l</code> to <code>r - 1</code> by <code>p * x + q</code></td><td class=time>O(<i>k</i> + <i>n</i> / <i>k</i>)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="05332256" data-bound="O(k); O(1)"><td><code>s.set(i, x)</code><br><code class="more">void</code></td><td>Replaces the element at position <code>i</code> by <code>x</code></td><td class=time>O(<i>k</i>)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="3e007faa" data-bound="U; O(1); m -&gt; k"><td><code>s.add(l, r, x)</code><br><code class="more">void</code></td><td>Adds <code>x</code> to each element of the range <code>[l, r)</code></td><td class=time>O(<i>k</i> + <i>n</i> / <i>k</i>)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="50ee992f" data-bound="U; O(1); m -&gt; k"><td><code>s.assign(l, r, x)</code><br><code class="more">void</code></td><td>Replaces each element of the range <code>[l, r)</code> by <code>x</code></td><td class=time>O(<i>k</i> + <i>n</i> / <i>k</i>)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="b3a08419" data-bound="U; O(1); m -&gt; k"><td><code>s.multiply(l, r, x)</code><br><code class="more">void</code></td><td>Multiplies each element of the range <code>[l, r)</code> by <code>x</code></td><td class=time>O(<i>k</i> + <i>n</i> / <i>k</i>)<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="05332256" data-bound="O(k); O(1)"><td><code>s.set(i, x)</code><br><code class="more">void</code></td><td>Replaces the element at position <code>i</code> by <code>x</code></td><td class=time>O(<i>k</i>)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="f7db1851" data-bound="U; O(1); m -&gt; k"><td><code>s.affine(l, r, p, q)</code><br><code class="more">void</code></td><td>Replaces each element <code>x</code> at the positions <code>l</code> to <code>r - 1</code> by <code>p * x + q</code></td><td class=time>O(<i>k</i> + <i>n</i> / <i>k</i>)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="637a7ccd" data-bound="Q; O(1); m -&gt; k"><td><code>s.sum(l, r)</code><br><code class="more">T</code></td><td>The sum of the range <code>[l, r)</code></td><td class=time>O(<i>k</i> + <i>n</i> / <i>k</i>)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="88184c9e"><th rowspan="11">SortedBlocks</th><td><code>SortedBlocks&lt;T&gt; c(a)</code></td><td>A list with the elements of <code>a</code><br><span class="more">Use it when whole ranges change, and you compare elements with a number</span></td><td class=time>O(<i>n</i> log&nbsp;<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
 <tr data-seen="ec68dd3c"><td><code>c.get(i)</code><br><code class="more">T</code></td><td>The element at position <code>i</code></td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
@@ -238,11 +238,12 @@ The most important points come first.
 
 ### Copying by Hand
 
-You only need this if you cannot run `grab`.
+The tool [`grab`](<../../09-Contest Testing/10-grab.py>) prints any function or struct with all the code it needs. You only need this part if you cannot run it.
 
 1. Paste `01-Core/01-template.hpp`.
-2. Find your function in the list and paste its pieces from top to bottom. The numbers behind a name are its first and last line.
-3. Paste every piece only once, even if two functions need it.
+2. Find your function in the list and paste its pieces from top to bottom. The numbers after a name are its first and last line in [`006-sqrt_decomposition.hpp`](<../006-sqrt_decomposition.hpp>).
+3. Paste your operation too, such as `Sum`. Its pieces are in the list of [`000-monoids.hpp`](000-monoids.md#copying-by-hand).
+4. Paste every piece only once, even if two functions need it.
 
 <details>
 <summary>Show the List</summary>

@@ -317,6 +317,65 @@ def types(node):
             yield m
 
 
+def mixed(header):
+    """Whether a file holds structs that answer something (a time in their complexity line, so no result struct) beside free functions,
+    three or more pieces in all. Such a file gets labels below FILE_LIMIT too."""
+    names, made = file_operations(header), {exported(m) for m in header.root.members if exported(m)}
+    kinds = {m.kind for scope, m in flat(header.root) if (not scope or m.name in made) and m.name in names
+             and (m.kind == 'function' or m.kind == 'type' and re.search(r'(?:^|; )[ST]: (?!NA)', header.bound(m)))}
+    return len(names) > 2 and kinds >= {'type', 'function'}
+
+
+# the fixed order of pairs (03-cpp.md, Style, Order): a name with the second word stands below the same name with the first
+PAIRS = (('min', 'max'), ('previous', 'next'), ('prev', 'next'), ('left', 'right'), ('front', 'back'), ('push', 'pop'), ('prefix', 'suffix'))
+CHANGES = re.compile(r'(?:insert|erase|push|pop|add|set|assign|multiply|affine|apply|combine|update|remove|unite|undo|rollback|clear)(?![a-z])')  # methods that change what is stored
+
+
+def partners(name):
+    """The names that stand below name, its partner in a pair: `maxLeq` for `minGeq`, `nextSmaller` for `previousSmaller`."""
+    out = set()
+    for a, b in PAIRS:
+        for x, y in ((a, b), (a.capitalize(), b.capitalize())):
+            for m in re.finditer(rf'(?<![a-z]){x}(?![a-z])' if x[0].islower() else rf'{x}(?![a-z])', name):
+                other = name[:m.start()] + y + name[m.end():]
+                out |= {other, other.replace('Geq', 'Leq').replace('Gt', 'Lt')}
+    return out - {name}
+
+
+def _pairs(h, scope, members, say):
+    """Pairs in their fixed order among the declarations of one scope; an alias follows its type, and a function what it calls."""
+    at = {}
+    for m in members:
+        if m.name and m.kind in ('function', 'friend', 'type', 'alias'):
+            at.setdefault(m.name, m)
+    for name, m in at.items():
+        for other in partners(name):
+            if (o := at.get(other)) and o.first < m.first and 'alias' not in (m.kind, o.kind) and not _calls(h.text(m), other):
+                say(m.first, f'`{name}` stands above `{other}`' + (f' in `{scope}`' if scope else ''))
+
+
+def method_order(paths):
+    """[(path, line, message)]: two structs of these headers that hold the same two methods in opposite orders, both reading or both
+    changing the object. Overloads count once, where the first stands. Monoids are left out: they hold no data."""
+    seen, out = {}, []
+    for path in paths:
+        h = parse(path)
+        for t in types(h.root):
+            names = [m for m in methods(t) if m not in (t.name, 'operator')]
+            if 'op' in names or 'mapping' in names:
+                continue
+            first = {n: next(m.first for m in t.public() if m.name == n) for n in names}
+            for i, a in enumerate(names):
+                for b in names[i + 1:]:
+                    if bool(CHANGES.match(a)) != bool(CHANGES.match(b)):
+                        continue
+                    if (b, a) in seen:
+                        out.append((path, first[b], f'`{t.name}` holds `{a}` above `{b}`, and `{seen[b, a]}` holds them the other way round'))
+                    else:
+                        seen.setdefault((a, b), t.name)
+    return out
+
+
 def _calls(code, name):
     """Whether code calls name unqualified or through its own namespace's name, never as a member."""
     return any(not re.search(r'(?:\.|->|::)\s*(?:template\s*)?$', code[:m.start()]) for m in re.finditer(rf'\b{re.escape(name)}\s*(?=[(<])', code))
@@ -338,9 +397,12 @@ def layout_violations(path, rel=None):
     labels = h.labels_in(h.root)
     if len(names) >= FILE_LIMIT and not labels:
         say(1, f'{len(names)} functions and structs with a complexity line and no group labels ({FILE_LIMIT} or more get them)')
-    if labels and len(names) < FILE_LIMIT:
+    elif mixed(h) and not labels:
+        say(1, 'a file with structs and free functions gets group labels, so that a function stands with the struct for its task')
+    if labels and len(names) < FILE_LIMIT and not mixed(h):
         say(labels[0][0], f'a file with {len(names)} functions and structs gets no group labels (fewer than {FILE_LIMIT})')
     _names(labels, say)
+    _pairs(h, '', [m for scope, m in flat(h.root) if not scope], say)
     for name, members in h.groups(h.root):
         found = list(dict.fromkeys(m.name or exported(m) for m in members if m.kind in ('type', 'function') and m.name or exported(m)))
         if name is None and labels:
@@ -462,6 +524,11 @@ def _order(h, say):
 
 def _struct(h, t, rel, say):
     labels, count = h.labels_in(t), methods(t)
+    _pairs(h, t.name, t.public(), say)
+    last = max((m.first for m in t.public() if m.kind == 'function' and m.name and CHANGES.match(m.name)), default=0)
+    clear = next((m for m in t.public() if m.kind == 'function' and m.name == 'clear'), None)
+    if clear and clear.first < last:
+        say(clear.first, f'`{t.name}::clear` stands last among the methods that change the object')
     if not labels:
         if len(count) >= STRUCT_LIMIT:
             say(t.first, f'`{t.name}` has {len(count)} public member functions and no group labels ({STRUCT_LIMIT} or more get them)')

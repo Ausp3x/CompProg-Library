@@ -12,10 +12,6 @@ struct DSU {
         assert(n >= 0);
         par.resize(n); iota(par.begin(), par.end(), 0);
         siz.assign(n, 1);}
-    int makeSet() {
-        assert(n < INT_MAX);
-        par.push_back(n); siz.push_back(1); ++ncon;
-        return n++;}
 
     bool uniteSets(int u, int v) {
         u = findSet(u); v = findSet(v);
@@ -23,14 +19,18 @@ struct DSU {
         if (siz[u] < siz[v]) { swap(u, v); }
         par[v] = u; siz[u] += siz[v]; --ncon;
         return true;}
+    int makeSet() {
+        assert(n < INT_MAX);
+        par.push_back(n); siz.push_back(1); ++ncon;
+        return n++;}
 
     int findSet(int u) {
         assert(0 <= u && u < n);
         int r = root(u);
         while (u != r) { int p = par[u]; par[u] = r; u = p; }
         return r;}
-    int size(int u) { return siz[findSet(u)]; }
     bool isSameSet(int u, int v) { return findSet(u) == findSet(v); }
+    int size(int u) { return siz[findSet(u)]; }
     int count() const { return ncon; }
     // T: O(n); M: O(n)
     vector<int> leaders() {

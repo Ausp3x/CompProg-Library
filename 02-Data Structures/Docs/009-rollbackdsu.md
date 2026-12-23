@@ -1,18 +1,18 @@
-# 009-rollbackdsu.hpp — Evidence
+# 009-rollbackdsu.hpp
 
 ## Overview
 
-This header keeps elements in groups that you can join, and it can take joins back. The elements are the numbers from 0 to `n - 1`, and each one starts in a group of its own. At any time, you can ask whether two elements are in the same group, or go back to an earlier moment. `RollbackDSUAggregate` also keeps a value for each group, such as the sum or the maximum of its elements. If you never take a join back, use [`DSU`](001-dsu.md), which is faster.
+This header keeps elements in groups that you can join, and it can take back the last joins. The elements are the numbers from 0 to `n - 1`, and each one starts in a group of its own. You can ask whether two elements are in the same group, or go back to an earlier moment. `RollbackDSUAggregate` also keeps a value for each group, such as the sum or the maximum of its elements. To remove edges of a graph in any order, use [`OfflineDeletion`](063-offline_deletion.md) too. If you never take a join back, [`DSU`](001-dsu.md) is faster.
 
 **Terms:**
 
 - **Leader of a group:** one element of the group that stands for all of them. Two elements are in the same group exactly when their groups have the same leader.
-- **Operation:** a struct from [`000-monoids.hpp`](000-monoids.md) whose function `op` combines two values. `Sum<int>` adds them, and `Min<int>` takes the smaller one.
+- **Operation:** a struct from [`000-monoids.hpp`](000-monoids.md) whose function `op` combines two values. `Sum<lng>` adds them, and `Min<int>` takes the smaller one.
 - **Action:** one call of `uniteSets`, even if it changes nothing. In `RollbackDSUAggregate`, a call of `addValue` is an action too. When an action is taken back, everything is again as it was before that call.
 
 ### How to Use It
 
-The note above each step says what the step does. A result stands behind its line: `// = 12` means that the line gives 12. The library writes `lng` for a whole number with 64 bits.
+To use this header, write `#include "02-Data Structures/009-rollbackdsu.hpp"` at the top of your program. The path starts at the folder of the library. The note above each step says what the step does. The comment after a line shows its result: `// = 12` means that the line gives 12. The library writes `lng` for a whole number with 64 bits.
 
 #### RollbackDSU
 
@@ -96,11 +96,11 @@ g.componentValue(0);    // = 13
 
 The most important points come first.
 
-- **Every call counts:** call `undo` once for each call of `uniteSets`, not only for those that returned `true`.
-- **Old moments:** a number from `snapshot` stands for its moment only until you go back to an earlier one. After that, new actions can give the same number to another moment.
 - **Order of values:** a group combines its values in no fixed order. So `op(x, y)` and `op(y, x)` must be equal, as for `Sum`, `Max`, and `Xor`.
 - **Passing it on:** never give a `RollbackDSUAggregate` to a function that takes a `RollbackDSU &`. A change made there does not reach the values.
-- **Valid elements:** every element you pass must be at least 0 and less than `n`. Otherwise the program stops at an `assert`.
+- **Old moments:** a number from `snapshot` stands for its moment only until you go back to an earlier one. After that, new actions can give the same number to another moment.
+- **Every call counts:** call `undo` once for each call of `uniteSets`, not only for those that returned `true`.
+- **Valid elements:** every element you pass must be at least 0 and less than `n`. Otherwise the program stops at an `assert`. If the vertices have the numbers 1 to `n`, build `RollbackDSU d(n + 1)`.
 - **Nothing to undo:** `d.undo()` needs at least one action to take back, and `d.rollback(t)` needs at least `t` of them. Otherwise the program stops at an `assert`.
 - **Cycles:** call `uniteSets` for each edge of a graph. The group of `u` has a cycle exactly when `g.edgeCount(u) >= g.size(u)`.
 - **Printing:** `cout << d` writes the leader of each element, separated by spaces.
@@ -127,39 +127,40 @@ The most important points come first.
 <table class="overview">
 <tr><th></th><th>Call</th><th>Gives</th><th>Time<br><span class="more">Memory</span></th></tr>
 <tr data-seen="fabdd059"><th rowspan="10">RollbackDSU</th><td><code>RollbackDSU d(n)</code></td><td><code>n</code> groups of one element each</td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i> + <i>q</i>)</span></td></tr>
+<tr data-seen="f2d5ffb4" data-bound="O(1); O(1)"><td><code>d.snapshot()</code><br><code class="more">int</code></td><td>The number of actions that you have not taken back</td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="d0db20ef" data-bound="U; O(1)"><td><code>d.uniteSets(u, v)</code><br><code class="more">bool</code></td><td>Joins the group of <code>u</code> and the group of <code>v</code><br><code>true</code> if they were two different groups, and <code>false</code> if nothing changed<br>Counts as one action in both cases</td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="40d39d9d"><td><code>d.undo()</code><br><code class="more">void</code></td><td>Takes back the last action</td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="36f4806a" data-bound="O(k); O(1)"><td><code>d.rollback(t)</code><br><code class="more">void</code></td><td>Takes back the last actions until only the first <code>t</code> of them are left<br><span class="more">Use it with a number that <code>d.snapshot()</code> returned earlier</span></td><td class=time>O(<i>k</i>)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="36f4806a" data-bound="O(k); O(1)"><td><code>d.rollback(t)</code><br><code class="more">void</code></td><td>Takes back actions, the newest first, until only the first <code>t</code> are left<br><span class="more">Use it with a number that <code>d.snapshot()</code> returned earlier</span></td><td class=time>O(<i>k</i>)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="4d9002d9" data-bound="Q; O(1)"><td><code>d.findSet(u)</code><br><code class="more">int</code></td><td>The leader of the group that holds <code>u</code></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="4c9e0cb8" data-bound="Q; O(1)"><td><code>d.isSameSet(u, v)</code><br><code class="more">bool</code></td><td><code>true</code> if <code>u</code> and <code>v</code> are in the same group, otherwise <code>false</code></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="c778dd56" data-bound="Q; O(1)"><td><code>d.size(u)</code><br><code class="more">int</code></td><td>The number of elements in the group of <code>u</code></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="4b817116" data-bound="O(1); O(1)"><td><code>d.count()</code><br><code class="more">int</code></td><td>The number of groups</td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="f2d5ffb4" data-bound="O(1); O(1)"><td><code>d.snapshot()</code><br><code class="more">int</code></td><td>The number of actions that you have not taken back</td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="75681399"><td><code>d.groups()</code><br><code class="more">vector&lt;vector&lt;int&gt;&gt;</code></td><td>All groups, each with its elements in increasing order<br>The groups are sorted by their smallest element</td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
 <tr data-seen="7f43df63"><th rowspan="7">RollbackDSUAggregate</th><td><code>RollbackDSUAggregate&lt;M&gt; g(a)</code></td><td>One group for each element, and <code>a[u]</code> is the value of the element <code>u</code><br>Has every function of <code>RollbackDSU</code> too<br><span class="more">Use it when you need a value for each group, such as a sum or a maximum</span></td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i> + <i>q</i>)</span></td></tr>
 <tr data-seen="7470633c" data-bound="U; O(1)"><td><code>g.uniteSets(u, v)</code><br><code class="more">bool</code></td><td>Joins the group of <code>u</code> and the group of <code>v</code>, and combines their values<br><code>true</code> if they were two different groups, and <code>false</code> if nothing changed<br>Counts as one action in both cases</td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="f14583ad" data-bound="U; O(1)"><td><code>g.addValue(u, x)</code><br><code class="more">void</code></td><td>Combines the value of the group that holds <code>u</code> with <code>x</code><br>Counts as one action</td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="f14583ad" data-bound="U; O(1)"><td><code>g.addValue(u, x)</code><br><code class="more">void</code></td><td>Combines <code>x</code> with the value of the group of <code>u</code>, such as adding it for <code>Sum</code><br>Counts as one action</td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="f7e12c98"><td><code>g.undo()</code><br><code class="more">void</code></td><td>Takes back the last action, which can be a call of <code>uniteSets</code> or <code>addValue</code></td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="e5caab12" data-bound="O(k); O(1)"><td><code>g.rollback(t)</code><br><code class="more">void</code></td><td>Takes back the last actions until only the first <code>t</code> of them are left</td><td class=time>O(<i>k</i>)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="e5caab12" data-bound="O(k); O(1)"><td><code>g.rollback(t)</code><br><code class="more">void</code></td><td>Takes back actions, the newest first, until only the first <code>t</code> are left</td><td class=time>O(<i>k</i>)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="7c110de6" data-bound="Q; O(1)"><td><code>g.componentValue(u)</code><br><code class="more">const S &amp;</code></td><td>The value of the group that holds <code>u</code>, such as the sum of its elements</td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="8eb7b859" data-bound="Q; O(1)"><td><code>g.edgeCount(u)</code><br><code class="more">int</code></td><td>The number of calls <code>uniteSets(x, y)</code> for which <code>x</code> and <code>y</code> are now in the group of <code>u</code><br>Calls that you took back do not count</td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
 </table>
 
 ### Copying by Hand
 
-You only need this if you cannot run `grab`.
+The tool [`grab`](<../../09-Contest Testing/10-grab.py>) prints any function or struct with all the code it needs. You only need this part if you cannot run it.
 
 1. Paste `01-Core/01-template.hpp`.
-2. Find your function in the list and paste its pieces from top to bottom. The numbers behind a name are its first and last line.
-3. Paste every piece only once, even if two functions need it.
+2. Find your function in the list and paste its pieces from top to bottom. The numbers after a name are its first and last line in [`009-rollbackdsu.hpp`](<../009-rollbackdsu.hpp>).
+3. Paste your operation too, such as `Sum`. Its pieces are in the list of [`000-monoids.hpp`](000-monoids.md#copying-by-hand).
+4. Paste every piece only once, even if two functions need it.
 
 <details>
 <summary>Show the List</summary>
 
 <table class="overview">
 <tr><th>To Use</th><th>Paste From Top to Bottom</th></tr>
-<tr><td><code>RollbackDSU</code></td><td><ol><li><code>RollbackDSU</code> <span class="more">7–65</span></li></ol></td></tr>
-<tr><td><code>RollbackDSUAggregate</code></td><td><ol><li><code>RollbackDSU</code> <span class="more">7–65</span></li><li><code>RollbackDSUAggregate</code> <span class="more">69–114</span></li></ol></td></tr>
+<tr><td><code>RollbackDSU</code></td><td><ol><li><code>RollbackDSU</code> <span class="more">7–66</span></li></ol></td></tr>
+<tr><td><code>RollbackDSUAggregate</code></td><td><ol><li><code>RollbackDSU</code> <span class="more">7–66</span></li><li><code>RollbackDSUAggregate</code> <span class="more">70–115</span></li></ol></td></tr>
 </table>
 
 </details>

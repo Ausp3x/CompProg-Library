@@ -1,4 +1,4 @@
-# 021-lichao.hpp — Evidence
+# 021-lichao.hpp
 
 ## Overview
 
@@ -7,28 +7,30 @@ This header keeps a set of lines `y = m * x + b`. At any position `x`, it finds 
 **Terms:**
 
 - **Line `{m, b}`:** the function `m * x + b`. The line `{2, 1}` has the value 7 at `x = 3`.
-- **Range `[l, r)`:** the positions from `l` up to `r - 1`. The position `r` itself is not included. The range `[1, 4)` holds the positions 1, 2, and 3.
+- **Range `[l, r)` of `x`:** the whole numbers from `l` up to `r - 1`. The range `[1, 4)` holds 1, 2, and 3. If a problem includes both ends `l` and `r`, this is the range `[l, r + 1)` here.
 - **Segment:** a line that counts only at the positions of a range `[l, r)`.
 - **Parabola:** the function `a * (x - p)^2 + c`. With `a = 1`, `p = 3`, and `c = 2`, it has the value 3 at `x = 4`.
 - **Version:** one state of the data. The versions have the numbers 0, 1, 2, and so on, in the order in which they were made.
-- **Id:** the number of a line in a `LiChaoTreeCompressed`. The first line added has the id 0, the next one has the id 1, and so on.
+- **Id:** the number of a line. The first line added has the id 0, the next one has the id 1, and so on.
 
 ### Which One to Use
 
-This table shows the most common tasks, and the code for each. The last column links an example. The part Functions below lists everything in this header. The library writes `lng` for a whole number with 64 bits.
+This table shows the most common tasks, and the code for each. The last column links an example. The part [Functions](#functions) lists everything in this header. The library writes `lng` for a whole number with 64 bits.
 
 <table class="overview">
 <tr><th>You Want To</th><th>Use</th><th>Example</th></tr>
 <tr><td>Find the smallest value of all lines at any whole number <code>x</code> in the range <code>[lo, hi)</code></td><td><code>LiChaoTree&lt;&gt; t(lo, hi)</code><br><code>t.query(x)</code></td><td class=mid><a href="#lichaotree">LiChaoTree</a></td></tr>
 <tr><td>Find the greatest value of all lines at any whole number <code>x</code> in the range <code>[lo, hi)</code></td><td><code>LiChaoTree&lt;true&gt; t(lo, hi)</code><br><code>t.query(x)</code></td><td class=mid><a href="#lichaotree">LiChaoTree</a></td></tr>
+<tr><td>Find the smallest value of <code>a * (x - p)^2 + c</code> over many pairs of <code>p</code> and <code>c</code></td><td><code>LiChaoTree&lt;&gt; s(lo, hi)</code><br><code>s.addParabola(a, p, c)</code><br><code>s.queryParabola(a, x)</code></td><td class=mid><a href="#lichaotree">LiChaoTree</a></td></tr>
 <tr><td>Take back the line that you added last</td><td><code>LiChaoTree&lt;false, true&gt; u(lo, hi)</code><br><code>u.undo()</code></td><td class=mid><a href="#lichaotree">LiChaoTree</a></td></tr>
+<tr><td>Let a line count only at the positions of a range <code>[l, r)</code></td><td><code>t.addSegment(l, r, {m, b})</code></td><td class=mid><a href="#lichaotree">LiChaoTree</a></td></tr>
 <tr><td>Keep every version, and find the smallest value at <code>x</code> in any of them</td><td><code>PerLiChaoTree&lt;&gt; p(lo, hi)</code><br><code>p.query(v, x)</code></td><td class=mid><a href="#perlichaotree">PerLiChaoTree</a></td></tr>
 <tr><td>Find the smallest value and the line that has it, at positions that you know in advance</td><td><code>LiChaoTreeCompressed&lt;&gt; c(points)</code><br><code>c.query(x)</code></td><td class=mid><a href="#lichaotreecompressed">LiChaoTreeCompressed</a></td></tr>
 </table>
 
 ### How to Use It
 
-The note above each step says what the step does. A result stands behind its line: `// = 12` means that the line gives 12.
+To use this header, write `#include "02-Data Structures/021-lichao.hpp"` at the top of your program. The path starts at the folder of the library. The note above each step says what the step does. The comment after a line shows its result: `// = 12` means that the line gives 12.
 
 #### LiChaoTree
 
@@ -88,6 +90,21 @@ s.queryParabola(1, 4);    // = 3
 // Make the line 2 * x + 1 without a tree, and find its value at x = 3.
 LiChaoTree<>::Line f{2, 1};
 f.eval(3);                // = 7
+```
+
+```cpp
+// Use functions of your own, here c + sqrt(x + s). Two such functions cross at most once.
+struct Root {
+    double c, s;
+    double eval(lng x) const { return c + std::sqrt(double(x) + s); }
+};
+
+// Add 2 + sqrt(x) and sqrt(x + 9). Find the greatest value at x = 0, and then at x = 16.
+LiChaoTree<true, false, Root> w(0, 100);
+w.addLine({2, 0});
+w.addLine({0, 9});
+w.query(0);     // = 3
+w.query(16);    // = 6
 ```
 
 #### PerLiChaoTree
@@ -159,12 +176,12 @@ d.queryParabola(1, 10);    // = (100, 0)
 
 The most important points come first.
 
-- **Large values:** `m * x + b` must fit into 64 bits at every position where the line counts. Otherwise the results are wrong. A parabola is stored as the line with `m = -2 * a * p` and `b = a * p^2 + c`. The values of this line must fit too.
+- **Large numbers:** `m * x` and `m * x + b` must fit into 64 bits at every position where the line counts. This holds even for positions that you never ask for, or the results are wrong. So make the range `[lo, hi)` no longer than you need. A parabola is stored as the line with `m = -2 * a * p` and `b = a * p^2 + c`. This line must fit too.
 - **Parabolas:** all parabolas of a tree must have the same `a`, and `queryParabola` needs this `a` too. Never put lines and parabolas into the same tree.
 - **Valid positions:** `x` must be in the range `[lo, hi)`. For `LiChaoTreeCompressed`, it must be one of the points. Otherwise the program stops at an `assert`.
 - **Undo:** it needs `true` as the second argument in the angle brackets, as in `LiChaoTree<false, true>`. One call takes back one `addLine`, `addParabola`, `addSegment`, or `merge`. Without such a call left, the program stops at an `assert`.
-- **No line there:** if no line counts at `x`, the result is the constant `NONE`. This is the greatest possible number, or the smallest possible one in a tree for the greatest value.
-- **Merging many trees:** always merge the smaller tree into the larger one. The other way can be very slow.
+- **No line there:** if no line counts at `x`, the result is the constant `t.NONE`, so compare with it before you calculate with the result. It is the greatest possible number, or the smallest possible one in a tree for the greatest value.
+- **Merging many trees:** always merge the smaller tree into the larger one. The other way can be very slow. Before `t.merge(other)`, write `if (t.fs.size() < other.fs.size()) { swap(t, other); }`.
 - **Other functions:** the last argument in the angle brackets can be a struct of your own with a function `eval(x)`. Any two of these functions may cross at most once.
 - **Printing:** `cout << t` writes `m` and `b` of every line, in the order in which you added them. After a `merge`, the order can be different.
 
@@ -211,7 +228,7 @@ The most important points come first.
 <tr data-seen="b57c7f33" data-bound="U; O(1), O(log(m)) for trees with undo; m -&gt; q"><td><code>c.addLine({m, b})</code><br><code class="more">void</code></td><td>Adds the line <code>m * x + b</code>, which gets the next id</td><td class=time>O(log&nbsp;<i>q</i>)<br><span class="more">O(1)<br>O(log&nbsp;<i>q</i>) for trees with undo</span></td></tr>
 <tr data-seen="42968e98" data-bound="U; O(1), O(log(m)) for trees with undo; m -&gt; q"><td><code>c.addParabola(a, p, c)</code><br><code class="more">void</code></td><td>Adds the parabola <code>a * (x - p)^2 + c</code>, which gets the next id</td><td class=time>O(log&nbsp;<i>q</i>)<br><span class="more">O(1)<br>O(log&nbsp;<i>q</i>) for trees with undo</span></td></tr>
 <tr data-seen="6864ced8" data-bound="O(log(m)^2); O(1), O(log(m)^2) for trees with undo; m -&gt; q"><td><code>c.addSegment(l, r, {m, b})</code><br><code class="more">void</code></td><td>Adds the line <code>m * x + b</code>, which counts only in the range <code>[l, r)</code>, and gets the next id</td><td class=time>O(log<sup>2</sup>&nbsp;<i>q</i>)<br><span class="more">O(1)<br>O(log<sup>2</sup>&nbsp;<i>q</i>) for trees with undo</span></td></tr>
-<tr data-seen="98c7a2a9" data-bound="O(w); O(1)"><td><code>c.undo()</code><br><code class="more">void</code></td><td>Takes back the last call of <code>addLine</code>, <code>addParabola</code>, or <code>addSegment</code></td><td class=time>O(<i>w</i>)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="98c7a2a9" data-bound="O(w); O(1)"><td><code>c.undo()</code><br><code class="more">void</code></td><td>Takes back the last call of <code>addLine</code>, <code>addParabola</code>, or <code>addSegment</code><br>The next line that you add gets this id again</td><td class=time>O(<i>w</i>)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="c74e367e" data-bound="Q; O(1); m -&gt; q"><td><code>c.query(x)</code><br><code class="more">pair&lt;T, int&gt;</code></td><td>A pair: the smallest value of all lines at <code>x</code>, and the id of the line that has it<br>The greatest value instead for <code>LiChaoTreeCompressed&lt;true&gt;</code><br>If several lines have this value, the smallest of their ids<br>The pair (<code>NONE</code>, -1) if no line counts at <code>x</code></td><td class=time>O(log&nbsp;<i>q</i>)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="460d73a0" data-bound="Q; O(1); m -&gt; q"><td><code>c.queryParabola(a, x)</code><br><code class="more">pair&lt;T, int&gt;</code></td><td>A pair: the smallest value of all parabolas at <code>x</code>, and the id of the parabola that has it<br>The greatest value instead for <code>LiChaoTreeCompressed&lt;true&gt;</code><br>The pair (<code>NONE</code>, -1) if there is no parabola</td><td class=time>O(log&nbsp;<i>q</i>)<br><span class="more">O(1)</span></td></tr>
 </table>
@@ -242,16 +259,16 @@ tl.query(5);    // = -1
 
 ### Copying by Hand
 
-You only need this if you cannot run `grab`.
+The tool [`grab`](<../../09-Contest Testing/10-grab.py>) prints any function or struct with all the code it needs. You only need this part if you cannot run it.
 
 1. Paste `01-Core/01-template.hpp`.
-2. Find your function in the list and paste its pieces from top to bottom. The numbers behind a name are its first and last line.
+2. Find your function in the list and paste its pieces from top to bottom. The numbers after a name are its first and last line in [`021-lichao.hpp`](<../021-lichao.hpp>). A row under Lite File counts the lines of the Lite file.
 3. "In `lichao_detail`" means that the pieces go inside that namespace. Write the namespace around them yourself, as shown below.
 4. Paste every piece only once, even if two functions need it.
 
 ```cpp
 namespace lichao_detail {
-    // Paste Line, NONE, better, plusSquare, query, print, and view here.
+    // Paste the pieces here, such as `Line`.
 } // namespace lichao_detail
 ```
 

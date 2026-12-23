@@ -1,28 +1,28 @@
-# 030-aggregation_queue.hpp — Evidence
+# 030-aggregation_queue.hpp
 
 ## Overview
 
-This header has a queue, a stack, and a deque, which can add and remove elements at both ends. Each of them always knows the result of all its elements, such as the smallest one or the sum. A typical use is a window that moves over a list: each step adds an element at one end and removes one at the other. This is called sliding window aggregation, and `SWAG` is short for it. If all windows have the same length, [`slidingMinimum`](008-monotone_stack.md) is shorter.
+This header has a queue, a stack, and a deque. A deque can add and remove elements at both ends. Each of them always knows the result of all its elements, such as the smallest one or the sum. A typical use is a window that moves over a list: each step adds an element at one end and removes one at the other. This is called sliding window aggregation, and `SWAG` is short for it. If all windows have the same length, and you need only their minimum or maximum, [`slidingMinimum`](008-monotone_stack.md) is shorter.
 
 **Terms:**
 
-- **Operation:** a struct from [`000-monoids.hpp`](000-monoids.md) whose function `op` combines two values. `Sum<int>` adds them, and `Min<int>` takes the smaller one.
+- **Operation:** a struct from [`000-monoids.hpp`](000-monoids.md) whose function `op` combines two values. `Sum<lng>` adds them, and `Min<int>` takes the smaller one.
 - **Neutral value:** the value that changes nothing when it is combined with another. It is 0 for `Sum`, and the greatest possible number for `Min`.
 
 ### Which One to Use
 
-This table shows the most common tasks, and the code for each. The last column links an example. The part Functions below lists everything in this header.
+This table shows the most common tasks, and the code for each. The last column links an example. The part [Functions](#functions) lists everything in this header. The library writes `lng` for a whole number with 64 bits.
 
 <table class="overview">
 <tr><th>You Want To</th><th>Use</th><th>Example</th></tr>
-<tr><td>Add elements at the back, remove them at the front, and find the minimum of all elements</td><td><code>SWAGQueue&lt;Min&lt;int&gt;&gt; q</code><br><code>q.push(x)</code><br><code>q.pop()</code><br><code>q.allProd()</code></td><td class=mid><a href="#swagqueue">SWAGQueue</a></td></tr>
-<tr><td>Add and remove elements at both ends, and find the minimum of all elements</td><td><code>SWAGDeque&lt;Min&lt;int&gt;&gt; d</code><br><code>d.pushFront(x)</code><br><code>d.popBack()</code><br><code>d.allProd()</code></td><td class=mid><a href="#swagdeque">SWAGDeque</a></td></tr>
-<tr><td>Add and remove elements at the top only, and find the minimum of all elements</td><td><code>SWAGStack&lt;Min&lt;int&gt;&gt; s</code><br><code>s.push(x)</code><br><code>s.pop()</code><br><code>s.allProd()</code></td><td class=mid><a href="#swagstack">SWAGStack</a></td></tr>
+<tr><td>Add at the back, remove at the front, and find the minimum, the sum, or a similar result</td><td><code>SWAGQueue&lt;Min&lt;int&gt;&gt; q</code><br><code>q.push(x)</code><br><code>q.pop()</code><br><code>q.allProd()</code></td><td class=mid><a href="#swagqueue">SWAGQueue</a></td></tr>
+<tr><td>Add and remove at both ends, and find the minimum, the sum, or a similar result</td><td><code>SWAGDeque&lt;Min&lt;int&gt;&gt; d</code><br><code>d.pushFront(x)</code><br><code>d.popBack()</code><br><code>d.allProd()</code></td><td class=mid><a href="#swagdeque">SWAGDeque</a></td></tr>
+<tr><td>Add and remove at the top only, and find the minimum, the sum, or a similar result</td><td><code>SWAGStack&lt;Min&lt;int&gt;&gt; s</code><br><code>s.push(x)</code><br><code>s.pop()</code><br><code>s.allProd()</code></td><td class=mid><a href="#swagstack">SWAGStack</a></td></tr>
 </table>
 
 ### How to Use It
 
-The note above each step says what the step does. A result stands behind its line: `// = 12` means that the line gives 12.
+To use this header, write `#include "02-Data Structures/030-aggregation_queue.hpp"` at the top of your program. The path starts at the folder of the library. The note above each step says what the step does. The comment after a line shows its result: `// = 12` means that the line gives 12.
 
 #### SWAGQueue
 
@@ -58,15 +58,19 @@ q.size();     // = 1
 // Remove all elements, and ask whether the queue is empty.
 q.clear();
 q.empty();    // = true
+```
 
-// Find the smallest element of each range of 2 elements in the list 4, 1, 3, 5.
-vector<int> res;
-for (int x : {4, 1, 3, 5}) {
-    q.push(x);
-    if (q.size() > 2) { q.pop(); }
-    if (q.size() == 2) { res.push_back(q.allProd()); }
+```cpp
+// Find the length of the longest range of the list 6, 4, 8, 9, 3 whose elements have a common
+// divisor greater than 1. Add each element, and remove old ones until the rest has such a divisor.
+SWAGQueue<Gcd<int>> g;
+int longest = 0;
+for (int x : {6, 4, 8, 9, 3}) {
+    g.push(x);
+    while (g.allProd() == 1) { g.pop(); }
+    longest = max(longest, g.size());
 }
-res;          // = {1, 1, 3}
+longest;    // = 3
 ```
 
 #### SWAGDeque
@@ -135,9 +139,9 @@ s.empty();    // = true
 
 The most important points come first.
 
+- **Your own operation:** `op(op(x, y), z)` and `op(x, op(y, z))` must be equal for all elements. Otherwise the results are wrong. `op(x, y)` and `op(y, x)` may differ.
 - **Old references:** `front()`, `back()`, and `top()` return references. Do not use them after the next change. Store the value instead, such as `int x = q.front()`.
-- **Empty structure:** you cannot remove or read an element of it. Otherwise the program stops at an `assert`. But `allProd()` works, and its result is the neutral value.
-- **Your own operation:** `op(op(x, y), z)` and `op(x, op(y, z))` must be equal for all elements. `op(x, y)` and `op(y, x)` may differ.
+- **Empty structure:** removing or reading an element of it stops the program at an `assert`. But `allProd()` works, and its result is the neutral value.
 - **Printing:** `cout << q` writes the elements from the front to the back, separated by spaces. For a stack, it writes them from the bottom to the top.
 
 ### Functions
@@ -192,16 +196,17 @@ The most important points come first.
 
 ### Copying by Hand
 
-You only need this if you cannot run `grab`.
+The tool [`grab`](<../../09-Contest Testing/10-grab.py>) prints any function or struct with all the code it needs. You only need this part if you cannot run it.
 
 1. Paste `01-Core/01-template.hpp`.
-2. Find your function in the list and paste its pieces from top to bottom. The numbers behind a name are its first and last line.
+2. Find your function in the list and paste its pieces from top to bottom. The numbers after a name are its first and last line in [`030-aggregation_queue.hpp`](<../030-aggregation_queue.hpp>).
 3. "In `aggregation_queue_detail`" means that the pieces go inside that namespace. Write the namespace around them yourself, as shown below.
-4. Paste every piece only once, even if two functions need it.
+4. Paste your operation too, such as `Sum`. Its pieces are in the list of [`000-monoids.hpp`](000-monoids.md#copying-by-hand).
+5. Paste every piece only once, even if two functions need it.
 
 ```cpp
 namespace aggregation_queue_detail {
-    // Paste print here.
+    // Paste the pieces here, such as `print`.
 } // namespace aggregation_queue_detail
 ```
 

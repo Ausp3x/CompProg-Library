@@ -1,8 +1,8 @@
-# 035-persistentarray.hpp — Evidence
+# 035-persistentarray.hpp
 
 ## Overview
 
-This header keeps every version of a list. Each change makes a new version, and leaves the old ones as they were. You can read and change any version, not only the newest one. Both take only a few steps, even in a very long list. If you also need the sum or the minimum of a range, use [`PersistentSegmentTree`](018-persistentsegmenttree.md) instead.
+This header keeps every version of a list. Each change makes a new version, and leaves the old ones as they were. You can read any version, and start a change from any version, not only from the newest one. Both take only a few steps, even in a very long list. If you also need the sum or the minimum of a range, use [`PersistentSegmentTree`](018-persistentsegmenttree.md) instead.
 
 **Terms:**
 
@@ -10,7 +10,7 @@ This header keeps every version of a list. Each change makes a new version, and 
 
 ### How to Use It
 
-The note above each step says what the step does. A result stands behind its line: `// = 12` means that the line gives 12. The library writes `lng` for a whole number with 64 bits.
+To use this header, write `#include "02-Data Structures/035-persistentarray.hpp"` at the top of your program. The path starts at the folder of the library. The note above each step says what the step does. The comment after a line shows its result: `// = 12` means that the line gives 12. The library writes `lng` for a whole number with 64 bits.
 
 ```cpp
 // Make an array whose version 0 is the list 5, 1, 4.
@@ -38,7 +38,7 @@ a.toVector(c);             // = {5, 1, 7}
 // Count the number of versions.
 a.versionCount();          // = 3
 
-// Make an array with a billion zeros. This needs almost no time and no memory.
+// Make an array with a billion zeros. This takes almost no time and almost no memory.
 PersistentArray<lng> z(1000000000, 0);
 
 // Make a new version from version 0, with 5 at the last position. Then read this element.
@@ -52,7 +52,8 @@ The most important points come first.
 
 - **Old references:** `a.get(v, p)` returns a reference. Do not use it after the next `a.set`. Store the value instead, such as `int x = a.get(v, p)`.
 - **Valid arguments:** the version must exist, and the position must be inside the list. Otherwise the program stops at an `assert`.
-- **Memory:** each `a.set` copies a few small blocks. In a list of a million `int` values, one call adds about 224 bytes.
+- **Same list again:** `a.set(v, p, a.get(v, p))` makes a new version that is equal to version `v`. Any position `p` works.
+- **Memory:** each `a.set` copies a few small blocks. In a list of a million `int` values, one call adds about 224 bytes, so 100,000 calls add about 22 MB.
 - **Block length:** `PersistentArray<int, B>` works with blocks of 2 to the power of `B` elements. `B` must be from 1 to 8, and it is 3 if you leave it out. With 4, `get` is faster, but each `set` needs more memory.
 - **Printing:** `cout << a` writes the elements of the newest version, separated by spaces.
 
@@ -77,17 +78,17 @@ The most important points come first.
 
 <table class="overview">
 <tr><th>Call</th><th>Gives</th><th>Time<br><span class="more">Memory</span></th></tr>
-<tr data-seen="f3fb6cbf" data-bound="O(n); M"><td><code>PersistentArray&lt;int&gt; a(list)</code></td><td>An array whose version 0 has the elements of <code>list</code></td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i> + <i>k</i> <i>s</i> <i>log_k</i> (<i>n</i>))</span></td></tr>
-<tr data-seen="f3fb6cbf" data-bound="O(k + log_k(n)); O(k * s * log_k(n) + k)"><td><code>PersistentArray&lt;int&gt; a(n, x)</code></td><td>An array whose version 0 has <code>n</code> copies of <code>x</code><br><span class="more">Use it for a long list in which only few positions ever change</span></td><td class=time>O(<i>k</i> + <i>log_k</i> (<i>n</i>))<br><span class="more">O(<i>k</i> <i>s</i> <i>log_k</i> (<i>n</i>) + <i>k</i>)</span></td></tr>
+<tr data-seen="f3fb6cbf" data-bound="O(n); M"><td><code>PersistentArray&lt;T&gt; a(list)</code></td><td>An array whose version 0 has the elements of <code>list</code></td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i> + <i>k</i> <i>s</i> <i>log_k</i> (<i>n</i>))</span></td></tr>
+<tr data-seen="f3fb6cbf" data-bound="O(k + log_k(n)); O(k * s * log_k(n) + k)"><td><code>PersistentArray&lt;T&gt; a(n, x)</code></td><td>An array whose version 0 has <code>n</code> copies of <code>x</code><br><span class="more">Use it for a long list in which only few positions ever change</span></td><td class=time>O(<i>k</i> + <i>log_k</i> (<i>n</i>))<br><span class="more">O(<i>k</i> <i>s</i> <i>log_k</i> (<i>n</i>) + <i>k</i>)</span></td></tr>
 <tr data-seen="2049cc5d" data-bound="Q; O(1)"><td><code>a.get(v, p)</code><br><code class="more">const T &amp;</code></td><td>The element at position <code>p</code> of version <code>v</code></td><td class=time>O(<i>log_k</i> (<i>n</i>))<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="028a447d"><td><code>a.toVector(v)</code><br><code class="more">vector&lt;T&gt;</code></td><td>All elements of version <code>v</code> in order</td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
 <tr data-seen="1f81b241" data-bound="O(1); O(1)"><td><code>a.versionCount()</code><br><code class="more">int</code></td><td>The number of versions, with version 0 included</td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="c523e4d7" data-bound="U; O(k * log_k(n))"><td><code>a.set(v, p, x)</code><br><code class="more">int</code></td><td>Makes a new version from version <code>v</code>, with the element <code>x</code> at position <code>p</code><br>Returns the number of the new version</td><td class=time>O(<i>k</i> <i>log_k</i> (<i>n</i>))<br><span class="more">O(<i>k</i> <i>log_k</i> (<i>n</i>))</span></td></tr>
-<tr data-seen="028a447d"><td><code>a.toVector(v)</code><br><code class="more">vector&lt;T&gt;</code></td><td>All elements of version <code>v</code> in order</td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
 </table>
 
 ### Copying by Hand
 
-You only need this if you cannot run `grab`. Paste `01-Core/01-template.hpp`. Then paste all of `PersistentArray`, lines 7–76 of `02-Data Structures/035-persistentarray.hpp`.
+The tool [`grab`](<../../09-Contest Testing/10-grab.py>) prints any function or struct with all the code it needs. You only need this part if you cannot run it. Paste `01-Core/01-template.hpp`. Then paste all of `PersistentArray`, lines 7–75 of [`035-persistentarray.hpp`](<../035-persistentarray.hpp>).
 
 ## Contracts
 

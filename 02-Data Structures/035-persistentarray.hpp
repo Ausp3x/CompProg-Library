@@ -32,6 +32,17 @@ struct PersistentArray {
         int t = roots[v];
         for (int s = B * h; s > 0; s -= B) { t = ch[t * K + ((p >> s) & (K - 1))]; }
         return val[t * K + (p & (K - 1))];}
+    // T: O(n); M: O(n)
+    vector<T> toVector(int v) const {
+        assert(0 <= v && v < versionCount());
+        vector<T> res;
+        res.reserve(n);
+        auto dfs = [&](auto &&dfs, int t, int s) -> void {
+            for (int c = 0; c < K && int(res.size()) < n; ++c) {
+                if (s) { dfs(dfs, ch[t * K + c], s - B); }
+                else { res.push_back(val[t * K + c]); }}};
+        dfs(dfs, roots[v], B * h);
+        return res;}
     int versionCount() const { return int(roots.size()); }
 
     // R: the id of a new version, versionCount() - 1; E: adds it, v unchanged
@@ -44,18 +55,6 @@ struct PersistentArray {
         val[t * K + (p & (K - 1))] = std::move(x);
         roots.push_back(res);
         return versionCount() - 1;}
-
-    // T: O(n); M: O(n)
-    vector<T> toVector(int v) const {
-        assert(0 <= v && v < versionCount());
-        vector<T> res;
-        res.reserve(n);
-        auto dfs = [&](auto &&dfs, int t, int s) -> void {
-            for (int c = 0; c < K && int(res.size()) < n; ++c) {
-                if (s) { dfs(dfs, ch[t * K + c], s - B); }
-                else { res.push_back(val[t * K + c]); }}};
-        dfs(dfs, roots[v], B * h);
-        return res;}
 
     // T: O(n); M: O(n)
     friend ostream &operator<<(ostream &os, const PersistentArray &a) {

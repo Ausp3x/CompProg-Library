@@ -54,20 +54,27 @@ import _00_layout as layout  # noqa: E402
 
 OPEN, CLOSE = '## Overview', '## Contracts'
 PARTS = ('Shared Functions', 'How the Names Work', 'Which One to Use', 'How to Use It', 'Good to Know', 'Functions', 'Lite Forms', 'Copying by Hand')
-SMALL = {'a', 'an', 'and', 'as', 'at', 'by', 'for', 'from', 'in', 'of', 'on', 'or', 'the', 'to', 'with'}
-SPELLED = {'DSU', 'LCA', 'MST', 'CHT', 'MEX', 'GCD', 'LCM', 'DAG', 'BFS', 'DFS', 'XOR', 'AND', 'OR', 'LCP', 'RMQ', 'SCC', 'ID', 'IDS', 'PBDS'}
+SMALL = {'a', 'an', 'and', 'as', 'at', 'between', 'by', 'for', 'from', 'in', 'into', 'of', 'on', 'or', 'over', 'per', 'the', 'to', 'under', 'with'}
+SPELLED = {'DSU', 'LCA', 'MST', 'CHT', 'GCD', 'LCM', 'DAG', 'BFS', 'DFS', 'XOR', 'AND', 'OR', 'LCP', 'RMQ', 'SCC', 'ID', 'IDS', 'PBDS'}
+SHORT = {'ADD', 'FLIP', 'GRID', 'MEX', 'PATH', 'RUNS', 'SUM', 'SUMS', 'TREE', 'TWO'}  # words of up to four letters that are no abbreviation
 LITE_LINK = 'Short versions for typing by hand are under [Lite Forms](#lite-forms).'
 # the terms that several documents explain, word for word the same in each (a term's list stands in `check_terms`)
 TERMS = {
-    'Range `[l, r)`': 'the positions from `l` up to `r - 1`. The position `r` itself is not included. The range `[1, 4)` holds the positions 1, 2, and 3.',
-    'Prefix': 'the first few elements of a list. The prefix of length 2 of the list 3, 1, 4 is 3, 1.',
-    'Operation': 'a struct from [`000-monoids.hpp`](000-monoids.md) whose function `op` combines two values. `Sum<int>` adds them, and `Min<int>` takes the smaller one.',
+    'Range `[l, r)`': 'the positions from `l` up to `r - 1`, where the first element has position 0. The range `[1, 4)` holds the positions 1, 2, and 3. '
+                      'If a problem counts from 1 and includes both ends, its range from `l` to `r` is `[l - 1, r)` here.',
+    'Range `[l, r)` of `x`': 'the whole numbers from `l` up to `r - 1`. The range `[1, 4)` holds 1, 2, and 3. If a problem includes both ends `l` and `r`, this is the range `[l, r + 1)` here.',
+    'Prefix': 'the elements from the start of a list up to some position. The prefix of length 2 of the list 3, 1, 4 is 3, 1.',
+    'Operation': 'a struct from [`000-monoids.hpp`](000-monoids.md) whose function `op` combines two values. `Sum<lng>` adds them, and `Min<int>` takes the smaller one.',
+    'Operation with changes': 'a struct from [`000-monoids.hpp`](000-monoids.md) whose function `op` combines two elements. It also says what a change does to an element. '
+                              '`RangeAddRangeMin<int>` adds a number to each element of a range, and finds the minimum of a range.',
     'Neutral value': 'the value that changes nothing when it is combined with another. It is 0 for `Sum`, and the greatest possible number for `Min`.',
     'Change': 'something that happens to every element of a range at once, such as adding 5 to each.',
     'Condition `pred`': 'a function that gets the result of a range, such as its sum, and returns `true` or `false`. '
-                        'If it returns `false` for a range, it must also return `false` for every longer range that contains this one.',
+                        'If it returns `false` for a range, it must also return `false` for every longer range that contains this one. '
+                        'So a limit on the sum, such as `s <= 14`, works only if no element is negative.',
     'Version': 'one state of the data. The versions have the numbers 0, 1, 2, and so on, in the order in which they were made.',
     'Leader of a group': 'one element of the group that stands for all of them. Two elements are in the same group exactly when their groups have the same leader.',
+    'Id': 'the number of a line. The first line added has the id 0, the next one has the id 1, and so on.',
     'Line `{m, b}`': 'the function `m * x + b`. The line `{2, 1}` has the value 7 at `x = 3`.',
     'Segment': 'a line that counts only at the positions of a range `[l, r)`.',
     'Parabola': 'the function `a * (x - p)^2 + c`. With `a = 1`, `p = 3`, and `c = 2`, it has the value 3 at `x = 4`.',
@@ -76,9 +83,11 @@ ALIASES = {'lng': 'a whole number with 64 bits', 'ulng': 'a whole number with 64
            'lll': 'a whole number with 128 bits'}
 # the first words of every paragraph the tool writes, by which it finds them again
 WHICH_NOTE = 'This table shows the most common tasks, and the code for each.'
+INCLUDE_NOTE = 'To use this header, write'
 STEP_NOTE = 'The note above each step says what the step does.'
 KNOW_NOTE = 'The most important points come first.'
 LITE_NOTE = 'These versions are shorter, so you can type them by hand.'
+COPY_NOTE = 'The tool [`grab`](<../../09-Contest Testing/10-grab.py>) prints any function or struct with all the code it needs. You only need this part if you cannot run it.'
 READ_NOTE = '**Reading the Table:**'
 NAMES, SYMBOLS = '**Names in the Calls:**', '**Symbols in the Last Column:**'
 TYPE_NOTE = '- **Type:** the paler text under a call is the type of its result.'
@@ -86,7 +95,9 @@ COST_NOTE = '- **Time and Memory:** both are for one call. Memory does not count
 CTOR_NOTE = '- **Constructor:** its row shows the time to build the object and the memory the object keeps.'
 LABEL_NOTE = {'amortized': '- **Amortized:** the average over all calls, so a single call can take longer.',
               'expected': '- **Expected:** the average over the random choices that the code makes.',
-              'per call': '- **Per call:** the time for one call of a function of the struct, such as `op`. The memory below it is for the struct and one element.'}
+              'per call': '- **Per call:** the time for one call of a function of the struct, such as `op`. The memory below it is for the struct and one element.',
+              'in calls of': '- **In calls of `M`:** the number of times that the code calls the functions of `M`. Multiply it by the time of one such call.',
+              'beside': '- **Beside `M`:** the time of the functions of `M` comes on top of this time.'}
 COST = 'Time<br><span class="more">Memory</span>'
 CAP = 88  # characters of a cell line, and the lines of a function above which it needs a row in the Lite table
 RESULT = re.compile(r'^(?!\s*//)(.*?;)\s*// ([=≈]) (.*)$')
@@ -247,7 +258,7 @@ def cell(text):
     parts = re.split(r'(`[^`]+`)', text)
     for i, p in enumerate(parts):
         if i % 2:
-            parts[i] = '<code>' + html.escape(p[1:-1], quote=False) + '</code>'
+            parts[i] = '<code>' + html.escape(p[1:-1], quote=False).replace('](', ']&#40;') + '</code>'  # a lambda is no link
         else:
             p = re.sub(r'\*(\w+)\*', r'<i>\1</i>', big_o(html.escape(p, quote=False)) if 'O(' in p else html.escape(p, quote=False))
             parts[i] = p
@@ -365,6 +376,9 @@ def rows_in(section, kind):
 def title(label):
     """A label in Title Case: `PATH SUMS` gives Path Sums."""
     words = label.split(' ')
+    for w in re.findall(r'\b[A-Z]{1,4}\b', label):
+        if w not in SPELLED | SHORT and w.lower() not in SMALL:
+            raise Problem(f'the label word `{w}` is short: add it to SPELLED of 09-overview.py if it is an abbreviation, else to SHORT')
     fix = lambda w, edge: w if w in SPELLED and not (w.lower() in SMALL and not edge) or re.search(r'\d', w) else (
         w.lower() if w.lower() in SMALL and not edge else '-'.join(p.capitalize() for p in w.split('-')))
     return ' '.join(fix(w, i in (0, len(words) - 1)) for i, w in enumerate(words))
@@ -811,9 +825,9 @@ def strip_fixed(section):
     """A section without the sentences and tables the tool writes."""
     out = re.sub(r'<table class="overview">.*?</table>', '\0', section, flags=re.S)
     out = re.sub(rf'(?m)^{re.escape(READ_NOTE)}\n+(?:- .*(?:\n|\Z))+', '', out)
-    for start in (WHICH_NOTE, STEP_NOTE, KNOW_NOTE, LITE_NOTE, '**Lines** counts'):
+    for start in (WHICH_NOTE, INCLUDE_NOTE, STEP_NOTE, KNOW_NOTE, LITE_NOTE, '**Lines** counts'):
         out = re.sub(rf'(?m)^{re.escape(start)}.*\n?', '', out)
-    out = re.sub(r'(?m)^\*\*`\w+`:\*\*\n?', '', out)
+    out = re.sub(r'(?m)^\*\*[^*\n]+:\*\*\n+(?=\0)', '', out)  # the names above a table
     return re.sub(r'\n{3,}', '\n\n', out).strip('\n')
 
 
@@ -825,17 +839,18 @@ def alias_note(prose, shown):
 
 def which_note(prose, shown, linked):
     """The introduction of Which One to Use: what the columns hold, and the integer types, since it is the first part with code."""
-    return ' '.join([WHICH_NOTE] + ['The last column links an example.'] * linked + ['The part Functions below lists everything in this header.'] + alias_note(prose, shown))
+    return ' '.join([WHICH_NOTE] + ['The last column links an example.'] * linked + ['The part [Functions](#functions) lists everything in this header.'] + alias_note(prose, shown))
 
 
-def step_note(prose, shown):
+def step_note(prose, shown, rel):
     """The introduction of How to Use It: how to read a result, the integer types where no Which One to Use stands above, and what
     the first block is for."""
     body = '\n'.join(b for _, b in prose)
     code = re.findall(r'(?ms)^```cpp\n(.*?)^```$', dict(prose).get('How to Use It', ''))
-    out = [STEP_NOTE, 'A result stands behind its line: `// = 12` means that the line gives 12' + (', and `≈` marks a rounded result.' if re.search(r'// ≈ ', body) else '.')]
+    out = [STEP_NOTE, 'The comment after a line shows its result: `// = 12` means that the line gives 12' + (', and `≈` marks a rounded result.' if re.search(r'// ≈ ', body) else '.')]
     if 'Which One to Use' not in dict(prose):
         out += alias_note(prose, shown)
+    out.insert(0, f'{INCLUDE_NOTE} `#include "{rel}"` at the top of your program. The path starts at the folder of the library.')
     groups = re.split(r'(?m)^#### ', dict(prose).get('How to Use It', ''))
     if len(groups) > 2 and code:
         made = {m[1] for l in code[0].split('\n') for m in [DECLARED.match(l) or re.match(r'(?:[\w:<>, ]+ )(\w+)\((?:const |int |lng |M )', l)] if m}
@@ -883,7 +898,8 @@ def from_text(text):
 
 
 def groups_of(rows, src):
-    """[(struct or None, [(group, rows)])], the rows of the function table under their groups in the order of the file."""
+    """[(labelled struct or None, [(group, rows)])] in the order of the file: the rows of the function table under their groups, and a part
+    of its own for each labelled struct."""
     names = variables([c for r in rows for c in r.calls], src)
     entities = {id(r): [entity(c, src, names, r.of) for c in r.calls] for r in rows}
     order, labelled, head = src.group_order(), src.labelled(), src.head
@@ -891,6 +907,11 @@ def groups_of(rows, src):
     results = {t.name for t in head.root.members if t.kind == 'type' and not {'S', 'T'} & set(components(head.bound(t)))}
     built = {e.owner for es in entities.values() for e in es if e.owner} - results
     own = {m.name: m for m in head.root.members if m.name}
+
+    def meant(name):
+        """The labelled struct that an alias of it names (`RollbackLazySegmentTree` is a `LazySegmentTree`), else the declaration itself."""
+        under = src.underlying(name) if own[name].kind == 'alias' else None
+        return under[1] if under and under[0] is head and under[1].name in labelled else own[name]
 
     def using(name):
         """The group of the first declaration below a type that uses it."""
@@ -926,11 +947,12 @@ def groups_of(rows, src):
             node = own.get(e.struct)
             if node is None:
                 raise Problem(f'`{r.calls[0]}`: `{e.owner}` is not declared in this header')
-            if e.owner in labelled:
+            node = meant(e.struct)
+            if node.name in labelled:
                 for label, ms in head.groups(node):
                     if label and any(n in ms for _, n in e.nodes):
-                        return (title(label), e.owner)
-            return place(e.struct, node)
+                        return (title(label), node.name)
+            return place(node.name, node)
         h, n = e.nodes[0]
         if n.kind == 'friend':
             t = next(t for t in layout.types(head.root) if n in t.members)
@@ -944,8 +966,14 @@ def groups_of(rows, src):
         e = entities[id(r)][0]
         nodes = [n for h, n in e.nodes if h is head] or [n for _, n in e.nodes]
         first = min((n.first for n in nodes), default=0)
-        t = own.get(e.struct) if e.owner else next((t for t in layout.types(head.root) if any(n in t.members for n in nodes)), None)
-        return (t.first if t else first, 0 if e.kind == 'type' and not e.owner else 1 if e.kind == 'ctor' else 2, first)
+        t = (meant(e.struct) if e.struct in own else None) if e.owner else next((t for t in layout.types(head.root) if any(n in t.members for n in nodes)), None)
+        at = (first, 0)
+        if t and e.owner and not any(h is head for h, _ in e.nodes):  # inherited: where its base has it, above the next method that the struct writes itself
+            h, n = e.nodes[0]
+            base = next((b.members for b in layout.types(h.root) if n in b.members), [])
+            lines = {m.name: m.first for m in reversed(t.public()) if m.name}
+            at = (next((lines[m.name] for m in base if m.first > n.first and m.name in lines), t.last) - 0.5, n.first)
+        return (t.first if t else first, 0 if e.kind == 'type' and not e.owner else 1 if e.kind == 'ctor' else 2, at)
 
     by = collections.defaultdict(list)
     for r in sorted(rows, key=position):
@@ -953,19 +981,20 @@ def groups_of(rows, src):
         if g not in order:
             order.append(g)
         by[g].append(r)
-    out = [(None, [(name, by[name, None]) for name, struct in order if struct is None and by.get((name, None))])]
-    for s in labelled:
-        out.append((s, [(name, by[name, struct]) for name, struct in order if struct == s and by.get((name, struct))]))
-    return [(s, g) for s, g in out if g], entities
+    out = []
+    for name, struct in order:
+        if by.get((name, struct)):
+            if not out or out[-1][0] != struct:
+                out.append((struct, []))
+            out[-1][1].append((name, by[name, struct]))
+    return out, entities
 
 
 def headings(tables, src):
-    """The `####` headings the examples need, in the order of the file: one per group, none when there is one group."""
-    shown = {(name, s) for s, gs in tables for name, _ in gs}
-    order = [g for g in src.group_order() if g in shown] + [g for g in shown if g not in src.group_order()]
-    several = len({s for s, _ in tables if s}) > 1
-    clash = collections.Counter(name for name, _ in order)
-    return [f'{s}: {name}' if s and (several or clash[name] > 1) else name for name, s in order] if len(order) > 1 else []
+    """The `####` headings the examples need, in the order of the file: one per group, none when there is one group. A label of a struct
+    carries the struct's name when the file has other groups too."""
+    order = [(name, s) for s, gs in tables for name, _ in gs]
+    return [f'{s}: {name}' if s and len(tables) > 1 else name for name, s in order] if len(order) > 1 else []
 
 
 def align(block):
@@ -1012,7 +1041,8 @@ def build(doc, prose, tables, copy, sizes, old=()):
                     cells.append((attributes(r), (code(r.calls) + (f'<br><code class="more">{html.escape(kind, quote=False)}</code>' if kind else ''), text(r.lines),
                                                   '<br>'.join(time) + f'<br><span class="more">{"<br>".join(memory)}</span>')))
                 shown.append((name if len(heads) else None, cells))
-            parts.append((f'**`{struct}`:**\n\n' if struct and len(grouped) > 1 else '') + table(['Call', 'Gives', COST], shown, (COST,)))
+            names = [f'`{struct}`'] if struct else [f'`{name}`' if src.named(name) else name for name, _ in groups]
+            parts.append((f'**{listed(names)}:**\n\n' if len(grouped) > 1 else '') + table(['Call', 'Gives', COST], shown, (COST,)))
         notes = [READ_NOTE + '\n', TYPE_NOTE, COST_NOTE, *([CTOR_NOTE] if ctor else []), *(n for w, n in LABEL_NOTE.items() if w in labels)]
         return '\n'.join(notes), '\n\n'.join(parts)
 
@@ -1067,7 +1097,7 @@ def build(doc, prose, tables, copy, sizes, old=()):
                 body = made[0] + '\n\n' + body.replace('\0', made[1])
             else:
                 body = body.replace('\0', made)
-        note = {'Which One to Use': which_note(prose, shown, bool(heads)), 'How to Use It': step_note(prose, shown), 'Good to Know': KNOW_NOTE,
+        note = {'Which One to Use': which_note(prose, shown, bool(heads)), 'How to Use It': step_note(prose, shown, src.rel), 'Good to Know': KNOW_NOTE,
                 'Lite Forms': f'{LITE_NOTE} They stand in `{Path(src.lite_rel).name}` and need only one other file, the template `01-template.hpp`. Results and times are the same unless the table says otherwise.'}.get(name)
         if note:
             body = note + '\n\n' + body
@@ -1216,8 +1246,9 @@ def copy_model(doc, tables):
                 n = e.struct
                 if e.nodes[0][1].kind == 'friend':
                     n = next(t.name for t in layout.types(src.head.root) if e.nodes[0][1] in t.members)
-                (plain_types.add(n) if e.kind == 'type' and not {'S', 'T'} & set(components(e.nodes[0][0].bound(e.nodes[0][1]))) else wanted.append(n))
-        order = {m.name: k for k, (scope, m) in reversed(list(enumerate(layout.flat(src.head.root)))) if not scope}
+                result = e.kind == 'type' and e.nodes[0][1].kind == 'type' and not {'S', 'T'} & set(components(e.nodes[0][0].bound(e.nodes[0][1])))
+                (plain_types.add(n) if result else wanted.append(n))
+        order = {m.name or layout.exported(m): k for k, (scope, m) in reversed(list(enumerate(layout.flat(src.head.root)))) if not scope}
         entries.append((home, sorted(dict.fromkeys(wanted), key=lambda n: order.get(n.removesuffix('Lite') if lite else n, len(order)))))
     with tempfile.TemporaryDirectory(prefix='cp-overview-') as work, concurrent.futures.ThreadPoolExecutor(4) as pool:
         jobs = [(h, n) for h, names in entries for n in names]
@@ -1271,22 +1302,27 @@ def copy_model(doc, tables):
 def copy_section(doc, model):
     """The text under `### Copying by Hand`."""
     src = doc.src
+    file = f'[`{Path(src.rel).name}`](<../{Path(src.rel).name}>)'
     items = [r for _, rows in model for r in rows]
     if len(items) == 1 and len(items[0][0]) == len(items[0][2]) == 1:
         name = items[0][0][0]
-        return f'You only need this if you cannot run `grab`. Paste `01-Core/01-template.hpp`. Then paste all of `{name}`, lines {spans(layout.pieces(src.head)[name])} of `{src.rel}`.'
+        return f'{COPY_NOTE} Paste `01-Core/01-template.hpp`. Then paste all of `{name}`, lines {spans(layout.pieces(src.head)[name])} of {file}.'
     shared = next(([next((r for r in rows if len(r[2]) > 1), rows[0])] for t, rows in model if t == 'Shared Pieces'), None)
     space = next(((s[0], s[1]) for t, rows in sorted(model, key=lambda g: g[0] == 'Shared Pieces') for r in rows for s in r[2] if s[0] not in ('', 'all')), None)
     steps = ['Paste `01-Core/01-template.hpp`.',
-             'Find your function in the list and paste its pieces from top to bottom. The numbers behind a name are its first and last line.']
+             'Find your function in the list and paste its pieces from top to bottom. '
+             f'The numbers after a name are its first and last line in {file}' + (', or in the file that its row names.' if any(r[1] for r in items) else '.')
+             + (' A row under Lite File counts the lines of the Lite file.' if any(t == 'Lite File' for t, _ in model) else '')]
     if shared:
         steps.append(f'"All of `{shared[0][0][0]}`" means every step in the row of `{shared[0][0][0]}`. That row also links its file.')
     if space:
         steps.append(f'"In `{space[0]}`" means that the pieces go inside that namespace. Write the namespace around them yourself, as shown below.')
+    if re.search(r'(?m)^- \*\*Operation(?: with changes)?:\*\*', doc.over):
+        steps.append('Paste your operation too, such as `Sum`. Its pieces are in the list of [`000-monoids.hpp`](000-monoids.md#copying-by-hand).')
     steps.append('Paste every piece only once, even if two functions need it.')
-    out = ['You only need this if you cannot run `grab`.', '\n'.join(f'{i}. {s}' for i, s in enumerate(steps, 1))]
+    out = [COPY_NOTE, '\n'.join(f'{i}. {s}' for i, s in enumerate(steps, 1))]
     if space:
-        out.append(f'```cpp\nnamespace {space[0]} {{\n    // Paste {listed(space[1])} here.\n}} // namespace {space[0]}\n```')
+        out.append(f'```cpp\nnamespace {space[0]} {{\n    // Paste the pieces here, such as `{space[1][0]}`.\n}} // namespace {space[0]}\n```')
     groups = []
     for label, rows in model:
         home = {'This File': src.head, 'Lite File': src.lite}.get(label)
@@ -1491,6 +1527,12 @@ def rule_violations(doc):
         return [f'Overview: {doc.rel}: no `{OPEN}` before `{CLOSE}`']
     if not re.match(rf'# [^\n]+\n\n{OPEN}\n', doc.text):
         say(f'`{OPEN}` is the first section, with nothing between it and the title')
+    if doc.text.split('\n', 1)[0] != f'# {doc.path.stem}.hpp':
+        say(f'the title is the name of the header, `# {doc.path.stem}.hpp`')
+    index = doc.path.parent.parent / '00-index.md'
+    row = re.search(rf'(?m)^\| `{re.escape(doc.path.stem)}\.hpp` \|.*$', index.read_text(encoding='utf-8')) if index.is_file() else None
+    if row and '](' in row[0] and f'[guide](Docs/{doc.path.name})' not in row[0]:
+        say(f'its row in `00-index.md` links it as `[guide](Docs/{doc.path.name})`')
     parts = sections(doc.over)
     names = [n for n, _ in parts[1:]]
     want = [p for p in PARTS if p in names or p in ('How to Use It', 'Functions', 'Copying by Hand') or p == 'Lite Forms' and doc.src.lite]
@@ -1505,7 +1547,7 @@ def rule_violations(doc):
         say(f'the summary has {words(summary)} words, more than 100')
     if doc.src.lite and not summary.strip().endswith(LITE_LINK) or not doc.src.lite and LITE_LINK in summary:
         say(f'the summary {"ends with" if doc.src.lite else "has no Lite file for"} "{LITE_LINK}"')
-    _terms(terms, say)
+    _terms(terms, say, doc.rel, doc.src.root)
     for t in re.findall(r'(?m)^- (.*)$', terms):
         if not re.match(r'\*\*[^*]+:\*\* \S', t):
             say(f'a term is a bold word with a colon, then its meaning: {t[:60]}')
@@ -1536,6 +1578,7 @@ def rule_violations(doc):
         say(f'a table or a result column is not what the tool writes (09-overview.py write): {(b[k:k + 1] or ["end"])[0][:140]}')
     entities |= {id(new): entities[id(r)] for r in [r for _, gs in grouped for _, rs in gs for r in rs] for new in tables['functions'] if new.calls == r.calls}
     _coverage(doc, tables, entities, say)
+    _page(doc, tables, entities, say)
     _names(doc, tables, body, say)
     _tables(doc, tables, {r.calls[0]: entities[id(r)][0] for _, gs in grouped for _, rs in gs for r in rs}, heads, say)
     _examples(doc, tables, heads, say)
@@ -1558,7 +1601,74 @@ def rule_violations(doc):
     return out
 
 
-def _terms(terms, say):
+@functools.lru_cache(maxsize=None)
+def told(root):
+    """{term: {document: text}} of every Overview of the library, to compare what two documents say about one word."""
+    out = collections.defaultdict(dict)
+    for p in sorted(Path(root).glob('0[1-7]-*/Docs/*.md')):
+        text = p.read_text(encoding='utf-8')
+        if f'\n{OPEN}\n' in text:
+            head = text.split(f'\n{OPEN}\n', 1)[1].split('\n### ', 1)[0]
+            for m in re.finditer(r'(?m)^- \*\*([^*]+):\*\* (.*)$', head.partition('**Terms:**')[2]):
+                out[m[1]][f'{p.parents[1].name}/Docs/{p.name}'] = m[2]
+    return out
+
+
+def _page(doc, tables, entities, say):
+    """The order of the finished page against the header alone, so that a mistake of the tool that writes the tables shows: every group
+    once, the structs and functions of each table in the order of the header, each method of a labelled struct under its label, and a
+    copy row for every struct, function and alias of the function table."""
+    src, head = doc.src, doc.src.head
+    body = dict(sections(doc.over))
+    lines = {}
+    for scope, m in layout.flat(head.root):
+        if not scope and (m.name or layout.exported(m)):
+            lines.setdefault(m.name or layout.exported(m), m.first)
+
+    def top(e):
+        """The line of the struct or function at file scope a row belongs to; an alias of a labelled struct counts as that struct."""
+        name = e.struct
+        if e.nodes[0][1].kind == 'friend':
+            name = next((t.name for t in layout.types(head.root) if e.nodes[0][1] in t.members), name)
+        under = src.underlying(name)
+        if under and under[0] is head and under[1].name in src.labelled():
+            name = under[1].name
+        return name, lines.get(name)
+
+    last, was = 0, ''
+    for r in tables.get('functions', []):
+        name, at = top(entities[id(r)][0])
+        if at and at < last:
+            say(f'the function table shows `{name}` below `{was}`, unlike the header')
+        last, was = (at, name) if at else (last, was)
+    for part in ('Functions', 'Copying by Hand', 'Lite Forms'):
+        for one in re.findall(r'<table class="overview">.*?</table>', body.get(part, ''), re.S):
+            for g, k in collections.Counter(re.findall(r'<th rowspan="\d+">(.*?)</th>', one)).items():
+                if k > 1:
+                    say(f'the group {g} stands in {k} places of the table under {part}')
+    labels = {(t.name, m.name): title(l) for t in layout.types(head.root) if t.name in src.labelled() for l, ms in head.groups(t) if l for m in ms}
+    group = ''
+    for l in body.get('Functions', '').split('\n'):
+        if m := re.search(r'<th rowspan="\d+">(.*?)</th>', l):
+            group = m[1]
+        for r in rows_in(l, 'functions') if l.startswith('<tr') else []:
+            es = next((entities[id(x)] for x in tables.get('functions', []) if x.key() == r.key()), [])
+            for e in es:
+                want = labels.get((top(e)[0], e.name)) if e.kind == 'member' and e.name != 'operator' else None
+                if want and want != group:
+                    say(f'`{r.calls[0]}` stands under {group}, but its label in the header is {want}')
+    have = {n for l in body.get('Copying by Hand', '').split('\n') if '<ol>' in l for n in re.findall(r'<code>(\w+)</code>', l.split('<ol>')[0])}
+    result = lambda e: e.kind == 'type' and e.nodes[0][1].kind == 'type' and not {'S', 'T'} & set(components(e.nodes[0][0].bound(e.nodes[0][1])))
+    need = {top(e)[0] if e.nodes[0][1].kind == 'friend' else e.struct for r in tables.get('functions', []) for e in entities[id(r)] if not result(e)}
+    if have and (missing := sorted(n for n in need - have if n in lines)):
+        say(f'the copy list has no row for {", ".join(missing)}')
+    for name, stem in re.findall(r'\[`(\w+)(?:<[^`]*>)?`\]\((?:<)?(\d{3}-\w+)\.md', doc.over):
+        target = src.path.with_name(f'{stem}.hpp')
+        if target.is_file() and not re.search(rf'\b{name}\b', target.read_text(encoding='utf-8')):
+            say(f'a link names `{name}`, which {stem}.hpp does not hold')
+
+
+def _terms(terms, say, me=None, root=ROOT):
     """The Terms: a shared one word for word, each after those its text uses, and none for a name the tool explains."""
     list_ = [(m[1], m[2]) for m in re.finditer(r'(?m)^- \*\*([^*]+):\*\* (.*)$', terms)]
     for k, (head, text) in enumerate(list_):
@@ -1566,6 +1676,8 @@ def _terms(terms, say):
             say(f'the term {head} says what the word means, without "you"')
         if head in TERMS and text != TERMS[head]:
             say(f'the term {head} reads the same in every document: {TERMS[head]}')
+        elif me and (other := next((d for d, text_ in told(root)[head].items() if d != me and text_ != text), None)):
+            say(f'the term {head} reads otherwise in {other}: one word has one meaning')
         if head.strip('`') in ALIASES:
             say(f'the introduction of How to Use It explains {head}, so it is no term')
         for later, _ in list_[k + 1:]:

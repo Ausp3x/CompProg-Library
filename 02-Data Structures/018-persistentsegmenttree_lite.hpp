@@ -22,10 +22,10 @@ struct PersistentSegmentTreeLite {
     void reserve(int nodes) { t.reserve(size_t(nodes) + 1); }
     void reset() { t.erase(t.begin() + 1, t.end()); roots.assign(1, 0); }
 
-    int nodeCount() const { return int(t.size()) - 1; }
-    int versionCount() const { return int(roots.size()); }
     T get(int v, lng i) const { assert(0 <= i && i < n); return prod(v, i, min(i, n - 1) + 1); }
     T allProd(int v) const { assert(0 <= v && v < versionCount()); return t[roots[v]].x; }
+    int versionCount() const { return int(roots.size()); }
+    int nodeCount() const { return int(t.size()) - 1; }
 
     int set(int v, lng i, const T &x) {
         assert(0 <= v && v < versionCount() && 0 <= i && i < n);
@@ -121,10 +121,10 @@ struct PersistentLazySegmentTreeLite {
     void reserve(int nodes) { t.reserve(size_t(nodes) + 1); }
     void reset() { t.erase(t.begin() + 1, t.end()); roots.assign(1, 0); }
 
-    int nodeCount() const { return int(t.size()) - 1; }
-    int versionCount() const { return int(roots.size()); }
     T get(int v, lng i) const { assert(0 <= i && i < n); return prod(v, i, min(i, n - 1) + 1); }
     T allProd(int v) const { assert(0 <= v && v < versionCount()); return t[roots[v]].x; }
+    int versionCount() const { return int(roots.size()); }
+    int nodeCount() const { return int(t.size()) - 1; }
 
     int set(int v, lng i, T x) {
         assert(0 <= v && v < versionCount() && 0 <= i && i < n);

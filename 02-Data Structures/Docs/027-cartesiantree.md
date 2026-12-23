@@ -1,4 +1,4 @@
-# 027-cartesiantree.hpp — Evidence
+# 027-cartesiantree.hpp
 
 ## Overview
 
@@ -6,13 +6,13 @@ This header builds the Cartesian tree of a list. The smallest element of the lis
 
 **Terms:**
 
-- **Range `[l, r)`:** the positions from `l` up to `r - 1`. The position `r` itself is not included. The range `[1, 4)` holds the positions 1, 2, and 3.
+- **Range `[l, r)`:** the positions from `l` up to `r - 1`, where the first element has position 0. The range `[1, 4)` holds the positions 1, 2, and 3. If a problem counts from 1 and includes both ends, its range from `l` to `r` is `[l - 1, r)` here.
 - **Subtree of `i`:** the element at position `i` and all elements below it in the tree. They always form a range of the list.
 - **Depth:** the number of steps from the root down to an element. The root has the depth 0.
 
 ### How to Use It
 
-The note above each step says what the step does. A result stands behind its line: `// = 12` means that the line gives 12.
+To use this header, write `#include "02-Data Structures/027-cartesiantree.hpp"` at the top of your program. The path starts at the folder of the library. The note above each step says what the step does. The comment after a line shows its result: `// = 12` means that the line gives 12.
 
 ```cpp
 // Build the tree of the list 4, 2, 5, 1, 3.
@@ -32,6 +32,11 @@ t.rightChild;                                  // = {-1, 2, -1, 4, -1}
 // Read which positions belong to the subtree of position 1. They form the range [0, 3),
 // so the element at position 1 is the smallest one in this range.
 t.range[1];                                    // = (0, 3)
+
+// Count the ranges whose smallest element is the one at position 1. They start at 0 or 1,
+// and they stop before 2 or 3.
+auto [l, r] = t.range[1];
+(1 - l + 1) * (r - 1);                         // = 4
 
 // Build the tree with the greatest element at the root. The element 5 is at position 2.
 cartesianTree(a, std::greater<int>()).root;    // = 2
@@ -66,7 +71,8 @@ The most important points come first.
 
 - **Editing the tree:** do not change `t` before you call `lcaRmqBridge(t)`. If `t` is no longer a tree, the lists are wrong, or the program crashes.
 - **Equal elements:** the leftmost one stands above the others. Write `cartesianTree(a, std::less_equal<int>())` if the rightmost one must stand above the others.
-- **Range of `i`:** `t.range[i]` ends directly before the next smaller element on each side. On the left, it also ends at an equal element.
+- **Range of `i`:** on the right, `t.range[i]` stops before the next smaller element. On the left, it stops before the next smaller or equal one. So each range of the list counts for exactly one of its smallest elements.
+- **Deep trees:** the tree of a sorted list is a chain of all its elements. A recursive function that walks down such a tree can run out of stack memory. The list `tour` of `lcaRmqBridge(t)` holds such a walk without recursion.
 - **Empty list:** `t.root` is then -1, and all lists are empty.
 - **Only the minimum:** if you only need the smallest element of many ranges, use [`SparseTable`](004-sparsetable.md).
 - **Only the neighbours:** if you only need the nearest smaller elements, use [`previousSmaller` and `nextSmaller`](008-monotone_stack.md).
@@ -92,10 +98,10 @@ The most important points come first.
 
 ### Copying by Hand
 
-You only need this if you cannot run `grab`.
+The tool [`grab`](<../../09-Contest Testing/10-grab.py>) prints any function or struct with all the code it needs. You only need this part if you cannot run it.
 
 1. Paste `01-Core/01-template.hpp`.
-2. Find your function in the list and paste its pieces from top to bottom. The numbers behind a name are its first and last line.
+2. Find your function in the list and paste its pieces from top to bottom. The numbers after a name are its first and last line in [`027-cartesiantree.hpp`](<../027-cartesiantree.hpp>).
 3. Paste every piece only once, even if two functions need it.
 
 <details>

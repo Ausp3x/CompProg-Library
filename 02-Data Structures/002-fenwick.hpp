@@ -26,10 +26,10 @@ struct Fenwick {
             if (p < n) { a[p] -= a[i]; }}
         return a;}
 
+    void set(int i, T x) { add(i, x - get(i)); }
     void add(int i, T x) {
         assert(0 <= i && i < n);
         for (; uint(i) < uint(n); i |= i + 1) { v[i] += x; }}
-    void set(int i, T x) { add(i, x - get(i)); }
 
     T prefixSum(int r) const {
         assert(0 <= r && r <= n);

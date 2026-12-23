@@ -50,9 +50,9 @@ struct LazySegmentTree {
     // --- MUTATION ---
 
     void set(int p, const S &x) { assert(0 <= p && p < n); p += base; pushPath(p); d[p] = x; pullPath(p); }
-    void apply(int p, const F &f) { assert(0 <= p && p < n); p += base; pushPath(p); d[p] = m.mapping(f, d[p]); pullPath(p); }
     // R: the element at p becomes op(itself, x)
     void combine(int p, const S &x) { assert(0 <= p && p < n); p += base; pushPath(p); d[p] = m.op(d[p], x); pullPath(p); }
+    void apply(int p, const F &f) { assert(0 <= p && p < n); p += base; pushPath(p); d[p] = m.mapping(f, d[p]); pullPath(p); }
     void apply(int l, int r, const F &f) {
         assert(0 <= l && l <= r && r <= n);
         if (l == r) { return; }

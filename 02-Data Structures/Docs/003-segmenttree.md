@@ -1,4 +1,4 @@
-# 003-segmenttree.hpp — Evidence
+# 003-segmenttree.hpp
 
 ## Overview
 
@@ -6,26 +6,28 @@ This header keeps a list. You can change single elements, and combine the elemen
 
 **Terms:**
 
-- **Range `[l, r)`:** the positions from `l` up to `r - 1`. The position `r` itself is not included. The range `[1, 4)` holds the positions 1, 2, and 3.
-- **Operation:** a struct from [`000-monoids.hpp`](000-monoids.md) whose function `op` combines two values. `Sum<int>` adds them, and `Min<int>` takes the smaller one.
+- **Range `[l, r)`:** the positions from `l` up to `r - 1`, where the first element has position 0. The range `[1, 4)` holds the positions 1, 2, and 3. If a problem counts from 1 and includes both ends, its range from `l` to `r` is `[l - 1, r)` here.
+- **Operation:** a struct from [`000-monoids.hpp`](000-monoids.md) whose function `op` combines two values. `Sum<lng>` adds them, and `Min<int>` takes the smaller one.
 - **Neutral value:** the value that changes nothing when it is combined with another. It is 0 for `Sum`, and the greatest possible number for `Min`.
-- **Condition `pred`:** a function that gets the result of a range, such as its sum, and returns `true` or `false`. If it returns `false` for a range, it must also return `false` for every longer range that contains this one.
+- **Condition `pred`:** a function that gets the result of a range, such as its sum, and returns `true` or `false`. If it returns `false` for a range, it must also return `false` for every longer range that contains this one. So a limit on the sum, such as `s <= 14`, works only if no element is negative.
 
 ### Which One to Use
 
-This table shows the most common tasks, and the code for each. The part Functions below lists everything in this header.
+This table shows the most common tasks, and the code for each. The part [Functions](#functions) lists everything in this header. The library writes `lng` for a whole number with 64 bits.
 
 <table class="overview">
 <tr><th>You Want To</th><th>Use</th></tr>
 <tr><td>Change single elements, and find the minimum, the sum, or a similar result of a range</td><td><code>SegmentTree&lt;Min&lt;int&gt;&gt; t(a)</code><br><code>t.set(i, x)</code><br><code>t.prod(l, r)</code></td></tr>
+<tr><td>Find the first element from position <code>l</code> on that is at least <code>x</code></td><td><code>SegmentTree&lt;Max&lt;int&gt;&gt; t(a)</code><br><code>t.maxRight(l, [x]&#40;int y) { return y &lt; x; })</code></td></tr>
+<tr><td>Add <code>x</code> to one element</td><td><code>t.set(i, t.get(i) + x)</code></td></tr>
 <tr><td>Change many elements at once, at positions in increasing order</td><td><code>t.setManySorted({{i, x}, {j, y}})</code></td></tr>
-<tr><td>Start with a value <code>x</code>, and update it with every element of a range by your function <code>act</code></td><td><code>t.fold(l, r, x, act)</code></td></tr>
+<tr><td>Go through a range from left to right, and update a value <code>x</code> with your function <code>act</code></td><td><code>t.fold(l, r, x, act)</code></td></tr>
 <tr><td>Find the longest range that starts at <code>l</code> and has a result that <code>pred</code> accepts</td><td><code>t.maxRight(l, pred)</code></td></tr>
 </table>
 
 ### How to Use It
 
-The note above each step says what the step does. A result stands behind its line: `// = 12` means that the line gives 12.
+To use this header, write `#include "02-Data Structures/003-segmenttree.hpp"` at the top of your program. The path starts at the folder of the library. The note above each step says what the step does. The comment after a line shows its result: `// = 12` means that the line gives 12.
 
 ```cpp
 // Include one more header. It holds `Min`, `Sum`, and many other operations.
@@ -77,6 +79,29 @@ s.tree[5];                                       // = 17
 ```
 
 ```cpp
+// Build a tree that finds maximums, from the same list 5, 2, 7, 3, 6.
+SegmentTree<Max<int>> top(a);
+
+// Start at position 1, and extend the range to the right as long as its maximum is less than 6.
+// So the result is the first position from 1 on whose element is at least 6.
+top.maxRight(1, [](int x) { return x < 6; });    // = 2
+
+// No such element is at least 8, so the result is the length of the list.
+top.maxRight(1, [](int x) { return x < 8; });    // = 5
+
+// `MaxSubarray` finds the greatest sum of elements that stand next to each other.
+// It needs a leaf for each element, so turn every element of the list into one.
+vector<MaxSubarray<int>::S> leaves;
+for (int x : a) { leaves.push_back(MaxSubarray<int>::leaf(x)); }
+SegmentTree<MaxSubarray<int>> best(leaves);
+
+// Replace the element at position 1 by -9. The new element must be a leaf too.
+// The greatest sum is now 7 + 3 + 6.
+best.set(1, MaxSubarray<int>::leaf(-9));
+best.allProd().best;                             // = 16
+```
+
+```cpp
 // Write an operation of your own that joins two strings.
 // `Monoid` takes its neutral value, the empty string, and the function.
 auto join = [](string x, string y) { return x + y; };
@@ -86,9 +111,10 @@ Monoid strings{string(), join};
 SegmentTree w(vector<string>{"a", "b", "c"}, strings);
 w.prod(0, 2);                               // = "ab"
 
-// Start with "x", and go through the elements from left to right. Append each one to the string.
-auto append = [](string x, string y) { return x + y; };
-w.fold(0, 3, string("x"), append);          // = "xabc"
+// Start with 10, and add the length of every element. This joins no strings,
+// so it is faster than `prod`.
+auto addLength = [](int x, string y) { return x + int(y.size()); };
+w.fold(0, 3, 10, addLength);                // = 13
 
 // Start with "x", and go through the elements from right to left. Put each one in front.
 // Here, the function gets the element first and the string so far second.
@@ -101,9 +127,11 @@ w.foldRight(0, 3, string("x"), prepend);    // = "abcx"
 The most important points come first.
 
 - **Your own operation:** `op(op(x, y), z)` and `op(x, op(y, z))` must be equal for all elements. Otherwise the results are wrong. `op(x, y)` and `op(y, x)` may differ.
-- **Valid positions:** a position must be inside the list, and a range needs `0 <= l <= r <= n`. Otherwise the program stops at an `assert`.
+- **Large numbers:** every result must fit the type of the elements. If a sum can be greater than about 2 billion, use `SegmentTree<Sum<lng>>` with a `vector<lng>`. A `vector<int>` does not compile there.
+- **Valid positions:** a position must be inside the list of length `n`, and a range needs `0 <= l <= r <= n`. Otherwise the program stops at an `assert`.
 - **Sorted changes:** the positions for `setManySorted` must be in increasing order. Otherwise the program stops at an `assert`. If a position occurs twice, its last value counts.
 - **Empty range:** its result is the neutral value. The condition for `maxRight` and `minLeft` must accept it.
+- **One element:** `SegmentTree<Min<int>> t{5}` is a list with the single element 5. `SegmentTree<Min<int>> t(5)` is a list of five neutral values.
 - **Printing:** `cout << t` writes the elements, separated by spaces.
 
 ### Functions
@@ -135,10 +163,10 @@ The most important points come first.
 <tr data-seen="b1e1b6dd"><td><code>t.allProd()</code><br><code class="more">const S &amp;</code></td><td>The result of the whole list</td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="f0db71b2"><td><code>t.values()</code><br><code class="more">vector&lt;S&gt;</code></td><td>All elements in order</td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
 <tr data-seen="b49be745" data-bound="U; O(1)"><td><code>t.set(i, x)</code><br><code class="more">void</code></td><td>Replaces the element at position <code>i</code> by <code>x</code></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="69a09510" data-bound="U; O(1)"><td><code>t.apply(i, x)</code><br><code class="more">void</code></td><td>Replaces the element at position <code>i</code> by the element combined with <code>x</code></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="69a09510" data-bound="U; O(1)"><td><code>t.apply(i, x)</code><br><code class="more">void</code></td><td>Replaces the element at position <code>i</code> by the element combined with <code>x</code><br>With <code>Sum</code>, this adds <code>x</code>. With <code>Min</code>, it keeps the smaller one</td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="7b3ecdf3"><td><code>t.setManySorted(changes)</code><br><code class="more">void</code></td><td>Replaces many elements at once<br><code>changes</code> is a list of pairs: a position, and its new value</td><td class=time>O(<i>k</i> + <i>d</i> log&nbsp;(2 <i>n</i> / <i>d</i>))<br><span class="more">O(<i>k</i>)</span></td></tr>
 <tr data-seen="10a2e9c0" data-bound="Q; O(1)"><td><code>t.prod(l, r)</code><br><code class="more">S</code></td><td>The result of the range <code>[l, r)</code>, combined from left to right</td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="bcc277a9" data-bound="Q; O(log(n + 1))"><td><code>t.prodIds(l, r)</code><br><code class="more">vector&lt;int&gt;</code></td><td>The numbers of the stored blocks that make up the range <code>[l, r)</code>, from left to right<br><code>t.tree[id]</code> is the result of the block <code>id</code></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(log&nbsp;<i>n</i>)</span></td></tr>
+<tr data-seen="bcc277a9" data-bound="Q; O(log(n + 1))"><td><code>t.prodIds(l, r)</code><br><code class="more">vector&lt;int&gt;</code></td><td>The numbers of the stored blocks that make up the range <code>[l, r)</code>, from left to right<br><code>t.tree[id]</code> is the result of the block <code>id</code><br><span class="more">Use it to join a vertex of a graph to a whole range with few edges</span></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(log&nbsp;<i>n</i>)</span></td></tr>
 <tr data-seen="73a11274" data-bound="Q; O(1)"><td><code>t.fold(l, r, x, act)</code><br><code class="more">X</code></td><td>Starts with <code>x</code>, and goes through the range <code>[l, r)</code> from left to right<br>Replaces <code>x</code> by <code>act(x, y)</code>, where <code>y</code> is one element or the result of several<br><code>act(act(x, y), z)</code> must be equal to <code>act(x, op(y, z))</code><br><span class="more">Use it when <code>act</code> is faster than <code>op</code>, such as a vector times a matrix</span></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="fc298bc9" data-bound="Q; O(1)"><td><code>t.foldRight(l, r, x, act)</code><br><code class="more">X</code></td><td>Starts with <code>x</code>, and goes through the range <code>[l, r)</code> from right to left<br>Replaces <code>x</code> by <code>act(y, x)</code>, where <code>y</code> is one element or the result of several<br><code>act(y, act(z, x))</code> must be equal to <code>act(op(y, z), x)</code><br><span class="more">Use it when <code>act</code> is faster than <code>op</code>, such as a matrix times a vector</span></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="f50f9dbc" data-bound="Q; O(1)"><td><code>t.maxRight(l, pred)</code><br><code class="more">int</code></td><td>The greatest <code>r</code> for which <code>pred</code> accepts the result of the range <code>[l, r)</code><br><code>l</code> if <code>pred</code> does not accept the element at <code>l</code></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
@@ -153,7 +181,7 @@ You pass the operation as a function, and its neutral value after it.
 
 ```cpp
 // Find the smallest element of the range [1, 4) of the list 5, 2, 7, 3, 6.
-// INT_MAX is the neutral value, since every int is at most as great.
+// INT_MAX is the neutral value, because no int is greater.
 SegmentTreeLite<int> tl(a, [](int x, int y) { return min(x, y); }, INT_MAX);
 tl.prod(1, 4);    // = 2
 ```
@@ -162,16 +190,17 @@ tl.prod(1, 4);    // = 2
 
 <table class="overview">
 <tr><th>Call</th><th>What Is Different</th><th>Lines</th></tr>
-<tr data-seen="0b2dde1c"><td><code>SegmentTreeLite&lt;int&gt; tl(a, op, e)</code></td><td>Takes a function <code>op</code> and its neutral value <code>e</code> instead of an operation such as <code>Min&lt;int&gt;</code><br>Has no <code>foldRight</code>, <code>setManySorted</code>, and <code>prodIds</code><br>Cannot be printed with <code>cout</code></td><td class=time>79</td></tr>
+<tr data-seen="0b2dde1c"><td><code>SegmentTreeLite&lt;int&gt; tl(a, op, e)</code></td><td>Takes a function <code>op</code> and its neutral value <code>e</code> instead of an operation such as <code>Min&lt;int&gt;</code><br>Has no <code>foldRight</code>, <code>setManySorted</code>, or <code>prodIds</code><br>Write <code>[]</code> before the function, not <code>[&amp;]</code>. If you need <code>[&amp;]</code>, leave out <code>&lt;int&gt;</code><br>Cannot be printed with <code>cout</code></td><td class=time>79</td></tr>
 </table>
 
 ### Copying by Hand
 
-You only need this if you cannot run `grab`.
+The tool [`grab`](<../../09-Contest Testing/10-grab.py>) prints any function or struct with all the code it needs. You only need this part if you cannot run it.
 
 1. Paste `01-Core/01-template.hpp`.
-2. Find your function in the list and paste its pieces from top to bottom. The numbers behind a name are its first and last line.
-3. Paste every piece only once, even if two functions need it.
+2. Find your function in the list and paste its pieces from top to bottom. The numbers after a name are its first and last line in [`003-segmenttree.hpp`](<../003-segmenttree.hpp>). A row under Lite File counts the lines of the Lite file.
+3. Paste your operation too, such as `Sum`. Its pieces are in the list of [`000-monoids.hpp`](000-monoids.md#copying-by-hand).
+4. Paste every piece only once, even if two functions need it.
 
 <details>
 <summary>Show the List</summary>
