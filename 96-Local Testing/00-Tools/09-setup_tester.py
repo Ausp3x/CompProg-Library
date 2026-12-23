@@ -31,7 +31,7 @@ problems joined and probe skipped below the floor) -> test_check_*;
 probe (compiler build failure and nonzero run with flags and the 256 MB cap, real compilers; systemd-run exact
 memory.max; gh auth exit code; the PyYAML and libclang imports (passing, failing with its last error line, not run);
 ccache --print-stats against its limit (below, at and over 90% by exact fractions, unlimited,
-garbled, partial or empty stats, an unrunnable or failing ccache, CONFIGURED); site engine; fonts; TeX packages through kpsewhich; qemu without and with a cross
+garbled, partial or empty stats, an unrunnable or failing ccache, CONFIGURED); site engine; cmarkgfm; fonts; TeX packages through kpsewhich; qemu without and with a cross
 compiler and QEMU_LD_PREFIX; bwrap overlay probe (exact command in a /var/tmp/cp-setup- scratch directory removed afterwards,
 the file in the upper layer only, a failing or silent bwrap, the real bwrap); mewt exact pin from 04-mutation.py (match,
 other version, silent or missing); Chromium started headless (exact command with its own profile and TMPDIR, removed afterwards; the
@@ -651,6 +651,15 @@ class Probe(Base):
             with patch.object(S, 'module', return_value=site) as module:
                 self.eq(S.probe(TOOL['site engine'], 'mkdocs'), want, engine=found)
             self.eq(module.call_args[0], ('setup_site', '98-Team Notebook/06-site.py'))
+
+    def test_probe_cmarkgfm(self):
+        """It counts in python3 or in the Python of any engine found, and in no other."""
+        site = SimpleNamespace(ENGINES={'a': {}, 'b': {}, 'c': {}}, interpreter=lambda exe: {'/a': ['/py/a'], '/b': None}[exe])
+        for has, want in (('python3', []), ('/py/a', []), (None, ['neither python3 nor a site engine imports cmarkgfm'])):
+            with patch.object(S, 'module', return_value=site), patch.object(S.shutil, 'which', lambda e: {'a': '/a', 'b': '/b'}.get(e)), \
+                    patch.object(S, 'out', side_effect=lambda cmd: (int(cmd[0] != has), '')) as out:
+                self.eq(S.probe(TOOL['cmarkgfm'], 'python3'), want, has=has)
+            self.assertTrue(all(c[0][0][1:] == ['-c', 'import cmarkgfm'] for c in out.call_args_list))
 
     def test_probe_fonts(self):
         cfg = {'body_font': 'Body Sans', 'code_font': 'Code Mono'}

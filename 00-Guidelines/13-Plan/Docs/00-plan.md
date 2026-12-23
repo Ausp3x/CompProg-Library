@@ -74,7 +74,7 @@ Every row without a date ran on 2026-12-23, seed 1, each tester capping itself a
 
 ## Limits and Handoffs
 
-- `06-site_tester.py` fails two cases of `test_heading_pipeline_python_markdown` on Python-Markdown 3.11.4; the site code is untouched here (follow-up on SUP08).
+None.
 
 ## History
 

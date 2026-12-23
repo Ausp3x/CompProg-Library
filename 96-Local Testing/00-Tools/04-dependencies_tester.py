@@ -424,6 +424,9 @@ class Fixtures(Base):
         alone = set(CORE) - set(labels.values())
         self.assertEqual(alone, {DEPS.TEMPLATE, "01-Core/08-modintmini.hpp"})
         self.assertEqual(tail, "%% 2 other headers in 01-Core include only the template")
+        node = next(iter(labels))
+        plain, linked = DEPS.chart(g, "01-Core"), DEPS.chart(g, "01-Core", {labels[node]: "x.html", "03-Geometry/none.hpp": "y.html"})
+        self.assertEqual(sorted(linked.splitlines()), sorted([*plain.splitlines(), f'  click {node} "x.html"']))
 
     def run_cli(self, *args, root=None):
         return subprocess.run([sys.executable, str(root or ROOT) + "/98-Team Notebook/05-dependencies.py", *args],

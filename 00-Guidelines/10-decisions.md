@@ -870,3 +870,12 @@ The third follow-up, filed by `/finish GE01`, changed a skill's tools: `/package
 Records how SUP35 carried out the user decision of 2026-12-05 (Comment Shapes Everywhere, above), no new rule: the validator holds Python modules to the comment shapes as it holds headers.
 
 - **What Changed.** `03-consistency.py` checks each `.py` file in `CONVERTED` for the shapes, the 120 characters, docstrings and the line length of [03-cpp.md](03-cpp.md) (Style, as [04-python.md](04-python.md) asks), and `--braces` does so for a converted module; [03-cpp.md](03-cpp.md) (Comments, Enforcement) and [05-testing.md](05-testing.md) (Layout and Modes) say so in one phrase each. `01-template.hpp` is held to its motto line.
+
+## 2026-12-23 Site Markdown as on GitHub
+
+Asked during `/package SUP08`, which closes the limits recheck of the site generator ([00-site.md](<../98-Team Notebook/Docs/00-site.md>)), the user decided (user decisions 2026-12-23):
+
+- **Written Heading Ids.** The generator writes every heading's id into the page (`## Title {#title}`, read by the `attr_list` extension) in place of its port of Python-Markdown's inline rules (user decision 2026-10-25), which broke when Python-Markdown went from 3.11.2 to 3.11.4.
+- **Every Markdown Form.** The generator reads all the forms its limits listed: headings underlined or inside quotes, items and admonitions, link titles, nested brackets, reference links, indented code, code spans over two lines, raw HTML and display math.
+
+Comparing the copied documents with GitHub's own parser then showed at least 99 of 190 displayed differently, mostly nested lists flattened by the renderer's indentation of four, so the generator reads every document by GitHub's rules and rewrites it whole for the renderer (`98-Team Notebook/_06_markdown.py`; decided by the session). Repeated heading ids are numbered `-1` as on GitHub, before `_1`. No rule or skill text changes; `.claude/skills/setup-check/setup_check.py` declares two more tools (`CLAUDE.md`, Toolchain): OpenSSH, which resolves an SSH alias in the site's repository links, and `cmarkgfm`, GitHub's parser, which the site tester compares with (decided by the session).

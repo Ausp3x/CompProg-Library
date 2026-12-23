@@ -36353,6 +36353,49 @@
       "provided_by": "session",
       "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
       "committed": false
+    },
+    {
+      "file": "14-Web Pages/085-github_cmark_gfm-spec.txt",
+      "title": "GitHub Flavored Markdown Spec 0.29",
+      "source_page": "https://raw.githubusercontent.com/github/cmark-gfm/7fe8904ee31fa24b772ae565c4908b1394850de6/test/spec.txt",
+      "download_url": "https://raw.githubusercontent.com/github/cmark-gfm/7fe8904ee31fa24b772ae565c4908b1394850de6/test/spec.txt",
+      "downloaded": "2026-12-23",
+      "bytes": 216680,
+      "sha256": "7d8e5814befec287ac116786d81ff14e0adc9b13295b4494649e995408fd871c",
+      "cited_in": [
+        "98-Team Notebook/Docs/00-site.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "CC-BY-SA 4.0",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/085-github_flet_slugger-fixtures.json",
+      "title": "github-slugger 2.0.0: headings and the ids GitHub gave them (test/fixtures.json)",
+      "source_page": "https://raw.githubusercontent.com/Flet/github-slugger/2.0.0/test/fixtures.json",
+      "downloaded": "2026-12-24",
+      "bytes": 66789,
+      "sha256": "26e59aec9fb3adee7a56445049ef2d537126b28581802903b529d2556778b248",
+      "cited_in": [
+        "98-Team Notebook/Docs/00-site.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/085-github_html_pipeline-toc_filter.rb",
+      "title": "html-pipeline 2.14.3: heading ids (lib/html/pipeline/toc_filter.rb)",
+      "source_page": "https://raw.githubusercontent.com/gjtorikian/html-pipeline/v2.14.3/lib/html/pipeline/toc_filter.rb",
+      "downloaded": "2026-12-24",
+      "bytes": 2362,
+      "sha256": "5ce810ef8de1152c30aa0fa23618a13bbb5a3809664db0a604972c919f74bd01",
+      "cited_in": [
+        "98-Team Notebook/Docs/00-site.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
     }
   ]
 }

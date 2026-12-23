@@ -67,6 +67,7 @@ TOOLS = [  # need: None when required, else the optional feature; exes: alternat
     Tool('Chromium', 'headless pages', ('chromium', 'chromium-browser'), None, 'chromium-browser', 'chromium'),  # pages only a browser renders
     Tool('Python', None, ('python3',), (3, 11), 'python3', 'python'),  # the scripts' floor: tomllib (07-judge.py)
     Tool('git', None, ('git',), (2, 31), 'git', 'git'),  # rev-parse --path-format (merge_pr.py); merge --no-autostash (worktree.py) 2.27
+    Tool('OpenSSH client', 'site links', ('ssh',), None, 'openssh-client', 'openssh'),  # 06-site.py: the host behind an SSH alias in origin
     Tool('ripgrep', None, ('rg',), None, 'ripgrep', 'ripgrep'),
     Tool('ccache', 'test build cache', ('ccache',), None, 'ccache', 'ccache'),
     Tool('bubblewrap', None, ('bwrap',), None, 'bubblewrap', 'bubblewrap'),
@@ -82,6 +83,8 @@ TOOLS = [  # need: None when required, else the optional feature; exes: alternat
     Tool('Node.js', 'notebook page test', ('node', 'nodejs'), None, 'nodejs', 'nodejs'),
     Tool('site engine', 'site', ('zensical', 'mkdocs'), None, 'pipx && pipx install zensical',
          'python-pipx && pipx install zensical'),
+    Tool('cmarkgfm', 'site tests against GitHub', ('python3',), None, 'pipx && pipx install zensical && pipx inject zensical cmarkgfm',
+         'python-cmarkgfm'),  # GitHub's Markdown parser: oracle of 06-site_tester.py
     Tool('oj-bundle', 'online expansion', ('oj-bundle',), None, 'pipx && pipx install online-judge-verify-helper',
          'python-pipx && pipx install online-judge-verify-helper'),
     Tool('libclang', 'grab pruning and extraction checks', ('python3',), None, 'python3-clang', 'clang'),  # import clang.cindex (09-Contest Testing/10-grab.py)
@@ -238,6 +241,10 @@ def probe(tool, exe):
     if tool.name == 'site engine':
         found = module('setup_site', '98-Team Notebook/06-site.py').engine()
         return [found] if isinstance(found, str) else []
+    if tool.name == 'cmarkgfm':  # 06-site_tester.py takes it from a site engine's Python or its own
+        site = module('setup_site', '98-Team Notebook/06-site.py')
+        pythons = [[exe], *(py for e in site.ENGINES if (found := shutil.which(e)) and (py := site.interpreter(found)))]
+        return [] if any(out([*py, '-c', 'import cmarkgfm'])[0] == 0 for py in pythons) else ['neither python3 nor a site engine imports cmarkgfm']
     if exe == 'qemu-aarch64':
         cross = shutil.which('aarch64-linux-gnu-g++')
         if not cross:

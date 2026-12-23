@@ -1,68 +1,47 @@
 #!/usr/bin/env python3
-# Third-party: the BACKTICK pattern and heading-id oracle follow Python-Markdown (BSD-3-Clause); see THIRD-PARTY.md.
-"""Checks for 98-Team Notebook/06-site.py, the documentation-site generator for Zensical and MkDocs Material.
+"""Checks for 98-Team Notebook/06-site.py, the documentation-site generator for Zensical and MkDocs Material, and its
+Markdown module _06_markdown.py.
 
 quick: every unit and fixture test (pure helpers, git helpers on throw-away repositories, Site pages and targets, href,
 link, relink, per-source heading ids, folder overviews and folder articles, header pages with Complexity, dependencies,
 home page, files/nav/YAML, orphan articles, generate, engine() on fake engines, CLI with the engine call patched out),
-5 seeded random fixture trees, the Python-Markdown heading-id oracle, Renderer (fixed and seeded fuzzed headings and
-table rows checked against Python-Markdown itself; 400 headings per alphabet, 300 token headings and 300 tables, 3000,
-2000 and 2000 in full, 40, 30 and 20 per --rounds in stress), the strict fixture builds (one per engine
-executable: valid site, broken anchor and missing page fail, privacy plugin leaves no CDN URL when online), and every
-repository oracle on a temporary generation of the real tree (inventory page set, evidence sections, Complexity
-bullets, link and anchor resolution, per-source anchored links, Markdown rules, typing orders and line counts, includes
-and includers, last-commit dates, heading ids) without the repository build.
+5 seeded random fixture trees, Renderer (the fixed forms, 1500 random inline texts and 500 random block documents; 8000 and
+3000 in full, 100 and 40 per --rounds in stress), the strict fixture builds (one per engine executable: valid site, broken
+anchor and missing page fail, privacy plugin leaves no CDN URL when online), an offline look at a built page in Chromium,
+and every repository oracle on the generated pages of the real tree (inventory page set, evidence sections, Complexity
+bullets, link and anchor resolution, per-source anchored links, Markdown rules, typing orders and line counts, includes and
+includers, last-commit dates, heading ids, every copied document as GitHub shows it, chart links) without the repository
+build.
 full: quick plus 20 random trees and the strict build of the repository site with its built heading ids, per engine.
 stress: full plus --rounds random trees (default 200; random include DAGs, tiers, notes, articles, folder articles,
 complexity lines, evidence documents with random unicode, repeated and page-colliding headings, code spans, fences of
 both kinds and links of every kind), three of them also built strictly with every engine.
 Engines: every distinct executable (by real path) named `zensical` or `mkdocs` in any PATH directory, not only the
-first, plus the paths in CP_SITE_ENGINES (os.pathsep-separated); each build test runs once per executable and SKIPs an
-engine with none or an executable whose `#!` Python lacks the engine's modules. Builds run in a temporary directory,
-which is also their working directory (the privacy plugin caches there). engine()/CLI tests use fake engine scripts in a
-temporary bin directory (PATH = that directory) whose `#!` names bare venvs, with stub zensical, material or pymdownx
+first on PATH, plus those named in CP_SITE_ENGINES (paths separated by os.pathsep); each builds the fixtures and, in
+full mode, the repository site. An absent engine SKIPs its builds. Engine-choice tests use fake executables and fake
 packages, created once per run; they never start an engine or a server.
-Oracles: hand-computed fixture pages and engine messages; an independent heading-id scanner (pymdownx.superfences fence
-rule: a bare closing line of the same run, an unclosed opener is text; Python-Markdown hash headings and toc text with
-the pre-3.11 BACKTICK_RE code-span pass, a formulation independent of the generator's 3.11 scanner) validated against Python-Markdown (the `#!` Python of an engine, else this one, when it
-imports markdown, pymdownx and yaml) and against built HTML; per-source anchors located by finding each copied document's
-lines (links as labels) on its page; an independent link resolver over the generated files; a regex inventory parse; an
-os.walk include scanner; an independent complexity-line parser; byte newline counts; `git log -1` per file. Modes/seeds
-also come from CP_TEST_MODE/CP_TEST_SEED. Without Python-Markdown and yaml the oracle and YAML tests SKIP. No test
-writes into the repository: generation goes to temporary directories, CLI tests use a module copy whose ROOT is a
-fixture. Failing tests print the seed, mode and retained fixture directory. Tests whose docstrings start with
-"Regression (SUP08)" reproduce fixed defects of 06-site.py.
+Oracles: hand-computed fixture pages, rewritten texts and engine messages; GitHub's own parser (cmarkgfm, in an engine's
+`#!` Python or this one) for what a document shows, against the rewritten document in Python-Markdown (the `#!` Python of an
+engine, else this one, when it imports markdown, pymdownx and yaml), and for the text of its headings; Python-Markdown for
+formulas, boxes and the ids of every page; built HTML; an independent reader of headings, ids, fences and code spans;
+per-source anchors located by finding the words of each copied document's lines on its page; an independent link resolver
+over the generated files; a regex inventory parse; an os.walk include scanner; an independent complexity-line parser; byte
+newline counts; `git log -1` per file. Modes/seeds also come from CP_TEST_MODE/CP_TEST_SEED. Without cmarkgfm, or
+Python-Markdown and yaml, the tests that need them SKIP. No test writes into the repository: generation goes to temporary
+directories, CLI tests use a module copy whose ROOT is a fixture. Failing tests print the seed, mode and retained fixture
+directory. Tests whose docstrings start with "Regression (SUP08)" reproduce fixed defects of 06-site.py.
 
-Feature map: Emphasis/Heading -> test_emphasis_python_markdown, test_heading_pipeline_python_markdown; cells/table_rows
--> test_table_cell_links, test_math_and_escaped_links;
-slug -> test_slug_cases, test_code_span_rule; heading_ids/anchors -> test_anchors_cases,
-test_anchors_python_markdown_domain, test_anchors_python_markdown_edge_cases, test_repo_heading_ids,
-test_build_fixture_strict, test_repo_strict_build_and_ids, test_random_trees; sections -> test_sections_cases,
-test_repo_evidence_sections, test_random_trees; trimmed -> test_trimmed_cases, test_trimmed_title_after_blank_lines;
-complexity -> test_complexity_cases, test_header_complexity, test_repo_complexity, test_repo_complexity_code_spans,
-test_random_trees; items -> test_items_cases, test_header_page_dsu, test_repo_operations; page_name/folder_slug ->
-test_names, test_repo_pages_match_inventory; repository/git/tracked -> test_repository_urls, test_missing_git,
-test_tracked_files_only; changed -> test_changed_dates, test_header_last_commit_git_fixture, test_repo_last_commit; Site
-pages/targets -> test_site_pages_targets, test_random_trees; href/link -> test_href_and_link, test_anchors_per_source;
-map_ids/per-source anchors -> test_anchors_per_source, test_folder_article, test_inventory_anchor_beside_folder_article,
-test_repo_copied_anchor_links, test_random_trees; relink -> test_relink_cases, test_relink_code_span_rule,
-test_header_page_dsu, test_repo_links_resolve, test_random_trees; folder overview and folder article ->
-test_overview_pages, test_folder_article; header page -> test_header_page_dsu, test_header_page_python,
-test_header_section_order, test_header_complexity; dependencies -> test_dependencies_sections, test_repo_dependencies;
-home -> test_home_page; files/nav/YAML/plugins/assets -> test_files_nav_yaml, test_files_orphan_articles,
-test_article_assets_and_images; generate -> test_generate_writes_only_out; engine -> test_engine_choice; run/CLI ->
-test_cli_generate, test_cli_engine_commands, test_cli_missing_engines, test_cli_orphan_exit,
-test_cli_honours_patched_site; Markdown rules -> test_fixture_markdown_rules_and_links, test_repo_markdown_rules;
-builds -> test_build_fixture_strict, test_build_broken_anchor_fails, test_build_privacy_self_hosted,
-test_repo_strict_build_and_ids.
+The feature-to-test map is in 98-Team Notebook/Docs/00-site.md.
 """
 from __future__ import annotations
 
 import argparse
 import contextlib
+import functools
 import html
 import importlib.util
 import io
+import itertools
 import json
 import os
 import posixpath
@@ -70,12 +49,14 @@ import random
 import re
 import shutil
 import socket
+import string
 import subprocess
 import sys
 import tempfile
 import time
 import unicodedata
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import quote, unquote
@@ -87,14 +68,14 @@ _00_memory_cap.ensure()
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "98-Team Notebook" / "06-site.py"
-SCRIPTS = ("98-Team Notebook/06-site.py", "98-Team Notebook/05-dependencies.py", "00-Guidelines/13-Plan/plan.py")
+SCRIPTS = ("98-Team Notebook/06-site.py", "98-Team Notebook/_06_markdown.py", "98-Team Notebook/05-dependencies.py", "00-Guidelines/13-Plan/plan.py")
 ARTICLES = "98-Team Notebook/Articles"
 REPO = "https://github.com/u/r"
 GRAB = "09-Contest Testing/10-grab.py"
 MODE, SEED, ROUNDS = "full", 42, 200
 FULL_ONLY = {"test_repo_strict_build_and_ids"}
 LINK = re.compile(r"\[([^\]]+)\]\((<[^>]+>|[^\s)]+)\)")
-LABELED = re.compile(r"\[((?:[^\[\]`\n]|`[^`\n]*`)+)\]\((?:<[^>\n]+>|[^\s)]+)\)")  # label without brackets, one line
+LABELED = re.compile(r"""!?\[((?:[^\[\]`]|`[^`]*`)*)\]\(\s*(?:<[^>\n]*>|(?:[^\s()]|\([^\s()]*\))*)(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)""")
 TIERS = ["Basic", "Advanced", "Esoteric"]
 TOPICS = ["Basic", "Trees", "Guide", "Half-Planes, and Hulls"]  # topic names, some an article's section names too
 
@@ -108,6 +89,9 @@ def load(path: Path, name: str):
 
 SITE = load(TOOL, "site_under_test")
 DEPS = SITE.DEPS
+MD = SITE.MD
+EXTENSIONS = ["admonition", "attr_list", "sane_lists", "tables", "pymdownx.details", "pymdownx.highlight",
+              "pymdownx.arithmatex", "pymdownx.superfences", "toc"]  # those of the site's configuration
 
 
 def write(root: Path, files: dict[str, str]) -> None:
@@ -121,52 +105,43 @@ def count_lines(path: Path) -> int:
     return data.count(b"\n") + (bool(data) and not data.endswith(b"\n"))
 
 
-def delink(text: str) -> str:
-    """Every one-line `[label](url)` replaced by its label (labels hold no brackets, code spans allowed)."""
-    return LABELED.sub(r"\1", text)
+def readable(text: str) -> str:
+    """A generated page in the marks its sources use: without the ids written on its headings, the entities as characters
+    and the emphasis tags as `*`, `**` and `~~`."""
+    text = re.sub(r"(?m)^(.*#.*) \{#[^ }]+\}$", r"\1", text)
+    text = re.sub(r"</?(em|strong|del|code)>", lambda m: {"em": "*", "strong": "**", "del": "~~", "code": "`"}[m[1]], text)
+    return re.sub(r"&#(\d+);", lambda m: chr(int(m[1])), text)
+
+
+@functools.lru_cache(maxsize=2048)
+def words(text: str) -> tuple[str, ...]:
+    """Per line of a document or page, its letters and digits, each link as its label: what copying must keep whatever
+    the markup is written with (a heading without any: its line). A line that defines a link is empty."""
+    text = re.sub(r"<input [^>]*checked>", "x", re.sub(r"<br>|<input [^>]*disabled>|<b></b>", "", readable(text)))
+    while (new := LABELED.sub(r"\1", text)) != text:
+        text = new
+    lines = ["" if not f and re.match(r" {0,3}\[[^\]]+\]:\s*\S+", l) else l for l, f in zip(text.split("\n"), in_fence(text))]
+    return tuple("".join(c for c in html.unescape(l) if c.isalnum()) or "".join(l.split()) * l.startswith("#") for l in lines)
 
 
 def fence_run(line: str) -> tuple[str, int, str]:
-    s = line.lstrip(" \t")
+    s = line.lstrip(" \t>")
     c = s[:1]
     n = len(s) - len(s.lstrip(c)) if c in ("`", "~") else 0
     return c, n, s[n:]
 
 
-HEADER = re.compile(r"""(?:\s*\.?[\w#.+-]+(?!\S))?(?:\s*\{.*\}|((?:\s*[A-Za-z]\w*(?:=(?:"[^"]*"|'[^']*'))?(?!\S))+))?\s*""")
-
-
-def header_ok(rest: str) -> bool:
-    """A superfences fence header: language, then `{...}` or only options pymdownx.highlight accepts with valid values
-    (hl_lines ranges, linenums digits, title, title_mode; a bare key's value is the key itself)."""
-    m = HEADER.fullmatch(rest)
-    if not m:
-        return False
-    options = {}  # superfences keeps the last value of a repeated option
-    for opt in re.finditer(r"""([A-Za-z]\w*)(=(?:"([^"]*)"|'([^']*)'))?""", m[1] or ""):
-        options[opt[1]] = opt[3] if opt[3] is not None else opt[4] if opt[2] else opt[1]
-    for key, value in options.items():
-        if key not in ("hl_lines", "linenums", "title", "title_mode") or key == "hl_lines" and not re.fullmatch(r"[\d\- \t]+", value) \
-                or key == "linenums" and not value[:1].isdigit():
-            return False
-    return True
-
-
 def in_fence(md: str) -> list[bool]:
-    """Per line, whether it belongs to a fenced block under superfences' rules: a run of 3+ backticks or tildes with a
-    valid header (HEADER: an optional language, then attributes or `name[=quoted]` options) opens a block only if a
-    later bare line of exactly that run closes it (an unclosed opener is text)."""
-    lines, out, fence = md.split("\n"), [], None
-    for i, line in enumerate(lines):
+    """Per line, whether it belongs to a fenced block by CommonMark's rules: a run of 3 or more backticks (no other
+    backtick on the line) or tildes opens it, a bare run of as many or more of them, or the end, closes it."""
+    out, fence = [], None
+    for line in md.split("\n"):
         c, n, rest = fence_run(line)
+        out.append(bool(fence) or n >= 3 and not (c == "`" and "`" in rest))
         if fence:
-            out.append(True)
-            if (c, n) == fence and not rest.strip():
-                fence = None
-        elif n >= 3 and header_ok(rest) and any(fence_run(l)[:2] == (c, n) and not fence_run(l)[2].strip() for l in lines[i + 1:]):
-            out.append(True); fence = (c, n)
-        else:
-            out.append(False)
+            fence = None if c == fence[0] and n >= fence[1] and not rest.strip() else fence
+        elif out[-1]:
+            fence = (c, n)
     return out
 
 
@@ -175,70 +150,102 @@ def outside(md: str):
     return [line for line, f in zip(md.split("\n"), in_fence(md)) if not f]
 
 
-BACKTICK = re.compile(r"(?:(?<!\\)((?:\\{2})+)(?=`+)|(?<!\\)(`+)(.+?)(?<!`)\2(?!`))")  # Python-Markdown's BACKTICK_RE
-ESCAPABLE = "\\`*_{}[]()>#+-.!|"  # Python-Markdown's escaped characters with the tables extension
+def code_pass(text: str) -> list[tuple[int, int, str]]:
+    """(start, end, text) of each code span by CommonMark's rules: a run of backticks, none of them escaped, up to the next
+    run of the same length; a run without one is literal."""
+    out, i = [], 0
+    while i < len(text):
+        if text[i] != "`":
+            i += 1 + (text[i] == "\\")
+            continue
+        n = len(text[i:]) - len(text[i:].lstrip("`"))
+        end = next((m.end() for m in re.finditer("`+", text[i + n:]) if len(m[0]) == n), None)
+        if end:
+            body = text[i + n:i + end]
+            out.append((i, i + n + end, body[1:-1] if body[0] == body[-1] == " " and body.strip() else body))
+        i += n + (end or 0)
+    return out
 
 
-def code_pass(text: str) -> list[tuple[int, int, str, bool]]:
-    """Python-Markdown's first inline pass, which searches BACKTICK_RE from the start again after stashing each match
-    behind a placeholder (so a backtick after an escaped-backslash pair opens a span, and an opening run may backtrack
-    to fewer backticks): (start, end, literal text, whether a code span) in text order; a pair run is literal halved
-    backslashes."""
-    work, out = text, []
-    while m := BACKTICK.search(work):
-        out.append((m.start(), m.end(), "\\" * (len(m[1]) // 2) if m[1] else m[3].strip(), not m[1]))
-        work = work[:m.start()] + "\0" * (m.end() - m.start()) + work[m.end():]
-    return sorted(out)
+def tag_end(text: str, i: int) -> int:
+    """The end of the CommonMark tag, comment or angle-bracket link that starts at `text[i]`, or 0 when none does."""
+    if text.startswith("<!--", i):
+        return text.find("-->", i) + 3 if "-->" in text[i:] else 0
+    if m := re.compile(r"<(?:[A-Za-z][A-Za-z0-9.+-]+:[^\s<>]*|[^\s<>@]+@[^\s<>]+|/[A-Za-z][A-Za-z0-9-]*\s*)>").match(text, i):
+        return m.end()
+    if not (m := re.compile(r"<[A-Za-z][A-Za-z0-9-]*").match(text, i)):
+        return 0
+    i = m.end()
+    while m := re.compile(r"\s+[A-Za-z_:][\w.:-]*").match(text, i):  # the attributes, one by one
+        i = m.end()
+        if v := re.compile(r"\s*=\s*(?:\"[^\"]*\"|'[^']*'|[^\s\"'=<>`]+)").match(text, i):
+            i = v.end()
+    m = re.compile(r"\s*/?>").match(text, i)
+    return m.end() if m else 0
 
 
 def heading_id(text: str) -> str:
-    """Python-Markdown toc text (code spans and backslash-escaped characters literal; elsewhere `_`/`__` emphasis
-    dropped, then links as labels, entities decoded; whitespace collapsed), then pymdownx slugify(case="lower")."""
+    """The heading's text (code spans and backslash-escaped characters literal; elsewhere links, images and tags dropped,
+    entities decoded) as GitHub forms its id, no `_` beside a hyphen or an end."""
     lit, plain, last = [], [], 0  # literal pieces become numbered private-use tokens while the markup is processed
-    for a, b, literal, _ in code_pass(text) + [(len(text), len(text), None, False)]:
+    for a, b, literal in code_pass(text) + [(len(text), len(text), None)]:
         i = last
         while i < a:
-            if text[i] == "\\" and i + 1 < a and text[i + 1] in ESCAPABLE:
+            if text[i] == "\\" and i + 1 < a and text[i + 1] in string.punctuation:
                 lit.append(text[i + 1]); plain.append(chr(0x100000 + len(lit) - 1)); i += 2
             else:
                 plain.append(text[i]); i += 1
         if literal is not None:
             lit.append(literal); plain.append(chr(0x100000 + len(lit) - 1))
         last = b
-    text = re.sub(r"(?<![0-9A-Za-z_])(__?)(?=\S)(.+?)(?<=\S)\1(?![0-9A-Za-z_])", r"\2", "".join(plain))
-    text = html.unescape(LINK.sub(r"\1", text))
-    text = "".join(lit[ord(c) - 0x100000] if ord(c) >= 0x100000 else c for c in text)
-    text, out, i = " ".join(text.split()), [], 0
+    text, out, i = LINK.sub(r"\1", re.sub(r"!\[[^\]]*\]\([^)]*\)", "", "".join(plain))), [], 0
     while i < len(text):
-        if text[i] == "<" and ">" in text[i:]:
-            i = text.index(">", i) + 1
+        if text[i] == "<" and (end := tag_end(text, i)):
+            i = end
         else:
             out.append(text[i]); i += 1
-    text = unicodedata.normalize("NFC", "".join(out)).strip().lower()
-    return "".join("-" if c == " " else c for c in text if c.isalnum() or c in "_- ")
+    return github_id("".join(lit[ord(c) - 0x100000] if ord(c) >= 0x100000 else c for c in html.unescape("".join(out))))
 
 
-def line_ids(md: str) -> dict[int, str]:
-    """Line index -> id of each heading outside fences, made unique in document order (`x`, `x_1`, `x_2`)."""
-    used, out = set(), {}
-    for i, (line, fenced) in enumerate(zip(md.split("\n"), in_fence(md))):
-        level = 0 if fenced else min(6, len(line) - len(line.lstrip("#")))
-        if level:  # Python-Markdown: no space needed after the hashes; a closing run of hashes at the very end is dropped
-            a = heading_id(line[level:].rstrip("#").strip())
-            while not a or a in used:
-                head, sep, tail = a.rpartition("_")
-                a = f"{head}_{int(tail) + 1}" if sep and re.fullmatch("[0-9]+", tail) else f"{a}_1"
-            used.add(a)
-            out[i] = a
+def github_id(text: str) -> str:
+    """The id of a heading whose shown text is `text`: lowercase, each space a `-`, and of the rest only `-` and what Ruby's
+    `\\p{Word}` holds kept, as html-pipeline's toc_filter.rb does: letters, marks, digits and connectors like `_`."""
+    word = ("Lu", "Ll", "Lt", "Lm", "Lo", "Mn", "Mc", "Me", "Nd", "Nl", "Pc")
+    out = "".join("-" if c in " \n" else c for c in text.lower() if unicodedata.category(c) in word or c in "- \n")
+    return "-".join(part.strip("_") for part in out.split("-")) or "section"
+
+
+def unique(ids: list[str]) -> list[str]:
+    """Repeats numbered as on GitHub: `x`, `x-1`, `x-2`, each the first one free."""
+    out = []
+    for a in ids:
+        out.append(next(b for b in itertools.chain([a], (f"{a}-{k}" for k in itertools.count(1))) if b not in out))
     return out
 
 
-def heading_ids(md: str) -> set[str]:
-    return set(line_ids(md).values())
+def line_ids(md: str, page: bool = False) -> dict[int, str]:
+    """Line index -> id of each `#` heading outside fences; on a generated `page` also those in quotes, items and boxes,
+    where only nesting indents a line."""
+    out = {}
+    for i, (line, fenced) in enumerate(zip(md.split("\n"), in_fence(md))):
+        line = re.sub(r" \{#[^ }]+\}$", "", line[re.match(r"(?:    |> ?|(?:[-*+]|\d+\.) )*", line).end():]) if page else line
+        if not fenced and (m := re.fullmatch(r" {0,3}#{1,6}(?:[ \t]+(.*?))??(?:[ \t]+#+)?[ \t]*", line)):
+            out[i] = heading_id(m[1] or "")
+    return dict(zip(out, unique(list(out.values()))))
+
+
+def written_ids(page: str) -> dict[int, str]:
+    """Line index -> the id written on each heading of a generated page."""
+    return {i: m[1] for i, (line, f) in enumerate(zip(page.split("\n"), in_fence(page)))
+            if not f and (m := re.search(r"#{1,6} .* \{#([^ }]+)\}$", line))}
+
+
+def heading_ids(page: str) -> set[str]:
+    return set(written_ids(page).values())
 
 
 def h2(md: str) -> list[str]:
-    return [l[3:].strip() for l in outside(md) if l.startswith("## ")]
+    return [l[3:].strip() for l in outside(readable(md)) if l.startswith("## ")]
 
 
 def own_sections(md: str) -> dict[str, tuple[int, str]]:
@@ -306,20 +313,27 @@ def layout(root: Path, targets: list[str], folders: list[str]) -> dict[str, tupl
 
 
 def placement(doc: str, ranges: list[tuple[int, int]], page: str, ctx: str = "") -> dict[int, int]:
-    """Document line -> page line for the copied ranges, each found as the one place where its lines, every link
-    replaced by its label, appear contiguously on the page."""
-    d, p, out = [delink(l) for l in doc.split("\n")], [delink(l) for l in page.split("\n")], {}
+    """Document line -> page line for the copied ranges, each found as the one place where the words of its lines appear
+    on the page line after line; lines without a word are left out."""
+    d, out = words(doc), {}
+    lines = [j for j, w in enumerate(words(page)) if w]
+    p = [words(page)[j] for j in lines]
     for a, b in ranges:
-        at = [s for s in range(len(p) - (b - a) + 1) if p[s] == d[a] and p[s:s + b - a] == d[a:b]]
-        if len(at) != 1:
-            raise AssertionError(f"{ctx}copied lines {a}-{b} appear {len(at)} times on the page")
-        out.update({a + k: at[0] + k for k in range(b - a)})
+        mine = [k for k in range(a, b) if d[k]]
+        want = [d[k] for k in mine]
+        at = [s for s in range(len(p) - len(want) + 1) if p[s:s + 1] == want[:1] and p[s:s + len(want)] == want]
+        if want and len(at) != 1:
+            near = max(range(len(p)), key=lambda s: next((k for k, (x, y) in enumerate(zip(p[s:], want)) if x != y), len(want)))
+            k = next((k for k, (x, y) in enumerate(zip(p[near:], want)) if x != y), len(want))
+            raise AssertionError(f"{ctx}copied lines {a}-{b} appear {len(at)} times on the page; first other: "
+                                 f"{want[k:k + 1]} against {p[near + k:near + k + 1]}")
+        out.update({k: lines[at[0] + i] for i, k in enumerate(mine)})
     return out
 
 
 def id_map(doc: str, lines: dict[int, int], page: str) -> dict[str, str]:
     """A copied document's own heading id -> the id its copied heading has on the page."""
-    own, ids = line_ids(doc), line_ids(page)
+    own, ids = line_ids(doc), written_ids(page)
     return {own[k]: ids[j] for k, j in lines.items() if k in own and j in ids}
 
 
@@ -328,7 +342,7 @@ def bounds(code: str) -> list[tuple[str, str]]:
     joined, cut at the first `{` or `;` outside parentheses, whitespace collapsed, trailing spaces, `:` and `=` dropped."""
     lines, out = code.split("\n"), []
     for i, line in enumerate(lines):
-        s = line.lstrip()
+        s = line.strip()
         if re.fullmatch(r"// [TS]: .*", s):
             text = " ".join([l.strip() for l in lines[i + 1:] if not l.strip().startswith("//")][:11])
             depth, cut = 0, len(text)
@@ -342,7 +356,7 @@ def bounds(code: str) -> list[tuple[str, str]]:
 
 
 def code_spans(line: str) -> list[tuple[int, int]]:
-    return [(a, b) for a, b, _, code in code_pass(line) if code]
+    return [(a, b) for a, b, _ in code_pass(line)]
 
 
 def line_links(line: str) -> list[tuple[str, str]]:
@@ -364,7 +378,7 @@ def links(md: str) -> list[str]:
 
 
 def md_violations(text: str) -> list[str]:
-    """The Markdown rules of 03-consistency.py (fences tracked per CommonMark rather than by naive toggling)."""
+    """The Markdown rules of 03-consistency.py (fences and code spans read by CommonMark's rules)."""
     out, fence, width, lines = [], None, None, text.splitlines()
     for i, line in enumerate(lines):
         c, n, rest = fence_run(line)
@@ -380,6 +394,8 @@ def md_violations(text: str) -> list[str]:
         if re.match(r"#+ ", line) and ((i and lines[i - 1]) or (i + 1 < len(lines) and lines[i + 1])):
             out.append(f"heading without blank lines at {i + 1}")
         if line.startswith("|"):
+            for a, b in code_spans(line):
+                line = line[:a] + "x" * (b - a) + line[b:]
             w = len(re.split(r"(?<!\\)\|", line.strip())[1:-1])
             if width is not None and w != width:
                 out.append(f"table width {w} != {width} at {i + 1}")
@@ -449,9 +465,11 @@ _PY, _ENGINES, _NET, _VENVS = [], [], [], []
 
 
 def shebang(exe: str) -> list[str] | None:
-    """The command on a script's `#!` line when it names a Python, else None."""
+    """The command on a script's `#!` line, or in pip's `#!/bin/sh` launcher, when it names a Python, else None."""
     with open(exe, "rb") as f:
-        head = f.readline(512).decode(errors="replace").strip()
+        head, second = (f.readline(4096).decode(errors="replace").strip() for _ in range(2))
+    if m := re.fullmatch(r"""'''exec' (["'])(.+)\1 "\$0" "\$@\"""", second):
+        return [m[2]]
     return head[2:].split() if head.startswith("#!") and "python" in head else None
 
 
@@ -515,15 +533,16 @@ def pythons() -> dict[str, str]:
 
 
 PM = """import json, re, sys, markdown
-from pymdownx.slugs import slugify
 out = []
 for d in json.load(sys.stdin):
-    md = markdown.Markdown(extensions=["admonition", "tables", "pymdownx.details", "pymdownx.superfences",
-                                       "pymdownx.arithmatex", "toc"],
-                           extension_configs={"toc": {"slugify": slugify(case="lower")}, "pymdownx.arithmatex": {"generic": True}})
+    md = markdown.Markdown(extensions=json.loads(sys.argv[2]), extension_configs={"pymdownx.arithmatex": {"generic": True}})
     h = md.convert(d)
-    out.append(h if sys.argv[1:] == ["html"] else re.findall(r'<h[1-6][^>]*?\\sid="([^"]*)"', h))
+    out.append(h if sys.argv[1] == "html" else re.findall(r'<h[1-6][^>]*?\\sid="([^"]*)"', h))
 print(json.dumps(out))
+"""
+GITHUB = """import json, sys, cmarkgfm
+from cmarkgfm.cmark import Options
+print(json.dumps([cmarkgfm.github_flavored_markdown_to_html(d, options=Options.CMARK_OPT_UNSAFE) for d in json.load(sys.stdin)]))
 """
 YAML = """import json, sys, yaml
 class L(yaml.SafeLoader): pass
@@ -535,12 +554,115 @@ print(json.dumps(yaml.load(sys.stdin.read(), Loader=L)))
 """
 
 
+BROWSER_PROBE = r"""
+const errors = [], attach = Element.prototype.attachShadow, began = Date.now();
+Element.prototype.attachShadow = function () { return attach.call(this, {mode: 'open'}); };
+addEventListener('error', e => { if (e.message) errors.push(e.message); });
+const timer = setInterval(() => {
+  const links = [...document.querySelectorAll('.mermaid')].flatMap(m => m.shadowRoot ? [...m.shadowRoot.querySelectorAll('svg a')] : []);
+  const math = document.querySelectorAll('.arithmatex').length, svg = document.querySelectorAll('.arithmatex mjx-container svg').length;
+  if ((CHART ? links.length : math && math === svg) || Date.now() - began > 15000) {
+    clearInterval(timer);
+    const pre = document.createElement('pre');
+    pre.id = 'cp-result';
+    pre.textContent = JSON.stringify({errors, math, svg, links: links.map(a => a.getAttribute('xlink:href') || a.getAttribute('href'))});
+    document.body.append(pre);
+  }
+}, 100);"""
+
+
 def pm_ids(docs: list[str], kind: str = "ids") -> list:
-    """Per document, the heading ids Python-Markdown renders with the site's extensions (or its HTML: kind "html")."""
-    r = subprocess.run([*venv_python(), "-I", "-c", PM, kind], input=json.dumps(docs), capture_output=True, text=True, timeout=600)
-    if r.returncode:
-        raise AssertionError(f"Python-Markdown oracle exited {r.returncode}: {r.stderr[-1500:]}")
-    return json.loads(r.stdout)
+    """Per document, the heading ids Python-Markdown renders with the site's extensions, or its HTML (kind "html")."""
+    def part(some: list[str]) -> list:
+        r = subprocess.run([*venv_python(), "-I", "-c", PM, kind, json.dumps(EXTENSIONS)], input=json.dumps(some), capture_output=True, text=True, timeout=600)
+        if r.returncode:
+            raise AssertionError(f"Python-Markdown oracle exited {r.returncode}: {r.stderr[-1500:]}")
+        return json.loads(r.stdout)
+    n = min(6, os.cpu_count() or 1, len(docs) // 50 + 1)  # processes, each taking every n-th document
+    with ThreadPoolExecutor(n) as pool:
+        parts = list(pool.map(part, [docs[k::n] for k in range(n)]))
+    return [parts[i % n][i // n] for i in range(len(docs))]
+
+
+def github_html(docs: list[str]) -> list[str]:
+    """The documents as GitHub's own parser renders them (cmarkgfm, in an engine's Python or this one), else a SKIP."""
+    for py in [py for _, exe, why in engines() if not why and (py := shebang(exe))] + [[sys.executable]]:
+        r = subprocess.run([*py, "-I", "-c", GITHUB], input=json.dumps(docs), capture_output=True, text=True, timeout=600)
+        if not r.returncode:
+            return json.loads(r.stdout)
+        if "No module named 'cmarkgfm'" not in r.stderr:
+            raise AssertionError(f"cmarkgfm oracle exited {r.returncode}: {r.stderr[-1500:]}")
+    raise unittest.SkipTest("SKIP: no python with cmarkgfm (an engine's or this one)")
+
+
+class Shown(HTMLParser):
+    """What rendered Markdown shows: `out`, each table row and each run of text with the blocks that hold it, its emphasis,
+    code, breaks, boxes, links and images with their alternative text; `heads`, the text of each heading, as GitHub takes its id from."""
+    HOLD = {"ul", "ol", "li", "pre", "blockquote", "table", "tr", "td", "th", "details", "summary", *(f"h{k}" for k in range(1, 7))}
+    MARKS = {"em", "strong", "del", "code"}
+
+    def __init__(self, text: str):
+        super().__init__()
+        self.open, self.out, self.new, self.heads, self.strong = [], [], True, [], 0
+        self.feed(text)
+        self.close()
+        self.out = [(a, re.sub(r"(?m)[ \t]+$", "", b).strip("\n") if a.endswith("pre") else re.sub(r"^(?:\s*<br>)+|(?:<br>\s*)+$|(?<= ) +", "",
+                                                                              re.sub(r"\s+", " ", b)).strip()) for a, b in self.out]
+        self.out = [(a, b) for a, b in self.out if a in ("hr", "row") or re.sub(r"</?\w+>|\s", "", b)]
+        for k in range(len(self.out) - 2, -1, -1):  # GitHub writes a task's box before the item's first paragraph
+            if self.out[k][1] in ("\u2610", "\u2611") and self.out[k][0] == self.out[k + 1][0]:
+                self.out[k:k + 2] = [(self.out[k][0], f"{self.out[k][1]} {self.out[k + 1][1]}")]
+
+    def add(self, text: str) -> None:
+        if self.new:
+            self.out.append(["/".join(self.open), ""])
+        self.new = False
+        self.out[-1][1] += text
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        self.new |= tag in self.HOLD or tag in ("p", "div")
+        if tag == "tr":
+            self.out.append(["row", ""])  # an empty one counts too
+        if tag in self.HOLD:
+            self.open.append(tag + (a["start"] if tag == "ol" and a.get("start", "1") != "1" else ""))
+            self.heads += [""] * bool(re.fullmatch(r"h\d", tag))
+        elif tag == "hr":
+            self.out.append(["hr", ""])
+            self.new = True
+        elif tag == "input":
+            self.add("\u2611" if "checked" in a else "\u2610")
+        elif tag == "a":
+            self.add(f"<a {unquote(a.get('href') or '')} {a.get('title') or ''}>")
+        elif tag == "img":
+            self.add(f"<img {unquote(a.get('src') or '')} {a.get('title') or ''}|{' '.join((a.get('alt') or '').split())}>")
+        elif tag == "strong":  # one inside another looks the same, and GitHub writes one
+            self.strong += 1
+            self.add("<strong>" * (self.strong == 1))
+        elif tag == "br" or tag in self.MARKS and "pre" not in self.open:
+            self.add(f"<{tag}>")
+
+    def handle_endtag(self, tag):
+        self.new |= tag in self.HOLD or tag in ("p", "div")
+        while tag in self.HOLD and self.open and self.open.pop().rstrip("0123456789" if tag == "ol" else "") != tag:
+            pass
+        if tag == "strong":
+            self.strong -= 1
+            self.add("</strong>" * (self.strong == 0))
+        elif tag == "a" or tag in self.MARKS and "pre" not in self.open:
+            self.add(f"</{tag}>")
+
+    def handle_data(self, data):
+        if self.open and re.fullmatch(r"h\d", self.open[-1]):
+            self.heads[-1] += data
+        if data.strip() or not self.new or "pre" in self.open:
+            self.add(data)
+
+
+def mathless(text: str) -> str:
+    """The document with `MATH` for each inline formula outside code, which GitHub's parser reads as text."""
+    span = re.compile(r"(`+)(?!`).*?(?<!`)\1(?!`)|\\.|\$[^\s$`](?:[^$`]*[^\s$`])?\$")
+    return "\n".join(l if f else span.sub(lambda m: "MATH" if m[0][0] == "$" else m[0], l) for l, f in zip(text.split("\n"), in_fence(text)))
 
 
 def parse_yaml(text: str):
@@ -594,7 +716,8 @@ class Attrs(HTMLParser):
 def fake_engines(bin: Path, **kinds: str | None) -> Path:
     """bin/<engine> fake scripts by kind: `bare`, `good` or `material` (`#!` names that venv's Python), `sh` (a
     non-Python `#!`), `env` (`#!/usr/bin/env python`, bin/python running the good venv), `noexec` (good but not
-    executable) or `gone` (its `#!` Python does not exist); None or absent: no such engine. Running one only creates bin/ran."""
+    executable), `gone` (its `#!` Python does not exist), `long` or `longbare` (pip's `#!/bin/sh` launcher of the good or
+    bare venv); None or absent: no such engine. Running one only creates bin/ran."""
     bin.mkdir(parents=True, exist_ok=True)
     py, ran = pythons(), str(bin / "ran")
     for name, kind in kinds.items():
@@ -603,7 +726,12 @@ def fake_engines(bin: Path, **kinds: str | None) -> Path:
         if kind == "env":
             (bin / "python").write_text(f"#!/bin/sh\nexec {py['good']} \"$@\"\n")
             (bin / "python").chmod(0o755)
-        head = {"sh": "/bin/sh", "env": "/usr/bin/env python", "noexec": py["good"], "gone": str(bin / "gone/python")}.get(kind) or py[kind]
+        head = {"sh": "/bin/sh", "env": "/usr/bin/env python", "noexec": py["good"], "gone": str(bin / "gone/python"),
+                "long": "/bin/sh", "longbare": "/bin/sh"}.get(kind) or py[kind]
+        if kind == "long":  # as pip writes it
+            head += f"\n'''exec' \"{py['good']}\" \"$0\" \"$@\"\n' '''"
+        elif kind == "longbare":  # as uv writes it
+            head += f"\n'''exec' '{py['bare']}' \"$0\" \"$@\"\n' '''"
         (bin / name).write_text(f"#!{head}\n" + (f"touch '{ran}'\n" if kind == "sh" else f"open({ran!r}, 'w').close()\n"))
         (bin / name).chmod(0o644 if kind == "noexec" else 0o755)
     return bin
@@ -650,7 +778,7 @@ Intro paragraph [ignored](../001-dsu.hpp).
 ### DSU
 
 - `findSet(x)` returns the root; see [adv](../02-adv.hpp) and [its contracts](02-adv.md#contracts).
-- Same document: [limits](#limits-and-handoffs) and [second](#dsu_1).
+- Same document: [limits](#limits-and-handoffs) and [second](#dsu-1).
 - [notes](<00-notes.md>), [core](../../01-Core/05-thing.hpp), [pct](../../02-Data%20Structures/001-dsu.hpp).
 - [line](<../../02-Data Structures/02-adv.hpp#L1>), [web](https://cp-algorithms.com/x.html), [mail](mailto:a@b.c).
 - Literal `[code](../001-dsu.hpp)` and ``[two](../001-dsu.hpp) ` tick``; label [`DSU::findSet`](../001-dsu.hpp).
@@ -816,7 +944,7 @@ class Base(unittest.TestCase):
                     continue
                 src, dst, paired, it = line_links(lines[k]), line_links(pages[page].split("\n")[j]), {}, 0
                 for i, (label, _) in enumerate(src):  # relink keeps or drops each link in order
-                    if it < len(dst) and dst[it][0] == label:
+                    if it < len(dst) and words(dst[it][0]) == words(label):
                         paired[i], it = dst[it][1], it + 1
                 for i, (label, url) in enumerate(src):
                     raw = unquote(url[1:-1] if url.startswith("<") else url)
@@ -827,9 +955,9 @@ class Base(unittest.TestCase):
                     tp, own = lay[target][0], {a: x for x, a in line_ids(texts[target]).items()}
                     got, at = paired.get(i), where[target].get(own.get(anchor, -1))
                     msg = f"{ctx}{d} line {k + 1}: [{label}]({url}) became {got!r} on {page}"
-                    if at is not None and at in line_ids(pages[tp]):
-                        self.assertEqual(got, posixpath.relpath(tp, posixpath.dirname(page)) + "#" + line_ids(pages[tp])[at], msg)
-                        self.assertEqual(delink(pages[tp].split("\n")[at]).strip(), delink(texts[target].split("\n")[own[anchor]]).strip(), msg)
+                    if at is not None and at in written_ids(pages[tp]):
+                        self.assertEqual(got, posixpath.relpath(tp, posixpath.dirname(page)) + "#" + written_ids(pages[tp])[at], msg)
+                        self.assertEqual(words(pages[tp])[at], words(texts[target])[own[anchor]], msg)
                     else:
                         self.assertEqual(got, f"{repo}/blob/master/{quote(target)}#{anchor}" if repo and known(target) else None, msg)
                     n += 1
@@ -868,32 +996,82 @@ class Base(unittest.TestCase):
 
 class Units(Base):
     def test_slug_cases(self):
-        for text, want in [("Hello World", "hello-world"), ("A  B", "a-b"), ("A &amp; B", "a--b"), ("_a_ b __c__ d_e", "a-b-c-d_e"), ("`a  b` c", "a-b-c"), ("`&amp;` x", "amp-x"), ("  padded  ", "padded"),
-                           ("[`DSU::find`](x.md) and <em>it</em>", "dsufind-and-it"), ("Café", "café"),
-                           ("Café", "café"), ("Ünïcödé Σ", "ünïcödé-σ"), ("x_y-z.w", "x_y-zw"),
-                           ("C++ (2020)", "c-2020"), ("PolyMini<T>", "polymini"), ("[a](<b c.md>) d", "a-d"),
-                           ("", ""), ("...", ""), ("中文 x2", "中文-x2"), ("\\_\\_init\\_\\_", "__init__"),
-                           ("_x_[link](y.md)", "xlink"), ("\\*a\\* `\\_b\\_`", "a-_b_"), ("``a`b`` c", "ab-c"),
-                           ("\\`_x_\\`", "x"), ("\\`[a](b.md)\\` c", "a-c"), ("`a\\`_b_`", "ab")]:
+        """Headings with the id GitHub gives them, but for underscores at a word's edge."""
+        for text, want in [("Hello World", "hello-world"), ("A  B", "a--b"), ("A &amp; B", "a--b"), ("_a_ b __c__ d_e", "a-b-c-d_e"),
+                           ("`a  b` c", "a--b-c"), ("`&amp;` x", "amp-x"),
+                           ("[`DSU::find`](x.md) and <em>it</em>", "dsufind-and-it"), ("Cafe\u0301", "cafe\u0301"), ("Caf\u00e9", "caf\u00e9"),
+                           ("Ünïcödé Σ", "ünïcödé-σ"), ("x_y-z.w", "x_y-zw"), ("a__b", "a__b"), ("C++ (2020)", "c-2020"), ("PolyMini<T>", "polymini"),
+                           ("PolyMini<T, N = 3>", "polyminit-n--3"), ("[a](<b c.md>) d", "a-d"), ("", "section"), ("...", "section"),
+                           ("中文 x2", "中文-x2"), ("\\_\\_init\\_\\_", "init"), ("\\*a\\* `\\_b\\_`", "a-b"), ("``a`b`` c", "ab-c"),
+                           ("\\`_x_\\`", "x"), ("\\`[a](b.md)\\` c", "a-c"), ("`Map<K, V>` a", "mapk-v-a"),
+                           ("a \\\\`_b_`", "a-b"), ("``_a_`", "a"), ("x ``` y `_a_` z", "x--y-a-z"), ("[A &amp; _B_](y.md) c", "a--b-c"),
+                           ("![i](c) x", "-x"), ("x² ½ Ⅳ a‿b", "x--ⅳ-a‿b"), ("a \\<b\\>", "a-b")]:
             with self.subTest(text=text):
-                self.assertEqual(SITE.slug(text), want)
-                self.assertEqual(heading_id(text), want)
+                self.assertEqual(MD.slug(text), want)
+                self.assertEqual(heading_id(text), want, "heading_id oracle")
+        for text, want in [("[a[0]](b)", "a0"), ("*a **b*** `_c_` d", "a-b-c-d"), ("[x][r] y", "x-y"), ("[none] y", "none-y"), ("`a\\`_b_`", "ab")]:
+            with self.subTest(text=text):  # forms the oracle leaves out
+                self.assertEqual(MD.slug(text, {"r": ("u", "")}), want)
 
-    def test_anchors_cases(self):
-        md = ("# Title\n\n## Title\n\n## Title\n\n## Title_1\n\n```\n## In fence\n```\n\n~~~\n## in tilde\n```\n"
-              "## still tilde\n~~~\n\n````\n```\n## inner short\n````\n\n## `code` [link](x.md) <b>bold</b>\n\n## ...\n\n"
-              "## !!!\n\n#### Deep\n\n####### seven\n\n#no space\n\n  ## indented two\n\n## Trailing   \n")
-        want = {"title", "title_1", "title_2", "title_3", "code-link-bold", "_1", "_2", "deep", "-seven", "no-space", "trailing"}
-        self.assertEqual(SITE.anchors(md), want)
-        self.assertEqual(heading_ids(md), want)
-        self.assertEqual(SITE.heading_ids(md), line_ids(md))
-        self.assertEqual(SITE.heading_ids("x\n## A\n\n```\n## B\n```\n## A\n"), {1: "a", 6: "a_1"})
-        self.assertEqual(SITE.anchors("```\n## a\n````\n## b\n"), {"a", "b"}, "an unclosed fence is text")
-        self.assertEqual(SITE.anchors("```\n## a\n````\n## b\n```\n"), set(), "a longer fence does not close")
-        self.assertEqual(SITE.anchors("## T ##\n\n## x ##  \n\n#\n"), {"t", "x-", "_1"}, "closing hashes, empty heading")
-        self.assertEqual(SITE.anchors("````\n## a\n```\n## b\n````\n## c\n"), {"c"}, "a shorter fence does not close")
-        self.assertEqual(SITE.anchors("~~~\n## a\n```\n## b\n~~~\n## c\n"), {"c"}, "the other fence char does not close")
-        self.assertEqual(SITE.anchors(""), set())
+    def test_heading_ids_cases(self):
+        """Which lines are headings, and the numbers of repeated ids."""
+        for md, want in [("# T\n\n## T\n\n## T-1\n\n## T\n", {0: "t", 2: "t-1", 4: "t-1-1", 6: "t-2"}), ("## ...\n\n#\n", {0: "section", 2: "section-1"}),
+                         ("#### Deep\n\n####### seven\n\n#no space\n\n  ## two\n\n## Trailing   \n", {0: "deep", 6: "two", 8: "trailing"}),
+                         ("x\n## A\n\n```\n## B\n```\n## A\n", {1: "a", 6: "a-1"}), ("```\n## a\n````\n## b\n", {3: "b"}),
+                         ("```\n## a\n~~~\n## b\n", {}), ("````\n## a\n```\n## b\n````\n## c\n", {5: "c"}), ("~~~\n## a\n```\n## b\n~~~\n## c", {5: "c"}),
+                         ("## C#\n\n## T ##\n\n## x ##  \n", {0: "c", 2: "t", 4: "x"}), ("", {})]:
+            with self.subTest(md=md):
+                self.assertEqual(MD.heading_ids(md), want)
+                self.assertEqual(line_ids(md), want, "line_ids oracle")
+        for md, want in [("T\nU\n---\nx", {0: "t-u"}), ("> ## Q\n\n- ## I\n\n  ## J", {0: "q", 2: "i", 4: "j"}), ("!!! note\n    ## A\n", {1: "a"}),
+                         ("    # code\n\n<div>\n# raw\n</div>\n\n$$\n# x\n$$\n", {}), ("## [a][r]\n\n[r]: u\n", {0: "a"}), ("- a\n---\nb", {})]:
+            with self.subTest(md=md):
+                self.assertEqual(MD.heading_ids(md), want)
+        self.assertEqual(MD.numbered(["a", "a-1", "a", "a"]), ["a", "a-1", "a-2", "a-3"])
+        self.assertEqual(unique(["a", "a-1", "a", "a"]), ["a", "a-1", "a-2", "a-3"])
+
+    def test_rewrite_cases(self):
+        """Each form alone, as GitHub reads it and in the one spelling the renderer reads the same way."""
+        for text, want in [
+                ("", ""), ("a\n", "a"), ("p\n- a\n- b", "p\n\n- a\n- b"), ("p\n2. a", "p\n2&#46; a"), ("3. a\n4. b", "3. a\n4. b"),
+                ("- a\n  - b\n    - c\n- d", "- a\n    - b\n        - c\n- d"), ("- a\n\n  b\n- c", "- a\n\n    b\n\n- c"),
+                ("1) a\n   - b", "1. a\n    - b"), ("- a\n* b", "- a\n\n<!-- -->\n\n* b"), ("> a\n\n> b", "> a\n\n<!-- -->\n\n> b"),
+                ("- a\n-\n- b", "- a\n- <!-- -->\n- b"), ("- a\nlazy\n# H", "- a\n    lazy\n\n# H {#h}"), ("- a\n---\nb", "- a\n\n---\n\nb"),
+                ("- [ ] a\n- [x] b", '- <input type="checkbox" disabled> a\n- <input type="checkbox" disabled checked> b'),
+                ("- ```cpp\n  x\n  ```", "- <!-- -->\n\n    ```cpp\n    x\n    ```"), ("- a\n\n      c", "- a\n\n    ```\n    c\n    ```"),
+                ("p\n\n    c\n     d\n\n    e", "p\n\n```\nc\n d\n\ne\n```"), ("```\nx\n`````\ny", "```\nx\n```\n\ny"), ("~~~\n```\n~~~", "````\n```\n````"),
+                ("```cpp title=main\nx\n```", "```cpp\nx\n```"), ("```c++ main.cpp\nx", "```c++\nx\n```"), ("p\n## A\nq", "p\n\n## A {#a}\n\nq"),
+                ("T\n---\nx", "## T {#t}\n\nx"), ("T\n=", "# T {#t}"), ("## C#", "## C&#35; {#c}"), ("## a ## ", "## a {#a}"), ("#", "# <!-- --> {#section}"),
+                ("p\n| a |\n|---|\n| `x\\|y` | z |\n", "p\n\n| a |\n| --- |\n| `x|y` |"), ("a | b\n:-|-:\n1", "| a | b |\n| :--- | ---: |\n| 1 |  |"),
+                ("**a** _b_ ~~c~~ x*y z*w", "<strong>a</strong> <em>b</em> <del>c</del> x<em>y z</em>w"), ("a * b*", "a &#42; b&#42;"), ("***a***", "<em><strong>a</strong></em>"),
+                ("\\*a\\* \\<b\\> `\\*`", "&#42;a&#42; &#60;b&#62; `\\*`"), ("a<b, T<int> <i>x</i>", "a&#60;b, T<int> <i>x</i>"),
+                ("a  \nb\\\nc", "a<br>\nb<br>\nc"), ("`` a ` ``  `&#1;`", "`` a ` ``  <code>&#38;&#35;&#49;&#59;</code>"), ("`a\n#b`", "<code>&#97;&#32;&#35;&#98;</code>"),
+                ("&copy; &foo; {#a}", "&copy; &#38;foo; &#123;#a}"), ("[a](u \"t\") [b](<c d>) [e](f(g))", "[a](u \"t\") [b](c%20d) [e](f%28g%29)"),
+                ("[a][r] [r] [R][] [x] [no][r]\n\n[r]: u 't'\n[r]: v", '[a](u "t") [r](u "t") [R](u "t") &#91;x&#93; [no](u "t")'), ("[[a](u)](v)", "&#91;[a](u)&#93;(v)"),
+                ("![i *j*](u) !a", "![i j](u) !a"), ("https://a.b/c_d. <https://a.b> x@y.z", "[https&#58;//a&#46;b/c&#95;d](https://a.b/c_d). "
+                                                      "[https&#58;//a&#46;b](https://a.b) [x&#64;y&#46;z](mailto:x@y.z)"),
+                ("$a_b*c$ $5 and $6", "$a_b*c$ &#36;5 and &#36;6"), ("$$\n- x\n$$\ny", "$$\n- x\n$$\n\ny"), ("\\[a\\] c\n- b", "&#91;a&#93; c\n\n- b"),
+                ("!!! note\n    - a\n      - b", "!!! note\n\n    - a\n        - b"), ('??? tip "T"\n    x', '??? tip "T"\n\n    x'),
+                ("<details>\n<summary>S</summary>\n\n**b**\n\n</details>", '<b></b><details> <summary>S</summary>\n\n<strong>b</strong>\n\n</details>'),
+                (">\t\tc\n\n-\t\td", "> ```\n>   c\n> ```\n\n<!-- -->\n\n- <!-- -->\n\n    ```\n      d\n    ```"), ("- a\n\t- b", "- a\n    - b"),
+                ("ftp://a.b x", "[ftp&#58;//a&#46;b](ftp://a.b) x"), ("a <title> <?b?> <b>c</b>", "a &#60;title> <b></b> <b>c</b>"),
+                ("<script>\nx\n</script>", "&#60;script&#62;\nx\n&#60;/script&#62;"), ("</a b> </a >", "&#60;/a b> </a >"),
+                ("- [ ] ", '- <input type="checkbox" disabled>'), ("## # a #b #", "## # a #b {#-a-b}"), ("```\na\tb", "```\na   b\n```"),
+                ("<div>a</div> b.c", "<b></b><div>a</div> b&#46;c"), ("<div>\n<pre>\na\n  b</pre></div>", "<div>\n<pre>&#10;a&#10;  b</pre></div>"),
+                ("!!! note Some title.\n    x", "&#33;!! note Some title.\nx"), ('??? "a *b*"\n    x', '??? "a <em>b</em>"\n\n    x'), ("???", "&#63;??"),
+                ("<!-- a\n\n# b -->\nc", "<!-- -->\n\nc"), ('<a href="u">x</a>', '<a href="u">x</a>')]:
+            with self.subTest(text=text):
+                self.assertEqual(MD.rewrite(text, MD.heading_ids(text), {}), want)
+
+    def test_rewrite_time(self):
+        """Long runs of what opens a construct and never ends it take no more than about quadratic time."""
+        for name, unit in [("bracket", "["), ("open tag", "<a "), ("tick", "` `` "), ("dollar", "$a "), ("option", 'a="b" '), ("star", "*a "), ("list", "- "),
+                           ("link", "[a]("), ("math", "$$\nx\n"), ("title", '[a](b "'), ("label", "a" * 20), ("heading", "\t" * 20), ("parentheses", "[a](" + "(()"), ("mail", "a@b."),
+                           ("comment", "  <!--"), ("element", "<div>"), ("pre", "<pre>\n"), ("www", "(www."), ("host", "http://a_b/"), ("scheme", "mailto:"), ("closed", "[a](")]:
+            with self.subTest(name=name):
+                text, start = {"option": "```cpp ", "label": "[", "heading": "# a"}.get(name, "") + unit * 1000 + {"www": "!" * 1000, "host": ")" * 1000, "closed": ")" * 1000}.get(name, "b"), time.process_time()
+                MD.rewrite(text, {}, {})
+                self.assertLess(time.process_time() - start, 5)
 
     def test_sections_cases(self):
         md = ("# T\n\nintro\n\n## A\n\n\nbody a\n```\n## not\n```\n\n\n## B\n~~~~\n## x\n~~~\n## still\n~~~~\nb\n"
@@ -971,11 +1149,24 @@ class Units(Base):
         for url, want in [("git@github.com:u/r.git", "https://github.com/u/r"), ("https://github.com/u/r.git", REPO),
                           ("https://github.com/u/r", REPO), ("git@gitlab.example.org:g/s/p.git", "https://gitlab.example.org/g/s/p"),
                           ("https://user:token@github.com/u/r.git", REPO), ("ssh://git@github.com/u/r.git", REPO),
-                          ("ssh://github.com/u/r", REPO), ("ssh://git@github.com:2222/u/r.git", REPO),
+                          ("ssh://github.com/u/r", REPO), ("ssh://git@github.com:2222/u/r.git", REPO), ("ssh://git@ssh.github.com:443/u/r.git", REPO),
+                          ("ssh://git@altssh.gitlab.com:443/g/p.git", "https://gitlab.com/g/p"), ("git@ssh.dev:u/r.git", "https://ssh.dev/u/r"),
                           ("ssh://user@git.example.org:22/g/s/p.git", "https://git.example.org/g/s/p"), ("http://github.com/u/r.git", None), ("/srv/r.git", None),
                           ("alice@example.org:g/p.git", "https://example.org/g/p"), ("github.com:u/r.git", REPO), ("https://github.com/u/r/", REPO),
                           ("https://github.com/u/r.git/", REPO), ("file:///srv/r.git", None)]:
             with self.subTest(url=url):
+                git(self.root, "remote", "set-url", "origin", url)
+                self.assertEqual(SITE.repository(self.root), want)
+        bin = self.base / "ssh-bin"  # a host without a dot is an SSH alias, resolved as `ssh -G` prints it
+        write(bin, {"ssh": '#!/bin/sh\n[ "$1 $2" = "-G --" ] || exit 9\necho user git\n[ "$3" = work ] && echo hostname ssh.github.com'
+                           ' || echo "hostname $3"\n'})
+        (bin / "ssh").chmod(0o755)
+        (self.base / "no-ssh").mkdir()
+        (self.base / "no-ssh/git").symlink_to(shutil.which("git"))
+        for path, url, want in [(f"{bin}:{os.environ['PATH']}", "work:u/r.git", REPO), (f"{bin}:{os.environ['PATH']}", "ssh://git@work/u/r.git", REPO),
+                                (f"{bin}:{os.environ['PATH']}", "git@other:u/r.git", "https://other/u/r"),
+                                (str(self.base / "no-ssh"), "work:u/r.git", "https://work/u/r")]:
+            with self.subTest(path=path, url=url), patch.dict(os.environ, {"PATH": path}):
                 git(self.root, "remote", "set-url", "origin", url)
                 self.assertEqual(SITE.repository(self.root), want)
 
@@ -993,121 +1184,189 @@ class Units(Base):
         for p, d in want.items():
             self.assertEqual(git(self.root, "log", "-1", "--format=%cs", "--", p).strip(), d)
 
-    def test_anchors_python_markdown_domain(self):
-        self.need_venv()
-        fixture(self.root)
-        docs = list(SITE.Site(self.root, REPO).files().values())
-        docs = [d for d in docs if not d.startswith(("site_name", "window."))] + [
-            "## x\n\n## x\n\n## x_1\n", "## ...\n\n## !!!\n", "## Café é\n", "## PolyMini<T>\n", "## a<b\n",
-            "## [`x`](y.md) <b>z</b>\n", "## $x^2$ y\n", "## C++ (2020)\n", "## 中文 Σ\n", "## rational_detail kernels\n",
-            "~~~~\n```\n## no\n~~~\n## no\n~~~~\n\n## yes\n"]
-        for d, ids in zip(docs, pm_ids(docs)):
-            with self.subTest(doc=d[:80]):
-                self.assertEqual(len(ids), len(set(ids)))
-                self.assertEqual(SITE.anchors(d), set(ids))
-                self.assertEqual(heading_ids(d), set(ids))
+U = "../001-dsu.hpp"  # the local link of the composed documents, from an evidence document of the fixture
 
-    def test_anchors_python_markdown_edge_cases(self):
-        """Headings whose rendered ids (Python-Markdown toc + pymdownx slugify, as mkdocs builds) differ from anchors()."""
-        self.need_venv()
-        docs = ["## \\_\\_init\\_\\_\n", "## _x_[link](y.md)\n", "## \\*a\\* `\\_b\\_`\n", "## ``a`b`` c\n", "## a  b\n", "## T ##\n", "```\nx\n````\n## h\n```\n", "```\n```python\n## inside\n```\n", "## A &amp; B\n",
-                "## _a_ b\n", "#nospace\n", "## \\`_x_\\`\n", "## \\`[a](y.md)\\` c\n", "## `a\\`_b_`\n",
-                "````| x |\n## h\n````\n", "```cpp title=\"a b\"\n## in\n```\n", "~~~ {.cpp}\n## in2\n~~~\n", "``` a b\n## out\n```\n", "```cpp linenums=\"1\"\n## in3\n```\n", "```cpp hl_lines=\"x\"\n## out2\n```\n",
-                "```mermaid title=\"t\"\n## in4\n```\n", "``` title\n## in5\n```\n",
-                "## [A &amp; _B_](y.md) c\n", "## &a*c_;\n", "## a <b>_c_</b>\n"]
-        for d, ids in zip(docs, pm_ids(docs)):
-            with self.subTest(doc=d):
-                self.assertEqual(SITE.anchors(d), set(ids), "anchors() differs from the rendered heading ids")
-                self.assertEqual(heading_ids(d), set(ids), "the heading_id oracle differs from Python-Markdown")
 
-    def test_code_span_rule(self):
-        """Regression (SUP08): slug() follows Python-Markdown's code-span rule, which opens a span after an escaped-backslash
-        pair and lets an unclosed longer run open a shorter span; ids below were rendered by Python-Markdown 3.11."""
-        cases = [("a \\\\`_b_`", "a-_b_"), ("\\``_x_`", "_x_"), ("``_a_`", "_a_"), ("x ``` y `_a_` z", "x--ya-z"),
-                 ("a\\\\\\\\`_c_`", "a_c_")]
-        for text, want in cases:
-            self.assertEqual(heading_id(text), want, f"heading_id oracle on {text!r}")
-        if venv_python():
-            self.assertEqual([i for d in pm_ids([f"## {t}\n" for t, _ in cases]) for i in d], [w for _, w in cases])
-        for text, want in cases:
-            with self.subTest(text=text):
-                self.assertEqual(SITE.slug(text), want)
+class Composer:
+    """Seeded random documents: `inline`, any run of the characters and constructs of inline text; `blocks`, every kind of
+    block, nested up to three deep with any indentation and spacing. Each ends with two link definitions."""
+    INLINE = ["*", "**", "_", "__", "***", "a", "b", " ", " ", "x_1", "`", "`c`", "`c `", "`` ` ``", "[", "]", "(u)", "](u)", "](<u v>)", '](u "t")',
+              "[a](b_c)", "![i](p.png)", "[one]", "[two][]", "[x][one]", f"[l]({U})", "&", "&amp;", "&copy;", "&foo;", "\\", "\\*", "\\<", "\\[", "\\~", "~~",
+              "~", "{", "}", "{#a}", "#", "|", "!", "https://e.org/a_b", " www.e.org ", "https://e.org/x.", ")", ".", ",", "é", "→", "≤", "\n", "\t\n", "\n2. ", "![x_1 *b*](p.png)", "-", "+",
+              "1.", "=", ":", '"', "'", "  \n", "\\\n", " a@b.cd ", " x@2.0.0 ", " a@b.cd2 ", " mailto:a@b.cd ", " http://localhost:80/x ", "](u?a&region=1 'x\\|y `z` [q](r)')",
+              "<https://e.org/?a&amp;b=1>", "((x))", "[l, r) ", "<doi:10.1/x_y>", "<https://e.org/`a`|b>", "a@b.cd", "www.e.org", "https://e.org",
+              "](u(b 't')", "<a@b.cd>", "xmpp:"]
+    TAGS, LESS = ["<b>", "</b>", '<i title="{a}">', '<b title="[x](y) `a` x|y *z*">', '<noscript>'], ["<T, N = 3>", "<", ">"]  # apart: a browser hides text in tags
+    WORDS = ["alpha", "beta `c` d", "x_1 y", "e 1. f", "**B**", "a < b", "D<T, N = 3>", f"[l]({U})", "[one]", "#5 x"]
+    RAW = ["\n<div>\nraw *x*\n</div>\n", "\n<details>\n<summary>S</summary>\n\nin **b** [l](u)\n\n- i\n\n</details>\n", "\n<!-- c -->\n", "\n<br>\n", "\n<!-- c\n\n# d -->\n",
+           "\n<!-- c --> x *y*\n\nq", "\n<pre>\na *b*\n\n  # c\n</pre>\n", "\n<table>\n<tr><td>\n\n**t**\n\n- i\n\n</td></tr>\n</table>\n",
+           "\n<div>a</div> x_y.z (b). <div>c</div>\n", "\n<hr> x.y <div>z</div>\n", "\n<details>\n<details>\nx\n</details>\n\n**b** [l](u)\n\n</details>\n",
+           "\n<div>\n<pre>\na\n  b\n</pre>\n</div>\n", "\n<ul><li>a\n<li>b.c</ul>\n",
+           '\n<a href="u">\n<div>a</div> b.c\n</a><hr>\n']
+    FENCES = ["```cpp\nx\n  - y\n\nz\n```", "```\nopen", "~~~ c++ main.cpp\na\n```\nb\n~~~~", "```cpp title=main\n# x\n```"]
+
+    def __init__(self, seed: int):
+        self.rng = random.Random(seed)
+
+    def inline(self) -> str:
+        """No run of two or more backticks outside a code span, after which GitHub's parser misses later spans, no
+        formula, box or `<!`, no run of four or more `*`, whose openers it forgets, and no address with two `@`, whose first
+        part it counts for the second."""
+        tokens = self.INLINE + self.rng.choice([self.TAGS, self.LESS, self.LESS])
+        while True:
+            text = "".join(self.rng.choice(tokens) for _ in range(self.rng.randint(1, 9)))
+            spans = [0, *(k for span in code_pass(text) for k in span[:2]), len(text)]
+            if not any("``" in text[a:b] for a, b in zip(spans[::2], spans[1::2])) and not re.search(r"(?s)\\\[.*\\\]|\\\(.*\\\)|^!!!|[*_]{4}|<!|@[\w./\\-]*@", text, re.M):
+                return text + self.DEFINED
+
+    DEFINED = "\n\n[one]: u1 'T one'\n[two]: <u 2>\n"
+
+    def blocks(self) -> str:
+        self.words, self.raw = (self.WORDS[:5], self.RAW) if self.rng.random() < .5 else (self.WORDS, self.RAW[2:3])
+        while re.search(r"(?m)^[ >]*(?:2|10)\. +```", text := self.body(0, 4)):  # in a paragraph, a run of backticks as in `inline`
+            pass
+        return text + self.DEFINED
+
+    def paragraph(self) -> str:
+        return "\n".join(self.rng.choice(self.words) for _ in range(self.rng.choice([1, 1, 2])))
+
+    def item(self, depth: int) -> str:
+        rng, mark = self.rng, self.rng.choice(["- ", "- ", "* ", "1. ", "2. ", "1) ", "-  ", "10. ", "-", "- [ ] ", "- [x] "])
+        lines, pad = self.body(depth + 1, rng.choice([1, 1, 2, 3])).split("\n"), " " * (len(mark) if rng.random() < .7 else 4)
+        if mark == "-":
+            lines, pad = ["", *lines] if rng.random() < .5 else [""], "  "
+        elif "[" in mark:
+            lines, pad = ["todo", *([""] + lines[1:] if lines[1:] else [])], "  "
+        return "\n".join([mark + lines[0], *(pad + l if l else l for l in lines[1:])])
+
+    def block(self, depth: int, first: bool) -> str:
+        rng, kind = self.rng, 0 if first and self.rng.random() < .7 else self.rng.randrange(16)
+        if 4 <= kind < 7 and depth < 3:
+            return rng.choice(["\n", "\n\n"]).join(self.item(depth) for _ in range(rng.randint(1, 3)))
+        if kind == 7:
+            return rng.choice(self.FENCES)
+        if kind == 8 and depth < 3:
+            return "\n".join(("> " + l).rstrip() for l in self.body(depth + 1, 2).split("\n"))
+        if kind == 9:
+            return rng.choice(["## ", "# ", "### "]) + rng.choice(self.words + ["C#", "a ##", "a ## ", ""])
+        if kind == 10:
+            return "| h | k |\n|---|:-:|" + rng.choice(["\n| a `x\\|y` | " + rng.choice(self.words) + " |\n| 1 |", ""])
+        if kind in (11, 12):
+            return rng.choice(["    code\n     more\n\n    x", "---", "***", "- - -"])
+        if kind == 13:
+            return self.paragraph() + "\n" + rng.choice(["---", "===", "-"])
+        return rng.choice(self.raw) if kind == 14 else self.paragraph()
+
+    def body(self, depth: int, most: int) -> str:
+        return "".join((self.rng.choice(["\n", "\n\n", "\n\n"]) if i else "") + self.block(depth, depth > 0 and not i) for i in range(most))
 
 
 class Renderer(Base):
-    """Heading ids and table links against Python-Markdown itself (SKIP without it): fixed cases and seeded fuzz."""
+    """The rewritten documents against GitHub's own parser and Python-Markdown (each SKIP without it)."""
 
     def setUp(self):
         super().setUp()
         self.need_venv()
 
-    def fuzz(self, alphabet, per: int) -> list[str]:
-        """`per` seeded strings of 1 to 24 picks from `alphabet` (characters or tokens)."""
-        rng = random.Random(SEED)
-        return ["".join(rng.choice(alphabet) for _ in range(rng.randint(1, 24))) for _ in range(per)]
+    def check_github(self, docs: dict[str, str]) -> None:
+        """Each document, rewritten with its local links moved, shows in Python-Markdown the blocks, text, emphasis, code,
+        links and images that GitHub's parser shows for the original, and its headings have the ids of their shown text; a
+        document where that parser puts a link inside a link, which no browser shows, is left out."""
+        link = lambda url, image: "moved/" + url if url.startswith("../") else url
+        pages = github_html(list(docs.values()))
+        nested = [bool(re.search(r"(?s)<a (?:(?!</a>).)*<a ", h)) for h in pages]
+        self.assertLess(sum(nested), len(docs) / 100 + 1)
+        docs, pages = {k: d for (k, d), n in zip(docs.items(), nested) if not n}, [h for h, n in zip(pages, nested) if not n]
+        want = [Shown(h) for h in pages]
+        new = [MD.rewrite(d, MD.heading_ids(d), {}, link) for d in docs.values()]
+        got = pm_ids(new, "html")
+        bad = []
+        for (name, doc), text, w, h in zip(docs.items(), new, want, got):
+            w.out = [(a, re.sub(r"<(a|img) \.\./", r"<\1 moved/../", b)) for a, b in w.out]
+            g, ids = Shown(h).out, re.findall(r'<h[1-6][^>]*?\sid="([^"]*)"', h)
+            if g != w.out or ids != unique([github_id(t) for t in w.heads]):
+                at = next((i for i, (x, y) in enumerate(zip(w.out, g)) if x != y), min(len(w.out), len(g)))
+                bad.append((len(doc), f"{name}: GitHub {w.out[at:at + 2]}, site {g[at:at + 2]}, ids {ids}, headings {w.heads}"
+                            + (f"\n{doc!r}\n{text!r}" if len(doc) < 2000 else "")))
+        self.assertFalse(bad, f"{len(bad)} of {len(docs)} differ from GitHub (seed {SEED}); " + min(bad)[1] if bad else "")
 
-    def test_heading_pipeline_python_markdown(self):
-        """slug()'s inline pipeline as rendered: code spans, escapes, math, entities and inline HTML are placeholders
-        and elements that emphasis and the toc see as the renderer does (strip_tags cuts at the first `>`, entities
-        decode after whitespace collapses); a hash line inside a table is a row, one after a table-less line splits the
-        block; ids count with ASCII digits; superfences keeps a repeated option's last value."""
-        docs = ["## ***`y`_\\*__*\n", "## *x _a_ b_ `y` _c_\n", "## O(n&nbsp;log&nbsp;n)\n", "## a &#32; b\n",
-                "## $x _a$ y $b_ z$\n", '## <span title="x>y">z</span>\n', "## <![CDATA[a>b]]> c\n", "## \\<b\\>x\n",
-                "## x ![a](b) y\n", "## <http://a_b_c> d\n", "| a | b |\n|---|---|\n## x\n", "## T\n| h | h |\n|---|---|\n| c | d |\n## U\n",
-                "p\n## V\n| h | h |\n|---|---|\n", '```cpp hl_lines="x" hl_lines="1"\n## in\n```\n', "## x_\u0663\n## x_\u0663\n"]
-        self.assertEqual([sorted(SITE.anchors(d)) for d in docs], [sorted(i) for i in pm_ids(docs)])
-        per = {"quick": 300, "full": 2000}.get(MODE, 30 * ROUNDS)
-        tokens = ["_", "*", "a", " ", "`y`", "\\*", "&amp;", "<i>", "[l](u)", "$", "\\", "&nbsp;", "`", '<span title="x>y">', "\\("]
-        docs = [f"## {t}\n" for t in self.fuzz(tokens, per)]
-        bad = [(d, w, sorted(SITE.anchors(d))) for d, w in zip(docs, pm_ids(docs)) if sorted(SITE.anchors(d)) != sorted(w)]
-        self.assertEqual(bad[:5], [], f"{len(bad)} of {len(docs)} headings differ (seed {SEED})")
+    def test_forms_as_on_github(self):
+        """Each form alone, among them every one an earlier generator misread."""
+        self.check_github({f"form {i}": d for i, d in enumerate([
+            f"T [a]({U})\n---\n\nU\n===\nx\n", f"> ## Q\n>\n> [a]({U})\n> lazy\nmore [b]({U})\n", f"- ## I\n- b [a]({U})\n\n    ## J\n",
+            f'[a]({U} "t") [a[0]]({U}) [w](https://e.org/x_(y(z))_(b))\n', f"[a]({U}\n\"t\") z\n", f"[a][r] [r] [R][] [a]\n[r] [x][no]\n\n[r]:\n  {U}\n  'two lines'\n",
+            f"p\n\n    [a]({U})\n\n    # no\n\n[b]({U})\n", f"a `b\n[c]({U}) d` [e]({U})\n", f"  ```\n  # no [a]({U})\n  ```\n\n## Yes\n",
+            f"> ```\n> # no [a]({U})\n> ```\n\n## Yes\n", f"- a\n\n    ```\n    # no [a]({U})\n    ```\n\n## Yes\n", f"[a\nb]({U}) c\n", f"a\n***\n[b]({U})\n",
+            "<hr>\n\n## Yes\n", f"![i]({U}) [![i]({U})](https://e.org)\n", "```\nx\n  ```\n## Open\n", f"## [a]({U}) {{b}} `c`\n",
+            f"<details>\n<summary>s</summary>\n\n## yes\n\n**b** [a]({U})\n\n</details>\n\n## Yes\n",
+            "| a | b |\n|---|---|\n| `x\\|y` | z\\|w |\n", "`O((m/log(m))*log(m))` O((m/log(m))*log(m)) and O(sqrt(m)*log(m)^2)\n", "operator*, inverse, a operator*\n",
+            "3. a\n4. b\n\n- c\n\n1. d\n", "- a\n- \n- c\n", "- a\n-\n- b\n\n2.\n", "## C#\n\n## a ## \n", "p\n| a |\n|---|\n| b |\n", "- p\n  | a |\n  |---|\n  | b |\n",
+            "- ```\n  x\n  ```\n", "- a\n---\nb\n", "\\<b\\> a\\~b \\\" \\, \\: c\\\nd\n", "[a]: X\n[a]: Y\n\n[a]\n", "[a] [b] [c]\n\n[b]: X (t)\n[c]: Y\n",
+            "T\\<int> x\n", "# a \\\n", "# ![alt](p.png) b\n", "# x\n\n# x\n\n# x-1\n", "a\nb\n---\nc\n", "### See [a][b]\n\n[b]: u\n", "`c\n    >\n# H\n",
+            "see https://e.org/a_b, www.e.org. and <https://e.org/{a}>\n", "```cpp title=main\n# x\n```\n\n```cpp:main.cpp\ny\n````\nz\n", "- [ ] a\n- [x] b\n  - [ ] c\n",
+            ">\t\tfoo\n\n-\t\tbar\n\n1.\tx\n\n\ty\n\t- z\n", "ftp://a.b/c, (www.e.org/x_(y)) <title> <TextArea> </b c>\n", "<title>\nx\n</title>\n",
+            "a\n\n    \u00a0\n\nb\n", "a*→*b a**≤**b **×**a **a→**b\n", f"<!-- c --> [a]({U}) **b**\n", "<?p x ?> **a**\n", "- a\n  <!-- x\n  # y -->\n- b\n",
+            "- <pre>\n  a *b*\n\n  # c\n  </pre>\n  d\n", "a `b\n2. c` d\n", "![a<b>c</b>](p) ![seg_tree](p) ![&amp;](u) ![a \\* b](u) ![a ![b *c*](u) `f`](v)\n",
+            "a\t\nb  \t\nc \t  \nd\n", "[r]: u\n---\n", "| [a](u) *c* | d |\n|:-:|--:|\n\n- | a |\n  |---|\n", "> - [ ] t\n\n- - [x] t\n\n1) [ ] u\n", '<a href="foo  \nbar">x</a>\n',
+            "<!X y> **b**\n", "<div>\nraw *x*\n</div>\ny *z*\n", "<pretty>\n*a*\n</pretty>\n", "- a\n\n<!-- c -->\n\n- b\n", "a <!-- b\nc --> d <!--> e\n", "a\n    <!-- c -->\nb\n", "~~~.{#a}`` ` ``}\nx\n", "[one][\\\nx]\n\n[one]: u\n", "- a <pre>\n  b `c\n  d`\n  *e*</pre>\n", "~~a ~b~~ c~~\n\n[one]:,\\\nx [one]\n", "a\n    <pre>\n*b*\n    <div>\n*c*\n", "<script>\n<b>x</b> y\n</script>\n",
+            "<details><summary>S</summary>\n\n- a\n\n  <details><summary>T</summary>\n\n  x\n\n  </details>\n\n- b\n\n</details>\n\n## end\n",
+            '[x](https://e.org/?a=1&region=us) [y][r] [t](u "a &copy=2 &copy; \\" z")\n\n[r]: https://e.org/?a&timestamp=1 \'a&reg b\'\n',
+            "<pre>a\n b</pre> x.y\n\nn\n", "<section>a</section> x.y\n", "<caption>x</caption> *y*\n", "<div>\n<https://e.org> <b, c> d\n</div>\n", "a\n\n<div id=\"foo\"\n*hi*\n", "<ul><li>a</li></ul> x.y\n", "<hr> x.y\n\nn\n", "<div>\n<div>a</div>\n\n*b*\n\n</div>\n",
+            "<details>\n<summary>S</summary>\n<details><summary>T</summary>x</details>\n\n## H\n\nsee [x](u.md)\n\n</details>\n\n*z*\n",
+            "<table><tr><td><pre>\nif x:\n    y\n</pre>\n</td></tr></table>\n", "<div>\n<pre>\na\n  b\n\nc *d*\n</pre>\n</div>\n",
+            '| h |\n|---|\n| [a](u "x\\|y") <b title="x\\|y">c</b> |\n', '[a](u "x `y` [q](r) *s*") <b title="[x](y) `a`">c</b> <img alt="*x* `y`" src="p">\n',
+            "x@2.0.0 u@127.0.0.1 a@b.cd\u00e9 a@b.cd. a_b@c.de mailto:a@b.cd xmpp:a@b.cd/x/y q xmailto:a@b.cd a@b.cd@e.f (mailto:a@b.cd)\n",
+            "http://localhost:8000/x http://_a.b http://\u00e9.b https://a_b http://a.b.c_d/ http://\n", "<https://e.org/?a&amp;b=1> <mailto:a@b.cd> <a@b.cd>\n",
+            "<title> *x*\n", "a\n<col>\n*b*\n\nc\n", "<link>\n\n*c*\n", ">\t-\t\tfoo\n", ">\t-\tfoo\n>\n>      bar\n", "-\t-\t\tfoo\n\n\t\tbar\n", "1.\t>\t\tx\n",
+            "text  <!-- c -->\nnext  <!-- c --> <!-- d -->\nlast <!-- c -->  \nend\n", "<object>x</object> *x*\n", "a\n<video>x</video> *x*\n",
+            "!<!-- c -->[t](u) `c`<!-- c -->`c`\n", "<div>&nbsp;a&nbsp;</div>\n&nbsp;b.c\n", "[a](<u\u00a0v>) [b](u\u3000v)\n", "a\n|-|-|\nc\n|-|\nd\n",
+            "- [ ] \n- [x] a\n", "-\n  \n  a\n", "-\n \n  a\n", "[a](u" + "(" * 31 + "x" + ")" * 31 + ")\n", "[\\!]\n\n[\\!]: u\n", "# a #\n\n# #\n\n## \\#\n\n#\ta\t#\t\n",
+            "<div>\n!!! note Some title.\n</div>\n\n!!! note Some title.\n    *x*\n\n??? what does [x](a.hpp) do?\n",
+            "Range [l, r) <doi:10.1/x> [<foo:bar>] [<mailto:a@b.cd>] [<https://e.org/`a`>] [<https://e.org/$x$>\n", "| h |\n|---|\n| [<https://e.org/x\\|y>] |\n",
+            "_a@b.cd, c@d.ef_ __a@b.cd__ _a@b.cd._ _see www.e.org_ x\n", "_x@e.org_\n", "www.e.org\u00e9x_1 www.\u00e9 http://e\u00e9_x.b_c\n", "_https://e.org_\n", "_see www.e.org_\n", "www.\n", "www.a_\n", "http://a_\n",
+            '<a href="u">\n<h2>a</h2> b.c\n</a>\n'.replace("h2", "section"), '<span>\n<div>a</div> b.c\n</span>\n', '<a href="u">\n<hr> b.c\n</a>\n',
+            '[r] [s] [a](u(b "t") [a](u(b(c "t") [a](u(b)c [a](u(b\n) x\n\n[r]: https://e.org/a(b\n[s]: a((b \'t\'\n', "[a](u" + "(" * 32 + "x" + ")" * 32 + ") [a](u" + "(" * 33 + "x" + ")" * 33 + ")\n",
+            "[" + "a" * 1000 + "] [" + "b" * 1001 + "]\n\n[" + "a" * 1000 + "]: u\n\n[" + "b" * 1001 + "]: u\n",
+            "WWW.a.b HTTP://a.b www. a www..b x www.a._b x www.-a x xhttp://a.b 1http://a.b\n", "a\\@b.cd a&#64;b.cd a\\.b@c.d <foo\\+@bar.example.com>\n",
+            "1mailto:a@b.cd _mailto:a@b.cd .mailto:a@b.cd -xmpp:a@b.cd xmpp:mailto:a@b.cd a:a@b.cd /a@b.cd XMPP:a@b.cd MAILTO:a@b.cd\n",
+            "xmpp:a@b.cd/ xmpp:a@b.cd/x- xmpp:a@b/c.d xmpp:a@b.cd/x/ mailto:a@b.cd/x xmpp:a@b.cd/x/y q\n",
+            "<img src='a'>\n\n<img src='b'>\n\n<!-- c -->\n\n<a href='u'><img src='c'></a>\n\nx\n\n<img src='d'>\n", "- <img src='a'>\n\n  <img src='b'>\n- <img src='c'>\n\n<img src='d'>\n",
+            "<p>a</p>\nb <div>\n<hr> x_y.z (b)\n</div>\n", "<p align='center'>\n  <img src='a'>\n\n  <img src='b'>\n</p>\n\n<img src='c'>\n",
+            "<picture>\n<source srcset='a'>\n<img src='a'>\n</picture>\n\n<img src='b'>\n", "See https://my_site.com.\n", "See https://my_site.com. x\n",
+            "[r]\n\n[r]: v\n\"t\" x\n", "\u3000a\n\n# \u00a0b\n", "https://e.org/a\u3000b https://e.org/x&sup2; https://e.org/x&amp;\n", "<a@b.c_> <a@b..c> <a@b-c.d>\n",
+            "[" + "\u00e9" * 501 + "] [" + "\\!" * 501 + "] [" + "\u00e9" * 500 + "]\n\n[" + "\u00e9" * 501 + "]: u\n\n[" + "\\!" * 501 + "]: u\n\n[" + "\u00e9" * 500 + "]: u\n",
+            "www.e.org\\x_1 www.e\\.org/x a@b.cd+a@b.cd\n", "- >\n\n\n  x\n", "- >\n\n  x\n", "|\n|-|\nx\n", "| a |\n|-|\n|\nb\n", "| a |\n|-|\n||\nb\n",
+            "<table>\n<tr><td>\n\n## x\n\n- a\n\n</td></tr>\n</table>\n", "# a\u0300 x²½ ![i](c) y\n"])})
 
-    def test_emphasis_python_markdown(self):
-        """slug() follows Python-Markdown 3.11's delimiter emphasis (runs, intraword `_`, nesting, `*` and `_` mixed)
-        and the hash-header rule (an unpaired trailing backslash makes no heading)."""
-        fixed = [("___", ["___"]), ("_init _ab_", ["_init-ab"]), ("Limits \\", []), ("__init__", ["init"]), ("a_b_c", ["a_b_c"]),
-                 ("*a _b* c_", ["a-_b-c_"]), ("***a***", ["a"]), ("_**a  _b_* *____ba__b_*", ["_a-b-__ba_"])]
-        self.assertEqual(pm_ids([f"## {t}\n" for t, _ in fixed]), [w for _, w in fixed], "the fixed cases themselves")
-        for t, want in fixed:
-            self.assertEqual(sorted(SITE.anchors(f"## {t}\n")), want, t)
-        per = {"quick": 400, "full": 3000}.get(MODE, 40 * ROUNDS)
-        texts = self.fuzz("__**ab  _", per) + self.fuzz("_*a b`\\_*", per) + self.fuzz("___***a b c&;", per)
-        docs = [f"## {t}\n" for t in texts]
-        bad = [(t, w, sorted(SITE.anchors(d))) for t, d, w in zip(texts, docs, pm_ids(docs)) if sorted(SITE.anchors(d)) != w]
-        self.assertEqual(bad[:5], [], f"{len(bad)} of {len(docs)} headings differ (seed {SEED})")
+    def test_inline_as_on_github(self):
+        compose = Composer(SEED)
+        self.check_github({f"inline {i}": compose.inline() for i in range({"quick": 1500, "full": 8000}.get(MODE, 100 * ROUNDS))})
 
-    def test_math_and_escaped_links(self):
-        """relink() leaves links inside inline math (`$…$`, `\\(…\\)`) and escaped brackets literal, as rendered."""
-        fixture(self.root)
-        s = SITE.Site(self.root, REPO)
-        docs = ["see $c[l](../001-dsu.hpp)$ and [l](../001-dsu.hpp)\n", "\\(c [l](../001-dsu.hpp)\\) y [l](../001-dsu.hpp)\n",
-                "\\[l](../001-dsu.hpp) and \\$[l](../001-dsu.hpp)$\n"]
-        new = [s.relink(d, "02-Data Structures/Docs/001-dsu.md", "02-data-structures/001-dsu.md") for d in docs]
-        html = pm_ids(docs + new, "html")
-        for d, h, g in zip(docs, html, html[len(docs):]):
-            self.assertIn('href="../001-dsu.hpp"', h, d)
-            self.assertEqual(g, h.replace('href="../001-dsu.hpp"', 'href="001-dsu.md"'), d)
+    def test_blocks_as_on_github(self):
+        compose = Composer(SEED)
+        self.check_github({f"blocks {i}": compose.blocks() for i in range({"quick": 500, "full": 3000}.get(MODE, 40 * ROUNDS))})
 
-    def test_table_cell_links(self):
-        """Regression (SUP08): relink() finds code spans per table cell, as the tables extension splits rows, so a link
-        Python-Markdown renders is rewritten and one inside a cell's code span stays literal (rendered tables are
-        compared, dropped extra cells included; other blocks hit the per-line limit)."""
-        src, page = "02-Data Structures/Docs/001-dsu.md", "02-data-structures/001-dsu.md"
-        toks = ["`", "``", "|", "\\|", "\\`", "[l](../001-dsu.hpp)", " ", "x"]
-        rng = random.Random(SEED)
-        docs = ["| h | h |\n|---|---|\n| ``a | [l](../001-dsu.hpp) ` |\n", "| h |\n|---|\n| `a|b` [l](../001-dsu.hpp) |\n"]
-        for _ in range({"quick": 300, "full": 2000}.get(MODE, 20 * ROUNDS)):
-            row = lambda: "|".join("".join(rng.choice(toks) for _ in range(rng.randint(0, 4))) for _ in range(rng.randint(1, 4)))
-            docs.append("\n".join([rng.choice(["| h | h |", "h | h", "| h |"]), rng.choice(["|---|---|", "---|---", "|---|", "- | -"]), row()]) + "\n")
-        fixture(self.root)
-        s = SITE.Site(self.root, REPO)
-        new = [s.relink(d, src, page) for d in docs]
-        html = pm_ids(docs + new, "html")
-        tables = [(d, n, h, g) for d, n, h, g in zip(docs, new, html, html[len(docs):]) if "<table>" in h]
-        bad = [t for t in tables if t[3] != t[2].replace('href="../001-dsu.hpp"', 'href="001-dsu.md"')]
-        self.assertGreater(len(tables), len(docs) // 4)
-        self.assertIn('<a href="001-dsu.md">l</a>', html[len(docs)], "the reviewer's row")
-        self.assertEqual(bad[:3], [], f"{len(bad)} of {len(tables)} tables render differently after relink (seed {SEED})")
+    def test_math_and_boxes(self):
+        """What GitHub does not have: formulas keep every character and hold no link, code or heading, and boxes hold
+        Markdown, nested ones included."""
+        link = f"[l]({U})"
+        docs = [f"see $c{link}_a*b*$ and {link} \\(c_1 {link}\\) \\$ {link}$\n", f"$$\n# no {link}\n$$\n\n\\[\n# no\n\\]\n\n\\begin{{align}}\na_1 &= b\n\\end{{align}}\n\n## Yes\n",
+                f'!!! note "T"\n    ## A\n\n    - x\n      - {link}\n\n    ??? tip\n        ```cpp\n        # no\n        ```\n\n## B\n', "| $\\|a\\|$ | $\\\\|x\\\\|$ |\n|---|---|\n| 1 | $a|b$ |\n",
+                f'!!! note "see {link} and *b*"\n    x\n\n??? "{link}"\n    y\n\n???+ tip more\n    z\n\n!!! note Some {link}\n    *w*\n\n???{link}\n\n!!!\tnote\n    v\n']
+        new = [MD.rewrite(d, MD.heading_ids(d), {}, lambda url, image: "moved") for d in docs]
+        inline, display, box, table, titles = html_ = pm_ids(new, "html")
+        shown = lambda h: [html.unescape(x) for x in re.findall(r'class="arithmatex">(.*?)</(?:span|div)>', h, re.S)]
+        self.assertEqual(shown(inline), [f"\\(c{link}_a*b*\\)", f"\\(c_1 {link}\\)"])
+        self.assertEqual(inline.count('href="moved"'), 2, inline)
+        self.assertEqual([x.split() for x in shown(display)], [["\\[", "#", "no", *link.split(), "\\]"], ["\\[", "#", "no", "\\]"],
+                                                                 ["\\[\\begin{align}", "a_1", "&=", "b", "\\end{align}\\]"]])
+        self.assertEqual(shown(table), ["\\(|a|\\)", "\\(\\|x\\|\\)"])  # the pipe of the last one ends its cell
+        self.assertEqual([re.findall(r'<h\d id="([^"]*)"', h) for h in html_], [[], ["yes"], ["a", "b"], [], []])
+        self.assertRegex(titles, r'(?s)<p class="admonition-title">see <a href="moved">l</a> and <em>b</em></p>\s*<p>x</p>.*<summary><a href="moved">l</a></summary>'
+                                 r'\s*<p>y</p>.*<details class="tip more" open="open">.*<p>z</p>.*<p>&#33;!! note Some <a href="moved">l</a>\s*<em>w</em></p>'
+                                 r'\s*<p>&#63;\?\?<a href="moved">l</a></p>\s*<div class="admonition note">.*<p>v</p>')
+        self.assertRegex(box, r'(?s)<div class="admonition note">\s*<p class="admonition-title">T</p>\s*<h2 id="a">.*<ul>\s*<li>x\s*<ul>\s*<li><a href="moved">l</a></li>'
+                              r'.*<details class="tip">.*# no.*</details>\s*</div>\s*<h2 id="b">')
 
 
 class Fixture(Base):
@@ -1116,8 +1375,14 @@ class Fixture(Base):
         fixture(self.root)
 
     def site(self, repo=REPO, files=True):
+        """A site of the fixture and its files, the pages as `readable` gives them."""
         s = SITE.Site(self.root, repo)
-        return s, (s.files() if files else None)
+        self.raw = s.files() if files else {}
+        return s, {k: readable(v) for k, v in self.raw.items()}
+
+    def pages(self) -> dict[str, str]:
+        """The pages of the last `site()` as generated."""
+        return {k[5:]: v for k, v in self.raw.items() if k.endswith(".md")}
 
     def test_site_pages_targets(self):
         s, _ = self.site(files=False)
@@ -1139,7 +1404,7 @@ class Fixture(Base):
             page = "02-data-structures/001-dsu.md"
             gh = lambda kind, p, a="": f"{REPO}/{kind}/master/{quote(p)}" + (f"#{a}" if a else "") if repo else None
             cases = [("02-Data Structures/001-dsu.hpp", "index.md", "", "02-data-structures/001-dsu.md"),
-                     ("02-Data Structures/001-dsu.hpp", page, "dsu_1", "001-dsu.md#dsu_1"),
+                     ("02-Data Structures/001-dsu.hpp", page, "dsu-1", "001-dsu.md#dsu-1"),
                      ("01-Core/05-thing.hpp", page, "", "../01-core/05-thing.md"),
                      ("02-Data Structures/001-dsu.hpp", page, "nope", gh("blob", "02-Data Structures/001-dsu.hpp", "nope")),
                      ("02-Data Structures/04-missing.hpp", page, "", None), ("02-Data Structures", "index.md", "",
@@ -1169,7 +1434,7 @@ class Fixture(Base):
                 (src, page, "[a](../02-adv.hpp)", "[a](02-adv.md)"),
                 (src, page, "[a](02-adv.md#contracts)", "[a](02-adv.md#contracts)"),
                 (src, page, "[a](#limits-and-handoffs)", "[a](001-dsu.md#limits-and-handoffs)"),
-                (src, page, "[a](#dsu_1)", "[a](001-dsu.md#dsu_1)"), (src, page, "[a](<00-notes.md>)", "[a](notes.md)"),
+                (src, page, "[a](#dsu-1)", "[a](001-dsu.md#dsu-1)"), (src, page, "[a](<00-notes.md>)", "[a](notes.md)"),
                 (src, page, "[a](../../01-Core/05-thing.hpp)", "[a](../01-core/05-thing.md)"),
                 (src, page, "[a](../../02-Data%20Structures/001-dsu.hpp)", "[a](001-dsu.md)"),
                 (src, page, "[a](<../../02-Data Structures/02-adv.hpp#L1>)", gh("blob", "02-Data Structures/02-adv.hpp", "L1", "a")),
@@ -1184,8 +1449,8 @@ class Fixture(Base):
                  gh("blob", "96-Local Testing/02-Data Structures/001-dsu_tester.py", "", "a")),
                 (src, page, "[a](<../../96-Local Testing/>)", gh("tree", "96-Local Testing", "", "a")),
                 (src, page, "[a](../../../outside.md)", "a"), (src, page, f"[a]({absolute})", "a"), (src, page, "[a](/etc)", "a"),
-                (src, page, "```\n[a](../001-dsu.hpp)\n```\n[b](../001-dsu.hpp)", "```\n[a](../001-dsu.hpp)\n```\n[b](001-dsu.md)"),
-                (src, page, "~~~~\n```\n[a](x)\n~~~\n[b](y)\n~~~~\n[c](..)", "~~~~\n```\n[a](x)\n~~~\n[b](y)\n~~~~\n[c](index.md)"),
+                (src, page, "```\n[a](../001-dsu.hpp)\n```\n[b](../001-dsu.hpp)", "```\n[a](../001-dsu.hpp)\n```\n\n[b](001-dsu.md)"),
+                (src, page, "~~~~\n```\n[a](x)\n~~~\n[b](y)\n~~~~\n[c](..)", "````\n```\n[a](x)\n~~~\n[b](y)\n````\n\n[c](index.md)"),
                 (f"{ARTICLES}/02-Data Structures/001-dsu.md", page,
                  "[a](<../../../02-Data Structures/Docs/001-dsu.md#contracts>) [b](#overview)",
                  "[a](001-dsu.md#contracts) [b](001-dsu.md#overview)"),
@@ -1193,32 +1458,46 @@ class Fixture(Base):
                  "[n](Docs/00-notes.md) [e](Docs/001-dsu.md) [s](Docs/00-sources.md)", "[n](notes.md) [e](001-dsu.md) s"),
                 ("01-Core/Docs/05-thing.md", "01-core/05-thing.md", "[x](../../02-Data%20Structures/Docs/001-dsu.md#dsu)",
                  "[x](../02-data-structures/001-dsu.md#dsu)"),
+                (src, page, "[a](../02-adv.hpp?plain=1#L1)", f"[a]({REPO}/blob/master/02-Data%20Structures/02-adv.hpp?plain=1#L1)" if repo else "a"),
+                (src, page, "[a](../../) [b](../02-adv.hpp?plain=1)", f"[a]({REPO}/tree/master) [b](02-adv.md)" if repo else "a [b](02-adv.md)"),
+                (src, page, "[a](../../96-Local%20Testing/x%23y.md)", "a"),
                 ("01-Core/00-index.md", "01-core/index.md", "[s](Docs/00-sources.md)", gh("blob", "01-Core/Docs/00-sources.md", "", "s")),
                 (src, page, "Vertices `[0, n)` and [a](../02-adv.hpp).", "Vertices `[0, n)` and [a](02-adv.md)."),
-                (src, page, "\\`[a](../001-dsu.hpp)\\` and `\\`[b](../001-dsu.hpp)` `c\\` [d](..)`", "\\`[a](001-dsu.md)\\` and "
-                 "`\\`[b](001-dsu.md)` `c\\` [d](index.md)`"),  # no escapes inside a code span: `\\` is one
+                (src, page, "\\`[a](../001-dsu.hpp)\\` and `\\`[b](../001-dsu.hpp)` `c\\` [d](..)`", "`[a](001-dsu.md)` and "
+                 "`\\`[b](001-dsu.md)` `c` [d](index.md)`"),  # no escapes inside a code span: `\\` is one
             ]
             for source, frm, text, want in cases:
                 with self.subTest(repo=repo, text=text):
-                    self.assertEqual(s.relink(text, source, frm), want)
+                    self.assertEqual(readable(s.relink(text, source, frm)), want)
+
+    def test_first_definition_counts(self):
+        """Regression (SUP08): a definition inside a copied section hid the document's first one of that id."""
+        path = self.root / "02-Data Structures/Docs/001-dsu.md"
+        path.write_text(path.read_text().replace("## Contracts\n", "[dup]: https://first.org\n\n## Contracts\n\nsee [dup]\n\n[dup]: https://second.org\n", 1))
+        self.assertIn("see [dup](https://first.org)", self.site()[1]["docs/02-data-structures/001-dsu.md"])
 
     def test_overview_pages(self):
         s, files = self.site()
-        chart = DEPS.chart(DEPS.headers(self.root), "02-Data Structures")
+        links = {"02-Data Structures/001-dsu.hpp": "001-dsu.html", "02-Data Structures/02-adv.hpp": "02-adv.html",
+                 "02-Data Structures/03-red.hpp": "03-red.html", "01-Core/05-thing.hpp": "../01-core/05-thing.html",
+                 "01-Core/03-barrett.hpp": "../01-core/03-barrett.html"}
+        links = {t: u for t, u in links.items() if t in PAGES}
+        chart = DEPS.chart(DEPS.headers(self.root), "02-Data Structures", links)
+        self.assertEqual(chart.count("\n  click "), len(links))
         ds = ("# 02 Data Structures\n\nScope: DS fixture; notes in [00-notes.md](notes.md), sources and "
               "[Core](../01-core/index.md).\n\n[Folder notes](notes.md): contracts and ownership rules shared by the folder's "
               "headers.\n\n## Include Chart\n\nArrows point from a header to the headers it includes; the template is left "
-              f"out.\n\n```mermaid\n{chart}\n```\n\n## Basic\n\n| Header | Tier | Operations | Status |\n|---|---|---|---|\n"
+              f"out, and a header opens its page.\n\n```mermaid\n{chart}\n```\n\n## Basic\n\n| Header | Tier | Operations | Status |\n| --- | --- | --- | --- |\n"
               "| [`001-dsu.hpp`](001-dsu.md) | Basic | DSU: findSet, uniteSets; groups (sorted; stable); makeSet | verified; "
               "[evidence](001-dsu.md) |\n| [`03-red.hpp`](03-red.md) | Esoteric | Red: mul | verified |\n\n## Advanced\n\n"
-              "| Header | Tier | Operations | Status |\n|---|---|---|---|\n| [`02-adv.hpp`](02-adv.md) | Advanced | Adv: q | in-progress |\n"
+              "| Header | Tier | Operations | Status |\n| --- | --- | --- | --- |\n| [`02-adv.hpp`](02-adv.md) | Advanced | Adv: q | in-progress |\n"
               "| `04-missing.hpp` | Advanced | M: r | planned |\n")
         self.assertEqual(files["docs/02-data-structures/index.md"], ds)
         names = dict(re.findall(r'(n\d+)\["([^"]+)"\]', chart))
         edges = {(names[a], names[b]) for a, b in re.findall(r"(n\d+) --> (n\d+)", chart)}
         self.assertEqual(edges, {("02-adv.hpp", "001-dsu.hpp"), ("02-adv.hpp", "05-thing.hpp"), ("03-red.hpp", "03-barrett.hpp")})
         core = files["docs/01-core/index.md"]
-        self.assertIn("\n\n## Arithmetic\n\n| Header | Basic | Operations | Status |\n|---|---|---|---|\n| [`01-template.hpp`](01-template.md) "
+        self.assertIn("\n\n## Arithmetic\n\n| Header | Basic | Operations | Status |\n| --- | --- | --- | --- |\n| [`01-template.hpp`](01-template.md) "
                       "| yes | macros: fi, se; chmin (a; b) | verified; [01-template.md](01-template.md) |\n", core)
         self.assertIn("| `07-planned.hpp` | no | Planned: q | planned |\n", core)
         self.assertIn(f"sources in [00-sources.md]({REPO}/blob/master/01-Core/Docs/00-sources.md).", core)
@@ -1230,21 +1509,11 @@ class Fixture(Base):
         self.assertNotIn("notes", geo.lower())
         py = files["docs/08-python/index.md"]
         self.assertNotIn("## Include Chart", py)
-        self.assertIn("## Basic\n\n| Module | Tier | Operations | Status |\n|---|---|---|---|\n| [`01-x.py`](01-x.md) | Basic | readInts; "
+        self.assertIn("## Basic\n\n| Module | Tier | Operations | Status |\n| --- | --- | --- | --- |\n| [`01-x.py`](01-x.md) | Basic | readInts; "
                       "Fast: read, write | planned; pyrival |\n| `02-y.py` | Advanced | y | planned |\n", py)
         self.assertEqual(files["docs/02-data-structures/notes.md"], "# 02 Data Structures — notes\n\n## Rules\n\n- See "
                          "[dsu](001-dsu.md) and [core notes](../01-core/notes.md#shared).\n")
         self.assertIn("[DS](../02-data-structures/index.md#advanced)", files["docs/01-core/notes.md"])
-
-    def test_relink_code_span_rule(self):
-        """Regression (SUP08): a link in a code span that Python-Markdown opens after an escaped-backslash pair, an
-        escaped backtick or one backtick into an unclosed longer run stays literal (see Units.test_code_span_rule)."""
-        s, _ = self.site(files=False)
-        src, page = "02-Data Structures/Docs/001-dsu.md", "02-data-structures/001-dsu.md"
-        for text in ("a \\\\`[a](../001-dsu.hpp)`", "``[a](../001-dsu.hpp)`", "\\``[a](../001-dsu.hpp)`"):
-            with self.subTest(text=text):
-                self.assertEqual(links(text), [], "the oracle sees the link in a code span")
-                self.assertEqual(s.relink(text, src, page), text)
 
     def test_anchors_per_source(self):
         """A heading id on a page belongs to the document it was copied from: an anchored link into a copied document
@@ -1255,22 +1524,22 @@ class Fixture(Base):
         for repo in (REPO, None):
             s, files = self.site(repo)
             dsu = files["docs/02-data-structures/001-dsu.md"]
-            ids = line_ids(dsu)
-            self.assertEqual(SITE.heading_ids(dsu), ids)
+            ids = written_ids(self.pages()["02-data-structures/001-dsu.md"])
+            self.assertEqual(line_ids(self.pages()["02-data-structures/001-dsu.md"], True), ids)
             at = {v: k for k, v in ids.items()}
-            self.assertEqual([dsu.split("\n")[at[i]] for i in ("dsu", "dsu_1", "dsu_2")], ["### DSU"] * 3)
+            self.assertEqual([dsu.split("\n")[at[i]] for i in ("dsu", "dsu-1", "dsu-2")], ["### DSU"] * 3)
             self.assertLess(at["dsu"], at["contracts"], "the article's DSU comes first and takes `dsu`")
             tests = f"[tests]({REPO}/blob/master/02-Data%20Structures/Docs/001-dsu.md#tests)" if repo else "tests"
-            self.assertIn(f"Article DSU: [own](001-dsu.md#dsu), [evidence](001-dsu.md#dsu_1), {tests}, [header](001-dsu.md#dsu).", dsu)
-            self.assertIn("[second](001-dsu.md#dsu_2)", dsu, "the evidence's own #dsu_1")
-            self.assertIn("[DSU contracts](../02-data-structures/001-dsu.md#dsu_1)", files["docs/01-core/05-thing.md"])
-            self.assertIn("[DSU](001-dsu.md#dsu_1)", files["docs/02-data-structures/02-adv.md"])
+            self.assertIn(f"Article DSU: [own](001-dsu.md#dsu), [evidence](001-dsu.md#dsu-1), {tests}, [header](001-dsu.md#dsu).", dsu)
+            self.assertIn("[second](001-dsu.md#dsu-2)", dsu, "the evidence's own #dsu-1")
+            self.assertIn("[DSU contracts](../02-data-structures/001-dsu.md#dsu-1)", files["docs/01-core/05-thing.md"])
+            self.assertIn("[DSU](001-dsu.md#dsu-1)", files["docs/02-data-structures/02-adv.md"])
             self.assertEqual(s.ids["02-data-structures/001-dsu.md"], {
                 f"{ARTICLES}/02-Data Structures/001-dsu.md": {"overview": "overview", "dsu": "dsu"},
-                "02-Data Structures/Docs/001-dsu.md": {"contracts": "contracts", "dsu": "dsu_1", "dsu_1": "dsu_2",
+                "02-Data Structures/Docs/001-dsu.md": {"contracts": "contracts", "dsu": "dsu-1", "dsu-1": "dsu-2",
                                                       "limits-and-handoffs": "limits-and-handoffs", "sources": "sources"}})
             self.assertEqual(s.ids["02-data-structures/03-red.md"], {"02-Data Structures/Docs/03-red.md": {}}, "no evidence file")
-            pages = {k[5:]: v for k, v in files.items() if k.endswith(".md")}
+            pages = self.pages()
             self.assertGreaterEqual(self.check_copied_links(pages, repo, self.root, list(PAGES), FOLDERS), 6)
             self.check_links(pages, repo, self.root)
 
@@ -1299,7 +1568,7 @@ class Fixture(Base):
             self.assertIn("- [guide](index.md#usage), [top](index.md).", files["docs/02-data-structures/notes.md"])
             self.assertEqual(s.ids["02-data-structures/index.md"][f"{art}/00-index.md"], {"usage": "usage"})
             self.assertEqual(s.assets, {f"{art}/fig.png": "02-data-structures/fig.png"})
-            pages = {k[5:]: v for k, v in files.items() if k.endswith(".md")}
+            pages = self.pages()
             for p, text in pages.items():
                 self.assertEqual(md_violations(text), [], p)
             self.check_links(pages, repo, self.root, assets={"02-data-structures/fig.png"})
@@ -1307,17 +1576,18 @@ class Fixture(Base):
 
     def test_inventory_anchor_beside_folder_article(self):
         """Regression (SUP08): the inventory's topic headings carry their source line, so a link to `00-index.md#basic`
-        lands on the topic heading (page id `basic_1`), not on a folder-article heading `## Basic` (page id `basic`)."""
+        lands on the topic heading (page id `basic-1`), not on a folder-article heading `## Basic` (page id `basic`)."""
         write(self.root, {f"{ARTICLES}/02-Data Structures/00-index.md": "# Guide\n\n## Basic\n\nStart here.\n"})
         notes = self.root / "02-Data Structures/Docs/00-notes.md"
         notes.write_text(notes.read_text() + "- [tier](../00-index.md#basic), "
                          "[article](<../../98-Team Notebook/Articles/02-Data Structures/00-index.md#basic>).\n")
         _, files = self.site()
         ov = files["docs/02-data-structures/index.md"]
-        tier = next(k for k, a in line_ids(ov).items() if ov.split("\n")[k + 2].startswith("| Header |"))
-        self.assertEqual((line_ids(ov)[tier], ov.split("\n")[tier]), ("basic_1", "## Basic"))
+        ids = written_ids(self.pages()["02-data-structures/index.md"])
+        tier = next(k for k in ids if ov.split("\n")[k + 2].startswith("| Header |"))
+        self.assertEqual((ids[tier], ov.split("\n")[tier]), ("basic-1", "## Basic"))
         self.assertIn("[article](index.md#basic)", files["docs/02-data-structures/notes.md"])
-        self.assertIn("[tier](index.md#basic_1)", files["docs/02-data-structures/notes.md"])
+        self.assertIn("[tier](index.md#basic-1)", files["docs/02-data-structures/notes.md"])
 
     def test_header_complexity(self):
         write(self.root, {"02-Data Structures/02-adv.hpp": T + inc("001-dsu.hpp", "../01-Core/05-thing.hpp") +
@@ -1358,7 +1628,7 @@ class Fixture(Base):
             literal = ["`[code](../001-dsu.hpp)`", "``[two](../001-dsu.hpp) ` tick``", "[fenced](../001-dsu.hpp)",
                        "[tilde](../001-dsu.hpp)", "[web](https://cp-algorithms.com/x.html)", "[mail](mailto:a@b.c)",
                        "[KACTL](https://github.com/kactl/kactl/blob/main/content/data-structures/UnionFind.h)"]
-            linked = ["[adv](02-adv.md)", "[its contracts](02-adv.md#contracts)", "[second](001-dsu.md#dsu_1)",
+            linked = ["[adv](02-adv.md)", "[its contracts](02-adv.md#contracts)", "[second](001-dsu.md#dsu-1)",
                       "[notes](notes.md)", "[core](../01-core/05-thing.md)", "[pct](001-dsu.md)", "[`DSU::findSet`](001-dsu.md)",
                       "[folder](index.md)", "[index](index.md#advanced)", "[again](001-dsu.md)",
                       "[the contracts](001-dsu.md#contracts)", "[this overview](001-dsu.md#overview)",
@@ -1374,10 +1644,9 @@ class Fixture(Base):
                 self.assertNotIn(f"[{label}](", page, label)
             for hidden in ("ignored", "hidden", "Not copied", "DSU article title"):
                 self.assertNotIn(hidden, page)
-            want = {"001-dsuhpp", "overview", "operations", "contracts", "dsu", "dsu_1", "dependencies", "limits-and-handoffs", "sources",
+            want = {"001-dsuhpp", "overview", "operations", "contracts", "dsu", "dsu-1", "dependencies", "limits-and-handoffs", "sources",
                     "tests", "source"}
-            self.assertEqual(SITE.anchors(page), want)
-            self.assertEqual(heading_ids(page), want)
+            self.assertEqual(heading_ids(self.pages()["02-data-structures/001-dsu.md"]), want)
             tests = ["96-Local Testing/02-Data Structures/001-dsu_tester.cpp", "96-Local Testing/02-Data Structures/001-dsu_tester.py"]
             self.assertIn("## Tests\n\n" + "\n".join(f"- [`{t}`]({gh(t)})" if repo else f"- `{t}`" for t in tests) + "\n\n", page)
             self.assertTrue(page.endswith('## Source\n\n??? abstract "001-dsu.hpp, 3 lines"\n\n    ```cpp\n    #pragma once\n'
@@ -1425,14 +1694,14 @@ class Fixture(Base):
                                  "01-Core/05-thing.hpp", adv])
         grab = f"Extract only the declarations a name reaches with [`{GRAB}`]({REPO}/blob/master/{quote(GRAB)})."
         want = ("## Dependencies\n\nIncludes: " + ", ".join(name(h) for h in graph[adv]) + ".\n\nTyping order (each file after "
-                f"the files it includes): 5 files, {sum(map(n, order))} lines.\n\n| Lines | File |\n|---|---|\n"
+                f"the files it includes): 5 files, {sum(map(n, order))} lines.\n\n| Lines | File |\n| --- | --- |\n"
                 + "".join(f"| {n(h)} | {name(h)} |\n" for h in order)
                 + f"\n{grab}\n\nIncluded by: no header.\n\n")
         self.assertIn(want, files["docs/02-data-structures/02-adv.md"])
         red = files["docs/02-data-structures/03-red.md"]
         red_order = ["01-Core/01-template.hpp", "01-Core/03-barrett.hpp", "02-Data Structures/03-red.hpp"]
         self.assertIn(f"Typing order (each file after the files it includes): 3 files, {sum(map(n, red_order))} lines.\n\n"
-                      "| Lines | File |\n|---|---|\n" + "".join(f"| {n(h)} | {link[h]} (verified) |\n" for h in red_order), red)
+                      "| Lines | File |\n| --- | --- |\n" + "".join(f"| {n(h)} | {link[h]} (verified) |\n" for h in red_order), red)
         self.assertIn(f"\n\n{grab}\n\nIncluded by: no header.", red)  # a `*Compact` header gets no reduction note
         self.assertNotIn("Compact", red.partition("## Dependencies")[2].partition("## Source")[0])
         _, plain = self.site(repo=None)
@@ -1451,14 +1720,14 @@ class Fixture(Base):
         _, files = self.site()
         self.assertTrue(files["docs/index.md"].startswith("# CompProg Library\n\nGenerated from"))
         self.assertTrue(files["docs/index.md"].endswith(
-            "| Folder | Rows | Pages | Verified |\n|---|---|---|---|\n| [01 Core](01-core/index.md) | 5 | 4 | 2 |\n"
+            "| Folder | Rows | Pages | Verified |\n| --- | --- | --- | --- |\n| [01 Core](01-core/index.md) | 5 | 4 | 2 |\n"
             "| [02 Data Structures](02-data-structures/index.md) | 4 | 3 | 2 |\n| [03 Geometry](03-geometry/index.md) | 1 | 1 | 1 |\n"
             "| [08 Python](08-python/index.md) | 2 | 1 | 0 |\n\n## Topics\n\nEach task's rows in every folder, whatever their tier.\n\n"
-            "| Topic | Rows |\n|---|---|\n| Advanced | [02 Data Structures](02-data-structures/index.md#advanced_1) 2 |\n"
+            "| Topic | Rows |\n| --- | --- |\n| Advanced | [02 Data Structures](02-data-structures/index.md#advanced-1) 2 |\n"
             "| Arithmetic | [01 Core](01-core/index.md#arithmetic) 2 |\n| Basic | [02 Data Structures](02-data-structures/index.md#basic) 2, "
             "[03 Geometry](03-geometry/index.md#basic) 1, [08 Python](08-python/index.md#basic) 2 |\n"
             "| Things | [01 Core](01-core/index.md#things) 3 |\n"), files["docs/index.md"])
-        self.assertIn("advanced_1", self.site()[0].anchors["02-data-structures/index.md"])
+        self.assertIn("advanced-1", self.site()[0].anchors["02-data-structures/index.md"])
 
     def test_files_nav_yaml(self):
         for repo in (REPO, None):
@@ -1490,8 +1759,8 @@ class Fixture(Base):
             self.assertEqual((data["docs_dir"], data["site_dir"], data["use_directory_urls"], data["validation"]),
                              ("docs", "html", False, {"anchors": "warn"}))
             ext = {next(iter(e)) if isinstance(e, dict) else e: e for e in data["markdown_extensions"]}
-            self.assertEqual(ext["toc"]["toc"]["slugify"], {"tag": "object/apply:pymdownx.slugs.slugify",
-                                                            "value": {"kwds": {"case": "lower"}}})
+            self.assertEqual(ext["toc"], {"toc": {"permalink": True}}, "no slugify: every heading carries its id")
+            self.assertEqual(sorted(ext), sorted(EXTENSIONS), "the tests render with the site's extensions")
             self.assertEqual(ext["pymdownx.superfences"]["pymdownx.superfences"]["custom_fences"][0]["format"],
                              {"tag": "name:pymdownx.superfences.fence_code_format", "value": ""})
             self.assertIn("javascripts/mathjax.js", data["extra_javascript"])
@@ -1546,7 +1815,7 @@ class Fixture(Base):
         self.assertTrue({"96-Local Testing", "96-Local Testing/02-Data Structures", "02-Data Structures"} <= known)
         self.assertFalse({"96-Local Testing/02-Data Structures/001-dsu_benchmark.jsonl",
                           "96-Local Testing/02-Data Structures/001-dsu_untracked.py", ""} & known)
-        page = SITE.Site(self.root, REPO).files()["docs/02-data-structures/001-dsu.md"]
+        page = self.site()[1]["docs/02-data-structures/001-dsu.md"]
         tests = page.split("## Tests\n\n")[1].split("\n\n")[0]
         self.assertIn("001-dsu_tester.py", tests)
         self.assertNotIn("jsonl", page)
@@ -1568,7 +1837,7 @@ class Fixture(Base):
         for repo in (REPO, None):
             s = SITE.Site(self.root, repo)
             self.assertEqual(s.assets, {f"{art}/fig.png": "02-data-structures/fig.png", f"{art}/img/a.svg": "02-data-structures/img/a.svg"})
-            page = s.files()["docs/02-data-structures/001-dsu.md"]
+            page = readable(s.files()["docs/02-data-structures/001-dsu.md"])
             raw = f"![t]({REPO}/blob/master/{quote('96-Local Testing/02-Data Structures/001-dsu_tester.py')}?raw=true)" if repo else "t"
             self.assertIn(f"![fig](fig.png) ![a](img/a.svg) {raw} x [plain](fig.png) `![c](fig.png)`", page)
         out = self.base / "out"
@@ -1583,12 +1852,12 @@ class Fixture(Base):
 
     def test_fixture_markdown_rules_and_links(self):
         for repo in (REPO, None):
-            _, files = self.site(repo)
-            pages = {k[5:]: v for k, v in files.items() if k.endswith(".md")}
+            s, _ = self.site(repo)
+            pages = self.pages()
             for p, text in pages.items():
                 self.assertEqual(md_violations(text), [], p)
-                self.assertEqual(SITE.anchors(text), heading_ids(text), p)
-                self.assertEqual(SITE.heading_ids(text), line_ids(text), p)
+                self.assertEqual(written_ids(text), line_ids(text, True), p)
+                self.assertEqual(s.anchors[p], heading_ids(text), p)
             self.check_links(pages, repo, self.root)
             self.assertGreaterEqual(self.check_copied_links(pages, repo, self.root, list(PAGES), FOLDERS), 4)
 
@@ -1641,13 +1910,23 @@ class Cli(Base):
                 self.assertEqual(out, f"Generated {n} pages in {self.mod.SITE}\nUsing {used} ({exe})\n")
                 self.assertFalse((bin / "ran").exists(), "an engine ran outside the patched call")
 
-    def run_fake(self, bin: Path, rc: int, *argv):
-        """main() with PATH = bin, recording (command, cwd) of each call of a fake engine instead of running it."""
+    def test_cli_interrupt(self):
+        """Regression (SUP08): Ctrl+C, the way to end serve, printed a traceback."""
+        bin = fake_engines(self.base / "bin", zensical="good")
+        for command in ("serve", "build"):
+            got, _, err, calls = self.run_fake(bin, None, command)
+            self.assertEqual((got, err, len(calls)), (130, "", 1))
+
+    def run_fake(self, bin: Path, rc: int | None, *argv):
+        """main() with PATH = bin, recording (command, cwd) of each call of a fake engine instead of running it; the
+        call ends with exit code rc, or with Ctrl+C when rc is None."""
         calls, real = [], subprocess.run
 
         def run(cmd, *a, **k):
             if str(Path(cmd[0]).parent) == str(bin):
                 calls.append((list(cmd), k.get("cwd")))
+                if rc is None:
+                    raise KeyboardInterrupt
                 return subprocess.CompletedProcess(cmd, rc)
             return real(cmd, *a, **k)
         with patch.dict(os.environ, {"PATH": str(bin)}), patch.object(self.mod.subprocess, "run", run):
@@ -1712,7 +1991,8 @@ class Engines(Base):
                  ("auto", dict(mkdocs="bare"), f"zensical not found; {lacks('mkdocs', '{m}', 'mkdocs-material, pymdown-extensions')}; {hint}"),
                  ("auto", {}, f"zensical not found; mkdocs not found; {hint}"), ("mkdocs", dict(zensical="good"), f"mkdocs not found; {hint}"),
                  ("auto", dict(zensical="noexec"), f"zensical not found; mkdocs not found; {hint}"),
-                 ("auto", dict(zensical="gone", mkdocs="good"), M),
+                 ("auto", dict(zensical="gone", mkdocs="good"), M), ("auto", dict(zensical="long", mkdocs="bare"), Z),
+                 ("auto", dict(zensical="longbare", mkdocs="good"), M),
                  ("zensical", dict(zensical="gone"), f"zensical at {{z}} cannot run its Python (No such file or directory); {hint}")]
         for k, (name, kinds, want) in enumerate(cases):
             with self.subTest(name=name, kinds=kinds):
@@ -1747,7 +2027,7 @@ class Build(Base):
             for p, text in read_docs(out).items():
                 ids = built_ids(out / "html" / Path(p).with_suffix(".html"))
                 self.assertEqual(len(ids), len(set(ids)), p)
-                self.assertEqual(set(ids), SITE.anchors(text), p)
+                self.assertEqual(ids, list(written_ids(text).values()), p)
             for f, chart in (("01-core", True), ("02-data-structures", True), ("03-geometry", False), ("08-python", False)):
                 self.assertEqual('class="mermaid"' in (out / f"html/{f}/index.html").read_text(), chart, f)
             self.assertTrue((out / "html" / SEARCH[name]).is_file(), SEARCH[name])
@@ -1791,7 +2071,39 @@ class Build(Base):
             self.assertIn("unpkg.com/mathjax@3/es5/tex-svg-full.js", ext, "MathJax SVG needs no font files")
             for part in ("mermaid", "iframe-worker"):
                 self.assertTrue(any(part in e for e in ext), f"{part} is self-hosted: {ext}")
+            self.check_browser(out / "html")
         self.per_engine(check)
+
+    def check_browser(self, site: Path) -> None:
+        """Built pages opened from file:// in headless Chromium without network: math and charts render, each chart link
+        is an existing page and no script throws (Material keeps a chart in a closed shadow root, opened here)."""
+        chromium = shutil.which("chromium") or shutil.which("chromium-browser")
+        if not chromium:
+            print("\nSKIP chromium: not installed; the built pages were not opened in a browser", flush=True)
+            return
+        for name, chart in (("001-dsu.html", False), ("index.html", True)):
+            page = site / "02-data-structures" / name
+            probe = page.with_name("probe-" + name)
+            text = page.read_text(encoding="utf-8")
+            probe.write_text(text.replace("<head>", f"<head><script>{BROWSER_PROBE.replace('CHART', json.dumps(chart))}</script>", 1), encoding="utf-8")
+            run = subprocess.run([chromium, "--headless", "--disable-gpu", "--host-resolver-rules=MAP * ~NOTFOUND", "--dump-dom",
+                                  "--virtual-time-budget=20000", f"--user-data-dir={self.base / 'profile'}", probe.as_uri()],
+                                 capture_output=True, text=True, timeout=90, env={**os.environ, "TMPDIR": str(self.base)})
+            probe.unlink()
+            if "ERR_FILE_NOT_FOUND" in run.stdout:
+                print("\nSKIP chromium: its sandbox hides the temporary directory", flush=True)
+                return
+            found = re.search(r'<pre id="cp-result">(.*?)</pre>', run.stdout, re.S)
+            self.assertTrue(found, f"{name}: chromium exit {run.returncode}, no result: {run.stderr[-1500:]}")
+            got = json.loads(html.unescape(found[1]))
+            self.assertEqual(got["errors"], [], name)
+            if chart:
+                self.assertGreater(len(got["links"]), 0, name)
+                for url in got["links"]:
+                    self.assertTrue((page.parent / url).is_file(), url)
+            else:
+                self.assertGreater(got["math"], 0, name)
+                self.assertEqual(got["math"], got["svg"], name)
 
 
 class Repository(Base):
@@ -1800,7 +2112,7 @@ class Repository(Base):
         cls.temp = tempfile.TemporaryDirectory(prefix="site-repo-")
         cls.out = Path(cls.temp.name) / "site"
         cls.count = SITE.generate(ROOT, cls.out)
-        cls.pages = read_docs(cls.out)
+        cls.pages = {p.removeprefix("docs/"): t for p, t in SITE.Site(ROOT, SITE.repository(ROOT)).files().items() if p.endswith(".md")}
         url = subprocess.run(["git", "-C", str(ROOT), "config", "--get", "remote.origin.url"], capture_output=True,
                              text=True).stdout.strip()
         url = ("https://" + url[4:].replace(":", "/", 1) if url.startswith("git@") else url).removesuffix(".git")
@@ -1829,6 +2141,9 @@ class Repository(Base):
         self.assertEqual({p for p in self.pages if p.endswith("/notes.md")},
                          {f"{fslug(f)}/notes.md" for f in folders if (ROOT / f / "Docs/00-notes.md").is_file()})
         self.assertEqual(self.count, len(self.pages))
+        for p, text in SITE.Site(ROOT, SITE.repository(ROOT)).files().items():
+            self.assertEqual((self.out / p).read_text(encoding="utf-8"), text, p)
+        self.assertEqual({p.relative_to(self.out / "docs").as_posix() for p in (self.out / "docs").rglob("*.md")}, set(self.pages))
         for f in folders:
             text = self.pages[f"{fslug(f)}/index.md"]
             if f[:2] <= "07" and any(h.startswith(f + "/") for h in self.graph):
@@ -1841,11 +2156,11 @@ class Repository(Base):
         for t, (cells, _) in SITE.PLAN.inventories(ROOT).items():
             if (ROOT / t).is_file():
                 with self.subTest(target=t):
-                    block = self.pages[self.page(t)].split("\n## Operations\n\n", 1)[1].split("\n\n", 1)[0]
+                    block = readable(self.pages[self.page(t)]).split("\n## Operations\n\n", 1)[1].split("\n\n", 1)[0]
                     bullets = [l[2:] for l in block.split("\n")]
                     self.assertTrue(all(l.startswith("- ") for l in block.split("\n")) and all(bullets), block)
                     squash = lambda x: re.sub(r";+", ";", "".join(x.split())).strip(";")  # whitespace and empty items ignored
-                    self.assertEqual(squash(";".join(bullets)), squash(cells[-2]))
+                    self.assertEqual(squash(";".join(bullets)), squash(cells[-2].replace("\\|", "|")))
                     depth = [0]
                     for c in cells[-2]:
                         depth.append(depth[-1] + (c in "([") - (c in ")]"))
@@ -1858,21 +2173,21 @@ class Repository(Base):
             ev = ROOT / t.split("/")[0] / "Docs" / f"{pname(t)}.md"
             if not (ROOT / t).is_file() or not ev.is_file():
                 continue
-            page, found = delink(self.pages[self.page(t)]), own_sections(ev.read_text(encoding="utf-8"))
+            page, found = self.pages[self.page(t)], own_sections(ev.read_text(encoding="utf-8"))
             for title in SECTION_TITLES:
                 with self.subTest(target=t, section=title):
-                    if title in found and found[title][1] != f"## {title}":  # copied verbatim from its heading line
-                        self.assertIn(f"\n\n{delink(found[title][1])}\n\n", page)
+                    if title in found and found[title][1] != f"## {title}":  # copied whole, from its heading line
+                        text = found[title][1]
+                        self.assertTrue(placement(text, [(0, text.count("\n") + 1)], page, f"{t} {title}: "))
                     else:
-                        self.assertNotIn(f"\n## {title}\n", page)
+                        self.assertNotIn(title, h2(page))
 
     def test_repo_links_resolve(self):
         self.check_links(self.pages, self.repo, ROOT)
 
     def test_repo_heading_ids(self):
         for p, text in self.pages.items():
-            self.assertEqual(SITE.anchors(text), heading_ids(text), p)
-            self.assertEqual(SITE.heading_ids(text), line_ids(text), p)
+            self.assertEqual(written_ids(text), line_ids(text, True), p)
 
     def test_repo_copied_anchor_links(self):
         """Every anchored link of a copied document into an evidence document (or another copied document) lands on
@@ -1886,10 +2201,10 @@ class Repository(Base):
         comment, also when either contains a backtick (05-Mathematics/010-crt.hpp: "mod `mod`")."""
         for t in self.rows:
             if t.endswith(".hpp") and (ROOT / t).is_file():
-                got = own_sections(self.pages[self.page(t)]).get("Complexity")
+                got = own_sections(readable(self.pages[self.page(t)])).get("Complexity")
                 for line, (d, c) in zip(got[1].split("\n")[2:] if got else [], bounds((ROOT / t).read_text(encoding="utf-8"))):
                     with self.subTest(target=t, line=line):
-                        self.assertEqual([x for _, _, x, code in code_pass(line) if code], [d.strip(), c.strip()])
+                        self.assertEqual([x for _, _, x in code_pass(line)], [d.strip(), c.strip()])
 
     def test_repo_complexity(self):
         """Each header page lists every complexity line of its header, in order, under Complexity after Operations;
@@ -1900,7 +2215,10 @@ class Repository(Base):
                 with self.subTest(target=t):
                     page = self.pages[self.page(t)]
                     want = bounds((ROOT / t).read_text(encoding="utf-8")) if t.endswith(".hpp") else []
-                    got = own_sections(page).get("Complexity")
+                    got = own_sections(readable(page)).get("Complexity")
+                    for d, _ in want:  # none is cut inside its brackets by a brace, a `;` or the 11 lines read
+                        plain = re.sub(r"operator\s*[<>=]+|->|<<|<=>|<=|>=", "", d)
+                        self.assertTrue(plain.count("(") == plain.count(")") and plain.count("<") <= plain.count(">"), f"cut short: {d}")
                     if want:
                         self.assertEqual(got[1], "## Complexity\n\n" + "\n".join(f"- {span(d)}: {span(c)}" for d, c in want))
                         self.assertEqual(h2(page)[h2(page).index("Operations") + 1], "Complexity")
@@ -1909,12 +2227,34 @@ class Repository(Base):
                         self.assertIsNone(got)
         self.assertGreater(n, 0)
 
-    def test_repo_anchor_ids_python_markdown(self):
+    def test_repo_ids_python_markdown(self):
+        """The headings Python-Markdown renders on each page are those with a written id, in order, no id twice."""
         self.need_venv()
-        names = list(self.pages)
-        for p, ids in zip(names, pm_ids([self.pages[p] for p in names])):
+        for (p, text), ids in zip(self.pages.items(), pm_ids(list(self.pages.values()))):
             self.assertEqual(len(ids), len(set(ids)), p)
-            self.assertEqual(set(ids), SITE.anchors(self.pages[p]), p)
+            self.assertEqual(ids, list(written_ids(text).values()), p)
+
+    def test_repo_as_on_github(self):
+        """Every copied document shows on the site what it shows on GitHub."""
+        self.need_venv()
+        s = SITE.Site(ROOT, None)
+        docs = {t: mathless((ROOT / t).read_text(encoding="utf-8")) for t in s.targets if t.endswith(".md") and (ROOT / t).is_file()}
+        Renderer.check_github(self, docs)
+
+    def test_repo_chart_links(self):
+        """Every header of a folder's chart that has a page opens it."""
+        n = 0
+        for f in {t.split("/")[0] for t in self.rows}:
+            text = self.pages[f"{fslug(f)}/index.md"]
+            names = dict(re.findall(r'^    (n\d+)\["([^"]+)"\]$', text, re.M))
+            clicks = dict(re.findall(r'^  click (n\d+) "([^"]+)"$', text, re.M))
+            stems = {pname(t) for t in self.rows if (ROOT / t).is_file()}
+            self.assertEqual({i for i, h in names.items() if Path(h).stem in stems}, set(clicks), f)
+            for i, url in clicks.items():
+                self.assertEqual(Path(url).stem, Path(names[i]).stem, f)
+                self.assertIn(posixpath.normpath(f"{fslug(f)}/{url}").removesuffix("html") + "md", self.pages, f)
+            n += len(clicks)
+        self.assertGreater(n, 0)
 
     def test_repo_markdown_rules(self):
         for p, text in self.pages.items():
@@ -1931,7 +2271,7 @@ class Repository(Base):
             if t not in self.graph:
                 continue
             with self.subTest(target=t):
-                dep = own_sections(self.pages[self.page(t)])["Dependencies"][1]
+                dep = own_sections(readable(self.pages[self.page(t)]))["Dependencies"][1]
                 self.assertEqual(re.findall(r"`([^`]+)`", re.search(r"^Includes: (.*)\.$", dep, re.M)[1]), self.graph[t])
                 m = re.search(r"^Typing order \(each file after the files it includes\): (\d+) files, (\d+) lines\.$", dep, re.M)
                 rows = [(int(a), b) for a, b in re.findall(r"^\| (\d+) \| [^`]*`([^`]+)`", dep, re.M)]
@@ -1966,7 +2306,7 @@ class Repository(Base):
             for p, text in self.pages.items():
                 ids = built_ids(out / "html" / Path(p).with_suffix(".html"))
                 self.assertEqual(len(ids), len(set(ids)), p)
-                self.assertEqual(set(ids), SITE.anchors(text), p)
+                self.assertEqual(ids, list(written_ids(text).values()), p)
                 if p.endswith("/index.md") and "```mermaid" in text:
                     self.assertIn('class="mermaid"', (out / "html" / Path(p).with_suffix(".html")).read_text(), p)
             self.assertTrue((out / "html" / SEARCH[name]).is_file())
@@ -1978,7 +2318,7 @@ WORDS = ["alpha", "Beta", "γάμμα", "Größe", "naïve", "été", "中文"
 BOUNDS = ["// T: O(1)\nint f(int a) { return a; }\n", "// S: O(n), Q: O(1), M: O(n)\n// n in [0, 2^31).\nstruct S : B {\n};\n",
           "// T: O(n)\ntemplate <class T>\nT g(T x,\n    T y = {}) {\n    return x;\n}\n"]
 FIXED = ["contracts", "operations", "limits", "limits-and-handoffs", "sources", "tests", "source", "dependencies", "nope",
-         "basic", "advanced", "esoteric", "include-chart", "overview", "dsu", "dsu_1", "_1"]
+         "basic", "advanced", "esoteric", "include-chart", "overview", "dsu", "dsu-1", "section"]
 
 
 class Tree:
@@ -2041,7 +2381,7 @@ class Tree:
 
     def heading(self) -> str:
         """A random heading; a third repeat an earlier one or a generated page heading, so the ids of a copied
-        document and of the page differ (`x` becomes `x_1`)."""
+        document and of the page differ (`x` becomes `x-1`)."""
         rng, r = self.rng, self.rng.random()
         if r < .2 and self.seen:
             text = rng.choice(self.seen)
@@ -2055,7 +2395,7 @@ class Tree:
                 parts.append("[lab](../nothere.md)")
             text = " ".join(parts)
         self.seen.append(text)
-        self.anchor_pool.append(heading_id(text) or "_1")
+        self.anchor_pool.append(heading_id(text))
         return text
 
     def link(self, src: str, copied: bool, literal: bool = False) -> str:
@@ -2134,7 +2474,7 @@ class Tree:
             for topic, ts in self.tables[f].items():
                 out.append(f"## {topic}")
                 head = [f"| {'Module' if f == '08-Python' else 'Header'} | {'Basic' if core else 'Tier'} | Operations | Status |",
-                        "|---|---|---|---|"]
+                        "| --- | --- | --- | --- |"]
                 tiers = sorted(rng.choice(TIERS) for _ in ts)  # Basic, Advanced, Esoteric within a topic
                 tiers.sort(key=TIERS.index)
                 for t, tier in zip(ts, tiers):
@@ -2221,8 +2561,8 @@ class Random(Base):
                              set(tree.pages.values()), ctx)
             ids = {p: heading_ids(t) for p, t in pages.items()}
             for p, text in pages.items():
-                self.assertEqual(SITE.anchors(text), ids[p], ctx + p)
-                self.assertEqual(SITE.heading_ids(text), line_ids(text), ctx + p)
+                self.assertEqual(written_ids(text), line_ids(text, True), ctx + p)
+                self.assertEqual(site.anchors[p], ids[p], ctx + p)
                 self.assertEqual(md_violations(text), [], ctx + p)
             self.check_links(pages, repo, root, ctx)
             lay, maps = layout(root, tree.order, tree.folders), {}
@@ -2232,7 +2572,7 @@ class Random(Base):
                 self.assertEqual(site.ids[p].get(d), maps[d], ctx + d)
             for f in tree.folders:  # an inventory's own ids on its overview: the topic headings above the tables
                 d, p = f"{f}/00-index.md", f"{fslug(f)}/index.md"
-                doc, lines, pids = (root / d).read_text(encoding="utf-8").split("\n"), pages[p].split("\n"), line_ids(pages[p])
+                doc, lines, pids = (root / d).read_text(encoding="utf-8").split("\n"), readable(pages[p]).split("\n"), written_ids(pages[p])
                 maps[d] = {a: pids[at[0]] for k, a in line_ids("\n".join(doc)).items() if doc[k].startswith("## ") and (at := [
                     j for j in pids if lines[j] == doc[k] and lines[j + 2:j + 3] and lines[j + 2].startswith(("| Header |", "| Module |"))])}
                 self.assertEqual(site.ids[p].get(d), maps[d], ctx + d)
@@ -2243,7 +2583,7 @@ class Random(Base):
                 self.assertEqual(len(where), int(copied), f"{ctx}{token} from {src} ({url}) on {where}")
                 if not copied:
                     continue
-                text, page = pages[where[0]], where[0]
+                text, page = readable(pages[where[0]]), where[0]
                 if literal:
                     self.assertIn(f"[{label}]({url})", text, ctx + token)
                     continue
@@ -2255,13 +2595,15 @@ class Random(Base):
                     self.assertNotIn(f"[{label}](", text, f"{ctx}{src}: {url} should keep only its label")
             graph = scan(root)
             for t in tree.order:
-                text = pages[tree.pages[t]]
+                page = pages[tree.pages[t]]
+                text = readable(page)
                 self.assertIn("## Operations\n\n" + "\n".join(f"- {o}" for o in tree.ops[t]), text, ctx + t)
                 ev = root / t.split("/")[0] / "Docs" / f"{pname(t)}.md"
                 found = own_sections(ev.read_text(encoding="utf-8")) if ev.is_file() else {}
                 for title in SECTION_TITLES:
                     if title in found and found[title][1] != f"## {title}":
-                        self.assertIn(f"\n\n{delink(found[title][1])}\n\n", delink(text), ctx + t)
+                        part = found[title][1]
+                        self.assertTrue(placement(part, [(0, part.count("\n") + 1)], page, f"{ctx}{t} {title}: "))
                     else:
                         self.assertNotIn(f"\n## {title}\n", text, ctx + t)
                 want = bounds(tree.files[t]) if t.endswith(".hpp") else []
@@ -2281,12 +2623,12 @@ class Random(Base):
                     b = build(exe, out)
                     self.assertEqual(b.returncode, 0, ctx + b.stdout[-2000:] + b.stderr[-3000:])
                     for p, text in read_docs(out).items():
-                        self.assertEqual(set(built_ids(out / "html" / Path(p).with_suffix(".html"))), SITE.anchors(text), ctx + p)
+                        self.assertEqual(built_ids(out / "html" / Path(p).with_suffix(".html")), list(written_ids(text).values()), ctx + p)
                 self.per_engine(check)
             shutil.rmtree(self.base / f"r{r}")
         if venv_python():
             for d, got in zip(pm_docs, pm_ids(pm_docs)):
-                self.assertEqual(set(got), SITE.anchors(d), f"seed={SEED} Python-Markdown ids: {d[:200]!r}")
+                self.assertEqual(got, list(written_ids(d).values()), f"seed={SEED} Python-Markdown ids: {d[:200]!r}")
 
 
 class BuildRetry(unittest.TestCase):

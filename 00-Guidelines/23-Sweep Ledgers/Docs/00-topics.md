@@ -49,7 +49,7 @@ Run 2026-12-15 on this checkout:
 
 ## Limits and Handoffs
 
-- The two Python-Markdown comparisons of `06-site_tester.py` fail on Python-Markdown 3.11.4 whatever the inventory shape (follow-up on SUP08).
+None.
 
 ## History
 

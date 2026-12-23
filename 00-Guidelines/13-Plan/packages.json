@@ -3987,13 +3987,7 @@
       "evidence": [
         "98-Team Notebook/Docs/00-site.md"
       ],
-      "note": "build/serve need Zensical (preferred, pipx) or MkDocs Material with pymdown-extensions installed by the user; Material announces end of life on 2027-05-05; articles and practice lists follow in SUP09, SUP10, SUP11, SUP12, SUP13, SUP14, SUP15.",
-      "followups": [
-        "Limits recheck: make each Limits and Handoffs item done, moved to Contracts when the algorithm or contract implies it, or decided by the user (02-structure.md, Names); filed by the final process change, user decisions 2026-11-26 and 2026-11-27",
-        "06-site_tester.py fails three Renderer tests (test_emphasis_python_markdown, test_heading_pipeline_python_markdown, test_table_cell_links: the model of 98-Team Notebook/06-site.py against the installed renderer) since python-markdown went from 3.11.2 to 3.11.4 on 2026-12-01 19:58; the tester passed that morning, and neither the generator nor the tester changed since. Found by the final checks of C03 on 2026-12-05 (logs ~/.cache/cp-checks/C03/site.log and site_full.log); the model follows 3.11.4 or the cases are pinned to a version.",
-        "06-site_tester.py quick fails 2 cases of test_heading_pipeline_python_markdown on Python-Markdown 3.11.4 (SITE.anchors gives x-a-b-klzzwxh0000-c where Python-Markdown gives x-a-b_-y-c): a placeholder leaks into slug(); found by restructure R2 (SUP37) on 2026-12-14, site code unchanged since HEAD.",
-        "96-Local Testing/00-Tools/06-site_tester.py: test_heading_pipeline_python_markdown and test_emphasis_python_markdown fail on Python-Markdown 3.11.4 (at HEAD 925ac72 too, found by SUP39 2026-12-15); the quick failure skips the full run"
-      ]
+      "note": "build/serve need Zensical (preferred, pipx) or MkDocs Material with pymdown-extensions installed by the user; Material announces end of life on 2027-05-05; articles and practice lists follow in SUP09, SUP10, SUP11, SUP12, SUP13, SUP14, SUP15"
     },
     {
       "id": "DS23",
@@ -11986,7 +11980,10 @@
       "support_targets": [],
       "focus": "Site articles for `01-Core`: an in-depth explanation (idea, correctness argument, complexity, pitfalls) for each type and a concise one for the rest, reusing the evidence documents' contracts and arguments, and a practice list per header from maintained judges (Codeforces, AtCoder, CSES, Library Checker, yukicoder and the problems `97-Online Testing` already solves), each problem backed by a fetched statement, editorial or tag page showing it uses the algorithm. No defunct or outdated judges; any other judge needs a user decision.",
       "evidence": [],
-      "note": ""
+      "note": "",
+      "followups": [
+        "Choose the markup of the first articles, and decide whether the site then reads GitHub's alerts (`> [!NOTE]`), footnotes, `math` fences, `` $`x`$ `` formulas and emoji codes (`:tada:`), which it shows as plain text (98-Team Notebook/Docs/00-site.md, Contracts; user decision 2026-12-24)"
+      ]
     },
     {
       "id": "SUP10",

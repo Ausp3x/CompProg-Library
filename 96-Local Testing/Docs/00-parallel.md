@@ -65,7 +65,7 @@ SUP25 choices, made while the user was away or as the smallest reading of the br
 - **Oracle Callbacks.** A build a callback makes counts as that build's run time, and `oracle=` reports it.
 - **Benchmark Drivers Do Not Go through `Builder`**: they time their own builds at fixed flags.
 - **Mutation Retest Width.** A timed-out mutant retests beside others, each with its own CPU cores at the same limit, instead of alone: about 300 s of a 725 s `001-dsu` campaign was alone-retests. `full-rest` and `--configuration` let the last mutation stage run only the configurations the earlier stages did not; a Core tester has no build option and keeps quick then full.
-- **`06-site_tester` Retries** a strict build lost to a network failure, then reports SKIP ([00-site.md](<../../98-Team Notebook/Docs/00-site.md>), Limits and Handoffs).
+- **`06-site_tester` Retries** a strict build lost to a network failure, then reports SKIP ([00-site.md](<../../98-Team Notebook/Docs/00-site.md>), Feature-to-Test Map).
 - **Core Dumps.** Capped runs set `RLIMIT_CORE=1`, which skips the piped `core_pattern`: a crashing process otherwise spends 0.1 to 0.2 s in `systemd-coredump` (median of 5, idle, 1 and 100 MB resident) against 0.001 s, and a limit of 0 does not skip the pipe.
 - **The Foundation Suites** (`01-template`, `02-debug`) run their tests in order: a few seconds in all.
 

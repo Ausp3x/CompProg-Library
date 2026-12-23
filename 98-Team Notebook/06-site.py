@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Third-party: ports parts of Python-Markdown (BSD-3-Clause), pymdown-extensions and Material for MkDocs (MIT); see THIRD-PARTY.md.
+# Third-party: MATHJAX follows the documentation of Material for MkDocs (MIT); see THIRD-PARTY.md.
 """Documentation site for Zensical or MkDocs Material, generated from the canonical sources: one page per existing 01-08 header
 or module from its inventory row, evidence document and include graph, one overview with an include chart and one
 notes page per folder, and the hand-written articles in Articles/<NN-Folder>/<NN-stem>.md."""
@@ -7,17 +7,15 @@ notes page per folder, and the hand-written articles in Articles/<NN-Folder>/<NN
 from __future__ import annotations
 
 import argparse
-import html
 import importlib.util
 import json
 import posixpath
 import re
+import shlex
 import shutil
 import subprocess
 import sys
-import unicodedata
 from pathlib import Path
-from xml.etree.ElementTree import Element
 from urllib.parse import quote, unquote
 
 HERE = Path(__file__).resolve().parent
@@ -26,26 +24,10 @@ SITE = HERE / "site"  # generated and git-ignored: mkdocs.yml, docs/, html/
 ARTICLES = "98-Team Notebook/Articles"
 BRANCH = "master"
 SECTIONS = ("Contracts", "Limits and Handoffs", "Sources")  # copied from the evidence document, titles kept
-ESCAPED = "\\`*_{}[]()>#+-.!|"  # characters Python-Markdown (with tables) unescapes after a backslash
-LINK = re.compile(r"\[([^\]]+)\]\((<[^>]+>|[^\s)]+)\)")
-TICK = re.compile(r"(?<!\\)((?:\\{2})+)(?=`+)|(?<!\\)`")  # Python-Markdown 3.11: a code span opener
-RUN = re.compile("`+")
-CODE_PIPES = re.compile(r"(\\\\)|(\\`+)|(`+)|(\\\|)|(\|)")  # the tables extension's row scanner
-END_BORDER = re.compile(r"(?<!\\)(?:\\\\)*\|$")
-FENCE = re.compile(r"""^\s*(`{3,}|~{3,})(?:[ \t]*\.?[\w#.+-]+(?=[\t ]|$))?(?:[ \t]*\{[^\n]*\}|((?:[ \t]*[a-zA-Z]\w*"""
-                   r"""(?:=("|').*?\3)?(?=[\t ]|$))+))?[ \t]*$""")  # superfences: a language, then attributes or options
-OPTION = re.compile(r"""([a-zA-Z]\w*)(?:=("|')(.*?)\2)?""")
-HIGHLIGHT = {"hl_lines": r"\d+(?:-\d+)?(?:[ \t]+\d+(?:-\d+)?)*$", "linenums": r"\d+", "title": "", "title_mode": ""}  # option values
-HEADING = re.compile(r"^(#{1,6})((?:\\.|[^\\])*?)#*$")  # Python-Markdown: no space needed, closing #s dropped
-TAG = re.compile(r"""<(?:/?[a-zA-Z][^\s"'<>@]*(?:\s+[^\s"'=<>]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'=<>]+))?)*\s*/?"""
-                 r"|!--(?:(?!<!--|-->).)*--|[?](?:(?!<[?]|[?]>).)*[?]|!\[CDATA\[(?:(?!<!\[CDATA\[|\]\]>).)*\]\])>")  # inline HTML
 MATHJAX = """window.MathJax = {
   tex: {inlineMath: [["\\\\(", "\\\\)"]], displayMath: [["\\\\[", "\\\\]"]], processEscapes: true, processEnvironments: true},
   options: {ignoreHtmlClass: ".*|", processHtmlClass: "arithmatex"}
 };
-document$.subscribe(() => {
-  MathJax.startup.output.clearCache(); MathJax.typesetClear(); MathJax.texReset(); MathJax.typesetPromise();
-});
 """
 CONFIG = """site_name: CompProg Library
 {repo}edit_uri: ""
@@ -69,6 +51,8 @@ theme:
 plugins: [search, offline, privacy]  # privacy: fonts and scripts self-hosted under assets/external
 markdown_extensions:
   - admonition
+  - attr_list
+  - sane_lists
   - tables
   - pymdownx.details
   - pymdownx.highlight
@@ -78,9 +62,7 @@ markdown_extensions:
         - name: mermaid
           class: mermaid
           format: !!python/name:pymdownx.superfences.fence_code_format
-  - toc:
-      permalink: true
-      slugify: !!python/object/apply:pymdownx.slugs.slugify {{kwds: {{case: lower}}}}
+  - toc: {{permalink: true}}
 extra_javascript: [javascripts/mathjax.js, "https://unpkg.com/mathjax@3/es5/tex-svg-full.js"]  # SVG: no font files to self-host
 nav:
 {nav}
@@ -95,6 +77,7 @@ def load(name: str, path: Path):
 
 
 DEPS = load("site_dependencies", HERE / "05-dependencies.py")
+MD = load("site_markdown", HERE / "_06_markdown.py")
 PLAN = load("site_plan", ROOT / "00-Guidelines/13-Plan/plan.py")
 
 
@@ -105,484 +88,19 @@ class SiteError(ValueError):
 Fragment = tuple[str, str | None, int | None]  # Markdown, repository file its links are relative to, its first line there
 
 
-def pair(text: str, begin: int) -> tuple[int, int, int] | None:
-    """Python-Markdown 3.11's code span opened by the backtick run at `begin`: (content start, content end, span
-    end). It closes at the next run of the same length, else at the first longest later run, which then opens that
-    many backticks before the content; None without a later run."""
-    ticks, best = len(RUN.match(text, begin)[0]), None
-    for r in RUN.finditer(text, begin + ticks):
-        if len(r[0]) == ticks or not best or len(r[0]) > len(best[0]):
-            best = r
-        if len(r[0]) == ticks:
-            break
-    return best and (begin + len(best[0]), best.start(), best.end())
-
-
-def spans(line: str) -> list[tuple[int, int, str | None]]:
-    """(start, end, stripped code) of each inline code span of a line, and (start, end, None) of each escaped
-    backslash run before backticks, in Python-Markdown 3.11's order (each search resumes after the last span)."""
-    out, work, pos = [], line, 0
-    while m := TICK.search(work, pos):
-        if not m[1] and not (found := pair(work, m.start())):
-            pos = m.end()
-            continue
-        out.append((m.start(), m.end(), None) if m[1] else (m.start(), found[2], line[found[0]:found[1]].strip()))
-        work, pos = work[:out[-1][0]] + "\0" * (out[-1][1] - out[-1][0]) + work[out[-1][1]:], out[-1][1]
-    return out
-
-
-class Emphasis:
-    """Python-Markdown 3.11's `*` and `_` emphasis (`inlinepatterns.DelimiterProcessor`, `_` smart), ported line for
-    line; its state persists between matches. Regions are (open start, open end, close start, close end, size)."""
-
-    def __init__(self):
-        self.boundary, self.stacks = {}, {"*": [], "_": []}
-        for t, e in (("*", r"\*"), ("_", "_")):
-            if t == "_":  # smart: never inside a word
-                xs, xe = r"(?<![\w_])", r"(?![\w_])"
-                amb, end, start = rf"(?<!^)(?<![\s_]){xs}_+{xe}(?![\s_])(?!$)", rf"(?<!^)(?<![\s_])_+{xe}", rf"{xs}_+(?![\s_])(?!$)"
-            else:
-                amb, end, start = r"(?<!^)(?<![\s*])\*+(?![\s*])(?!$)", r"(?<!^)(?<![\s*])\*+", r"\*+(?![\s*])(?!$)"
-            self.boundary[t] = re.compile(f"(?P<ambiguous>{amb})|(?P<end>{end})|(?P<start>{start})")
-        self.reset()
-
-    def reset(self) -> None:
-        for stack in self.stacks.values():
-            stack.clear()
-        self.regions, self.stack, self.index, self.pos = [], [], 0, 0
-
-    def element(self, data: str, start: int = 0, offset: int = 0) -> tuple[Element, int]:
-        regions, el, last, previous, outer, outer_r, idx = self.regions, None, None, None, [], [], 0
-        for idx, i in enumerate(range(start, len(regions)), 1):
-            r = regions[i]
-            if r[0] >= regions[start][3]:
-                idx -= 1
-                break
-            new = Element("x")
-            if idx > 1:
-                if last.text is None:
-                    last.text = data[previous[1] + offset:min(previous[2], r[0]) + offset]
-                if last is not outer[-1] and last.tail is None:
-                    if r[0] < outer_r[-1][3]:
-                        last.tail = data[previous[3] + offset:r[0] + offset]
-                    else:
-                        last.tail = data[previous[3] + offset:outer_r[-1][2] + offset]
-                        outer[-1].tail = data[outer_r[-1][3] + offset:r[0] + offset]
-            if el is None:
-                el = last = new
-                outer, outer_r = [el], [r]
-            else:
-                while len(outer_r) > 1 and r[3] > outer_r[-1][3]:
-                    outer.pop()
-                    outer_r.pop()
-                outer[-1].append(new)
-                if i + 1 < len(regions) and r[3] > regions[i + 1][3]:
-                    outer.append(new)
-                    outer_r.append(r)
-                last = new
-            previous = r
-        while outer:
-            if last.text is None:
-                last.text = data[previous[1] + offset:previous[2] + offset]
-            if last.tail is None and last is not outer[-1]:
-                last.tail = data[previous[3] + offset:outer_r[-1][2] + offset]
-            last, previous = outer.pop(), outer_r.pop()
-        return el, idx
-
-    def advance(self, start: int, count: int) -> None:
-        self.index += count
-        if self.index >= len(self.regions):
-            return self.reset()
-        self.pos = self.regions[self.index][0]
-        while self.stack:
-            entry = self.stack.pop(0)
-            if start < entry[0] <= self.pos:
-                self.pos = entry[0]
-                break
-
-    def search(self, data: str, start: int) -> re.Match | None:
-        for i in range(start, len(data)):
-            if data[i] in self.stacks and (m := self.boundary[data[i]].match(data, i)):
-                if self.stacks[data[i]] or m.lastgroup[0] != "e":
-                    return m
-        return None
-
-    def region(self, a: int, b: int, c: int, d: int, size: int) -> None:
-        self.regions.append((a, b, c, d, size))
-        for stack in self.stacks.values():
-            while stack and max(stack[-1][0], a) <= min(stack[-1][0], d - 1):
-                stack.pop()
-
-    def match(self, m: re.Match, data: str) -> tuple[Element | None, int, int]:
-        """DelimiterProcessor.handleMatch for both tokens (neither is `double`; both have two tags)."""
-        if self.regions:
-            offset = m.start() - self.pos if m.start() != self.pos else m.start() - self.regions[self.index][0]
-            start, end = self.regions[self.index][0], self.regions[self.index][3]
-            el, count = self.element(data, self.index, offset)
-            self.advance(start, count)
-            return el, start + offset, end + offset
-        m2 = self.boundary["*"].match(data, m.start()) or self.boundary["_"].match(data, m.start())
-        if m2 is None or m2.lastgroup[0] == "e":
-            m2 = m2 or re.compile(re.escape(m[0]) + "+").match(data, m.start())
-            return None, m2.start(), m2.end()
-        stack, start, end = self.stacks[m[0]], m2.start(), m2.end()
-        stack.append((start, end, m2.lastgroup[0] != "s", end - start))
-        while any(self.stacks.values()) and (m2 := self.search(data, end)):
-            t = data[m2.start()]
-            stack, start, end, current = self.stacks[t], m2.start(), m2.end(), len(m2[0])
-            is_start = m2.lastgroup[0] != "e"
-            is_end = not is_start or m2.lastgroup[0] != "s"
-            ambiguous = is_start and is_end
-            last = stack[-1][-1] if stack else 0
-            if stack and is_end and ((not ambiguous and current > last) or current == last or current >= 3):
-                is_start, original = False, current
-                while stack and current and last <= current:
-                    opening = stack.pop()
-                    size = min(opening[-1], 1 if opening[-1] == 3 else 2)
-                    self.region(opening[1] - size, opening[1], start, start + size, size)
-                    start, current = start + size, current - size
-                    if size < opening[-1]:
-                        stack.append((opening[0], opening[1] - size, opening[2], opening[-1] - size))
-                    if not stack:
-                        if any(s for k, s in self.stacks.items() if k != t):
-                            stack.clear()
-                            continue
-                        is_end = False
-                        break
-                    last = stack[-1][-1]
-                if original >= 3 and current and ambiguous:
-                    stack.append((m2.start() + original - current, end, False, current))
-                    is_end = False
-                else:
-                    is_end = current and stack and last > current
-            if stack and is_end and (last >= 3 or not ambiguous) and last > current:
-                opening = stack.pop()
-                while stack and opening[-1] != 3 and opening[2]:
-                    opening = stack.pop()
-                    last = opening[-1]
-                if opening[2] and opening[-1] != 3:
-                    if any(s for k, s in self.stacks.items() if k != t):
-                        stack.clear()
-                        continue
-                    break
-                is_start, (ds, de) = False, opening[:2]
-                while current:
-                    size = min(current, 1 if current == 3 else 2)
-                    self.region(ds + last - size, de, start, start + size, size)
-                    start, current, last, de = start + size, current - size, last - size, de - size
-                if last:
-                    stack.append((ds, de, False, last))
-            if is_start:
-                stack.append((start, end, ambiguous, current))
-        self.stack = sorted((e for s in self.stacks.values() for e in s), key=lambda e: e[0])
-        if self.regions:
-            self.regions.sort(key=lambda r: r[0])
-            start, end = self.regions[0][0], self.regions[0][3]
-            el, count = self.element(data)
-            self.advance(start, count)
-            return el, start, end
-        start, end = m.start(), self.stack[-1][1] if self.stack else m.end()
-        self.reset()
-        return None, start, end
-
-class Atomic(str):
-    """Text no inline pattern processes again (Python-Markdown's `AtomicString`)."""
-
-
-class Heading:
-    """A heading's inline rendering by Python-Markdown 3.11 with the site's extensions, ported: the patterns in
-    priority order (code span, arithmatex math, escape, link, image, autolink, inline HTML, entity, emphasis), the
-    inline tree processor (`__handleInline`, `__applyPattern`, `__processPlaceholders`, `__processElementText` and
-    `run`'s breadth-first walk, which reruns the patterns on element texts and tails), then the serialization and
-    postprocessing the toc reads. Links are the plain `[label](url)` form only."""
-    KEY = re.compile("\x02klzzwxh:([0-9]+)\x03")
-    MATH = re.compile(r"(?:(?<!\\)((?:\\{2})+)(?=\$)|(?<!\\)(\$)(?!\s)((?:\\.|[^\\$\x02\x03])+?)(?<!\s)(?:\$))|"
-                      r"(?:(?<!\\)((?:\\{2})+?)(?=\\\()|(?<!\\)(\\\()((?:\\[^)]|[^\\\x02\x03])+?)(?:\\\)))")
-    AUTOLINK = re.compile(r"<((?:[Ff]|[Hh][Tt])[Tt][Pp][Ss]?://[^<>]*)>")
-    ENTITY = re.compile(r"(&(?:\#[0-9]+|\#x[0-9a-fA-F]+|[a-zA-Z0-9]+);)")
-    AMP = re.compile(r"&(?!(?:\#[0-9]+|\#x[0-9a-f]+|[0-9a-z]+);)", re.I)
-    BSLASH = f"\x02{ord(chr(92))}\x03"
-
-    def __init__(self):
-        self.stash, self.raw, self.emphasis = [], [], Emphasis()
-        self.patterns = [self.code, self.math, self.escape, self.link, self.image, self.autolink, self.tag,
-                         self.entity, self.emphasize]
-
-    def code(self, data: str, start: int):
-        while m := TICK.search(data, start):
-            if m[1]:
-                return m[1].replace("\\\\", self.BSLASH), m.start(), m.end()
-            if found := pair(data, m.start()):
-                el = Element("code")
-                el.text = Atomic(data[found[0]:found[1]].strip().replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"))
-                return el, m.start(), found[2]
-            start = m.end()
-        return None
-
-    def math(self, data: str, start: int):
-        if not (m := self.MATH.search(data, start)):
-            return None
-        if escapes := m[1] or m[4]:
-            return escapes.replace("\\\\", self.BSLASH), m.start(), m.end()
-        el = Element("span")
-        el.text = Atomic(f"\\({m[3] or m[6]}\\)")
-        return el, m.start(), m.end()
-
-    def escape(self, data: str, start: int):
-        if not (m := re.compile(r"\\(.)").search(data, start)):
-            return None
-        return (f"\x02{ord(m[1])}\x03" if m[1] in ESCAPED + "$" else None), m.start(), m.end()
-
-    def link(self, data: str, start: int, image: bool = False):
-        if not (m := re.compile(("!" if image else "(?<!!)") + LINK.pattern).search(data, start)):
-            return None
-        el = Element("img" if image else "a")
-        el.text = None if image else m[1]
-        return el, m.start(), m.end()
-
-    def image(self, data: str, start: int):
-        return self.link(data, start, True)
-
-    def autolink(self, data: str, start: int):
-        if not (m := self.AUTOLINK.search(data, start)):
-            return None
-        el = Element("a")
-        el.text = Atomic(m[1])
-        return el, m.start(), m.end()
-
-    def tag(self, data: str, start: int, pattern: re.Pattern = TAG):
-        """Inline HTML (and entities) go to the raw stash, placeholders inside them rendered first."""
-        if not (m := pattern.search(data, start)):
-            return None
-
-        def inner(text: str) -> str:
-            return self.KEY.sub(lambda k: inner(self.html(n)) if isinstance(n := self.stash[int(k[1])], Element) else "\\" + n, text)
-        self.raw.append(re.sub("\x02([0-9]+)\x03", lambda e: chr(int(e[1])), inner(m[0])))
-        return f"\x02wzxhzdk:{len(self.raw) - 1}\x03", m.start(), m.end()
-
-    def entity(self, data: str, start: int):
-        return self.tag(data, start, self.ENTITY)
-
-    def emphasize(self, data: str, start: int):
-        return (m := re.compile(r"[*_]").search(data, start)) and self.emphasis.match(m, data)
-
-    def handle(self, data: str, index: int = 0) -> str:
-        """`__handleInline`: every pattern from `index` on, each searched again after its last placeholder."""
-        start = 0
-        while not isinstance(data, Atomic) and index < len(self.patterns):
-            if not (found := self.patterns[index](data, start)):
-                index, start = index + 1, 0
-                continue
-            node, a, b = found
-            if node is None:
-                start = b
-                continue
-            if isinstance(node, Element) and not isinstance(node.text, Atomic):
-                for child in [node, *node]:
-                    if child.text:
-                        child.text = self.handle(child.text, index + 1)
-                    if child.tail:
-                        child.tail = self.handle(child.tail, index)
-            self.stash.append(node)
-            key = f"\x02klzzwxh:{len(self.stash) - 1:04d}\x03"
-            data, start = data[:a] + key + data[b:], a + len(key)
-        return data
-
-    def expand(self, data: str, parent: Element, is_text: bool) -> list[Element]:
-        """`__processPlaceholders`: the elements placed in `data`, its text and strings linked to `parent` or the
-        last element."""
-        out, start = [], 0
-
-        def link(text: str) -> None:
-            if not text:
-                return
-            if out or not is_text:
-                el = out[-1] if out else parent
-                el.tail = (el.tail or "") + text
-            else:
-                parent.text = parent.text + text if parent.text else text
-        while m := self.KEY.search(data, start):
-            node = self.stash[int(m[1])]
-            link(data[start:m.start()])
-            start = m.end()
-            if isinstance(node, str):
-                link(node)
-                continue
-            for child in [node, *node]:
-                if child.tail and child.tail.strip():
-                    self.place(node, child, False)
-                if child.text and child.text.strip():
-                    self.place(child, child, True)
-            out.append(node)
-        link(Atomic(data[start:]) if isinstance(data, Atomic) else data[start:])
-        return out
-
-    def place(self, node: Element, sub: Element, is_text: bool) -> None:
-        """`__processElementText`."""
-        text = sub.text if is_text else sub.tail
-        if is_text:
-            sub.text = None
-        else:
-            sub.tail = None
-        at = list(node).index(sub) + 1 if not is_text and node is not sub else 0
-        for new in reversed(self.expand(text, sub, is_text)):
-            node.insert(at, new)
-
-    def html(self, el: Element) -> str:
-        """The serializer: text escaped (`&` only outside entities), elements as tags."""
-        esc = lambda t: self.AMP.sub("&amp;", t).replace("<", "&lt;").replace(">", "&gt;") if t else ""
-        inner = esc(el.text) + "".join(f"<{c.tag}>" + ("" if c.tag == "img" else self.html(c) + f"</{c.tag}>") + esc(c.tail) for c in el)
-        return f"<{el.tag}>{inner}</{el.tag}>"
-
-    def name(self, data: str) -> str:
-        """The toc's text for a heading holding `data`: `run`'s walk, then the inner HTML with escapes and raw HTML
-        restored (`render_inner_html`) and `strip_tags` (comments, then `<` to the next `>`; whitespace collapsed)."""
-        root, head = Element("r"), Element("h")
-        head.text = data
-        root.append(head)
-        stack = [root]
-        while stack:
-            current, queue = stack.pop(0), []
-            for child in current:  # tail elements are inserted after `child` and visited in this loop
-                if child.text and not isinstance(child.text, Atomic):
-                    text, child.text = child.text, None
-                    found = self.expand(self.handle(text), child, True)
-                    stack += found
-                    queue.append((child, found))
-                if child.tail:
-                    dummy, tail = Element("d"), self.handle(child.tail)
-                    child.tail = None
-                    found = self.expand(tail, dummy, False)
-                    child.tail = dummy.tail
-                    for new in reversed(found):
-                        current.insert(list(current).index(child) + 1, new)
-                if len(child):
-                    stack.append(child)
-            for el, found in queue:
-                for i, new in enumerate(found):
-                    el.insert(i, new)
-        text = self.html(head)[len("<h>"):-len("</h>")].strip()
-        unescape = lambda t: re.sub("\x02([0-9]+)\x03", lambda e: chr(int(e[1])), t)
-        raw = lambda t: re.sub("<p>\x02wzxhzdk:([0-9]+)\x03</p>|\x02wzxhzdk:([0-9]+)\x03", lambda m: raw(self.raw[int(m[1] or m[2])]), t)
-        text = unescape(raw(unescape(text)).replace("\x02amp\x03", "&")).strip()
-        while (a := text.find("<!--")) != -1 and (b := text.find("-->", a)) != -1:
-            text = text[:a] + text[b + 3:]
-        while (a := text.find("<")) != -1 and (b := text.find(">", a)) != -1:
-            text = text[:a] + text[b + 1:]
-        return " ".join(text.split())
-
-
-def slug(text: str) -> str:
-    """Heading id as mkdocs renders it: the toc's text of the heading (`Heading.name`), entities decoded, through
-    `pymdownx.slugs.slugify(case="lower")` (tags dropped, lowercased, all but word characters, hyphens and spaces removed, spaces as hyphens)."""
-    text = html.unescape(Heading().name(text.strip()))
-    text = re.sub(r"</?[^>]*>", "", unicodedata.normalize("NFC", text)).strip().lower()
-    return re.sub(r"[^\w\- ]", "", text).replace(" ", "-")
-
-
 def literal(text: str) -> str:
     """`text` as one inline code span, its delimiters longer than any backtick run inside."""
-    ticks = "`" * (1 + max(map(len, RUN.findall(text)), default=0))
+    ticks = "`" * (1 + max(map(len, re.findall("`+", text)), default=0))
     return f"{ticks} {text} {ticks}" if len(ticks) > 1 else f"`{text}`"
-
-
-def cells(line: str, border: bool) -> list[tuple[int, int]]:
-    """(start, end) of each cell of a table row, as the tables extension splits it: a pipe inside a pair of equal
-    backtick runs (an escaped run opens one backtick shorter) is no boundary; with a border the outer pipes go."""
-    start = len(line) - len(line.lstrip(" "))
-    row = line.strip(" ")
-    if border:
-        start += row.startswith("|")
-        row = END_BORDER.sub("", row[1:] if row.startswith("|") else row)
-    tics, pipes, regions, k = [], [], [], 0
-    for m in CODE_PIPES.finditer(row):
-        if m[2] or m[3]:
-            tics.append((m.start(), m.end() - 1, m.end() - m.start() - 1 if m[2] else m.end() - m.start(), bool(m[2])))
-        elif m[5]:
-            pipes.append(m.start())
-    while k < len(tics):
-        size = tics[k][2] - tics[k][3]
-        close = next((j for j in range(k + 1, len(tics)) if tics[j][2] == size), None) if size else None
-        if close is None:
-            k += 1
-            continue
-        regions.append((tics[k][0], tics[close][1]))
-        k = close + 1
-    bounds = [-1, *(p for p in pipes if not any(a <= p <= b for a, b in regions)), len(row)]
-    return [(start + bounds[i] + 1, start + bounds[i + 1]) for i in range(len(bounds) - 1)]
-
-
-def table_rows(lines: list[tuple[str, bool]]) -> dict[int, bool]:
-    """Line index -> border flag for every line of a table block (`fenced` lines; a block is a run of non-blank
-    lines outside fences), with the tables extension's test: a header of two or more cells (or one, bordered, when
-    every row has a border pipe) and a separator of as many cells holding only `|:- `. Tables are tested first; a
-    block that is none splits at its first hash heading, and both parts are blocks again."""
-    out, i = {}, 0
-
-    def block(i: int, j: int) -> None:
-        rows = [line.strip(" ") for line, _ in lines[i:j]]
-        if len(rows) > 1:
-            border = rows[0].startswith("|") or bool(END_BORDER.search(rows[0]))
-            head = cells(rows[0], border)
-            if len(head) > 1 or len(head) == 1 and border and all(r.startswith("|") or END_BORDER.search(r) for r in rows[1:]):
-                sep = [rows[1][a:b] for a, b in cells(rows[1], border)]
-                if len(sep) == len(head) and set("".join(sep)) <= set("|:- "):
-                    return out.update(dict.fromkeys(range(i, j), border))
-        if (k := next((k for k in range(i, j) if HEADING.match(lines[k][0])), None)) is not None:
-            block(i, k)
-            block(k + 1, j)
-    while i < len(lines):
-        j = i
-        while j < len(lines) and not lines[j][1] and lines[j][0].strip():
-            j += 1
-        block(i, j)
-        i = max(j, i + 1)
-    return out
-
-
-def fenced(markdown: str):
-    """Each line with whether it belongs to a code fence, as `pymdownx.superfences` reads them: three or more
-    backticks or tildes, an optional language, then `{attributes}` or only options `pymdownx.highlight` accepts, open
-    a fence when a later bare line of exactly that run closes it; an unclosed one is text."""
-    lines, fence = markdown.split("\n"), ""
-    for i, line in enumerate(lines):
-        m = None if fence else FENCE.match(line)
-        options = {o[1]: o[3] if o[2] else o[1] for o in OPTION.finditer(m[2] or "")} if m else {}  # the last value counts
-        if m and all(k in HIGHLIGHT and re.match(HIGHLIGHT[k], v) for k, v in options.items()) \
-                and any(l.strip() == m[1] for l in lines[i + 1:]):
-            fence = m[1]
-        elif fence and line.strip() == fence:
-            fence = ""
-            yield line, True
-            continue
-        yield line, bool(fence)
-
-
-def heading_ids(markdown: str) -> dict[int, str]:
-    """Line index -> id of each heading outside code fences and tables, made unique as Python-Markdown's toc does
-    (`x`, `x_1`)."""
-    out, lines = {}, list(fenced(markdown))
-    rows = table_rows(lines)
-    for i, (line, code) in enumerate(lines):
-        if not code and i not in rows and (h := HEADING.match(line)):
-            a = slug(h[2])
-            while a in out.values() or not a:
-                m = re.fullmatch(r"(.*)_([0-9]+)", a)
-                a = f"{m[1]}_{int(m[2]) + 1}" if m else f"{a}_1"
-            out[i] = a
-    return out
-
-
-def anchors(markdown: str) -> set[str]:
-    return set(heading_ids(markdown).values())
 
 
 def sections(markdown: str) -> dict[str, tuple[int, str]]:
     """Level-2 section title -> (line index of its heading, the heading line through its body, trailing blank lines
     dropped), as written."""
     lines, out, title = markdown.split("\n"), {}, None
-    for i, (line, code) in enumerate(fenced(markdown)):
-        if not code and line.startswith("## "):
+    heads = {n for n, _ in MD.outline(markdown)[0]}
+    for i, line in enumerate(lines):
+        if i in heads and line.startswith("## "):
             title = line[3:].strip()
             out[title] = [i, i + 1]
         elif title:
@@ -602,7 +120,7 @@ def complexity(code: str) -> list[tuple[str, str]]:
     the code after it up to the first `{` or `;` outside parentheses."""
     lines, out = code.split("\n"), []
     for i, line in enumerate(lines):
-        if m := re.match(r"\s*// ([TS]: .*)$", line):
+        if m := re.match(r"\s*// ([TS]: .*\S)", line):
             text, depth, decl = " ".join(l.strip() for l in lines[i + 1:i + 12] if not l.strip().startswith("//")), 0, ""
             for c in text:
                 if not depth and c in "{;":
@@ -641,11 +159,23 @@ def git(root: Path, *args: str) -> str | None:
     return run.stdout if run.returncode == 0 else None
 
 
+def ssh_host(name: str) -> str:
+    """The web host of an SSH remote's host: an alias (a name without a dot) is looked up in the user's SSH configuration,
+    and `ssh.github.com` or `altssh.gitlab.com`, which serve SSH alone, stand for the site after their first label."""
+    try:
+        run = "." not in name and subprocess.run(["ssh", "-G", "--", name], capture_output=True, text=True)
+    except OSError:
+        run = None
+    found = run and re.search(r"^hostname (\S+)$", run.stdout, re.M)
+    return re.sub(r"^(?:alt)?ssh\.(?=[^.]+\.)", "", found[1] if found else name)
+
+
 def repository(root: Path) -> str | None:
     """https URL of the `origin` remote without credentials, or None (links to files without a page then keep only
     their text)."""
     url = (git(root, "config", "--get", "remote.origin.url") or "").strip()
-    url = re.sub(r"^(?:(?:[^@/:]+@)?([^@/:]+):(?!//)|ssh://(?:[^@/]+@)?([^:/]+)(?::\d+)?/)", lambda m: f"https://{m[1] or m[2]}/", url)
+    url = re.sub(r"^(?:(?:[^@/:]+@)?([^@/:]+):(?!//)|ssh://(?:[^@/]+@)?([^:/]+)(?::\d+)?/)",
+                 lambda m: f"https://{ssh_host(m[1] or m[2])}/", url)
     url = re.sub(r"^https://[^/@]+@", "https://", url).rstrip("/").removesuffix(".git")
     return url if url.startswith("https://") else None
 
@@ -693,26 +223,24 @@ class Site:
 
     def known(self, path: str) -> bool:
         """Whether a repository path is in the checkout a clone gets (tracked; any existing path outside git)."""
-        return not path.startswith(("..", "/")) and (
+        return not path or not path.startswith(("..", "/")) and (  # "": the root
             path in self.tracked if self.tracked is not None else (self.root / path).exists())
 
     def status(self, target: str) -> str:
         return PLAN.row_status(self.rows[target][0])
 
-    def href(self, target: str, page: str, anchor: str = "", image: bool = False) -> str | None:
+    def href(self, target: str, page: str, anchor: str = "", image: bool = False, query: str = "") -> str | None:
         """Link from `page` to a repository path: its site page or asset when it has one with that anchor, else
-        GitHub (the raw file for an image)."""
+        GitHub (the raw file for an image, else with the link's `query`)."""
         site = self.targets.get(target)
         own = self.ids.get(site, {}).get(target)  # a document copied onto the page: its ids map to the page's
-        if not anchor:
-            local = ""
-        else:
-            local = own.get(anchor) if own is not None else anchor if anchor in self.anchors.get(site, ()) else None
+        ids = own if own is not None else {a: a for a in self.anchors.get(site, ())}
+        local = ids.get(anchor, ids.get(MD.tidy(anchor))) if anchor else ""
         if site and local is not None:
             return posixpath.relpath(site, posixpath.dirname(page)) + (f"#{local}" if local else "")
         if self.repo and self.known(target):
             kind = "tree" if (self.root / target).is_dir() else "blob"
-            return f"{self.repo}/{kind}/{BRANCH}/{quote(target)}" + ("?raw=true" if image else "") + (
+            return f"{self.repo}/{kind}/{BRANCH}/{quote(target)}".rstrip("/") + ("?raw=true" if image else query and f"?{query}") + (
                 f"#{anchor}" if anchor else "")
         return None
 
@@ -720,32 +248,23 @@ class Site:
         url = self.href(target, page)
         return f"[{label}]({url})" if url else label
 
-    def relink(self, text: str, source: str, page: str) -> str:
-        """Rewrite the local links of copied Markdown, written relative to repository file `source`, for `page`."""
-        def one(label: str, raw: str, bang: str) -> str:
-            url = raw.strip("<>")
-            if "://" in url or url.startswith("mailto:"):
-                return f"{bang}[{label}]({raw})"
-            path, _, anchor = unquote(url).partition("#")
-            target = posixpath.normpath(posixpath.join(posixpath.dirname(source), path)) if path else source
-            new = self.href(target, page, anchor, bool(bang))
-            return f"{bang}[{label}]({new})" if new else label
-        lines, out = list(fenced(text)), []
-        rows = table_rows(lines)
-        for i, (line, code) in enumerate(lines):
-            parts, last = [], 0
-            for a, b in [] if code else cells(line, rows[i]) if i in rows else [(0, len(line))]:
-                masked = line[a:b]  # code spans are blanked for matching, so links inside them stay literal
-                for x, y, _ in spans(masked):
-                    masked = masked[:x] + "\x02" * (y - x) + masked[y:]
-                masked = Heading.MATH.sub(lambda e: "\x02" * len(e[0]) if e[2] or e[5] else e[0], masked)  # math is atomic
-                masked = re.sub(r"\\.", lambda e: "\x02\x02" if e[0][1] in ESCAPED + "$" else e[0], masked)  # `\[` opens no link
-                for m in LINK.finditer(masked):
-                    bang = "!" if m.start() and masked[m.start() - 1] == "!" else ""  # an image
-                    parts += [line[last:a + m.start() - len(bang)], one(line[a + m.start(1):a + m.end(1)], line[a + m.start(2):a + m.end(2)], bang)]
-                    last = a + m.end()
-            out.append("".join(parts) + line[last:])
-        return "\n".join(out)
+    def relink(self, text: str, source: str | None, page: str, ids: dict[int, str] | None = None) -> str:
+        """Markdown for `page` as `MD.rewrite` writes it, its headings with `ids` (line -> id), its local links, written
+        relative to repository file `source`, replaced; generated text (no `source`) keeps its links."""
+        def moved(url: str, image: bool) -> str | None:
+            if not source or re.match(r"[a-zA-Z][\w+.-]*:|//", url):
+                return url
+            path, _, anchor = url.partition("#")
+            path, _, query = path.partition("?")
+            path, anchor = unquote(path), unquote(anchor)
+            target = posixpath.normpath(posixpath.join("/" + posixpath.dirname(source), path))[1:] if path else source
+            return self.href(target, page, anchor, image, query)
+        return MD.rewrite(text, MD.heading_ids(text) if ids is None else ids, self.definitions(source), moved)
+
+    def definitions(self, source: str | None) -> dict[str, tuple[str, str]]:
+        """The link definitions of a repository document, which a section copied from it may use."""
+        file = self.root / source if source else None
+        return MD.outline(file.read_text(encoding="utf-8"))[1] if file and file.is_file() else {}
 
     def table(self, folder: str, targets: list[str]) -> list[str]:
         """Inventory rows as written in `00-index.md`, the file cell made a link; relinked with the other copied text."""
@@ -769,9 +288,11 @@ class Site:
             out.append(("[Folder notes](notes.md): contracts and ownership rules shared by the folder's headers.", None, None))
         out += self.document(f"{ARTICLES}/{folder}/00-index.md", True)
         if any(h.startswith(folder + "/") for h in self.graph):
-            chart = DEPS.chart(self.graph, folder)
+            links = {t: posixpath.relpath(p, folder_slug(folder)).removesuffix("md") + "html"  # built pages, as Mermaid needs
+                     for t, p in self.pages.items()}
+            chart = DEPS.chart(self.graph, folder, links)
             out.append(("## Include Chart\n\n" + (f"Arrows point from a header to the headers it includes; the template "
-                        f"is left out.\n\n```mermaid\n{chart}\n```" if "-->" in chart else
+                        f"is left out, and a header opens its page.\n\n```mermaid\n{chart}\n```" if "-->" in chart else
                         "Every header of this folder includes only the template."), None, None))
         topics = {}
         for t, topic in self.topics.items():
@@ -798,7 +319,8 @@ class Site:
         if file.endswith(".hpp"):
             out.append((f'```cpp\n#include "{target}"\n```', None, None))
         out += self.document(f"{ARTICLES}/{folder}/{name}.md", True)
-        out.append(("## Operations\n\n" + "\n".join(f"- {i}" for i in items(cells[-2])), f"{folder}/00-index.md", None))
+        operations = items(cells[-2].replace("\\|", "|"))  # a table's cell escapes its pipes
+        out.append(("## Operations\n\n" + "\n".join(f"- {i}" for i in operations), f"{folder}/00-index.md", None))
         if bounds := complexity(code) if file.endswith(".hpp") else []:
             out.append(("## Complexity\n\n" + "\n".join(f"- {literal(d)}: {literal(c)}" for d, c in bounds), None, None))
         found = sections((self.root / evidence).read_text(encoding="utf-8")) if (self.root / evidence).is_file() else {}
@@ -838,13 +360,14 @@ class Site:
                         f"{sum(t in self.pages for t in targets)} | {sum(self.status(t) == 'verified' for t in targets)} |")
         topics = {}  # each topic's rows by folder, linked to its section of the folder page
         for f in self.folders:
-            text = "\n\n".join(t for t, _, _ in self.overview(f))
-            ids, lines = heading_ids(text), text.split("\n")
+            parts = self.overview(f)
+            ids = self.page_ids(parts)
             mine = [v for t, v in self.topics.items() if v and t.startswith(f + "/")]
             for topic in dict.fromkeys(mine):
-                at = max(i for i, l in enumerate(lines) if l == f"## {topic}")  # the inventory's, after any article
+                at = next(k for k, (text, src, _) in enumerate(parts)
+                          if src == f"{f}/00-index.md" and text.startswith(f"## {topic}\n"))
                 topics.setdefault(topic, []).append(
-                    f"[{f.replace('-', ' ', 1)}]({folder_slug(f)}/index.md#{ids[at]}) {mine.count(topic)}")
+                    f"[{f.replace('-', ' ', 1)}]({folder_slug(f)}/index.md#{ids[at][0]}) {mine.count(topic)}")
         table = ["| Topic | Rows |", "|---|---|"] + [f"| {t} | {', '.join(v)} |" for t, v in sorted(topics.items())]
         return [("# CompProg Library", None, None),
                 ("Generated from the library's inventories, evidence documents, include graph and sources by "
@@ -853,18 +376,24 @@ class Site:
                  "`g++ -std=gnu++20 -I.`, or type its typing order from the top.", None, None), ("\n".join(rows), None, None),
                 ("## Topics\n\nEach task's rows in every folder, whatever their tier.\n\n" + "\n".join(table), None, None)]
 
-    def map_ids(self, page: str, parts: list[Fragment]) -> None:
-        """Record the page's heading ids and, for each copied document, which page id each of its own ids became."""
-        ids, start = heading_ids("\n\n".join(text for text, _, _ in parts)), 0
-        self.anchors[page], self.ids[page] = set(ids.values()), {}
-        for text, src, offset in parts:
+    def page_ids(self, parts: list[Fragment]) -> list[dict[int, str]]:
+        """Per part of a page, line -> id of each heading, unique on the page."""
+        heads = [(k, n, MD.slug(title, {**MD.outline(text)[1], **self.definitions(src)}))
+                 for k, (text, src, _) in enumerate(parts) for n, title in MD.outline(text)[0]]
+        out = [{} for _ in parts]
+        for (k, n, _), i in zip(heads, MD.numbered([s for *_, s in heads])):
+            out[k][n] = i
+        return out
+
+    def map_ids(self, page: str, parts: list[Fragment]) -> list[dict[int, str]]:
+        """The `page_ids`; records them and, for each copied document, which page id each of its own ids became."""
+        ids = self.page_ids(parts)
+        self.anchors[page], self.ids[page] = {i for part in ids for i in part.values()}, {}
+        for part, (_, src, offset) in zip(ids, parts):
             if offset is not None:
-                own = heading_ids((self.root / src).read_text(encoding="utf-8"))
-                mapped = self.ids[page].setdefault(src, {})
-                for k in range(text.count("\n") + 1):
-                    if start + k in ids and offset + k in own:
-                        mapped[own[offset + k]] = ids[start + k]
-            start += text.count("\n") + 2
+                own = MD.heading_ids((self.root / src).read_text(encoding="utf-8"))
+                self.ids[page].setdefault(src, {}).update({own[offset + n]: i for n, i in part.items() if offset + n in own})
+        return ids
 
     def files(self) -> dict[str, str]:
         """Site path (relative to the site directory) -> content of every generated text file; the article assets
@@ -882,13 +411,12 @@ class Site:
             if f"{f}/Docs/00-notes.md" in self.targets:
                 raw[f"{folder_slug(f)}/notes.md"] = self.document(f"{f}/Docs/00-notes.md", False)
         raw.update({p: self.header(t, dates) for t, p in self.pages.items()})
-        for p, parts in raw.items():
-            self.map_ids(p, parts)
+        ids = {p: self.map_ids(p, parts) for p, parts in raw.items()}
         for t, p in self.pages.items():  # a document with no heading copied still owns its ids: none are here
             self.ids[p].setdefault(f"{t.split('/')[0]}/Docs/{page_name(t)}.md", {})
         for f in self.folders:
             self.ids[f"{folder_slug(f)}/index.md"].setdefault(f"{f}/00-index.md", {})
-        out = {f"docs/{p}": "\n\n".join(self.relink(text, src, p) if src else text for text, src, _ in parts) + "\n"
+        out = {f"docs/{p}": "\n\n".join(self.relink(text, src, p, i) for (text, src, _), i in zip(parts, ids[p])) + "\n"
                for p, parts in raw.items()}
         nav = ['  - Home: index.md']
         for f in self.folders:
@@ -927,17 +455,25 @@ INSTALL = ("install Zensical (pipx install zensical) or MkDocs Material with pym
            "(pipx install mkdocs-material --include-deps)")
 
 
+def interpreter(exe: str) -> list[str] | None:
+    """The Python a script runs in, from its `#!` line or the `exec` line of pip's `#!/bin/sh` launcher (for a long path or one
+    with spaces), or None when it names none."""
+    head, second = (Path(exe).read_bytes()[:9000].decode(errors="replace") + "\n\n").split("\n")[:2]
+    if second.startswith("'''exec' "):
+        return shlex.split(second)[1:2]
+    return head[2:].split() if head.startswith("#!") and "python" in head else None
+
+
 def engine(name: str = "auto") -> tuple[str, str] | str:
     """(engine, executable) for the first usable engine of `name` (`auto`: Zensical, then MkDocs), or why none is:
-    not found, or its Python (from the script's `#!` line) lacks a module the site needs."""
+    not found, or its Python lacks a module the site needs."""
     reasons = []
     for e in ENGINES if name == "auto" else [name]:
         if not (exe := shutil.which(e)):
             reasons.append(f"{e} not found")
             continue
         try:
-            head = Path(exe).read_bytes()[:256].split(b"\n")[0].decode(errors="replace")
-            py = head[2:].split() if head.startswith("#!") and "python" in head else None
+            py = interpreter(exe)
             lacks = [pkg for mod, pkg in ENGINES[e].items()
                      if py and subprocess.run([*py, "-c", f"import {mod}"], capture_output=True).returncode]
         except OSError as err:
@@ -956,7 +492,10 @@ def run(name: str, command: str, *args: str) -> int:
         return 1
     print(f"Using {found[0]} ({found[1]})", flush=True)
     # The privacy plugin caches downloads under the working directory.
-    return subprocess.run([found[1], command, "-f", str(SITE / "mkdocs.yml"), *args], cwd=SITE).returncode
+    try:
+        return subprocess.run([found[1], command, "-f", str(SITE / "mkdocs.yml"), *args], cwd=SITE).returncode
+    except KeyboardInterrupt:  # Ctrl+C ends serve
+        return 130
 
 
 def main() -> int:

@@ -138,8 +138,9 @@ def describe(root: Path, graph: dict[str, list[str]], header: str) -> str:
     return "\n".join(out + ["Extract only what a name reaches: python3 '09-Contest Testing/10-grab.py' <name>"])
 
 
-def chart(graph: dict[str, list[str]], folder: str) -> str:
-    """Mermaid flowchart of a folder's headers (arrow: includes), without the template edge and aggregates."""
+def chart(graph: dict[str, list[str]], folder: str, links: dict[str, str] | None = None) -> str:
+    """Mermaid flowchart of a folder's headers (arrow: includes), without the template edge and aggregates; a header in
+    `links` (header -> URL) opens its URL."""
     own = [h for h in graph if h.startswith(folder + "/") and not re.search(r"/99[89]-", h)]
     edges = [(h, d) for h in own for d in graph[h] if d != TEMPLATE]
     nodes = list(dict.fromkeys(x for e in edges for x in e))
@@ -149,6 +150,7 @@ def chart(graph: dict[str, list[str]], folder: str) -> str:
         out += [f'  subgraph g{group[:2]}["{group}"]'] + [f'    {ids[h]}["{h.split("/", 1)[1]}"]' for h in nodes
                                                          if h.split("/")[0] == group] + ["  end"]
     out += [f"  {ids[h]} --> {ids[d]}" for h, d in edges]
+    out += [f'  click {ids[h]} "{links[h]}"' for h in nodes if h in (links or {})]
     alone = len(own) - sum(h in ids for h in own)
     return "\n".join(out + [f"%% {alone} other headers in {folder} include only the template"])
 
