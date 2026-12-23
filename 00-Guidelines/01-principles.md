@@ -9,6 +9,14 @@ Every implementation satisfies all four requirements; Priority orders them by pr
 | Completeness | Every public operation of the family is named in the folder inventory and either implemented or marked planned. Python is a documented subset, never a silent one. Completeness is measured against the contest catalogs (judge problem sets, contest libraries and notebooks, contest wikis; `09-sources.md`, Source Keys); software libraries, textbooks, papers and encyclopedias inform algorithms, optimality and correctness but add no operation, and a candidate only they show waits in the searchable backlog (`23-Sweep Ledgers/backlog.md`) until a contest source asks for exactly it (`09-sources.md`, Scope Matching) (user decision 2026-12-11). A wrapper in another context, a named composition and a one-problem algorithm a contest catalog names are operations; another form in the same context, a second implementation, a Lite form and a printing hook are not (`03-cpp.md`, One API per Operation). |
 | Elegance | Direct control flow, short meaningful names, few variables, no duplication or gratuitous abstraction. Compression never hides an invariant or repeats expensive work. |
 
+## Readability
+
+Every paragraph, comment, and line of code follows three principles; where they conflict, the earlier one wins (user decision 2026-12-24):
+
+1. **Clarity:** a reader understands it after one read.
+2. **Naturalness:** it reads the way a person would say it to another.
+3. **Necessity:** nothing is said twice, and nothing stands there that the reader does not need.
+
 ## Priority
 
 Core full puts Optimality before Completeness: a family keeps only its fastest algorithms, and a slower one only for less memory (leaner, below). A Core mini mirrors its full type (Profiles). The Contest profile puts Completeness first: beside the fastest algorithm, a family keeps each standard slower one that is

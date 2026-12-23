@@ -53,18 +53,40 @@ sys.path.insert(0, str(HERE))
 import _00_layout as layout  # noqa: E402
 
 OPEN, CLOSE = '## Overview', '## Contracts'
-PARTS = ('Which One to Use', 'How to Use It', 'Good to Know', 'Functions', 'Lite Forms', 'Copying by Hand')
+PARTS = ('Shared Functions', 'How the Names Work', 'Which One to Use', 'How to Use It', 'Good to Know', 'Functions', 'Lite Forms', 'Copying by Hand')
 SMALL = {'a', 'an', 'and', 'as', 'at', 'by', 'for', 'from', 'in', 'of', 'on', 'or', 'the', 'to', 'with'}
 SPELLED = {'DSU', 'LCA', 'MST', 'CHT', 'MEX', 'GCD', 'LCM', 'DAG', 'BFS', 'DFS', 'XOR', 'AND', 'OR', 'LCP', 'RMQ', 'SCC', 'ID', 'IDS', 'PBDS'}
 LITE_LINK = 'Short versions for typing by hand are under [Lite Forms](#lite-forms).'
-TYPE_NOTE = '**Type:** the paler text under a call is the type of its result.'
-ALIAS_NOTE = {'lng': '`lng` is a 64-bit integer', 'lll': '`lll` is a 128-bit integer', 'ulng': '`ulng` is an unsigned 64-bit integer',
-              'uint': '`uint` is an unsigned 32-bit integer'}
-COST_NOTE = '**Time and Memory:** the last column shows time, with memory below it. Both are for one call, and memory does not count the input.'
-CTOR_NOTE = ' The row of a constructor shows the time to build the struct and the memory it keeps.'
-LABEL_NOTE = {'amortized': ' *Amortized* means on average over all calls, so a single call can take longer.',
-              'expected': ' *Expected* means on average over the random choices the code makes.',
-              'per call': ' *Per call* means for one call of a function of the struct, such as `op`. The memory below it is what the struct and one element take.'}
+# the terms that several documents explain, word for word the same in each (a term's list stands in `check_terms`)
+TERMS = {
+    'Range `[l, r)`': 'the positions from `l` up to `r - 1`. The position `r` itself is not included. The range `[1, 4)` holds the positions 1, 2, and 3.',
+    'Prefix': 'the first few elements of a list. The prefix of length 2 of the list 3, 1, 4 is 3, 1.',
+    'Operation': 'a struct from [`000-monoids.hpp`](000-monoids.md) whose function `op` combines two values. `Sum<int>` adds them, and `Min<int>` takes the smaller one.',
+    'Neutral value': 'the value that changes nothing when it is combined with another. It is 0 for `Sum`, and the greatest possible number for `Min`.',
+    'Change': 'something that happens to every element of a range at once, such as adding 5 to each.',
+    'Condition `pred`': 'a function that gets the result of a range, such as its sum, and returns `true` or `false`. '
+                        'If it returns `false` for a range, it must also return `false` for every longer range that contains this one.',
+    'Version': 'one state of the data. The versions have the numbers 0, 1, 2, and so on, in the order in which they were made.',
+    'Leader of a group': 'one element of the group that stands for all of them. Two elements are in the same group exactly when their groups have the same leader.',
+    'Line `{m, b}`': 'the function `m * x + b`. The line `{2, 1}` has the value 7 at `x = 3`.',
+    'Segment': 'a line that counts only at the positions of a range `[l, r)`.',
+    'Parabola': 'the function `a * (x - p)^2 + c`. With `a = 1`, `p = 3`, and `c = 2`, it has the value 3 at `x = 4`.',
+}
+ALIASES = {'lng': 'a whole number with 64 bits', 'ulng': 'a whole number with 64 bits and no sign', 'uint': 'a whole number with 32 bits and no sign',
+           'lll': 'a whole number with 128 bits'}
+# the first words of every paragraph the tool writes, by which it finds them again
+WHICH_NOTE = 'This table shows the most common tasks, and the code for each.'
+STEP_NOTE = 'The note above each step says what the step does.'
+KNOW_NOTE = 'The most important points come first.'
+LITE_NOTE = 'These versions are shorter, so you can type them by hand.'
+READ_NOTE = '**Reading the Table:**'
+NAMES, SYMBOLS = '**Names in the Calls:**', '**Symbols in the Last Column:**'
+TYPE_NOTE = '- **Type:** the paler text under a call is the type of its result.'
+COST_NOTE = '- **Time and Memory:** both are for one call. Memory does not count the input.'
+CTOR_NOTE = '- **Constructor:** its row shows the time to build the object and the memory the object keeps.'
+LABEL_NOTE = {'amortized': '- **Amortized:** the average over all calls, so a single call can take longer.',
+              'expected': '- **Expected:** the average over the random choices that the code makes.',
+              'per call': '- **Per call:** the time for one call of a function of the struct, such as `op`. The memory below it is for the struct and one element.'}
 COST = 'Time<br><span class="more">Memory</span>'
 CAP = 88  # characters of a cell line, and the lines of a function above which it needs a row in the Lite table
 RESULT = re.compile(r'^(?!\s*//)(.*?;)\s*// ([=≈]) (.*)$')
@@ -401,9 +423,8 @@ def result_type(node):
     before = re.sub(r'\b(?:inline|static|constexpr|friend|explicit|virtual|typename|consteval)\b\s*', '', text[:m.start(1)]).strip()
     if before == 'auto' and (t := re.search(r'\)\s*(?:const\s*)?(?:noexcept\s*)?->\s*([^{]+)$', text[balanced(text, m.end() - 1) - 1:])):
         before = t[1].strip()
-    before = re.sub(r'^const\s+(?=.*&$)', '', before)
-    before = re.sub(r'^vector<(.*)>::(?:const_)?reference$', r'\1', before)
-    return '' if before.startswith(('auto', 'decltype')) else before.rstrip('& ').strip()
+    before = re.sub(r'^vector<(.*)>::(const_)?reference$', lambda m: f'{"const " if m[2] else ""}{m[1]} &', before)
+    return '' if before.startswith(('auto', 'decltype')) else re.sub(r'\s*&$', ' &', before)
 
 
 def field_type(node, name):
@@ -536,6 +557,7 @@ class Entity:
         return (self.owner or self.name).split('::')[0]
 
 
+MEMBER = re.compile(r'`(\w+)\([^`]*\)`: ')  # a line of a struct's row that describes one of its functions
 CALL = re.compile(r'([A-Za-z_]\w*)')
 
 
@@ -568,8 +590,7 @@ def lines_note(kinds, rest):
         return f'{out} {names[0]} is short enough to copy as it is.'
     if len(names) > 5:
         return f'{out} All other structs and functions of this header are short enough to copy as they are.'
-    listed = ' and '.join(names) if len(names) < 3 else ', '.join(names[:-1]) + f', and {names[-1]}'
-    return f'{out} {listed} are short enough to copy as they are.' if names else out
+    return f'{out} {listed(names)} are short enough to copy as they are.' if names else out
 
 
 def entity(call, src, names, of='', lite=False):
@@ -789,10 +810,43 @@ def sections(over):
 def strip_fixed(section):
     """A section without the sentences and tables the tool writes."""
     out = re.sub(r'<table class="overview">.*?</table>', '\0', section, flags=re.S)
-    for start in ('**Type:**', '**Time and Memory:**', '**Lines** counts'):
+    out = re.sub(rf'(?m)^{re.escape(READ_NOTE)}\n+(?:- .*(?:\n|\Z))+', '', out)
+    for start in (WHICH_NOTE, STEP_NOTE, KNOW_NOTE, LITE_NOTE, '**Lines** counts'):
         out = re.sub(rf'(?m)^{re.escape(start)}.*\n?', '', out)
     out = re.sub(r'(?m)^\*\*`\w+`:\*\*\n?', '', out)
     return re.sub(r'\n{3,}', '\n\n', out).strip('\n')
+
+
+def alias_note(prose, shown):
+    """What the names of the library's integer types mean that stand in the prose or in the text shown of the tables."""
+    used = [a for a in ALIASES if re.search(rf'\b{a}\b', '\n'.join(b for _, b in prose) + shown)]
+    return ['The library writes ' + listed([f'`{a}` for {ALIASES[a]}' for a in used]) + '.'] if used else []
+
+
+def which_note(prose, shown, linked):
+    """The introduction of Which One to Use: what the columns hold, and the integer types, since it is the first part with code."""
+    return ' '.join([WHICH_NOTE] + ['The last column links an example.'] * linked + ['The part Functions below lists everything in this header.'] + alias_note(prose, shown))
+
+
+def step_note(prose, shown):
+    """The introduction of How to Use It: how to read a result, the integer types where no Which One to Use stands above, and what
+    the first block is for."""
+    body = '\n'.join(b for _, b in prose)
+    code = re.findall(r'(?ms)^```cpp\n(.*?)^```$', dict(prose).get('How to Use It', ''))
+    out = [STEP_NOTE, 'A result stands behind its line: `// = 12` means that the line gives 12' + (', and `≈` marks a rounded result.' if re.search(r'// ≈ ', body) else '.')]
+    if 'Which One to Use' not in dict(prose):
+        out += alias_note(prose, shown)
+    groups = re.split(r'(?m)^#### ', dict(prose).get('How to Use It', ''))
+    if len(groups) > 2 and code:
+        made = {m[1] for l in code[0].split('\n') for m in [DECLARED.match(l) or re.match(r'(?:[\w:<>, ]+ )(\w+)\((?:const |int |lng |M )', l)] if m}
+        if any(re.search(rf'\b{n}\b', re.sub(r'//.*', '', g)) for n in made for g in groups[2:]):
+            out.append('The first block makes what the other blocks use.')
+    return ' '.join(out)
+
+
+def listed(items):
+    """`a`, `a and b`, `a, b, and c`."""
+    return ' and '.join(items) if len(items) < 3 else ', '.join(items[:-1]) + ', and ' + items[-1]
 
 
 def to_text(doc):
@@ -885,8 +939,16 @@ def groups_of(rows, src):
             return place(t.name, t)
         return place(e.name, n)
 
+    def position(r):
+        """Where the header declares what a row describes: a struct, then its constructors, then its other members."""
+        e = entities[id(r)][0]
+        nodes = [n for h, n in e.nodes if h is head] or [n for _, n in e.nodes]
+        first = min((n.first for n in nodes), default=0)
+        t = own.get(e.struct) if e.owner else next((t for t in layout.types(head.root) if any(n in t.members for n in nodes)), None)
+        return (t.first if t else first, 0 if e.kind == 'type' and not e.owner else 1 if e.kind == 'ctor' else 2, first)
+
     by = collections.defaultdict(list)
-    for r in rows:
+    for r in sorted(rows, key=position):
         g = group(r)
         if g not in order:
             order.append(g)
@@ -914,6 +976,11 @@ def align(block):
     return '\n'.join(m[1].ljust(width) + f'// {m[2]} {m[3].strip()}' if m else l.rstrip() for m, l in zip(hits, lines))
 
 
+def builds(entities, time):
+    """Whether a row shows the time to build an object, which CTOR_NOTE explains."""
+    return any(e.kind == 'ctor' for e in entities) and any('O(' in x and 'per call' not in x for x in time)
+
+
 def build(doc, prose, tables, copy, sizes, old=()):
     """The Overview of doc: prose sections, tables, the copy section and {Lite call: lines}; old rows lend their stamps."""
     src, out = doc.src, []
@@ -939,20 +1006,26 @@ def build(doc, prose, tables, copy, sizes, old=()):
                     kind = type_of(r, es, src)
                     types |= set(re.findall(r'\w+', kind))
                     time, memory = cost(r, es[0], src)
-                    ctor |= any(e.kind == 'ctor' for e in es) and not any('per call' in x for x in time)
+                    ctor |= builds(es, time)
                     labels += ' '.join(time + memory)
                     stamped('functions', r, es)
                     cells.append((attributes(r), (code(r.calls) + (f'<br><code class="more">{html.escape(kind, quote=False)}</code>' if kind else ''), text(r.lines),
                                                   '<br>'.join(time) + f'<br><span class="more">{"<br>".join(memory)}</span>')))
                 shown.append((name if len(heads) else None, cells))
             parts.append((f'**`{struct}`:**\n\n' if struct and len(grouped) > 1 else '') + table(['Call', 'Gives', COST], shown, (COST,)))
-        aliases = [ALIAS_NOTE[a] for a in ('lng', 'lll', 'ulng', 'uint') if a in types]
-        listed = ', '.join(aliases[:-1]) + (', and ' if len(aliases) > 2 else ' and ' if len(aliases) == 2 else '') + aliases[-1] if aliases else ''
-        listed = listed.replace(' and `', ', and `') if len(aliases) == 2 else listed
-        return '\n\n'.join([TYPE_NOTE + (f' {listed}.' if listed else ''), COST_NOTE + (CTOR_NOTE if ctor else '') + ''.join(n for w, n in LABEL_NOTE.items() if w in labels), *parts])
+        notes = [READ_NOTE + '\n', TYPE_NOTE, COST_NOTE, *([CTOR_NOTE] if ctor else []), *(n for w, n in LABEL_NOTE.items() if w in labels)]
+        return '\n'.join(notes), '\n\n'.join(parts)
 
     def which():
-        rows = tables['which']
+        place = {id(r): k for k, r in enumerate(r for _, gs in grouped for _, rs in gs for r in rs)}
+        under = {id(r): name for _, gs in grouped for name, rs in gs for r in rs}
+
+        def position(w):
+            called = set(re.findall(r'\w+', w.calls[0]))
+            hits = [place[id(r)] for r in tables['functions'] if (not heads or under[id(r)] in (w.group, w.group.split(': ')[-1]))
+                    and any(e.name.split('::')[-1] in called for e in entities[id(r)])]
+            return heads.index(w.group) if w.group in heads else len(heads), min(hits, default=len(place))
+        rows = sorted(tables['which'], key=position)
         linked = lambda g: f'<a href="#{slug(g)}">{g}</a>'
         cols = ['You Want To', 'Use', 'Example'] if heads else ['You Want To', 'Use']
         return table(cols, [(None, [('', (cell(r.lines[0]), code(r.calls), *([linked(r.group)] if heads else []))) for r in rows])], ('Example',))
@@ -981,6 +1054,7 @@ def build(doc, prose, tables, copy, sizes, old=()):
         rest = [n for n in dict.fromkeys(e.struct for _, gs in grouped for _, rs in gs for r in rs for e in entities[id(r)] if e.kind != 'type') if n not in have]
         return '\n\n'.join([lines_note(kinds, rest), table(['Call', 'What Is Different', 'Lines'], [(k if len(keys) > 1 else None, cells[k]) for k in keys], ('Lines',))])
 
+    shown = ' '.join(x for _, gs in grouped for _, rs in gs for r in rs for x in [type_of(r, entities[id(r)], src), *r.calls, *r.lines])
     for name, body in prose:
         fill = {'Which One to Use': which, 'Functions': functions, 'Lite Forms': lite}.get(name)
         if name == 'Copying by Hand':
@@ -988,7 +1062,15 @@ def build(doc, prose, tables, copy, sizes, old=()):
         elif '\0' in body:
             if not fill:
                 raise Problem(f'a table stands under `{name or "the summary"}`')
-            body = body.replace('\0', fill())
+            made = fill()
+            if name == 'Functions':
+                body = made[0] + '\n\n' + body.replace('\0', made[1])
+            else:
+                body = body.replace('\0', made)
+        note = {'Which One to Use': which_note(prose, shown, bool(heads)), 'How to Use It': step_note(prose, shown), 'Good to Know': KNOW_NOTE,
+                'Lite Forms': f'{LITE_NOTE} They stand in `{Path(src.lite_rel).name}` and need only one other file, the template `01-template.hpp`. Results and times are the same unless the table says otherwise.'}.get(name)
+        if note:
+            body = note + '\n\n' + body
         body = re.sub(r'(?ms)^```cpp\n(.*?)^```$', lambda m: '```cpp\n' + align(m[1].rstrip('\n')) + '\n```', body)
         out += [f'### {name}', body] if name else [body]
     return '\n\n'.join(p for p in out if p)
@@ -1134,7 +1216,7 @@ def copy_model(doc, tables):
                 n = e.struct
                 if e.nodes[0][1].kind == 'friend':
                     n = next(t.name for t in layout.types(src.head.root) if e.nodes[0][1] in t.members)
-                (plain_types.add(n) if e.kind == 'type' and 'S' not in components(e.nodes[0][0].bound(e.nodes[0][1])) else wanted.append(n))
+                (plain_types.add(n) if e.kind == 'type' and not {'S', 'T'} & set(components(e.nodes[0][0].bound(e.nodes[0][1]))) else wanted.append(n))
         order = {m.name: k for k, (scope, m) in reversed(list(enumerate(layout.flat(src.head.root)))) if not scope}
         entries.append((home, sorted(dict.fromkeys(wanted), key=lambda n: order.get(n.removesuffix('Lite') if lite else n, len(order)))))
     with tempfile.TemporaryDirectory(prefix='cp-overview-') as work, concurrent.futures.ThreadPoolExecutor(4) as pool:
@@ -1182,11 +1264,7 @@ def copy_model(doc, tables):
 
     groups = [('Shared Pieces', [([q], h, [*steps(whole(h, q), (h, q), h), ('', [q])]) for h, q in placed])]
     for (home, names), label in zip(entries, ('This File', 'Lite File')):
-        rows = {}
-        for n in names:
-            s = steps(full[home, n], (home, n), home)
-            rows.setdefault(json.dumps(s), (s, []))[1].append(n)
-        groups.append((label, [(ns, '', [*map(tuple, s), ('', ns)]) for s, ns in rows.values()]))
+        groups.append((label, [([n], '', [*map(tuple, steps(full[home, n], (home, n), home)), ('', [n])]) for n in names]))
     return [(t, r) for t, r in groups if r]
 
 
@@ -1208,8 +1286,7 @@ def copy_section(doc, model):
     steps.append('Paste every piece only once, even if two functions need it.')
     out = ['You only need this if you cannot run `grab`.', '\n'.join(f'{i}. {s}' for i, s in enumerate(steps, 1))]
     if space:
-        listed = ', '.join(space[1][:-1]) + (', and ' if len(space[1]) > 2 else ' and ') + space[1][-1] if len(space[1]) > 1 else space[1][0]
-        out.append(f'```cpp\nnamespace {space[0]} {{\n    // Paste {listed} here.\n}} // namespace {space[0]}\n```')
+        out.append(f'```cpp\nnamespace {space[0]} {{\n    // Paste {listed(space[1])} here.\n}} // namespace {space[0]}\n```')
     groups = []
     for label, rows in model:
         home = {'This File': src.head, 'Lite File': src.lite}.get(label)
@@ -1217,15 +1294,23 @@ def copy_section(doc, model):
         for names, file, how in rows:
             where = layout.pieces(home or read_header(src.root / file))
             items = []
-            for i, (ns, parts) in enumerate(how):
+            for ns, parts in how:
                 if ns == 'all':
                     items.append(f'All of <code>{parts}</code>')
                     continue
                 shown = [piece(p, where.get(f'{ns}::{p}' if ns else p, [])) for p in parts]
-                items.append((f'In <code>{ns}</code>: ' if ns else '') + (' or ' if i == len(how) - 1 and not file else ', ').join(shown))
+                items.append((f'In <code>{ns}</code>: ' if ns else '') + ', '.join(shown))
             first = '<br>'.join(f'<code>{n}</code>' for n in names) + (f'<br>in <a href="{href(file)}"><code>{file}</code></a>' if file else '')
             cells.append(('', (first, '<ol>' + ''.join(f'<li>{x}</li>' for x in items) + '</ol>')))
-        groups.append((label, cells))
+        if label == 'This File' and src.file_labels():  # the groups of the function table
+            of = {layout.exported(m) or m.name: title(l) for l, ms in src.head.groups(src.head.root) if l for m in ms}
+            for (names, _, _), c in zip(rows, cells):
+                name = of.get(names[0], label)
+                if not groups or groups[-1][0] != name:
+                    groups.append((name, []))
+                groups[-1][1].append(c)
+        else:
+            groups.append((label, cells))
     show = table(['To Use', 'Paste From Top to Bottom'], groups if len(groups) > 1 else [(None, groups[0][1])])
     return '\n\n'.join([*out, '<details>\n<summary>Show the List</summary>', show, '</details>'])
 
@@ -1309,8 +1394,13 @@ DECLARED = re.compile(r'^(?:const\s+)?(?:auto|[A-Za-z_][\w:]*(?:<.*?>)?)\s*&?\s+
 
 def example_source(doc):
     """The program that runs every example in order and compares its results, and one unused function per group that sees only the
-    first block and its own."""
-    blocks, includes, heads = code_blocks(doc.over), [], []
+    first block and its own. A step that starts with `template<` stands above the functions, and each group has a scope of its own."""
+    blocks, includes, helpers = [], [], []
+    for s, g, code in code_blocks(doc.over):
+        kept = []
+        for step in re.split(r'\n\s*\n', code):
+            (helpers if re.match(r'(?://.*\n)*template<', step) else kept).append(step)
+        blocks.append((s, g, '\n\n'.join(kept)))
 
     def body(code, run):
         out = []
@@ -1334,14 +1424,16 @@ def example_source(doc):
                 out.append(f'near((long double)({expr}), {want}L, {0.51 * 10 ** -digits}L, {what});')
         return '\n'.join(out)
 
-    main = '\n'.join(body(c, True) for _, _, c in blocks)
+    keys = list(dict.fromkeys((s, g) for s, g, _ in blocks))
+    main = '\n'.join(('' if key == blocks[0][:2] else '{\n') + '\n'.join(body(c, True) for s, g, c in blocks if (s, g) == key) + ('' if key == blocks[0][:2] else '\n}') for key in keys)
     alone = []
-    for key in dict.fromkeys((s, g) for s, g, _ in blocks):
-        parts = ([blocks[0][2]] if key != blocks[0][:2] else []) + [c for s, g, c in blocks if (s, g) == key]
-        alone.append(f'[[maybe_unused]] static void group{len(alone)}() {{\n' + '\n'.join(body(c, False) for c in parts) + '\n}')
+    for key in keys:
+        parts = [c for s, g, c in blocks if (s, g) == key]
+        first = '' if key == blocks[0][:2] else body(blocks[0][2], False) + '\n{\n'
+        alone.append(f'[[maybe_unused]] static void group{len(alone)}() {{\n' + first + '\n'.join(body(c, False) for c in parts) + ('\n}' if first else '') + '\n}')
     src = doc.src
     files = ['01-Core/01-template.hpp', '01-Core/02-debug.hpp', *dict.fromkeys(includes), src.rel, *([src.lite_rel] if src.lite else [])]
-    return '\n'.join([*(f'#include "{src.root}/{f}"' for f in files), HARNESS, *alone, 'int main() {', main,
+    return '\n'.join([*(f'#include "{src.root}/{f}"' for f in files), HARNESS, *helpers, *alone, 'int main() {', main,
                       'cout << overview_all - overview_bad << " of " << overview_all << " results match\\n"; return overview_bad != 0; }']) + '\n'
 
 
@@ -1413,12 +1505,13 @@ def rule_violations(doc):
         say(f'the summary has {words(summary)} words, more than 100')
     if doc.src.lite and not summary.strip().endswith(LITE_LINK) or not doc.src.lite and LITE_LINK in summary:
         say(f'the summary {"ends with" if doc.src.lite else "has no Lite file for"} "{LITE_LINK}"')
+    _terms(terms, say)
     for t in re.findall(r'(?m)^- (.*)$', terms):
         if not re.match(r'\*\*[^*]+:\*\* \S', t):
             say(f'a term is a bold word with a colon, then its meaning: {t[:60]}')
         elif len(sentences(re.sub(r'^\*\*[^*]+:\*\* ', '', t))) > 4:
             say(f'a term has at most four sentences: {t[:60]}')
-    known = body.get('Good to Know', '')
+    known = strip_fixed(body.get('Good to Know', ''))
     bullets = re.findall(r'(?m)^- (.*)$', known)
     if len(bullets) > 8:
         say(f'Good to Know has {len(bullets)} bullets, more than eight')
@@ -1441,11 +1534,13 @@ def rule_violations(doc):
         a, b = rebuilt.strip().split('\n'), doc.over.strip().split('\n')
         k = next((i for i, (x, y) in enumerate(zip(a, b)) if x != y), min(len(a), len(b)))
         say(f'a table or a result column is not what the tool writes (09-overview.py write): {(b[k:k + 1] or ["end"])[0][:140]}')
+    entities |= {id(new): entities[id(r)] for r in [r for _, gs in grouped for _, rs in gs for r in rs] for new in tables['functions'] if new.calls == r.calls}
     _coverage(doc, tables, entities, say)
+    _names(doc, tables, body, say)
     _tables(doc, tables, {r.calls[0]: entities[id(r)][0] for _, gs in grouped for _, rs in gs for r in rs}, heads, say)
     _examples(doc, tables, heads, say)
     counts = []
-    notes = [l.strip()[3:] for _, _, c in code_blocks(doc.over) for l in c.split('\n') if l.strip().startswith('// ')]
+    notes = [' '.join(l[3:].strip() for l in m[0].strip().split('\n')) for _, _, c in code_blocks(doc.over) for m in re.finditer(r'(?m)(?:^// .*\n?)+', c)]
     text = re.sub(r'(?ms)^```.*?^```$|<table.*?</table>|</?[a-z][^>\n]*>|^#.*?$', '', doc.over)
     for s in [*sentences(text), *(x for n in notes for x in sentences(n))]:
         counts.append(len(s.split()))
@@ -1463,9 +1558,58 @@ def rule_violations(doc):
     return out
 
 
+def _terms(terms, say):
+    """The Terms: a shared one word for word, each after those its text uses, and none for a name the tool explains."""
+    list_ = [(m[1], m[2]) for m in re.finditer(r'(?m)^- \*\*([^*]+):\*\* (.*)$', terms)]
+    for k, (head, text) in enumerate(list_):
+        if re.search(r'\b[Yy]ou(?:rs?)?\b', text):
+            say(f'the term {head} says what the word means, without "you"')
+        if head in TERMS and text != TERMS[head]:
+            say(f'the term {head} reads the same in every document: {TERMS[head]}')
+        if head.strip('`') in ALIASES:
+            say(f'the introduction of How to Use It explains {head}, so it is no term')
+        for later, _ in list_[k + 1:]:
+            word = re.sub(r'\s*`[^`]*`', '', later).strip().lower()
+            if word and re.search(rf'\b(?:an?|the|each|every|one|no) (?:\w+ )?{re.escape(word)}\b', text.lower()):
+                say(f'the term {head} uses the term {later}, which stands below it')
+
+
+def _names(doc, tables, body, say):
+    """The lists above the function table: every letter of the calls and every symbol of the last column, sorted, and nothing else."""
+    prose = strip_fixed(body['Functions']).split('\0')[0].strip()
+    parts = re.split(r'(?m)^(\*\*[^*]+:\*\*)$', prose)
+    if parts[0].strip() or [p for p in parts[1::2]] != [h for h in (NAMES, SYMBOLS) if h in parts]:
+        say(f'above the function table stand only the lists {NAMES} and {SYMBOLS}: {(parts[0].strip() or parts[1])[:60]}')
+        return
+    text = dict(zip(parts[1::2], parts[2::2]))
+    calls = [html.unescape(x) for r in re.findall(r'<td>(<code>.*?)</td>', body['Functions']) for x in re.findall(r'<code[^>]*>(.*?)</code>', r)]
+    used = {x for c in calls for x in re.findall(r'(?<![\w.])[A-Z](?!\w)', c)}
+    last = ' '.join(re.findall(r'<td class=time>(.*?)</td>', body['Functions']))
+    named = set()
+    for head, want, form in ((NAMES, used, r'- \*\*`(\w+)`:\*\* \S.*'), (SYMBOLS, {a or b for a, b in re.findall(r'<i>(\w+)</i>|([α-ω])', last)}, r'- \*\*\*([^*]+)\*:\*\* \S.*')):
+        have = []
+        for l in text.get(head, '').strip().split('\n'):
+            if m := re.fullmatch(form, l):
+                have.append(m[1])
+            elif l:
+                say(f'a line under {head} is a name in bold with its meaning: {l[:60]}')
+        named = named | set(have) if head == SYMBOLS else set(have)
+        if have != sorted(have, key=lambda x: (x.lower(), x)):
+            say(f'the names under {head} are sorted: {", ".join(sorted(have, key=lambda x: (x.lower(), x)))}')
+        if missing := sorted(want - set(have) - (named if head == SYMBOLS else set())):  # a symbol that is a name of the calls stands there
+            say(f'{head} lacks {", ".join(missing)}')
+        if extra := sorted(set(have) - want):
+            say(f'{head} names {", ".join(extra)}, which the table does not hold')
+
+
 def _coverage(doc, tables, entities, say):
     src = doc.src
-    have = {(e.owner, e.name) for es in entities.values() for e in es} | {(None, e.name) for es in entities.values() for e in es}
+    held = lambda r: [(e.struct, m[1]) for l in r.lines for m in [MEMBER.match(l)] if m for e in entities[id(r)]]
+    inside = [x for r in tables.get('functions', []) if id(r) in entities for x in held(r)]
+    for t, n in inside:
+        if not src.members(t, n):
+            say(f'the row of `{t}` describes `{n}`, which the struct does not have')
+    have = set(inside) | {(e.owner, e.name) for es in entities.values() for e in es} | {(None, e.name) for es in entities.values() for e in es}
     built = collections.Counter(e.owner for es in entities.values() for e in es if e.kind == 'ctor')
     for owners, op in row_operations(src):
         if op in ('operator<<', 'operator>>', 'ctor') or not re.fullmatch(r'[\w:]+|operator\S+', op):
@@ -1508,8 +1652,9 @@ def _tables(doc, tables, meant, heads, say):
                     say(f'`{r.calls[0]}` gives the same as another row, so {whose} needs a line that starts with "Use it"')
     for kind, rows in tables.items():
         for r in rows:
-            if kind != 'which' and not 1 <= len(r.lines) <= 5:
-                say(f'the row of `{r.calls[0]}` has {len(r.lines)} lines, not one to five')
+            facts_ = [l for l in r.lines if not MEMBER.match(l)]
+            if kind != 'which' and not 1 <= len(facts_) <= 5:
+                say(f'the row of `{r.calls[0]}` has {len(facts_)} lines, not one to five')
             for l in r.lines:
                 shown = re.sub(r'\[([^\]]+)\]\([^)]*\)', r'\1', re.sub(r'[`*]', '', l))
                 if len(shown) > CAP:
@@ -1536,8 +1681,9 @@ def _examples(doc, tables, heads, say):
         for r in tables.get(kind, []):
             for c in r.calls:
                 name = re.match(r'(?:\w+(?:<[^()]*>)?(?:\.|->|::))?(?:template )?(\w+)', c)[1] if not r.of else ''
-                if name and not re.search(rf'\b{re.escape(name)}\b', code):
-                    say(f'no example calls `{name}`')
+                for x in [name, *(m[1] for l in r.lines for m in [MEMBER.match(l)] if m)]:
+                    if x and not re.search(rf'\b{re.escape(x)}\b', code):
+                        say(f'no example calls `{x}`' + (f' of `{name}`' if x != name else ''))
     for s, g, c in blocks:
         lines = c.split('\n')
         if len(lines) > 30:
@@ -1549,12 +1695,14 @@ def _examples(doc, tables, heads, say):
                 say(f'only a result `// = ...` stands behind code: {l[:80]}')
         for para in re.split(r'\n\s*\n', c.strip('\n')):
             p = para.split('\n')
+            lines_ = 2 if len(p) > 2 and p[1].startswith('// ') else 1
+            note = ' '.join(l[3:].strip() for l in p[:lines_])
             if not p[0].startswith('// '):
                 say(f'a step of an example starts with its note: {p[0][:60]}')
-            elif not p[0].rstrip().endswith(('.', '?')) or not re.match(r'// [A-Z]', p[0]) and not re.search(rf'\b{re.escape(p[0].split()[1])}\b', code):
+            elif not note.endswith(('.', '?')) or not re.match(r'[A-Z`]', note) and not re.search(rf'\b{re.escape(note.split()[0])}\b', code):
                 say(f'a note is written in full sentences: {p[0][:60]}')
-            if len(p) < 2 or any(x.lstrip().startswith('//') for x in p[1:]):
-                say(f'a step is one note line and the code below it: {p[0][:60]}')
+            if len(p) <= lines_ or any(x.lstrip().startswith('//') for x in p[lines_:]):
+                say(f'a step is a note of one or two lines and the code below it: {p[0][:60]}')
 
 
 # ---------------------------------------------------------------- the reference part
@@ -1608,6 +1756,8 @@ def reference_violations(doc):
     kinds = ['last' if h in LASTS else 'family' if family(h) else 'rule' for h in heads]
     if kinds != sorted(kinds, key=('rule', 'family', 'last').index):
         say('Contracts holds the rules of the whole header, then one part per family or struct, then ' + ', '.join(LASTS))
+    if [h for h, k in zip(heads, kinds) if k == 'rule'][-1:] != ['Violated Preconditions']:
+        say('`### Violated Preconditions` is the last rule of the whole header, before the first family or struct')
     if [h for h in heads if h in LASTS] != [h for h in LASTS if h in heads]:
         say(f'Contracts ends with {", ".join(h for h in LASTS if h in heads)} in this order')
     first = {}
@@ -1628,6 +1778,8 @@ def reference_violations(doc):
                 say(f'{h}: each item starts with one of the bold words {", ".join(ITEMS[:3])}, ...: {l[:70]}')
             else:
                 found.append(m[1])
+        if 'Methods' in found and 'Input' not in found:
+            say(f'{h}: a struct with **Methods** has an **Input**')
         if found != sorted(set(found), key=ITEMS.index):
             say(f'{h}: the bold words stand once each, in the order {", ".join(ITEMS)}')
     if 'Legacy Mapping' in heads and table_heads(dict(subs)['Legacy Mapping'])[:1] != [['Removed', 'Replacement']]:
@@ -1706,7 +1858,7 @@ def confirm(doc, names):
         known, own = variables([c for r in rows for c in r.calls], doc.src, lite), covered(rows, doc.src, lite)
         new = body
         for r in rows:
-            here = {n for n in names if any(re.search(rf'\b{re.escape(n)}\b', c) for c in r.calls)}
+            here = {n for n in names if any(re.search(rf'(?<!\w){re.escape(n)}(?!\w)', c) for c in r.calls)}
             missing -= here
             if not names or here:
                 stamp = seen([entity(c, doc.src, known, r.of, lite) for c in r.calls], doc.src, lite, own)
@@ -1898,7 +2050,7 @@ def reading_parts(doc, planted=()):
         k, lines, code = 0, [], False
         for l in x.strip().split('\n'):
             code ^= l.startswith('```')
-            item = l.startswith('//') if code else l.strip() and not l.startswith(('#', '```', '**Terms', 'Call |', ' | Call', 'You Want To |', '**`'))
+            item = l.startswith('//') if code else l.strip() and not l.startswith(('#', '```', '**Terms', READ_NOTE, NAMES, SYMBOLS, 'Call |', ' | Call', 'You Want To |', '**`')) and not re.fullmatch(r'\*\*[^*]+:\*\*', l)
             if item:
                 k += 1
                 l = f'({k}) {l}'

@@ -325,7 +325,7 @@ namespace {
         while (suf < r - l && a[r - 1 - suf] == one) { ++suf; }
         return tuple(lng(r - l), ones, pre, suf, best);}
     struct AssignFlipRun {
-        using A = RangeAssignFlip<LongestRun>; using V = int;
+        using A = RangeAssignFlipRangeProduct<LongestRun>; using V = int;
         static V value(Rng &rng) { return int(rng() % 2); }
         static A::F draw(Rng &rng, vector<V> &a, int l, int r) {
             int kind = int(rng() % 4);
@@ -789,8 +789,8 @@ namespace {
             b.resize(min<size_t>(b.size(), K));
             return b;}
     };
-    template<int K, typename Less = std::less<lng>> struct TopKDistinctP {
-        using M = TopKDistinct<lng, int, K, Less>; using V = pair<lng, int>;
+    template<int K, typename Less = std::less<lng>> struct TopKDistinctKeysP {
+        using M = TopKDistinctKeys<lng, int, K, Less>; using V = pair<lng, int>;
         static V value(Rng &rng) { lng x = rnd(rng, -3, 3); return {x, int(rnd(rng, 0, 4))}; }
         static M::S leaf(int, const V &v) { return M::leaf(v.first, v.second); }
         static vector<V> key(const M::S &s) { return {s.x.begin(), s.x.begin() + s.cnt}; }
@@ -1085,8 +1085,8 @@ namespace {
         lng a = 1, b = 0;
         for (int i = 0; i < 1000; ++i) { a = 3 * a % P; b = (3 * b + 1) % P; }
         checkEqual(tuple(lng(big.allProd().a.val()), lng(big.allProd().b.val())), tuple(a, b), "composite power 1000");
-        LazySegmentTree<RangeAssignFlip<LongestRun>> runs(vector<RangeAssignFlip<LongestRun>::S>(777, RangeAssignFlip<LongestRun>::leaf(false)));
-        runs.apply(5, 705, RangeAssignFlip<LongestRun>::assign(true));
+        LazySegmentTree<RangeAssignFlipRangeProduct<LongestRun>> runs(vector<RangeAssignFlipRangeProduct<LongestRun>::S>(777, RangeAssignFlipRangeProduct<LongestRun>::leaf(false)));
+        runs.apply(5, 705, RangeAssignFlipRangeProduct<LongestRun>::assign(true));
         checkEqual(tuple(runs.allProd().x.best, runs.allProd().y.best, runs.allProd().x.ones), tuple(lng(700), lng(72), lng(700)), "assign power 700");
         using A = RangeAddRangeSum<lng>;
         struct Layout { int n, lg, base; vector<A::S> d; vector<A::F> lz; };
@@ -1480,7 +1480,7 @@ int main(int argc, char **argv) {
         preset<GcdLcm<true>>(rng, "RangeGcdLcmRangeGcdLcm<gcd,lcm>");
         preset<Clamp>(rng, "RangeAddChminChmaxRangeMinMax");
         preset<FlipInversion>(rng, "RangeFlipRangeInversion");
-        preset<AssignFlipRun>(rng, "RangeAssignFlip<LongestRun>");
+        preset<AssignFlipRun>(rng, "RangeAssignFlipRangeProduct<LongestRun>");
         preset<Linear>(rng, "RangeLinearRangeSum<3>");
         preset<OppositeComposite>(rng, "Opposite<RangeAssignRangeComposite>");
         preset<ReversibleComposite>(rng, "Reversible<RangeAssignRangeComposite>");
@@ -1501,8 +1501,8 @@ int main(int argc, char **argv) {
         plain<TopKP<lng, 1>>(rng, "TopK<1>"); plain<TopKP<lng, 3>>(rng, "TopK<3>");
         plain<TopKP<lng, 3, std::greater<lng>>>(rng, "TopK<3,greater>");
         plain<TopKP<pair<lng, lng>, 4, ByFirst<std::less<lng>>>>(rng, "TopK<4> (order of equal values)");
-        plain<TopKDistinctP<1>>(rng, "TopKDistinct<1>"); plain<TopKDistinctP<3>>(rng, "TopKDistinct<3>");
-        plain<TopKDistinctP<3, std::greater<lng>>>(rng, "TopKDistinct<3,greater>");
+        plain<TopKDistinctKeysP<1>>(rng, "TopKDistinctKeys<1>"); plain<TopKDistinctKeysP<3>>(rng, "TopKDistinctKeys<3>");
+        plain<TopKDistinctKeysP<3, std::greater<lng>>>(rng, "TopKDistinctKeys<3,greater>");
         plain<AssignP>(rng, "Assign"); plain<FloorDivP>(rng, "AddFloorDivComposite"); plain<PermutationP<5>>(rng, "PermutationComposite<5>");
         plain<TableP>(rng, "TableMonoid (maps of 3 points)"); plain<OptionalP>(rng, "OptionalMonoid (stateful semigroup)");
         plain<PrefixP<SumP, Max<lng>>>(rng, "PrefixFold<Sum,Max>");

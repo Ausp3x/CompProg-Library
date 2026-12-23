@@ -2,176 +2,212 @@
 
 ## Overview
 
-This header answers questions about neighbours that are smaller or greater. For each element of a list, it finds the nearest smaller or greater one. For each window of `k` elements, it finds the smallest or the greatest one. It also finds the largest rectangle under a row of bars. In a grid of zeros and ones, it finds the largest rectangle or square of equal cells. More functions count such rectangles, or search for a checkerboard pattern. All functions except `maxMinTimesSum2D` look at each element or cell only a few times.
+This header works on lists of numbers and on grids of zeros and ones. In a list, it finds the nearest smaller or greater element on each side of every element. It also finds the smallest or greatest element of every window of `k` elements. If the list gives the heights of bars in a row, it finds the largest rectangle that fits under the bars. In a grid, it finds the largest rectangle or square of ones, or counts all of them. Every function except `maxMinTimesSum2D` takes time in proportion to the size of its input.
 
 **Terms:**
 
-- **Window of length `k`:** `k` elements that stand next to each other. The windows of length 2 of 3, 1, 4 are 3, 1 and 1, 4.
-- **Histogram:** a row of bars that stand next to each other on the ground. Each bar is one unit wide, and a list gives the heights.
-- **Maximal rectangle:** a rectangle that cannot grow on any side. A smaller one can be maximal too, if something blocks it on all sides.
-- **`lng`:** the library's name for a whole number with 64 bits, the same as `int64_t`.
+- **Window of length `k`:** `k` elements that stand next to each other. The list 3, 1, 4 has two windows of length 2: the first is 3, 1, and the second is 1, 4.
+- **Histogram:** bars that stand next to each other in a row. Each bar is one unit wide, and a list gives their heights.
+- **Maximal rectangle:** a rectangle that cannot grow on any side. It need not be the largest one, because something can block a small rectangle on all sides.
+- **Checkerboard pattern:** a pattern in which two cells that share a side are always different.
 
 ### Which One to Use
+
+This table shows the most common tasks, and the code for each. The last column links an example. The part Functions below lists everything in this header. The library writes `lng` for a whole number with 64 bits.
 
 <table class="overview">
 <tr><th>You Want To</th><th>Use</th><th>Example</th></tr>
 <tr><td>Find the nearest smaller element on the left or on the right</td><td><code>previousSmaller(a)</code><br><code>nextSmaller(a)</code></td><td class=mid><a href="#nearest-smaller-and-greater">Nearest Smaller and Greater</a></td></tr>
 <tr><td>Find the nearest greater element on the left or on the right</td><td><code>previousGreater(a)</code><br><code>nextGreater(a)</code></td><td class=mid><a href="#nearest-smaller-and-greater">Nearest Smaller and Greater</a></td></tr>
-<tr><td>Find the smallest element of each window of length <code>k</code></td><td><code>slidingMinimum(a, k)</code></td><td class=mid><a href="#sliding-windows">Sliding Windows</a></td></tr>
-<tr><td>Find the largest rectangle under a histogram</td><td><code>largestHistogramRectangle(h)</code></td><td class=mid><a href="#largest-rectangles">Largest Rectangles</a></td></tr>
-<tr><td>Find the largest rectangle of ones in a grid</td><td><code>largestBinaryRectangle(g)</code></td><td class=mid><a href="#largest-rectangles">Largest Rectangles</a></td></tr>
-<tr><td>Find the largest square of ones in a grid</td><td><code>largestBinarySquare(g)</code></td><td class=mid><a href="#largest-rectangles">Largest Rectangles</a></td></tr>
-<tr><td>Find the largest part of a grid that is coloured like a checkerboard</td><td><code>largestCheckerboardRectangle(g)</code></td><td class=mid><a href="#largest-rectangles">Largest Rectangles</a></td></tr>
-<tr><td>Count the rectangles of a grid that hold only ones</td><td><code>countBinaryRectanglesTotal(g)</code></td><td class=mid><a href="#counting-rectangles">Counting Rectangles</a></td></tr>
-<tr><td>Find the range of a list whose minimum times its sum is the greatest</td><td><code>maxMinTimesSum(h)</code></td><td class=mid><a href="#minimum-times-sum">Minimum Times Sum</a></td></tr>
+<tr><td>Find the smallest or the greatest element of every window of length <code>k</code></td><td><code>slidingMinimum(a, k)</code><br><code>slidingMaximum(a, k)</code></td><td class=mid><a href="#sliding-windows">Sliding Windows</a></td></tr>
+<tr><td>Find the largest rectangle under the bars of a histogram</td><td><code>largestHistogramRectangle(h)</code></td><td class=mid><a href="#largest-rectangles">Largest Rectangles</a></td></tr>
+<tr><td>Find the largest rectangle or the largest square of ones in a grid</td><td><code>largestBinaryRectangle(g)</code><br><code>largestBinarySquare(g)</code></td><td class=mid><a href="#largest-rectangles">Largest Rectangles</a></td></tr>
+<tr><td>Find the largest rectangle with a checkerboard pattern in a grid</td><td><code>largestCheckerboardRectangle(g)</code></td><td class=mid><a href="#largest-rectangles">Largest Rectangles</a></td></tr>
+<tr><td>Count the rectangles or the squares of ones in a grid</td><td><code>countBinaryRectanglesTotal(g)</code><br><code>countBinarySquares(g)</code></td><td class=mid><a href="#counting-rectangles">Counting Rectangles</a></td></tr>
+<tr><td>Find the range of a list with the greatest product of its minimum and its sum</td><td><code>maxMinTimesSum(h)</code></td><td class=mid><a href="#minimum-times-sum">Minimum Times Sum</a></td></tr>
 </table>
 
 ### How to Use It
 
-`a`, `h`, and `g` stay the same throughout. A comment with `=` shows the result of its line.
+The note above each step says what the step does. A result stands behind its line: `// = 12` means that the line gives 12. The first block makes what the other blocks use.
 
 #### Nearest Smaller and Greater
 
 ```cpp
-// Make a list of numbers, a list of bar heights, and a grid of zeros and ones.
+// Make a list of numbers, the heights of the bars of a histogram, and a grid of zeros and ones.
 vector<int> a = {3, 1, 4, 1, 5};
 vector<lng> h = {2, 1, 4, 3, 3};
 vector<vector<int>> g = {{1, 1, 0, 0}, {1, 1, 1, 1}, {0, 1, 1, 1}};
 
-// For each element, find the position of the nearest smaller one. -1 and 5 mean that there is none.
-previousSmaller(a);           // = {-1, -1, 1, -1, 3}
-nextSmaller(a);               // = {1, 5, 3, 5, 5}
+// For each element of `a`, find the position of the nearest smaller element on its left.
+// The result is -1 for an element that has no smaller one on its left.
+previousSmaller(a);    // = {-1, -1, 1, -1, 3}
 
-// Accept equal elements too. The 1 at position 3 now finds the 1 at position 1.
+// Do the same on the right. If there is no smaller one, the result is the length of the list, 5.
+nextSmaller(a);        // = {1, 5, 3, 5, 5}
+
+// Do the same for the nearest greater element on the left, and then on the right.
+previousGreater(a);    // = {-1, 0, -1, 2, -1}
+nextGreater(a);        // = {2, 2, 4, 4, 5}
+```
+
+```cpp
+// Find the nearest element on the left that is smaller or equal.
+// The 1 at position 3 has no smaller element on its left, but the 1 at position 1 is equal.
 previousSmaller(a, false);    // = {-1, -1, 1, 1, 3}
 
-// Find the nearest greater elements.
-previousGreater(a);           // = {-1, 0, -1, 2, -1}
-nextGreater(a);               // = {2, 2, 4, 4, 5}
-
-// For each element, count the elements before the next greater one. Then add up all counts.
+// For each element, count the number of elements between it and the next greater one on its right.
+// The five counts are 1, 0, 1, 0, and 0. Find their sum.
 nextGreaterDistanceSum(a);    // = 2
 ```
 
 #### Sliding Windows
 
 ```cpp
-// Find the position of the smallest element of each window of length 3.
+// The list 3, 1, 4, 1, 5 has three windows of length 3. They start at the positions 0, 1, and 2.
+// For each window, find the position of its smallest element.
 slidingMinimum(a, 3);          // = {1, 1, 3}
 
-// Take the last position if the smallest element stands there several times.
+// The second window, 1, 4, 1, has its smallest element twice, at the positions 1 and 3.
+// Write `true` to get the last such position in place of the first one.
 slidingMinimum(a, 3, true);    // = {1, 3, 3}
 
-// Find the position of the greatest element of each window.
+// For each window, find the position of its greatest element.
 slidingMaximum(a, 3);          // = {2, 2, 4}
 ```
 
 #### Largest Rectangles
 
 ```cpp
-// Find the largest rectangle under the bars 2, 1, 4, 3, 3. It covers the last three up to height 3.
+// Find the largest rectangle under bars with the heights 2, 1, 4, 3, 3.
+// It is 3 high and lies under the last three bars, so it has the area 9.
 HistogramRectangle best = largestHistogramRectangle(h);
-best;                                    // = [area: 9, l: 2, r: 5, height: 3]
+best.area;                               // = 9
+best.height;                             // = 3
 
-// List the maximal rectangles. There are four of them.
+// The rectangle starts at bar `l`, and it stops before bar `r`.
+best.l;                                  // = 2
+best.r;                                  // = 5
+
+// List all maximal rectangles under the bars, and count them.
 maximalHistogramRectangles(h).size();    // = 4
-maximalHistogramRectangles(h)[0];        // = [area: 2, l: 0, r: 1, height: 2]
 ```
 
 ```cpp
-// Find the largest rectangle of ones. It has the rows 1 and 2, and the columns 1 to 3.
+// Find the largest rectangle of ones in the grid with the rows 1100, 1111, and 0111.
+// It lies in the rows 1 and 2 and in the columns 1 to 3.
 BinaryRectangle box = largestBinaryRectangle(g);
-box;                                         // = [area: 6, top: 1, left: 1, bottom: 3, right: 4]
+box.area;                             // = 6
 
-// Find the largest rectangle of zeros instead.
-largestBinaryRectangle(g, 0).area;           // = 2
+// The first row and column of the rectangle are `top` and `left`.
+// It stops before the row `bottom` and before the column `right`.
+box.top;                              // = 1
+box.left;                             // = 1
+box.bottom;                           // = 3
+box.right;                            // = 4
 
-// Find only the area for zeros. Here, every other number counts as blocked.
+// Write 0 as the last argument to find the largest rectangle of zeros.
+largestBinaryRectangle(g, 0).area;    // = 2
+
+// List all maximal rectangles of ones, and count them.
+maximalBinaryRectangles(g).size();    // = 4
+
+// Find the area of the largest square of ones.
+largestBinarySquare(g).area;          // = 4
+```
+
+```cpp
+// Find the area of the largest rectangle of zeros in a grid that holds other numbers too.
 maxZeroSubmatrix({{0, 7, 0}, {0, 0, 0}});    // = 3
 
-// List the maximal rectangles of ones.
-maximalBinaryRectangles(g).size();           // = 4
-
-// Find the largest square of ones.
-largestBinarySquare(g);                      // = [area: 4, top: 0, left: 0, bottom: 2, right: 2]
-```
-
-```cpp
-// Find the largest parts in which cells that share a side are always different.
+// Take a grid whose first two rows have a checkerboard pattern.
 vector<vector<int>> b = {{1, 0, 1, 0}, {0, 1, 0, 1}, {0, 0, 1, 1}};
-largestCheckerboardSquare(b);       // = [area: 4, top: 0, left: 0, bottom: 2, right: 2]
-largestCheckerboardRectangle(b);    // = [area: 8, top: 0, left: 0, bottom: 2, right: 4]
+
+// Find the area of the largest square, and then of the largest rectangle, with this pattern.
+largestCheckerboardSquare(b).area;           // = 4
+largestCheckerboardRectangle(b).area;        // = 8
 ```
 
 #### Counting Rectangles
 
 ```cpp
-// Count the rectangles of ones by size. Entry [1][2] counts those with 2 rows and 3 columns.
-countBinaryRectangles(g);                 // = {{9, 6, 3, 1}, {5, 3, 1, 0}, {1, 0, 0, 0}}
-countBinaryRectangles(g)[1][2];           // = 1
-
-// Count all of them, and those with at most 2 cells.
+// Count the number of rectangles of ones in the grid with the rows 1100, 1111, and 0111.
 countBinaryRectanglesTotal(g);            // = 29
+
+// Count the number of those that have at most 2 cells.
 countBinaryRectanglesAreaAtMost(g, 2);    // = 20
 
-// Count the squares of ones, of every size.
+// Count the number of rectangles for each size. Entry [i][j] is for i + 1 rows and j + 1 columns.
+// So entry [1][2] is the number of rectangles with 2 rows and 3 columns.
+countBinaryRectangles(g)[1][2];           // = 1
+
+// Count the number of squares of ones, whatever their size.
 countBinarySquares(g);                    // = 12
 ```
 
 #### Minimum Times Sum
 
 ```cpp
-// Find the best range. The minimum 3 times the sum 10 is 30, and `area` holds this product.
-maxMinTimesSum(h);                     // = [area: 30, l: 2, r: 5, height: 3]
+// Take the list 2, 1, 4, 3, 3. For each range, multiply its minimum by its sum.
+// Find the range with the greatest product. It holds 4, 3, 3, and the product is 3 * 10.
+HistogramRectangle range = maxMinTimesSum(h);
+range.area;                                 // = 30
+range.l;                                    // = 2
+range.r;                                    // = 5
 
-// Find the best rectangle of a grid. It is the second row, with the minimum 3 and the sum 7.
-maxMinTimesSum2D({{1, 2}, {3, 4}});    // = [area: 21, top: 1, left: 0, bottom: 2, right: 2]
+// Do the same for all rectangles of a grid. The best one is the second row: 3 * (3 + 4).
+maxMinTimesSum2D({{1, 2}, {3, 4}}).area;    // = 21
 ```
 
 ### Good to Know
 
-- **Valid grids:** all rows of a grid must be equally long. Except for `maxZeroSubmatrix` and `maxMinTimesSum2D`, the cells must be 0 or 1. Otherwise the program stops at an `assert`.
-- **Negative numbers:** the heights of a histogram must not be negative, nor the numbers for `maxMinTimesSum` and `maxMinTimesSum2D`. The nearest and the window functions take any numbers.
+The most important points come first.
+
+- **No answer:** if there is no nearest element, the result is -1 on the left, and the length of the list on the right. Check for both before you write `a[p]`.
+- **Valid grids:** all rows of a grid must have the same length. The cells must be 0 or 1, except for `maxZeroSubmatrix` and `maxMinTimesSum2D`. Otherwise the program stops at an `assert`.
+- **Negative numbers:** the heights of a histogram and the numbers for `maxMinTimesSum` and `maxMinTimesSum2D` must be at least 0. The functions for nearest elements and windows take any numbers.
 - **Large numbers:** in `maxMinTimesSum2D`, the greatest cell times the sum of all cells must fit into 64 bits. Otherwise the program stops at an `assert`.
-- **Positions:** the nearest and the window functions return positions, not values. Check for -1 or `n` before you write `a[p]`.
-- **Ends:** `r`, `bottom`, and `right` are not part of the rectangle. A rectangle has the rows `top` to `bottom - 1`, and the columns `left` to `right - 1`.
 - **Type of heights:** a histogram and the list for `maxMinTimesSum` must be a `vector<lng>`. A `vector<int>` does not compile.
-- **Zeros:** write `0` as the last argument, such as `countBinarySquares(g, 0)`, to look for zeros instead of ones.
+- **Zeros:** the functions for ones in a grid also work for zeros. Write 0 as the last argument, such as `countBinarySquares(g, 0)`.
 - **Printing:** `cout << box` writes the fields in one line, such as `6 1 1 3 4`.
 
 ### Functions
 
-**Symbols:** *n* is the length of the list or the number of rows, and *m* is the number of columns. The last *n* in O(*n* *m* + *n*) only matters for a grid without columns.
+**Reading the Table:**
 
-**Type:** the paler text under a call is the type of its result. `lng` is a 64-bit integer.
+- **Type:** the paler text under a call is the type of its result.
+- **Time and Memory:** both are for one call. Memory does not count the input.
 
-**Time and Memory:** the last column shows time, with memory below it. Both are for one call, and memory does not count the input. The row of a constructor shows the time to build the struct and the memory it keeps.
+**Symbols in the Last Column:**
+
+- ***m*:** the number of columns of the grid. It can be 0, so some times end in + *n*
+- ***n*:** the length of the list, or the number of rows of the grid
 
 <table class="overview">
 <tr><th></th><th>Call</th><th>Gives</th><th>Time<br><span class="more">Memory</span></th></tr>
-<tr data-seen="956c78d9"><th rowspan="5">Nearest Smaller and Greater</th><td><code>previousSmaller(a)</code><br><code class="more">vector&lt;int&gt;</code></td><td>For each element, the position of the nearest smaller one on its left<br><code>-1</code> for an element that has none<br>To accept equal elements too, write <code>previousSmaller(a, false)</code><br>To use an order of your own, pass a comparison as the third argument</td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
-<tr data-seen="894fde6a"><td><code>nextSmaller(a)</code><br><code class="more">vector&lt;int&gt;</code></td><td>For each element, the position of the nearest smaller one on its right<br><code>n</code> for an element that has none<br>To accept equal elements too, write <code>nextSmaller(a, false)</code><br>To use an order of your own, pass a comparison as the third argument</td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
-<tr data-seen="105c0a43"><td><code>previousGreater(a)</code><br><code class="more">vector&lt;int&gt;</code></td><td>For each element, the position of the nearest greater one on its left<br><code>-1</code> for an element that has none<br>To accept equal elements too, write <code>previousGreater(a, false)</code></td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
-<tr data-seen="1c0b2511"><td><code>nextGreater(a)</code><br><code class="more">vector&lt;int&gt;</code></td><td>For each element, the position of the nearest greater one on its right<br><code>n</code> for an element that has none<br>To accept equal elements too, write <code>nextGreater(a, false)</code></td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
-<tr data-seen="c0985e86"><td><code>nextGreaterDistanceSum(a)</code><br><code class="more">lng</code></td><td>Counts the elements between each element and its next greater one, and adds them up<br>If there is no greater one, all elements on its right count<br>To stop at equal elements too, write <code>nextGreaterDistanceSum(a, false)</code></td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
-<tr data-seen="5d751392"><th rowspan="2">Sliding Windows</th><td><code>slidingMinimum(a, k)</code><br><code class="more">vector&lt;int&gt;</code></td><td>The position of the smallest element of each window, from the first window to the last<br><code>k</code> must be at least 1<br>An empty list if <code>k</code> is greater than <code>n</code><br>The first of several positions, or the last with <code>slidingMinimum(a, k, true)</code></td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
-<tr data-seen="fd090faf"><td><code>slidingMaximum(a, k)</code><br><code class="more">vector&lt;int&gt;</code></td><td>The position of the greatest element of each window, from the first window to the last<br><code>k</code> must be at least 1<br>An empty list if <code>k</code> is greater than <code>n</code><br>The first of several positions, or the last with <code>slidingMaximum(a, k, true)</code></td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
-<tr data-seen="8bf89e67"><th rowspan="10">Largest Rectangles</th><td><code>HistogramRectangle best</code></td><td><code>area</code> is the area, or the best product for <code>maxMinTimesSum</code><br><code>l</code> and <code>r</code> say that the bars <code>l</code> to <code>r - 1</code> belong to it<br><code>height</code> is its height, or the minimum for <code>maxMinTimesSum</code><br>If there is no such rectangle, <code>area</code> and <code>height</code> are 0, and <code>l</code> and <code>r</code> are -1</td><td class=time>—<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="ad23aac4"><td><code>largestHistogramRectangle(h)</code><br><code class="more">HistogramRectangle</code></td><td>The largest rectangle under the bars<br>The one with the smallest <code>l</code> if several are equally large, then the smallest <code>r</code></td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
-<tr data-seen="b6fe5d82"><td><code>maximalHistogramRectangles(h)</code><br><code class="more">vector&lt;HistogramRectangle&gt;</code></td><td>All maximal rectangles under the bars<br>They are sorted by <code>r</code>, and for equal <code>r</code> the higher one comes first</td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
-<tr data-seen="639952c1"><td><code>BinaryRectangle box</code></td><td><code>area</code> is the number of cells, or the best product for <code>maxMinTimesSum2D</code><br><code>top</code> and <code>bottom</code> say that the rows <code>top</code> to <code>bottom - 1</code> belong to it<br><code>left</code> and <code>right</code> say that the columns <code>left</code> to <code>right - 1</code> belong to it<br>If there is no such rectangle, <code>area</code> is 0, and the other fields are -1</td><td class=time>—<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="6ea1b74f"><td><code>largestBinaryRectangle(g)</code><br><code class="more">BinaryRectangle</code></td><td>The largest rectangle of ones<br>The first one by <code>top</code>, then <code>left</code>, <code>bottom</code>, and <code>right</code>, if several are equally large</td><td class=time>O(<i>n</i> <i>m</i> + <i>n</i>)<br><span class="more">O(<i>m</i>)</span></td></tr>
-<tr data-seen="8caacde9"><td><code>maxZeroSubmatrix(g)</code><br><code class="more">lng</code></td><td>The area of the largest rectangle of zeros<br><span class="more">Use it when the other cells hold numbers besides 1, or when you need only the area</span></td><td class=time>O(<i>n</i> <i>m</i> + <i>n</i>)<br><span class="more">O(<i>m</i>)</span></td></tr>
-<tr data-seen="770f1a9c"><td><code>maximalBinaryRectangles(g)</code><br><code class="more">vector&lt;BinaryRectangle&gt;</code></td><td>All maximal rectangles of ones<br>They are sorted by <code>bottom</code>, then by <code>right</code>, and then the higher one comes first</td><td class=time>O(<i>n</i> <i>m</i> + <i>n</i>)<br><span class="more">O(<i>m</i>)<br>O(<i>n</i> <i>m</i>) for the output</span></td></tr>
-<tr data-seen="4a06ced8"><td><code>largestBinarySquare(g)</code><br><code class="more">BinaryRectangle</code></td><td>The largest square of ones<br>The first one by <code>top</code>, then <code>left</code>, if several are equally large</td><td class=time>O(<i>n</i> <i>m</i> + <i>n</i>)<br><span class="more">O(<i>m</i>)</span></td></tr>
-<tr data-seen="606ff753"><td><code>largestCheckerboardSquare(g)</code><br><code class="more">BinaryRectangle</code></td><td>The largest square in which cells that share a side are always different</td><td class=time>O(<i>n</i> <i>m</i> + <i>n</i>)<br><span class="more">O(<i>n</i> <i>m</i>)</span></td></tr>
-<tr data-seen="fcf8ce01"><td><code>largestCheckerboardRectangle(g)</code><br><code class="more">BinaryRectangle</code></td><td>The largest rectangle in which cells that share a side are always different</td><td class=time>O(<i>n</i> <i>m</i> + <i>n</i>)<br><span class="more">O(<i>n</i> <i>m</i>)</span></td></tr>
-<tr data-seen="b84c4fb5"><th rowspan="4">Counting Rectangles</th><td><code>countBinaryRectangles(g)</code><br><code class="more">vector&lt;vector&lt;lng&gt;&gt;</code></td><td>A table: entry <code>[i][j]</code> counts the rectangles of ones with <code>i + 1</code> rows and <code>j + 1</code> columns</td><td class=time>O(<i>n</i> <i>m</i> + <i>n</i>)<br><span class="more">O(<i>n</i> <i>m</i>)</span></td></tr>
+<tr data-seen="956c78d9"><th rowspan="5">Nearest Smaller and Greater</th><td><code>previousSmaller(a)</code><br><code class="more">vector&lt;int&gt;</code></td><td>For each element, the position of the nearest smaller element on its left<br><code>-1</code> if there is no such element<br>To find smaller or equal elements, write <code>previousSmaller(a, false)</code><br>To compare in a way of your own, pass a comparison as the third argument</td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
+<tr data-seen="894fde6a"><td><code>nextSmaller(a)</code><br><code class="more">vector&lt;int&gt;</code></td><td>For each element, the position of the nearest smaller element on its right<br>The length of the list if there is no such element<br>To find smaller or equal elements, write <code>nextSmaller(a, false)</code><br>To compare in a way of your own, pass a comparison as the third argument</td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
+<tr data-seen="105c0a43"><td><code>previousGreater(a)</code><br><code class="more">vector&lt;int&gt;</code></td><td>For each element, the position of the nearest greater element on its left<br><code>-1</code> if there is no such element<br>To find greater or equal elements, write <code>previousGreater(a, false)</code></td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
+<tr data-seen="1c0b2511"><td><code>nextGreater(a)</code><br><code class="more">vector&lt;int&gt;</code></td><td>For each element, the position of the nearest greater element on its right<br>The length of the list if there is no such element<br>To find greater or equal elements, write <code>nextGreater(a, false)</code></td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
+<tr data-seen="c0985e86"><td><code>nextGreaterDistanceSum(a)</code><br><code class="more">lng</code></td><td>Counts the number of elements between each element and its next greater one<br>The result is the sum of these counts<br>If an element has no next greater one, all elements on its right count<br>To stop at a greater or equal element, write <code>nextGreaterDistanceSum(a, false)</code></td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
+<tr data-seen="5d751392"><th rowspan="2">Sliding Windows</th><td><code>slidingMinimum(a, k)</code><br><code class="more">vector&lt;int&gt;</code></td><td>For each window of length <code>k</code>, the position of its smallest element<br>The first such position. For the last one, write <code>slidingMinimum(a, k, true)</code><br>An empty list if <code>k</code> is greater than the length of the list<br><code>k</code> must be at least 1</td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
+<tr data-seen="fd090faf"><td><code>slidingMaximum(a, k)</code><br><code class="more">vector&lt;int&gt;</code></td><td>For each window of length <code>k</code>, the position of its greatest element<br>The first such position. For the last one, write <code>slidingMaximum(a, k, true)</code><br>An empty list if <code>k</code> is greater than the length of the list<br><code>k</code> must be at least 1</td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
+<tr data-seen="8bf89e67"><th rowspan="10">Largest Rectangles</th><td><code>HistogramRectangle best</code></td><td>A rectangle under the bars <code>l</code> to <code>r - 1</code><br><code>height</code> is its height, and <code>area</code> is its area<br>From <code>maxMinTimesSum</code>, <code>height</code> is the minimum and <code>area</code> is the product<br>If there is no rectangle, <code>area</code> and <code>height</code> are 0, and <code>l</code> and <code>r</code> are -1</td><td class=time>—<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="639952c1"><td><code>BinaryRectangle box</code></td><td>A rectangle in the rows <code>top</code> to <code>bottom - 1</code> and the columns <code>left</code> to <code>right - 1</code><br><code>area</code> is the number of its cells. From <code>maxMinTimesSum2D</code>, it is the product<br>If there is no rectangle, <code>area</code> is 0, and the other fields are -1</td><td class=time>—<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="ad23aac4"><td><code>largestHistogramRectangle(h)</code><br><code class="more">HistogramRectangle</code></td><td>The largest rectangle under the bars<br>If several are equally large, the one with the smallest <code>l</code>, then the smallest <code>r</code></td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
+<tr data-seen="b6fe5d82"><td><code>maximalHistogramRectangles(h)</code><br><code class="more">vector&lt;HistogramRectangle&gt;</code></td><td>All maximal rectangles under the bars<br>They are sorted by <code>r</code>. For equal <code>r</code>, the higher one comes first</td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
+<tr data-seen="6ea1b74f"><td><code>largestBinaryRectangle(g)</code><br><code class="more">BinaryRectangle</code></td><td>The largest rectangle of ones<br>If several are equally large, the one with the smallest <code>top</code>, then the smallest <code>left</code><br>If those are equal too, the one with the smallest <code>bottom</code></td><td class=time>O(<i>n</i> <i>m</i> + <i>n</i>)<br><span class="more">O(<i>m</i>)</span></td></tr>
+<tr data-seen="8caacde9"><td><code>maxZeroSubmatrix(g)</code><br><code class="more">lng</code></td><td>The area of the largest rectangle of zeros<br><span class="more">Use it if the other cells can hold any numbers, not only 1</span></td><td class=time>O(<i>n</i> <i>m</i> + <i>n</i>)<br><span class="more">O(<i>m</i>)</span></td></tr>
+<tr data-seen="770f1a9c"><td><code>maximalBinaryRectangles(g)</code><br><code class="more">vector&lt;BinaryRectangle&gt;</code></td><td>All maximal rectangles of ones<br>They are sorted by <code>bottom</code>, then by <code>right</code>. After that, the higher one comes first</td><td class=time>O(<i>n</i> <i>m</i> + <i>n</i>)<br><span class="more">O(<i>m</i>)<br>O(<i>n</i> <i>m</i>) for the output</span></td></tr>
+<tr data-seen="4a06ced8"><td><code>largestBinarySquare(g)</code><br><code class="more">BinaryRectangle</code></td><td>The largest square of ones<br>If several are equally large, the one with the smallest <code>top</code>, then the smallest <code>left</code></td><td class=time>O(<i>n</i> <i>m</i> + <i>n</i>)<br><span class="more">O(<i>m</i>)</span></td></tr>
+<tr data-seen="606ff753"><td><code>largestCheckerboardSquare(g)</code><br><code class="more">BinaryRectangle</code></td><td>The largest square with a checkerboard pattern</td><td class=time>O(<i>n</i> <i>m</i> + <i>n</i>)<br><span class="more">O(<i>n</i> <i>m</i>)</span></td></tr>
+<tr data-seen="fcf8ce01"><td><code>largestCheckerboardRectangle(g)</code><br><code class="more">BinaryRectangle</code></td><td>The largest rectangle with a checkerboard pattern</td><td class=time>O(<i>n</i> <i>m</i> + <i>n</i>)<br><span class="more">O(<i>n</i> <i>m</i>)</span></td></tr>
+<tr data-seen="b84c4fb5"><th rowspan="4">Counting Rectangles</th><td><code>countBinaryRectangles(g)</code><br><code class="more">vector&lt;vector&lt;lng&gt;&gt;</code></td><td>The number of rectangles of ones for each size<br>Entry <code>[i][j]</code> is the number of those with <code>i + 1</code> rows and <code>j + 1</code> columns</td><td class=time>O(<i>n</i> <i>m</i> + <i>n</i>)<br><span class="more">O(<i>n</i> <i>m</i>)</span></td></tr>
 <tr data-seen="5a8941cd"><td><code>countBinaryRectanglesTotal(g)</code><br><code class="more">lng</code></td><td>The number of all rectangles of ones</td><td class=time>O(<i>n</i> <i>m</i> + <i>n</i>)<br><span class="more">O(<i>m</i>)</span></td></tr>
 <tr data-seen="5482c405"><td><code>countBinaryRectanglesAreaAtMost(g, k)</code><br><code class="more">lng</code></td><td>The number of rectangles of ones with at most <code>k</code> cells</td><td class=time>O(<i>n</i> <i>m</i> + <i>n</i>)<br><span class="more">O(<i>n</i> <i>m</i>)</span></td></tr>
-<tr data-seen="d234c9a4"><td><code>countBinarySquares(g)</code><br><code class="more">lng</code></td><td>The number of squares of ones, of every size</td><td class=time>O(<i>n</i> <i>m</i> + <i>n</i>)<br><span class="more">O(<i>m</i>)</span></td></tr>
-<tr data-seen="25887980"><th rowspan="2">Minimum Times Sum</th><td><code>maxMinTimesSum(h)</code><br><code class="more">HistogramRectangle</code></td><td>The range of the list whose minimum times its sum is the greatest<br>The one with the smallest <code>l</code> if several are equally good, then the smallest <code>r</code><br>If every product is 0, the result has <code>l</code> and <code>r</code> = -1, as if there were no range</td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
-<tr data-seen="bc5d9042"><td><code>maxMinTimesSum2D(g)</code><br><code class="more">BinaryRectangle</code></td><td>The rectangle of the grid whose minimum times its sum is the greatest<br>The first one by <code>top</code>, then <code>left</code>, <code>bottom</code>, and <code>right</code>, if several are equally good<br>If every product is 0, the result has <code>area</code> 0 and -1 in all other fields</td><td class=time>O(<i>n</i><sup>2</sup> <i>m</i> + <i>n</i>)<br><span class="more">O(<i>m</i>)</span></td></tr>
+<tr data-seen="d234c9a4"><td><code>countBinarySquares(g)</code><br><code class="more">lng</code></td><td>The number of all squares of ones</td><td class=time>O(<i>n</i> <i>m</i> + <i>n</i>)<br><span class="more">O(<i>m</i>)</span></td></tr>
+<tr data-seen="25887980"><th rowspan="2">Minimum Times Sum</th><td><code>maxMinTimesSum(h)</code><br><code class="more">HistogramRectangle</code></td><td>The range of the list with the greatest product of its minimum and its sum<br>If several are equally good, the one with the smallest <code>l</code>, then the smallest <code>r</code><br>If every product is 0, the result is that there is no range: <code>l</code> and <code>r</code> are -1</td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
+<tr data-seen="bc5d9042"><td><code>maxMinTimesSum2D(g)</code><br><code class="more">BinaryRectangle</code></td><td>The rectangle of the grid with the greatest product of its minimum and its sum<br>If several are equally good, the one with the smallest <code>top</code>, then the smallest <code>left</code><br>If those are equal too, the one with the smallest <code>bottom</code><br>If every product is 0, the result is that there is no rectangle: <code>top</code> and <code>left</code> are -1</td><td class=time>O(<i>n</i><sup>2</sup> <i>m</i> + <i>n</i>)<br><span class="more">O(<i>m</i>)</span></td></tr>
 </table>
 
 ### Copying by Hand
@@ -193,23 +229,29 @@ namespace monotone_detail {
 <summary>Show the List</summary>
 
 <table class="overview">
-<tr><th>To Use</th><th>Paste From Top to Bottom</th></tr>
-<tr><td><code>previousSmaller</code><br><code>nextSmaller</code><br><code>slidingMinimum</code><br><code>HistogramRectangle</code><br><code>BinaryRectangle</code></td><td><ol><li><code>previousSmaller</code> <span class="more">10–18</span> or <code>nextSmaller</code> <span class="more">22–30</span> or <code>slidingMinimum</code> <span class="more">54–65</span> or <code>HistogramRectangle</code> <span class="more">76–86</span> or <code>BinaryRectangle</code> <span class="more">89–98</span></li></ol></td></tr>
+<tr><th></th><th>To Use</th><th>Paste From Top to Bottom</th></tr>
+<tr><th rowspan="5">Nearest Smaller and Greater</th><td><code>previousSmaller</code></td><td><ol><li><code>previousSmaller</code> <span class="more">10–18</span></li></ol></td></tr>
+<tr><td><code>nextSmaller</code></td><td><ol><li><code>nextSmaller</code> <span class="more">22–30</span></li></ol></td></tr>
 <tr><td><code>previousGreater</code></td><td><ol><li><code>previousSmaller</code> <span class="more">10–18</span></li><li><code>previousGreater</code> <span class="more">33–35</span></li></ol></td></tr>
 <tr><td><code>nextGreater</code></td><td><ol><li><code>nextSmaller</code> <span class="more">22–30</span></li><li><code>nextGreater</code> <span class="more">38–40</span></li></ol></td></tr>
 <tr><td><code>nextGreaterDistanceSum</code></td><td><ol><li><code>nextSmaller</code> <span class="more">22–30</span>, <code>nextGreater</code> <span class="more">38–40</span></li><li><code>nextGreaterDistanceSum</code> <span class="more">43–47</span></li></ol></td></tr>
+<tr><th rowspan="2">Sliding Windows</th><td><code>slidingMinimum</code></td><td><ol><li><code>slidingMinimum</code> <span class="more">54–65</span></li></ol></td></tr>
 <tr><td><code>slidingMaximum</code></td><td><ol><li><code>slidingMinimum</code> <span class="more">54–65</span></li><li><code>slidingMaximum</code> <span class="more">68–70</span></li></ol></td></tr>
-<tr><td><code>largestHistogramRectangle</code><br><code>maximalHistogramRectangles</code></td><td><ol><li><code>HistogramRectangle</code> <span class="more">76–86</span></li><li>In <code>monotone_detail</code>: <code>histogram</code> <span class="more">102–111</span></li><li><code>largestHistogramRectangle</code> <span class="more">181–188</span> or <code>maximalHistogramRectangles</code> <span class="more">192–197</span></li></ol></td></tr>
+<tr><th rowspan="10">Largest Rectangles</th><td><code>HistogramRectangle</code></td><td><ol><li><code>HistogramRectangle</code> <span class="more">76–86</span></li></ol></td></tr>
+<tr><td><code>BinaryRectangle</code></td><td><ol><li><code>BinaryRectangle</code> <span class="more">89–98</span></li></ol></td></tr>
+<tr><td><code>largestHistogramRectangle</code></td><td><ol><li><code>HistogramRectangle</code> <span class="more">76–86</span></li><li>In <code>monotone_detail</code>: <code>histogram</code> <span class="more">102–111</span></li><li><code>largestHistogramRectangle</code> <span class="more">181–188</span></li></ol></td></tr>
+<tr><td><code>maximalHistogramRectangles</code></td><td><ol><li><code>HistogramRectangle</code> <span class="more">76–86</span></li><li>In <code>monotone_detail</code>: <code>histogram</code> <span class="more">102–111</span></li><li><code>maximalHistogramRectangles</code> <span class="more">192–197</span></li></ol></td></tr>
 <tr><td><code>largestBinaryRectangle</code></td><td><ol><li><code>BinaryRectangle</code> <span class="more">89–98</span></li><li>In <code>monotone_detail</code>: <code>histogram</code> <span class="more">102–111</span>, <code>isBinaryMatrix</code> <span class="more">114–116</span>, <code>columnHeights</code> <span class="more">119–129</span>, <code>matrixRectangle</code> <span class="more">167–176</span></li><li><code>largestBinaryRectangle</code> <span class="more">201–203</span></li></ol></td></tr>
 <tr><td><code>maxZeroSubmatrix</code></td><td><ol><li><code>BinaryRectangle</code> <span class="more">89–98</span></li><li>In <code>monotone_detail</code>: <code>histogram</code> <span class="more">102–111</span>, <code>columnHeights</code> <span class="more">119–129</span>, <code>matrixRectangle</code> <span class="more">167–176</span></li><li><code>maxZeroSubmatrix</code> <span class="more">207–208</span></li></ol></td></tr>
 <tr><td><code>maximalBinaryRectangles</code></td><td><ol><li><code>BinaryRectangle</code> <span class="more">89–98</span></li><li>In <code>monotone_detail</code>: <code>histogram</code> <span class="more">102–111</span>, <code>isBinaryMatrix</code> <span class="more">114–116</span>, <code>columnHeights</code> <span class="more">119–129</span></li><li><code>maximalBinaryRectangles</code> <span class="more">212–221</span></li></ol></td></tr>
 <tr><td><code>largestBinarySquare</code></td><td><ol><li><code>BinaryRectangle</code> <span class="more">89–98</span></li><li>In <code>monotone_detail</code>: <code>isBinaryMatrix</code> <span class="more">114–116</span>, <code>squareSides</code> <span class="more">132–141</span></li><li><code>largestBinarySquare</code> <span class="more">225–230</span></li></ol></td></tr>
 <tr><td><code>largestCheckerboardSquare</code></td><td><ol><li><code>BinaryRectangle</code> <span class="more">89–98</span></li><li>In <code>monotone_detail</code>: <code>isBinaryMatrix</code> <span class="more">114–116</span>, <code>squareSides</code> <span class="more">132–141</span>, <code>checkerboard</code> <span class="more">157–164</span></li><li><code>largestBinarySquare</code> <span class="more">225–230</span></li><li><code>largestCheckerboardSquare</code> <span class="more">234–236</span></li></ol></td></tr>
 <tr><td><code>largestCheckerboardRectangle</code></td><td><ol><li><code>BinaryRectangle</code> <span class="more">89–98</span></li><li>In <code>monotone_detail</code>: <code>histogram</code> <span class="more">102–111</span>, <code>isBinaryMatrix</code> <span class="more">114–116</span>, <code>columnHeights</code> <span class="more">119–129</span>, <code>checkerboard</code> <span class="more">157–164</span>, <code>matrixRectangle</code> <span class="more">167–176</span></li><li><code>largestBinaryRectangle</code> <span class="more">201–203</span></li><li><code>largestCheckerboardRectangle</code> <span class="more">240–242</span></li></ol></td></tr>
-<tr><td><code>countBinaryRectangles</code><br><code>countBinaryRectanglesTotal</code></td><td><ol><li>In <code>monotone_detail</code>: <code>histogram</code> <span class="more">102–111</span>, <code>isBinaryMatrix</code> <span class="more">114–116</span>, <code>columnHeights</code> <span class="more">119–129</span></li><li><code>countBinaryRectangles</code> <span class="more">249–263</span> or <code>countBinaryRectanglesTotal</code> <span class="more">267–274</span></li></ol></td></tr>
+<tr><th rowspan="4">Counting Rectangles</th><td><code>countBinaryRectangles</code></td><td><ol><li>In <code>monotone_detail</code>: <code>histogram</code> <span class="more">102–111</span>, <code>isBinaryMatrix</code> <span class="more">114–116</span>, <code>columnHeights</code> <span class="more">119–129</span></li><li><code>countBinaryRectangles</code> <span class="more">249–263</span></li></ol></td></tr>
+<tr><td><code>countBinaryRectanglesTotal</code></td><td><ol><li>In <code>monotone_detail</code>: <code>histogram</code> <span class="more">102–111</span>, <code>isBinaryMatrix</code> <span class="more">114–116</span>, <code>columnHeights</code> <span class="more">119–129</span></li><li><code>countBinaryRectanglesTotal</code> <span class="more">267–274</span></li></ol></td></tr>
 <tr><td><code>countBinaryRectanglesAreaAtMost</code></td><td><ol><li>In <code>monotone_detail</code>: <code>histogram</code> <span class="more">102–111</span>, <code>isBinaryMatrix</code> <span class="more">114–116</span>, <code>columnHeights</code> <span class="more">119–129</span></li><li><code>countBinaryRectangles</code> <span class="more">249–263</span></li><li><code>countBinaryRectanglesAreaAtMost</code> <span class="more">278–284</span></li></ol></td></tr>
 <tr><td><code>countBinarySquares</code></td><td><ol><li>In <code>monotone_detail</code>: <code>isBinaryMatrix</code> <span class="more">114–116</span>, <code>squareSides</code> <span class="more">132–141</span></li><li><code>countBinarySquares</code> <span class="more">288–292</span></li></ol></td></tr>
-<tr><td><code>maxMinTimesSum</code></td><td><ol><li><code>previousSmaller</code> <span class="more">10–18</span>, <code>nextSmaller</code> <span class="more">22–30</span>, <code>HistogramRectangle</code> <span class="more">76–86</span></li><li>In <code>monotone_detail</code>: <code>weightedRectangle</code> <span class="more">144–154</span></li><li><code>maxMinTimesSum</code> <span class="more">299–303</span></li></ol></td></tr>
+<tr><th rowspan="2">Minimum Times Sum</th><td><code>maxMinTimesSum</code></td><td><ol><li><code>previousSmaller</code> <span class="more">10–18</span>, <code>nextSmaller</code> <span class="more">22–30</span>, <code>HistogramRectangle</code> <span class="more">76–86</span></li><li>In <code>monotone_detail</code>: <code>weightedRectangle</code> <span class="more">144–154</span></li><li><code>maxMinTimesSum</code> <span class="more">299–303</span></li></ol></td></tr>
 <tr><td><code>maxMinTimesSum2D</code></td><td><ol><li><code>previousSmaller</code> <span class="more">10–18</span>, <code>nextSmaller</code> <span class="more">22–30</span>, <code>HistogramRectangle</code> <span class="more">76–86</span>, <code>BinaryRectangle</code> <span class="more">89–98</span></li><li>In <code>monotone_detail</code>: <code>weightedRectangle</code> <span class="more">144–154</span></li><li><code>maxMinTimesSum2D</code> <span class="more">307–324</span></li></ol></td></tr>
 </table>
 
@@ -219,7 +261,7 @@ namespace monotone_detail {
 
 ### Scope
 
-Package DS02 owns rows 05–08, and DS01 owns rows 01–04. The contracts common to rows 01–08 (indices, preconditions, algebra, moved-from state, braced-list construction, `T = bool`) are in [00-notes.md](00-notes.md#foundations-rows-0108-ds01ds02). C01 supplies the verified template, integer aliases and PBDS imports.
+Package DS02. The contracts common to rows 01 to 08 (indices, preconditions, algebra, moved-from state, braced-list construction, `T = bool`) are in [00-notes.md](00-notes.md#foundations-rows-0108-ds01ds02).
 
 - General sliding-window aggregation is row 30 (`030-aggregation_queue.hpp`).
 
@@ -241,6 +283,13 @@ Package DS02 owns rows 05–08, and DS01 owns rows 01–04. The contracts common
   - `matrixRectangle` O(n * m + n) time and O(m) space; `checkerboard` O(n * m + n) plus its two calls of `largest`, and O(n * m) for the copy.
 - The histogram stack emits a span for every popped positive bar with `below`, the larger of its two neighbouring heights; the final equal-height representative inherits the full left span, and exactly the spans with `height > below` are maximal (an earlier equal bar has `below = height`).
 - Every positive matrix rectangle appears in the histogram at its bottom row.
+
+### Violated Preconditions
+
+Under `NDEBUG` the rules of [00-notes.md](00-notes.md#common-foundation-contracts) hold, and:
+
+- Rows of unequal length are read outside their ends.
+- Negative heights, cells other than 0 and 1, and `k <= 0` give a meaningless result.
 
 ### previousSmaller, nextSmaller, previousGreater, nextGreater, nextGreaterDistanceSum
 
@@ -423,4 +472,4 @@ None.
 - 2026-11-27: DS02 limits recheck: the scope boundary moved from Limits and Handoffs to Contracts (Scope), the legacy `maxZeroSubmatrix` sentence dropped as already stated there; headers and tests unchanged.
 - 2026-12-20: SUP35 conversion (2026-12-20 to 2026-12-21; `03-cpp.md`, Comments, Conversion), in its four steps. Comments and layout: on the header as that step left it, `python3 '96-Local Testing/06-compare.py' tokens` against commit e3d16c3, the last before the conversion, gave IDENTICAL. Access: no struct of the header has a helper member function, so it holds no `protected:`. Printing: `<<` and the `debugView` hook, with the printing test of the tester. Contracts: `## Contracts` above. Then `python3 '96-Local Testing/07-checks.py' --headers <the 17 converted headers of this folder> --jobs 6` passed every stage of this header: the tester in full mode on g++ 16.2.1 (peak 286 MB) and g++-14 (peak 1169 MB), one stress round (peak 1889 MB), extraction `ops`, `testers` and `lite`, and the coverage run. The shared stages passed in the same run: `02-integration.py` (840 s, peak 6836 MB), the quick runs of the 40 testers that include a converted header, the testers of the plan, hook, grab and migration tools, the workspace check, the validator and the brace check; the consistency tool's tester, which had counted rows while the tree changed, passed on its rerun of 2026-12-21.
 - 2026-12-23: SUP35, last part: the `lll` area printed by the template's `<<`; full suite passed on g++ and g++-14, stress passed, with the coverage run.
-- 2026-12-23: SUP51: the Overview, the group labels and the order of the header's functions (only blocks moved, and `monotone_detail` opens where its first user stands), and the rest of this document in the shape of `02-structure.md` (Header Documents). The run tables of 2026-11-10 (SUP25) and 2026-11-12 left Commands and Results, which keeps the latest run; git holds them. Its first reader read 68 items and failed 3; the second read the 7 changed items and failed none. No reader has seen the new wording of what later reviews corrected ([00-layout.md](<../../96-Local Testing/Docs/00-layout.md>), One-Pass Tests).
+- 2026-12-23: SUP51: the Overview, the group labels and the order of the header's functions (only blocks moved, and `monotone_detail` opens where its first user stands), and the rest of this document in the shape of `02-structure.md` (Header Documents). The run tables of 2026-11-10 (SUP25) and 2026-11-12 left Commands and Results, which keeps the latest run; git holds them. The Overview was rewritten on 2026-12-24 after the user's review. Its first reader read 87 items and failed none, with all tasks right. Readers saw all of its text ([00-layout.md](<../../96-Local Testing/Docs/00-layout.md>), One-Pass Tests).

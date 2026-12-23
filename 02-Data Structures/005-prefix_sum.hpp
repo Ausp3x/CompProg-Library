@@ -222,6 +222,33 @@ protected:
         return res;}
 };
 
+// S: O(n + 1); U: NA; Q: O(1); M: O(n + 1)
+// D: T a commutative ring
+template<typename T>
+struct SubarraySums {
+    int n;
+    // p[i] = P[0] + ... + P[i - 1], P the prefix sums of a; q[i] = 0 * P[0] + ... + (i - 1) * P[i - 1]
+    vector<T> p, q;
+
+    explicit SubarraySums(const vector<T> &a = {}) : n(prefix_sum_detail::checkedSize(a.size())), p(size_t(n) + 2, T(0)), q(p) {
+        T s = T(0);
+        for (int i = 0; i <= n; ++i) {
+            p[i + 1] = p[i] + s; q[i + 1] = q[i] + T(i) * s;
+            if (i < n) { s += a[i]; }}}
+
+    // R: the sum of a[i] + ... + a[j - 1] over l <= i < j <= r
+    T sum(int l, int r) const {
+        assert(0 <= l && l <= r && r <= n);
+        return T(2) * (q[r + 1] - q[l]) - T(lng(l) + r) * (p[r + 1] - p[l]);}
+
+    // T: O(n); M: O(n)
+    friend ostream &operator<<(ostream &os, const SubarraySums &a) { return prefix_sum_detail::print(os, a.cells()); }
+    template<class Out> friend void debugView(const SubarraySums &a, Out &out) { out(a.cells()); }
+
+protected:
+    vector<T> cells() const { return prefix_sum_detail::table(n, [&](int i) { return sum(i, i + 1); }); }
+};
+
 
 // --- DIFFERENCE ARRAYS ---
 
@@ -587,7 +614,7 @@ struct PrefixSuffixProduct {
 };
 
 
-// --- PERIODIC AND SUBARRAY SUMS ---
+// --- PERIODIC SUMS ---
 
 // S: O(n + 1); U: NA; Q: O(1); M: O(n + 1)
 template<typename T>
@@ -657,33 +684,6 @@ protected:
     T before(lng x, lng y) const {
         auto row = [&](size_t i) { return T(y / p.m) * p.p[i][p.m] + p.p[i][size_t(y % p.m)]; };
         return T(x / p.n) * row(p.n) + row(size_t(x % p.n));}
-};
-
-// S: O(n + 1); U: NA; Q: O(1); M: O(n + 1)
-// D: T a commutative ring
-template<typename T>
-struct SubarraySums {
-    int n;
-    // p[i] = P[0] + ... + P[i - 1], P the prefix sums of a; q[i] = 0 * P[0] + ... + (i - 1) * P[i - 1]
-    vector<T> p, q;
-
-    explicit SubarraySums(const vector<T> &a = {}) : n(prefix_sum_detail::checkedSize(a.size())), p(size_t(n) + 2, T(0)), q(p) {
-        T s = T(0);
-        for (int i = 0; i <= n; ++i) {
-            p[i + 1] = p[i] + s; q[i + 1] = q[i] + T(i) * s;
-            if (i < n) { s += a[i]; }}}
-
-    // R: the sum of a[i] + ... + a[j - 1] over l <= i < j <= r
-    T sum(int l, int r) const {
-        assert(0 <= l && l <= r && r <= n);
-        return T(2) * (q[r + 1] - q[l]) - T(lng(l) + r) * (p[r + 1] - p[l]);}
-
-    // T: O(n); M: O(n)
-    friend ostream &operator<<(ostream &os, const SubarraySums &a) { return prefix_sum_detail::print(os, a.cells()); }
-    template<class Out> friend void debugView(const SubarraySums &a, Out &out) { out(a.cells()); }
-
-protected:
-    vector<T> cells() const { return prefix_sum_detail::table(n, [&](int i) { return sum(i, i + 1); }); }
 };
 
 

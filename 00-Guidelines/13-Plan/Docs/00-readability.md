@@ -2,6 +2,8 @@
 
 The brief of SUP51, approved by the user on 2026-12-23. "You" is the user, and "I" is the session that planned it. The rules of section 4 count once SUP51 has landed them in the guides, where they then stand. This file is deleted when SUP51 lands.
 
+The user's review of the first documents changed parts of sections 4 and 9: `00-Guidelines/10-decisions.md`, 2026-12-24 One Read Only. Where they differ, that entry and the guides count.
+
 The approved sample and the scripts of the trial are in the main checkout only, because git ignores them:
 
 - `99-Workspace/readability-sample.md` is the sample. In VS Code, open it and press Ctrl+Shift+V.

@@ -26,39 +26,41 @@ The docstring of [25-overview_tester.py](../00-Tools/25-overview_tester.py) maps
 
 ## One-Pass Tests
 
-The test of `05-testing.md` (Overview Checks) on the 19 documents of `02-Data Structures`, 2026-12-23, readers on Claude Opus 5.6. An item is a sentence, row, or note. `Failed` counts the items the session reworded; every reader counted here found its three planted mistakes. The session reworded every failed item, so none is left open; two documents had one wrong task each (below).
+The test of `05-testing.md` (Overview Checks) on the 19 documents of `02-Data Structures` after their rework of 2026-12-24, readers on Claude Opus 5.6. It replaces the test of 2026-12-23 on the first version of the pages. An item is a sentence, row, or note. `Failed` counts the items the session reworded, without the planted mistakes. Every reader counted here found each planted mistake: three in a first reader's copy, one in a later reader's, two in the last copy of 000.
 
-| Document | First Reader: Items | Failed | Tasks | Programs | Second Reader: Items | Failed |
-|---|---|---|---|---|---|---|
-| 000-monoids | 236 | 15 | 6 of 6 | 4 of 4 | 76 | 2 |
-| 001-dsu | 27 | 2 | 6 of 6 | 4 of 4 | 5 | 0 |
-| 002-fenwick | 47 | 1 | 6 of 6 | 4 of 4 | 4 | 0 |
-| 003-segmenttree | 47 | 5 | 6 of 6 | 4 of 4 | 11 | 0 |
-| 004-sparsetable | 28 | 1 | 6 of 6 | 4 of 4 | 4 | 0 |
-| 005-prefix_sum | 148 | about 15 | 6 of 6 | 4 of 4 | 27 | 1 |
-| 006-sqrt_decomposition | 77 | 10 | 6 of 6 | 4 of 4 | 26 | 2 |
-| 007-ordered_set | 142 | 3 | 6 of 6 | 4 of 4 | 6 | 0 |
-| 008-monotone_stack | 68 | 3 | 6 of 6 | 4 of 4 | 7 | 0 |
-| 009-rollbackdsu | 45 | 3 | 6 of 6 | 4 of 4 | 6 | 1 |
-| 012-lazysegmenttree | 108 | 2 | 6 of 6 | 3 of 4 | 7 | 1 |
-| 018-persistentsegmenttree | 97 | 5 | 6 of 6 | 4 of 4 | 10 | 0 |
-| 021-lichao | 68 | 3 | 6 of 6 | 4 of 4 | 8 | 0 |
-| 022-convexhulltrick | 74 | 5 | 6 of 6 | 4 of 4 | 7 | 1 |
-| 027-cartesiantree | 24 | 2 | 6 of 6 | 4 of 4 | 5 | 0 |
-| 029-weighteddsu | 58 | 6 | 6 of 6 | 4 of 4 | 9 | 0 |
-| 030-aggregation_queue | 55 | 1 | 6 of 6 | 4 of 4 | 6 | 0 |
-| 032-static_range_queries | 49 | 0 | 6 of 6 | 4 of 4 | not needed | |
-| 035-persistentarray | 25 | 2 | 5 of 6 | 4 of 4 | 5 | 0 |
+A last reader read what changed after the user's review of 000: its shared functions, its names, and the sentences that several pages share.
 
-- The first readers of 007, 032, and 035 missed a planted mistake and were replaced; their real findings were fixed too.
-- The sixth task of 035 was answered from a planted mistake.
-- The third program of 012 stopped at an assertion, because the page did not say that the condition of `maxRight` must accept the neutral value of `MinIndex`. The page now says so in three places. No reader has seen that new wording, which came after the second reader started.
-- The session reworded the eight items a second reader failed, and no reader has seen those rewordings either, since there is no third reader.
-- The review by `@reviewer` came after the readers. The sentences and rows it corrected, about 80 in 18 documents, were checked against the code, and no reader has seen them.
+| Document | First Reader: Items | Failed | Tasks | Programs | Second Reader: Items | Failed | Last Reader: Items | Failed |
+|---|---|---|---|---|---|---|---|---|
+| 000-monoids | 287 | 6 | 6 of 6 | 4 of 4 | not needed | | 58 | 0 |
+| 001-dsu | 33 | 0 | 6 of 6 | 4 of 4 | not needed | | not needed | |
+| 002-fenwick | 55 | 1 | 6 of 6 | 4 of 4 | 5 | 0 | not needed | |
+| 003-segmenttree | 68 | 5 | 6 of 6 | 4 of 4 | 11 | 0 | not needed | |
+| 004-sparsetable | 43 | 0 | 6 of 6 | 4 of 4 | not needed | | not needed | |
+| 005-prefix_sum | 191 | 9 | 6 of 6 | 4 of 4 | 18 | 0 | not needed | |
+| 006-sqrt_decomposition | 96 | 2 | 6 of 6 | 4 of 4 | 12 | 0 | not needed | |
+| 007-ordered_set | 182 | 2 | 6 of 6 | 4 of 4 | 8 | 1 | 4 | 0 |
+| 008-monotone_stack | 87 | 0 | 6 of 6 | 4 of 4 | not needed | | not needed | |
+| 009-rollbackdsu | 60 | 2 | 6 of 6 | 4 of 4 | 23 | 0 | 3 | 0 |
+| 012-lazysegmenttree | 155 | 5 | 6 of 6 | 4 of 4 | 16 | 0 | 5 | 0 |
+| 018-persistentsegmenttree | 148 | 4 | 6 of 6 | 4 of 4 | 9 | 0 | not needed | |
+| 021-lichao | 94 | 0 | 6 of 6 | 4 of 4 | not needed | | 6 | 0 |
+| 022-convexhulltrick | 98 | 2 | 6 of 6 | 4 of 4 | 7 | 0 | 3 | 0 |
+| 027-cartesiantree | 34 | 1 | 6 of 6 | 4 of 4 | not needed | | not needed | |
+| 029-weighteddsu | 81 | 0 | 6 of 6 | 4 of 4 | not needed | | 7 | 0 |
+| 030-aggregation_queue | 70 | 1 | 6 of 6 | 4 of 4 | 12 | 0 | not needed | |
+| 032-static_range_queries | 61 | 1 | 6 of 6 | 4 of 4 | 3 | 0 | not needed | |
+| 035-persistentarray | 32 | 0 | 6 of 6 | 4 of 4 | not needed | | not needed | |
+
+- A first reader of 022 missed a planted mistake and was replaced. Its seven real findings were fixed before the replacement read the page.
+- 000 had no second reader: its last reader read the six failed items and everything the user's comments changed.
+- 027 needed no second reader: its failed item, the note about constructors, no longer stands there.
+- The second reader of 007 failed one item, and the last reader found its new wording clear. Old: "**Token:** what `m.insert(x)` returns." New: "**Token:** what the function `insert` of an `OrderedMultiSet` returns. It stands for the one element just added, even if other elements are equal. Pass it to `erase` to remove exactly this element."
+- The introduction of Which One to Use and the shared terms changed on every page. The last readers read them on seven pages; the other twelve hold the same sentences word for word.
 
 ## Copy Lists Compiled by Hand
 
-`05-extraction.py` instantiates no use of `Monoid`, `ActedMonoid`, `BlockDecomp`, `LiChaoTree`, and `LiChaoTreeCompressed` that fits, so `09-overview.py check` names them. Their copy lists were pasted in order and compiled with a real call of each on 2026-12-23: all five passed.
+`05-extraction.py` instantiates no use of `Monoid`, `ActedMonoid`, `BlockDecomp`, `LiChaoTree`, and `LiChaoTreeCompressed` that fits, so `09-overview.py check` names them. Their copy lists were pasted in order and compiled with a real call of each on 2026-12-24: all five passed.
 
 ## Limits and Handoffs
 

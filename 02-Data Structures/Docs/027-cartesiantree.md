@@ -2,73 +2,92 @@
 
 ## Overview
 
-This header builds the Cartesian tree of a list. The smallest element of the list is the root of the tree. The elements on its left form the left subtree, and those on its right form the right subtree. Both subtrees are built in the same way. The tree shows for each element how far you can go in both directions before you meet a smaller one. Another function turns the tree into lists that answer which element of a range is the smallest.
+This header builds the Cartesian tree of a list. The smallest element of the list is the root of this tree. The elements to its left form the left subtree, and the elements to its right form the right subtree. Both subtrees are built in the same way. So for each element, the tree shows the longest range in which this element is the smallest. A second function walks around the tree, and its lists help you to find the smallest element of any range.
 
 **Terms:**
 
-- **Subtree of `i`:** the element at position `i` and all elements below it in the tree. They always stand next to each other in the list.
-- **Depth of an element:** the number of steps from the root down to it. The root has depth 0.
+- **Range `[l, r)`:** the positions from `l` up to `r - 1`. The position `r` itself is not included. The range `[1, 4)` holds the positions 1, 2, and 3.
+- **Subtree of `i`:** the element at position `i` and all elements below it in the tree. They always form a range of the list.
+- **Depth:** the number of steps from the root down to an element. The root has the depth 0.
 
 ### How to Use It
 
-A comment with `=` shows the result of its line.
+The note above each step says what the step does. A result stands behind its line: `// = 12` means that the line gives 12.
 
 ```cpp
-// Build the tree of a list. The smallest element, 1, stands at position 3, so 3 is the root.
+// Build the tree of the list 4, 2, 5, 1, 3.
 vector<int> a = {4, 2, 5, 1, 3};
 CartesianTree t = cartesianTree(a);
+
+// The root is the position of the smallest element. The element 1 is at position 3.
 t.root;                                        // = 3
 
-// Read the position above each element and the two positions below it. -1 means that there is none.
+// For each position, read the position directly above it in the tree. -1 means that there is none.
 t.parent;                                      // = {1, 3, 1, -1, 3}
+
+// For each position, read the position directly below it on the left, and then on the right.
 t.leftChild;                                   // = {-1, 0, -1, 1, -1}
 t.rightChild;                                  // = {-1, 2, -1, 4, -1}
 
-// Read which positions belong to the subtree of position 1: from 0 up to 3, without 3 itself.
+// Read which positions belong to the subtree of position 1. They form the range [0, 3),
+// so the element at position 1 is the smallest one in this range.
 t.range[1];                                    // = (0, 3)
 
-// Put the greatest element on top instead.
+// Build the tree with the greatest element at the root. The element 5 is at position 2.
 cartesianTree(a, std::greater<int>()).root;    // = 2
 ```
 
 ```cpp
-// Walk around the tree, and write down the position and the depth at each step.
+// Walk around the tree. Start at the root, go through the left subtree and back, and then through
+// the right subtree and back.
 auto [tour, depth, first] = lcaRmqBridge(t);
-tour;                          // = {3, 1, 0, 1, 2, 1, 3, 4, 3}
-depth;                         // = {0, 1, 2, 1, 2, 1, 0, 1, 0}
 
-// Find out at which step the walk first reaches each position.
-first;                         // = {2, 1, 4, 0, 7}
+// Read the position at each step of the walk, and its depth in the tree.
+tour;     // = {3, 1, 0, 1, 2, 1, 3, 4, 3}
+depth;    // = {0, 1, 2, 1, 2, 1, 0, 1, 0}
 
-// Find the smallest of the elements 0 to 2. It has the least depth between their first steps.
+// For each position, read the first step at which the walk reaches it.
+first;    // = {2, 1, 4, 0, 7}
+```
+
+```cpp
+// Find the position of the smallest element of the range [0, 3). Take the part of the walk
+// from the first step at position 0 to the first step at position 2.
 auto [from, to] = std::minmax(first[0], first[2]);
+
+// The step with the least depth in this part is at the smallest element.
 auto best = std::min_element(depth.begin() + from, depth.begin() + to + 1);
 tour[best - depth.begin()];    // = 1
 ```
 
 ### Good to Know
 
-- **Empty list:** `t.root` is then -1, and all lists are empty.
+The most important points come first.
+
 - **Editing the tree:** do not change `t` before you call `lcaRmqBridge(t)`. If `t` is no longer a tree, the lists are wrong, or the program crashes.
-- **Equal elements:** the leftmost one stands above the others. Write `cartesianTree(a, std::less_equal<int>())` to put the rightmost one on top.
-- **Range of `i`:** `t.range[i]` goes as far as possible without a smaller element than `a[i]`. It also stops at an equal element on the left.
-- **Only the minimum:** if you only ask for the smallest element of many ranges, use [`SparseTable`](004-sparsetable.md).
+- **Equal elements:** the leftmost one stands above the others. Write `cartesianTree(a, std::less_equal<int>())` if the rightmost one must stand above the others.
+- **Range of `i`:** `t.range[i]` ends directly before the next smaller element on each side. On the left, it also ends at an equal element.
+- **Empty list:** `t.root` is then -1, and all lists are empty.
+- **Only the minimum:** if you only need the smallest element of many ranges, use [`SparseTable`](004-sparsetable.md).
 - **Only the neighbours:** if you only need the nearest smaller elements, use [`previousSmaller` and `nextSmaller`](008-monotone_stack.md).
 - **Printing:** `cout << t` writes the parent of each element, separated by spaces. The root has the parent -1.
 
 ### Functions
 
-**Symbols:** *n* is the length of the list.
+**Reading the Table:**
 
-**Type:** the paler text under a call is the type of its result.
+- **Type:** the paler text under a call is the type of its result.
+- **Time and Memory:** both are for one call. Memory does not count the input.
 
-**Time and Memory:** the last column shows time, with memory below it. Both are for one call, and memory does not count the input. The row of a constructor shows the time to build the struct and the memory it keeps.
+**Symbols in the Last Column:**
+
+- ***n*:** the length of the list
 
 <table class="overview">
 <tr><th>Call</th><th>Gives</th><th>Time<br><span class="more">Memory</span></th></tr>
-<tr data-seen="c31bceb6"><td><code>CartesianTree t</code></td><td><code>root</code> is the position of the smallest element, or -1 for an empty list<br><code>parent[i]</code> is the position directly above <code>i</code> in the tree, or -1 for the root<br><code>leftChild[i]</code> and <code>rightChild[i]</code> are the positions directly below <code>i</code>, or -1<br><code>range[i]</code> is a pair <code>(l, r)</code>: the subtree of <code>i</code> holds the positions <code>l</code> to <code>r - 1</code></td><td class=time>—<br><span class="more">—</span></td></tr>
-<tr data-seen="08b85c75"><td><code>cartesianTree(a)</code><br><code class="more">CartesianTree</code></td><td>The tree of the list <code>a</code>, with the smallest element on top<br>To use an order of your own, pass a comparison as the second argument</td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
-<tr data-seen="61a4d5d4"><td><code>lcaRmqBridge(t)</code><br><code class="more">tuple&lt;vector&lt;int&gt;, vector&lt;int&gt;, vector&lt;int&gt;&gt;</code></td><td>Three lists about a walk around the tree, which enters and leaves each subtree<br><code>tour</code> holds the position at each step, and <code>depth</code> holds its depth<br><code>depth</code> changes by exactly 1 from each step to the next<br><code>first[i]</code> is the first step at which the walk reaches position <code>i</code><br><span class="more">Use it when your method for range minimums needs a list with such small changes</span></td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
+<tr data-seen="c31bceb6"><td><code>CartesianTree t</code></td><td><code>root</code> is the position of the smallest element, or -1 for an empty list<br><code>parent[i]</code> is the position directly above <code>i</code> in the tree, or -1 for the root<br><code>leftChild[i]</code> is the position directly below <code>i</code> on the left, or -1 if there is none<br><code>rightChild[i]</code> is the position directly below <code>i</code> on the right, or -1 if there is none<br><code>range[i]</code> is a pair (<i>l</i>, <i>r</i>), and the range <code>[l, r)</code> holds the subtree of <code>i</code></td><td class=time>—<br><span class="more">—</span></td></tr>
+<tr data-seen="08b85c75"><td><code>cartesianTree(a)</code><br><code class="more">CartesianTree</code></td><td>The tree of the list <code>a</code>, with the smallest element at the root<br>For another order, pass a comparison such as <code>std::greater&lt;int&gt;()</code> as the second argument</td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
+<tr data-seen="61a4d5d4"><td><code>lcaRmqBridge(t)</code><br><code class="more">tuple&lt;vector&lt;int&gt;, vector&lt;int&gt;, vector&lt;int&gt;&gt;</code></td><td>Walks around the tree, and returns the three lists <code>tour</code>, <code>depth</code>, and <code>first</code><br><code>tour</code> holds the position at each step<br><code>depth</code> holds the depth at each step, which changes by exactly 1 from step to step<br><code>first[i]</code> is the first step at which the walk reaches position <code>i</code><br><span class="more">Use it when a method for range minimums needs a list whose neighbours differ by 1</span></td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
 </table>
 
 ### Copying by Hand
@@ -85,7 +104,8 @@ You only need this if you cannot run `grab`.
 <table class="overview">
 <tr><th>To Use</th><th>Paste From Top to Bottom</th></tr>
 <tr><td><code>CartesianTree</code></td><td><ol><li><code>CartesianTree</code> <span class="more">5–20</span></li></ol></td></tr>
-<tr><td><code>cartesianTree</code><br><code>lcaRmqBridge</code></td><td><ol><li><code>CartesianTree</code> <span class="more">5–20</span></li><li><code>cartesianTree</code> <span class="more">24–41</span> or <code>lcaRmqBridge</code> <span class="more">45–57</span></li></ol></td></tr>
+<tr><td><code>cartesianTree</code></td><td><ol><li><code>CartesianTree</code> <span class="more">5–20</span></li><li><code>cartesianTree</code> <span class="more">24–41</span></li></ol></td></tr>
+<tr><td><code>lcaRmqBridge</code></td><td><ol><li><code>CartesianTree</code> <span class="more">5–20</span></li><li><code>lcaRmqBridge</code> <span class="more">45–57</span></li></ol></td></tr>
 </table>
 
 </details>
@@ -223,4 +243,4 @@ Cartesian tree, min-tree, RMQ to LCA, Euler tour; 笛卡尔树, RMQ, 笛卡儿�
 - 2026-11-10: SUP25 test speed (SUP25): builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs passed.
 - 2026-12-20: SUP35 conversion (2026-12-20 to 2026-12-21; `03-cpp.md`, Comments, Conversion), in its four steps. Comments and layout: on the header as that step left it, `python3 '96-Local Testing/06-compare.py' tokens` against commit e3d16c3, the last before the conversion, gave IDENTICAL. Access: no struct of the header has a helper member function, so it holds no `protected:`. Printing: `<<` and the `debugView` hook, with the printing test of the tester. Contracts: `## Contracts` above and the guards under `### Internals`. Then `python3 '96-Local Testing/07-checks.py' --headers <the 17 converted headers of this folder> --jobs 6` passed every stage of this header: the tester in full mode on g++ 16.2.1 (peak 77 MB) and g++-14 (peak 78 MB), one stress round (peak 720 MB), extraction `ops`, `testers` and `lite`, and the coverage run. The shared stages passed in the same run: `02-integration.py` (840 s, peak 6836 MB), the quick runs of the 40 testers that include a converted header, the testers of the plan, hook, grab and migration tools, the workspace check, the validator and the brace check; the consistency tool's tester, which had counted rows while the tree changed, passed on its rerun of 2026-12-21. On 2026-12-21 the bound of the Euler-tour loop got its `// guard` tag and its Internals item; `06-compare.py same --printing` then gave the `Machine code` line, which stands for the coverage run of the blob before it.
 - 2026-12-21: SUP35 review: three `@reviewer` passes over the folder's conversion, each on a third of its headers, led to these changes here: the evidence gives the reason `<<` prints the parent array (Library Checker `cartesian_tree`, the root its own parent). `python3 '96-Local Testing/07-checks.py' --headers <the 14 headers the review changed> --jobs 6` (190 stages) then passed the full runs on g++ 16.2.1 and g++-14, the stress round, extraction `ops`, `testers` and `lite`, and the printing stage, whose `Machine code` line above stands for the coverage run.
-- 2026-12-23: SUP51: the Overview, and the rest of this document in the shape of `02-structure.md` (Header Documents); the header is unchanged. The run tables of 2026-11-10 (SUP25) and 2026-10-14 left Commands and Results, which keeps the latest run; git holds them. Its first reader read 24 items and failed 2; the second read the 5 changed items and failed none. No reader has seen the new wording of what later reviews corrected ([00-layout.md](<../../96-Local Testing/Docs/00-layout.md>), One-Pass Tests).
+- 2026-12-23: SUP51: the Overview, and the rest of this document in the shape of `02-structure.md` (Header Documents); the header is unchanged. The run tables of 2026-11-10 (SUP25) and 2026-10-14 left Commands and Results, which keeps the latest run; git holds them. The Overview was rewritten on 2026-12-24 after the user's review. Its first reader read 34 items and failed 1, with all tasks right. The failed item left the page. Readers saw all of its text ([00-layout.md](<../../96-Local Testing/Docs/00-layout.md>), One-Pass Tests).

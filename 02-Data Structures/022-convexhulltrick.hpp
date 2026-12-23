@@ -267,67 +267,6 @@ protected:
             else { return u; }}}
 };
 
-// S: O(1); U: O(1); Q: O((n + q) * log(q) + n * log(n)); M: O(n), O(n * log(q) + q) for the query workspace
-// D: lines as MonotoneCHT, n = the segments, q = the query points; N: NONE where no segment covers x
-template<bool MAX = false, typename T = lng>
-struct StaticSegmentCHT {
-    static_assert(std::is_same_v<T, lng> || std::is_floating_point_v<T>);
-    static constexpr T NONE = MonotoneCHT<MAX, T>::NONE;
-    // segs = {l, r, m, b} of each segment, covering every x with l <= x <= r
-    vector<tuple<lng, lng, T, T>> segs;
-
-    void addLine(T m, T b) {
-        assert(cht_detail::inDomain(m) && cht_detail::inDomain(b));
-        segs.emplace_back(std::numeric_limits<lng>::min(), std::numeric_limits<lng>::max(), m, b);}
-
-    // E: the line covers [l, r)
-    void addSegment(lng l, lng r, T m, T b) {
-        assert(cht_detail::inDomain(m) && cht_detail::inDomain(b));
-        if (l < r) { segs.emplace_back(l, r - 1, m, b); }}
-
-    // R: the best value at each x of xs
-    vector<T> query(const vector<lng> &xs) const {
-        vector<lng> ps = xs;
-        sort(ps.begin(), ps.end());
-        ps.erase(unique(ps.begin(), ps.end()), ps.end());
-        int n = int(ps.size()), sz = int(std::bit_ceil(unsigned(max(n, 1))));
-        vector<int> ids(segs.size()), start(2 * size_t(sz) + 1);
-        std::iota(ids.begin(), ids.end(), 0);
-        std::ranges::sort(ids, {}, [&](int i) { return MAX ? std::get<2>(segs[i]) : -std::get<2>(segs[i]); });
-        vector<pair<int, int>> at;
-        for (int i : ids) {
-            auto [l, r, m, b] = segs[i];
-            int u = int(lower_bound(ps.begin(), ps.end(), l) - ps.begin()) + sz, w = int(upper_bound(ps.begin(), ps.end(), r) - ps.begin()) + sz;
-            for (; u < w; u /= 2, w /= 2) {
-                if (u & 1) { at.emplace_back(u++, i); ++start[u]; }
-                if (w & 1) { at.emplace_back(--w, i); ++start[w + 1]; }}}
-        std::partial_sum(start.begin(), start.end(), start.begin());
-        vector<int> by(at.size());
-        for (auto [v, i] : at) { by[start[v]++] = i; }
-        vector<T> best(n, NONE);
-        MonotoneCHT<MAX, T> h;
-        for (int v = 1, j = 0; v < 2 * sz; ++v) {
-            if (j == start[v]) { continue; }
-            h.d.clear();
-            for (; j < start[v]; ++j) {
-                auto [l, r, m, b] = segs[by[j]];
-                h.pushBack({MAX ? -m : m, MAX ? -b : b, by[j]});}
-            int k = std::bit_width(unsigned(v)) - 1, l = (v - (1 << k)) * (sz >> k), r = min(l + (sz >> k), n);
-            for (int i = l, p = 0; i < r; ++i) {
-                while (p + 1 < int(h.d.size()) && !cht_detail::notWorse(h.d[p], h.d[p + 1], T(ps[i]))) { ++p; }
-                T y = h.result(h.d[p], T(ps[i])).first;
-                if (MAX ? best[i] < y : y < best[i]) { best[i] = y; }}}
-        vector<T> res;
-        for (lng x : xs) { res.push_back(best[lower_bound(ps.begin(), ps.end(), x) - ps.begin()]); }
-        return res;}
-
-    // T: O(n); M: O(1)
-    friend ostream &operator<<(ostream &os, const StaticSegmentCHT &a) {
-        for (size_t i = 0; i < a.segs.size(); ++i) { os << (i ? " " : "") << std::get<2>(a.segs[i]) << ' ' << std::get<3>(a.segs[i]); }
-        return os;}
-    template<class Out> friend void debugView(const StaticSegmentCHT &a, Out &out) { out("segments", a.segs); }
-};
-
 // S: O(1); U: O(log(n)) amortized; Q: O(log(n)); M: O(n)
 // D: as MonotoneCHT; N: NONE when empty
 template<bool MAX = false, typename T = lng>
@@ -387,4 +326,65 @@ protected:
             return false;}
         x->p = x->m == y->m ? (x->b > y->b ? INF : -INF) : div(y->b - x->b, x->m - y->m);
         return x->p >= y->p;}
+};
+
+// S: O(1); U: O(1); Q: O((n + q) * log(q) + n * log(n)); M: O(n), O(n * log(q) + q) for the query workspace
+// D: lines as MonotoneCHT, n = the segments, q = the query points; N: NONE where no segment covers x
+template<bool MAX = false, typename T = lng>
+struct StaticSegmentCHT {
+    static_assert(std::is_same_v<T, lng> || std::is_floating_point_v<T>);
+    static constexpr T NONE = MonotoneCHT<MAX, T>::NONE;
+    // segs = {l, r, m, b} of each segment, covering every x with l <= x <= r
+    vector<tuple<lng, lng, T, T>> segs;
+
+    void addLine(T m, T b) {
+        assert(cht_detail::inDomain(m) && cht_detail::inDomain(b));
+        segs.emplace_back(std::numeric_limits<lng>::min(), std::numeric_limits<lng>::max(), m, b);}
+
+    // E: the line covers [l, r)
+    void addSegment(lng l, lng r, T m, T b) {
+        assert(cht_detail::inDomain(m) && cht_detail::inDomain(b));
+        if (l < r) { segs.emplace_back(l, r - 1, m, b); }}
+
+    // R: the best value at each x of xs
+    vector<T> query(const vector<lng> &xs) const {
+        vector<lng> ps = xs;
+        sort(ps.begin(), ps.end());
+        ps.erase(unique(ps.begin(), ps.end()), ps.end());
+        int n = int(ps.size()), sz = int(std::bit_ceil(unsigned(max(n, 1))));
+        vector<int> ids(segs.size()), start(2 * size_t(sz) + 1);
+        std::iota(ids.begin(), ids.end(), 0);
+        std::ranges::sort(ids, {}, [&](int i) { return MAX ? std::get<2>(segs[i]) : -std::get<2>(segs[i]); });
+        vector<pair<int, int>> at;
+        for (int i : ids) {
+            auto [l, r, m, b] = segs[i];
+            int u = int(lower_bound(ps.begin(), ps.end(), l) - ps.begin()) + sz, w = int(upper_bound(ps.begin(), ps.end(), r) - ps.begin()) + sz;
+            for (; u < w; u /= 2, w /= 2) {
+                if (u & 1) { at.emplace_back(u++, i); ++start[u]; }
+                if (w & 1) { at.emplace_back(--w, i); ++start[w + 1]; }}}
+        std::partial_sum(start.begin(), start.end(), start.begin());
+        vector<int> by(at.size());
+        for (auto [v, i] : at) { by[start[v]++] = i; }
+        vector<T> best(n, NONE);
+        MonotoneCHT<MAX, T> h;
+        for (int v = 1, j = 0; v < 2 * sz; ++v) {
+            if (j == start[v]) { continue; }
+            h.d.clear();
+            for (; j < start[v]; ++j) {
+                auto [l, r, m, b] = segs[by[j]];
+                h.pushBack({MAX ? -m : m, MAX ? -b : b, by[j]});}
+            int k = std::bit_width(unsigned(v)) - 1, l = (v - (1 << k)) * (sz >> k), r = min(l + (sz >> k), n);
+            for (int i = l, p = 0; i < r; ++i) {
+                while (p + 1 < int(h.d.size()) && !cht_detail::notWorse(h.d[p], h.d[p + 1], T(ps[i]))) { ++p; }
+                T y = h.result(h.d[p], T(ps[i])).first;
+                if (MAX ? best[i] < y : y < best[i]) { best[i] = y; }}}
+        vector<T> res;
+        for (lng x : xs) { res.push_back(best[lower_bound(ps.begin(), ps.end(), x) - ps.begin()]); }
+        return res;}
+
+    // T: O(n); M: O(1)
+    friend ostream &operator<<(ostream &os, const StaticSegmentCHT &a) {
+        for (size_t i = 0; i < a.segs.size(); ++i) { os << (i ? " " : "") << std::get<2>(a.segs[i]) << ' ' << std::get<3>(a.segs[i]); }
+        return os;}
+    template<class Out> friend void debugView(const StaticSegmentCHT &a, Out &out) { out("segments", a.segs); }
 };

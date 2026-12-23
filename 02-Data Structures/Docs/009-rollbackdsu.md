@@ -2,17 +2,17 @@
 
 ## Overview
 
-This header keeps elements in groups that you can join, and it can take joins back. The elements are the numbers from 0 to `n - 1`, and each one starts in a group of its own. `RollbackDSU` answers whether two elements are in the same group, and how large a group is. It can return to any earlier moment. `RollbackDSUAggregate` also keeps a value for each group, such as the sum or the maximum of its elements. If you never take a join back, use [`DSU`](001-dsu.md), which is faster.
+This header keeps elements in groups that you can join, and it can take joins back. The elements are the numbers from 0 to `n - 1`, and each one starts in a group of its own. At any time, you can ask whether two elements are in the same group, or go back to an earlier moment. `RollbackDSUAggregate` also keeps a value for each group, such as the sum or the maximum of its elements. If you never take a join back, use [`DSU`](001-dsu.md), which is faster.
 
 **Terms:**
 
 - **Leader of a group:** one element of the group that stands for all of them. Two elements are in the same group exactly when their groups have the same leader.
-- **Step:** one call of `uniteSets`, also if it changes nothing. In `RollbackDSUAggregate`, a call of `addValue`, which adds to the value of a group, is a step too. Taking a step back means that everything is as it was before the call.
-- **`lng`:** the library's name for a whole number with 64 bits, the same as `int64_t`.
+- **Operation:** a struct from [`000-monoids.hpp`](000-monoids.md) whose function `op` combines two values. `Sum<int>` adds them, and `Min<int>` takes the smaller one.
+- **Action:** one call of `uniteSets`, even if it changes nothing. In `RollbackDSUAggregate`, a call of `addValue` is an action too. When an action is taken back, everything is again as it was before that call.
 
 ### How to Use It
 
-A comment with `=` shows the result of its line.
+The note above each step says what the step does. A result stands behind its line: `// = 12` means that the line gives 12. The library writes `lng` for a whole number with 64 bits.
 
 #### RollbackDSU
 
@@ -20,40 +20,52 @@ A comment with `=` shows the result of its line.
 // Start with the elements 0 to 4. Each one is a group of its own.
 RollbackDSU d(5);
 
-// Join the groups of two elements. The result says whether they were in different groups.
+// Join the group of the first element with the group of the second one.
+// The result is true if these were two different groups, and false if nothing changed.
 d.uniteSets(0, 1);            // = true
 d.uniteSets(1, 2);            // = true
 
-// Remember this moment. It is the number of steps so far.
+// Count the number of actions so far. Keep this number, so that you can come back to this moment.
 int before = d.snapshot();    // = 2
 
-// Make two more steps. The second one changes nothing, but it still counts.
+// Call `uniteSets` two more times. The second call changes nothing, but it is an action too.
 d.uniteSets(3, 4);            // = true
 d.uniteSets(4, 3);            // = false
 
-// Take back only the last step. The elements 3 and 4 are still together.
+// Take back only the last action. The elements 3 and 4 are still in the same group.
 d.undo();
 d.isSameSet(3, 4);            // = true
 
-// Go back to the moment you remembered. Now 3 and 4 are apart again.
+// Go back to the moment with 2 actions. Now 3 and 4 are in different groups again.
 d.rollback(before);
 d.isSameSet(3, 4);            // = false
+```
 
-// Look at the groups, their number, and the size and the leader of the group of 2.
-d.groups();                   // = {{0, 1, 2}, {3}, {4}}
-d.count();                    // = 3
-d.size(2);                    // = 3
-d.findSet(2);                 // = 0
+```cpp
+// List all groups with their elements.
+d.groups();      // = {{0, 1, 2}, {3}, {4}}
+
+// Count the number of groups.
+d.count();       // = 3
+
+// Count the number of elements in the group that holds 2.
+d.size(2);       // = 3
+
+// Find the leader of the group that holds 2.
+d.findSet(2);    // = 0
 ```
 
 #### RollbackDSUAggregate
 
 ```cpp
-// Include one more header. It holds Sum, Max, Xor, and many other operations.
+// Include one more header. It holds `Sum`, `Max`, and many other operations.
 #include "02-Data Structures/000-monoids.hpp"
 
-// Give the elements 0 to 3 the values 5, 1, 7, and 2. Each group knows the sum of its values.
+// Give the elements 0 to 3 the values 5, 1, 7, and 2. The operation `Sum` adds the values
+// of each group.
 RollbackDSUAggregate<Sum<lng>> g({5, 1, 7, 2});
+
+// Join the elements 0, 1, and 2. Find the sum of their group, which is 5 + 1 + 7.
 g.uniteSets(0, 1);      // = true
 g.uniteSets(1, 2);      // = true
 g.componentValue(0);    // = 13
@@ -61,58 +73,76 @@ g.componentValue(0);    // = 13
 // Add 10 to the sum of the group that holds 2.
 g.addValue(2, 10);
 g.componentValue(0);    // = 23
+```
 
-// Call `uniteSets` for two elements that are already together. Every call counts as one edge.
+```cpp
+// Join two elements that are already in the same group. This changes no group.
 g.uniteSets(0, 2);      // = false
+
+// Count the number of calls of `uniteSets` that belong to the group of 0. If each call stands
+// for an edge of a graph, this is the number of edges in the group.
 g.edgeCount(0);         // = 3
 
-// Take back the last step. Then go back to the moment after the first two steps.
+// Take back the last action, which was the third call of `uniteSets`.
 g.undo();
 g.edgeCount(0);         // = 2
+
+// Go back to the moment after the first two actions. The 10 is no longer part of the sum.
 g.rollback(2);
 g.componentValue(0);    // = 13
 ```
 
 ### Good to Know
 
-- **Valid elements:** every element you pass must be at least 0 and less than `n`. Otherwise the program stops at an `assert`.
-- **Nothing to undo:** `d.undo()` stops the program at an `assert` if no step is left. `d.rollback(t)` does so if fewer than `t` steps are left.
+The most important points come first.
+
 - **Every call counts:** call `undo` once for each call of `uniteSets`, not only for those that returned `true`.
-- **Old moments:** `snapshot()` returns only a number of steps. After you go back below it and make new steps, the number stands for a new moment.
-- **Order of values:** the result of the operation must not depend on the order of the values. `Sum`, `Max`, and `Xor` are fine.
+- **Old moments:** a number from `snapshot` stands for its moment only until you go back to an earlier one. After that, new actions can give the same number to another moment.
+- **Order of values:** a group combines its values in no fixed order. So `op(x, y)` and `op(y, x)` must be equal, as for `Sum`, `Max`, and `Xor`.
 - **Passing it on:** never give a `RollbackDSUAggregate` to a function that takes a `RollbackDSU &`. A change made there does not reach the values.
+- **Valid elements:** every element you pass must be at least 0 and less than `n`. Otherwise the program stops at an `assert`.
+- **Nothing to undo:** `d.undo()` needs at least one action to take back, and `d.rollback(t)` needs at least `t` of them. Otherwise the program stops at an `assert`.
 - **Cycles:** call `uniteSets` for each edge of a graph. The group of `u` has a cycle exactly when `g.edgeCount(u) >= g.size(u)`.
 - **Printing:** `cout << d` writes the leader of each element, separated by spaces.
 
 ### Functions
 
-`M` is the operation that combines values, such as `Sum<lng>`. `S` is the type of these values, here `lng`.
+**Reading the Table:**
 
-**Symbols:** *n* is the number of elements. *q* is the number of steps that you have not taken back. *k* is the number of steps that `rollback` takes back.
+- **Type:** the paler text under a call is the type of its result.
+- **Time and Memory:** both are for one call. Memory does not count the input.
+- **Constructor:** its row shows the time to build the object and the memory the object keeps.
 
-**Type:** the paler text under a call is the type of its result.
+**Names in the Calls:**
 
-**Time and Memory:** the last column shows time, with memory below it. Both are for one call, and memory does not count the input. The row of a constructor shows the time to build the struct and the memory it keeps.
+- **`M`:** the operation that combines values, such as `Sum<lng>`
+- **`S`:** the type of the values, such as `lng`
+
+**Symbols in the Last Column:**
+
+- ***k*:** the number of actions that `rollback` takes back
+- ***n*:** the number of elements
+- ***q*:** the number of actions that you have not taken back
 
 <table class="overview">
 <tr><th></th><th>Call</th><th>Gives</th><th>Time<br><span class="more">Memory</span></th></tr>
 <tr data-seen="fabdd059"><th rowspan="10">RollbackDSU</th><td><code>RollbackDSU d(n)</code></td><td><code>n</code> groups of one element each</td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i> + <i>q</i>)</span></td></tr>
-<tr data-seen="d0db20ef" data-bound="U; O(1)"><td><code>d.uniteSets(u, v)</code><br><code class="more">bool</code></td><td>Joins the group of <code>u</code> and the group of <code>v</code><br><code>true</code> if they were two different groups, and <code>false</code> if nothing changed<br>Counts as one step in both cases</td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="40d39d9d"><td><code>d.undo()</code><br><code class="more">void</code></td><td>Takes back the last step</td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="36f4806a" data-bound="O(k); O(1)"><td><code>d.rollback(t)</code><br><code class="more">void</code></td><td>Takes back steps until <code>t</code> of them are left<br><span class="more">Use it with a number that <code>d.snapshot()</code> returned earlier</span></td><td class=time>O(<i>k</i>)<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="f2d5ffb4" data-bound="O(1); O(1)"><td><code>d.snapshot()</code><br><code class="more">int</code></td><td>The number of steps that have not been taken back</td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="d0db20ef" data-bound="U; O(1)"><td><code>d.uniteSets(u, v)</code><br><code class="more">bool</code></td><td>Joins the group of <code>u</code> and the group of <code>v</code><br><code>true</code> if they were two different groups, and <code>false</code> if nothing changed<br>Counts as one action in both cases</td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="40d39d9d"><td><code>d.undo()</code><br><code class="more">void</code></td><td>Takes back the last action</td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="36f4806a" data-bound="O(k); O(1)"><td><code>d.rollback(t)</code><br><code class="more">void</code></td><td>Takes back the last actions until only the first <code>t</code> of them are left<br><span class="more">Use it with a number that <code>d.snapshot()</code> returned earlier</span></td><td class=time>O(<i>k</i>)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="4d9002d9" data-bound="Q; O(1)"><td><code>d.findSet(u)</code><br><code class="more">int</code></td><td>The leader of the group that holds <code>u</code></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="4c9e0cb8" data-bound="Q; O(1)"><td><code>d.isSameSet(u, v)</code><br><code class="more">bool</code></td><td>Whether <code>u</code> and <code>v</code> are in the same group</td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="4c9e0cb8" data-bound="Q; O(1)"><td><code>d.isSameSet(u, v)</code><br><code class="more">bool</code></td><td><code>true</code> if <code>u</code> and <code>v</code> are in the same group, otherwise <code>false</code></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="c778dd56" data-bound="Q; O(1)"><td><code>d.size(u)</code><br><code class="more">int</code></td><td>The number of elements in the group of <code>u</code></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="4b817116" data-bound="O(1); O(1)"><td><code>d.count()</code><br><code class="more">int</code></td><td>The number of groups</td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="f2d5ffb4" data-bound="O(1); O(1)"><td><code>d.snapshot()</code><br><code class="more">int</code></td><td>The number of actions that you have not taken back</td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="75681399"><td><code>d.groups()</code><br><code class="more">vector&lt;vector&lt;int&gt;&gt;</code></td><td>All groups, each with its elements in increasing order<br>The groups are sorted by their smallest element</td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
-<tr data-seen="7f43df63"><th rowspan="7">RollbackDSUAggregate</th><td><code>RollbackDSUAggregate&lt;M&gt; g(a)</code></td><td>One group for each value of the list <code>a</code>, which combines values with the operation <code>M</code><br>Every function of <code>RollbackDSU</code> works here too<br><span class="more">Use it when you need a value for each group, such as a sum or a maximum</span></td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i> + <i>q</i>)</span></td></tr>
-<tr data-seen="7470633c" data-bound="U; O(1)"><td><code>g.uniteSets(u, v)</code><br><code class="more">bool</code></td><td>Joins the groups of <code>u</code> and <code>v</code>, and combines their values<br><code>true</code> if they were two different groups<br>Counts as one step in both cases</td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="f14583ad" data-bound="U; O(1)"><td><code>g.addValue(u, x)</code><br><code class="more">void</code></td><td>Combines <code>x</code> into the value of the group that holds <code>u</code>, as one step</td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="f7e12c98"><td><code>g.undo()</code><br><code class="more">void</code></td><td>Takes back the last step, also if it was an <code>addValue</code></td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="e5caab12" data-bound="O(k); O(1)"><td><code>g.rollback(t)</code><br><code class="more">void</code></td><td>Takes back steps until <code>t</code> of them are left</td><td class=time>O(<i>k</i>)<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="7c110de6" data-bound="Q; O(1)"><td><code>g.componentValue(u)</code><br><code class="more">S</code></td><td>The combined value of the group that holds <code>u</code></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="8eb7b859" data-bound="Q; O(1)"><td><code>g.edgeCount(u)</code><br><code class="more">int</code></td><td>The number of steps with <code>uniteSets(x, y)</code> where <code>x</code> and <code>y</code> are now in the group of <code>u</code></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="7f43df63"><th rowspan="7">RollbackDSUAggregate</th><td><code>RollbackDSUAggregate&lt;M&gt; g(a)</code></td><td>One group for each element, and <code>a[u]</code> is the value of the element <code>u</code><br>Has every function of <code>RollbackDSU</code> too<br><span class="more">Use it when you need a value for each group, such as a sum or a maximum</span></td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i> + <i>q</i>)</span></td></tr>
+<tr data-seen="7470633c" data-bound="U; O(1)"><td><code>g.uniteSets(u, v)</code><br><code class="more">bool</code></td><td>Joins the group of <code>u</code> and the group of <code>v</code>, and combines their values<br><code>true</code> if they were two different groups, and <code>false</code> if nothing changed<br>Counts as one action in both cases</td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="f14583ad" data-bound="U; O(1)"><td><code>g.addValue(u, x)</code><br><code class="more">void</code></td><td>Combines the value of the group that holds <code>u</code> with <code>x</code><br>Counts as one action</td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="f7e12c98"><td><code>g.undo()</code><br><code class="more">void</code></td><td>Takes back the last action, which can be a call of <code>uniteSets</code> or <code>addValue</code></td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="e5caab12" data-bound="O(k); O(1)"><td><code>g.rollback(t)</code><br><code class="more">void</code></td><td>Takes back the last actions until only the first <code>t</code> of them are left</td><td class=time>O(<i>k</i>)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="7c110de6" data-bound="Q; O(1)"><td><code>g.componentValue(u)</code><br><code class="more">const S &amp;</code></td><td>The value of the group that holds <code>u</code>, such as the sum of its elements</td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="8eb7b859" data-bound="Q; O(1)"><td><code>g.edgeCount(u)</code><br><code class="more">int</code></td><td>The number of calls <code>uniteSets(x, y)</code> for which <code>x</code> and <code>y</code> are now in the group of <code>u</code><br>Calls that you took back do not count</td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
 </table>
 
 ### Copying by Hand
@@ -138,7 +168,7 @@ You only need this if you cannot run `grab`.
 
 ### Scope
 
-Package DS03 owns this header. It carries the row 01 legacy handoff ([001-dsu.md](001-dsu.md#legacy-mapping)): the old DSU's component edge counts `esz`/`getEsiz` (`OLD/algorithms.cpp:1402–1477`) are `RollbackDSUAggregate::edgeCount`. Preconditions are `assert`s checked once per call.
+Package DS03. It carries the row 01 legacy handoff ([001-dsu.md](001-dsu.md#legacy-mapping)): the old DSU's component edge counts `esz`/`getEsiz` (`OLD/algorithms.cpp:1402–1477`) are `RollbackDSUAggregate::edgeCount`. Preconditions are `assert`s checked once per call.
 
 - Row 29 owns potential and parity DSUs and their rollback variant; row 63 drives this structure for offline deletion; Graphs `026-dynamic_connectivity.hpp` owns connectivity orchestration.
 - Left out, with reasons in [00-notes.md](00-notes.md#ds30ds31ds03ds51-omissions): `makeSet`, a reporting `undo`, union by rank, a history-clearing `snapshot`, `reset`.
@@ -159,7 +189,7 @@ Package DS03 owns this header. It carries the row 01 legacy handoff ([001-dsu.md
   - `rollback(t)` asserts `0 <= t <= snapshot()` and undoes records until `snapshot() == t`, in O(snapshot() − t).
   - `count()` is the number of components.
   - `groups()` runs in O(n) by a memoized walk; groups are ordered by smallest vertex and members ascend, as in row 01 `DSU::groups`.
-- **Changes:** every `uniteSets` call appends exactly one record, merging or redundant (self-loops included).
+- **Changes:** Every `uniteSets` call appends exactly one record, merging or redundant (self-loops included).
 - **Valid Until:** A token is a count: after undoing below it and adding new records, it names the new prefix of that length. Copies are independent snapshots.
 - **Cost:** Memory is O(n + q) for q live records.
 - **Why It Works:** There is no path compression: `findSet` follows parents. Union by size keeps every depth at most `floor(log2(n))`, because each step up at least doubles the subtree size, so `findSet`, `isSameSet`, `size` and `uniteSets` cost O(log(n)) worst case. That worst-case bound is what keeps rollback sound: path compression's amortized bound does not survive undo.
@@ -280,4 +310,4 @@ DSU with rollback, undoable union-find; 并查集, 可撤销并查集, 可回滚
 - 2026-11-10: SUP27 rename (`getSize` → `size`); full on g++ and g++-14, stress and extraction passed.
 - 2026-12-20: SUP35 conversion (2026-12-20 to 2026-12-21; `03-cpp.md`, Comments, Conversion), in its four steps. Comments and layout: on the header as that step left it, `python3 '96-Local Testing/06-compare.py' tokens` against commit e3d16c3, the last before the conversion, gave IDENTICAL. Access: no struct of the header has a helper member function, so it holds no `protected:`. Printing: `<<` and the `debugView` hook, with the printing test of the tester. Contracts: `## Contracts` above. Then `python3 '96-Local Testing/07-checks.py' --headers <the 17 converted headers of this folder> --jobs 6` passed every stage of this header: the tester in full mode on g++ 16.2.1 (peak 77 MB) and g++-14 (peak 68 MB), one stress round (peak 805 MB), extraction `ops`, `testers` and `lite`, and the coverage run. The shared stages passed in the same run: `02-integration.py` (840 s, peak 6836 MB), the quick runs of the 40 testers that include a converted header, the testers of the plan, hook, grab and migration tools, the workspace check, the validator and the brace check; the consistency tool's tester, which had counted rows while the tree changed, passed on its rerun of 2026-12-21.
 - 2026-12-21: SUP35 review: three `@reviewer` passes over the folder's conversion, each on a third of its headers, led to these changes here: `undo` on an empty history returns without touching the arrays, in `RollbackDSU` and `RollbackDSUAggregate`, `rollback` stops at zero records, and both are tagged, with four items under Internals and a test under NDEBUG. `python3 '96-Local Testing/07-checks.py' --headers <the 14 headers the review changed> --jobs 6` (190 stages) then passed the full runs on g++ 16.2.1 and g++-14, the stress round, extraction `ops`, `testers` and `lite`, and the coverage run. The extraction `lite` stage of `029-weighteddsu.hpp` then found `RollbackWeightedDSU` at 90 lines with what it uses, the two new guards counted, so `RollbackDSU::undo` and `RollbackWeightedDSU::undo` each join two statements on one line (88 lines, tokens unchanged); a second run (`07-checks.py --only`, the same day) passed the full runs, the stress round, the extraction stages and the coverage run on that text.
-- 2026-12-23: SUP51: the Overview, and the rest of this document in the shape of `02-structure.md` (Header Documents); the header is unchanged. The run tables of 2026-11-10 (SUP25) and 2026-10-17 left Commands and Results, which keeps the latest run; git holds them. Its first reader read 45 items and failed 3; the second read the 6 changed items and failed 1. No reader has seen the new wording of what the second reader failed or of what later reviews corrected ([00-layout.md](<../../96-Local Testing/Docs/00-layout.md>), One-Pass Tests).
+- 2026-12-23: SUP51: the Overview, and the rest of this document in the shape of `02-structure.md` (Header Documents); the header is unchanged. The run tables of 2026-11-10 (SUP25) and 2026-10-17 left Commands and Results, which keeps the latest run; git holds them. The Overview was rewritten on 2026-12-24 after the user's review. Its first reader read 60 items and failed 2, with all tasks right; the second read the 23 changed items and failed none; the last read 3 later changes and failed none. Readers saw all of its text ([00-layout.md](<../../96-Local Testing/Docs/00-layout.md>), One-Pass Tests).

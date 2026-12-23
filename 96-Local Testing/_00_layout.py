@@ -322,6 +322,9 @@ def _calls(code, name):
     return any(not re.search(r'(?:\.|->|::)\s*(?:template\s*)?$', code[:m.start()]) for m in re.finditer(rf'\b{re.escape(name)}\s*(?=[(<])', code))
 
 
+ACTED = re.compile(r'Range(?!Range)[A-Z]\w*?Range[A-Z]\w*')  # the name of an operation that changes ranges
+
+
 def layout_violations(path, rel=None):
     """What breaks the order, spacing and label rules a script can see (03-cpp.md, Style and Comments), one message per finding."""
     h, rel, out = parse(path), rel or str(path), []
@@ -351,6 +354,8 @@ def layout_violations(path, rel=None):
             say(next(n for n, l in labels if l == name), f'the group {name} holds {len(found)} functions and structs, more than {GROUP_LIMIT}')
     for t in types(h.root):
         _struct(h, t, rel, say)
+        if t.name and t.name.startswith('Range') and any(m.kind == 'function' and m.name == 'mapping' for m in t.members) and not ACTED.fullmatch(t.name):
+            say(t.first, f'`{t.name}` changes ranges, so its name is Range<changes>Range<results> (02-structure.md, Operation Names)')
     loose = [n for n, _ in h.labels if n not in {l for l, _ in labels} | {l for t in types(h.root) for l, _ in h.labels_in(t)}]
     for n in loose:
         say(n, 'a label stands at file scope or directly in a struct')

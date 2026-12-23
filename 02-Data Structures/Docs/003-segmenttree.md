@@ -2,42 +2,48 @@
 
 ## Overview
 
-This header keeps a list whose elements can change, and it combines the elements of a range quickly. For example, it finds the smallest element or the sum of a range. It works for every operation that does not depend on how the elements are grouped. It can also find how far a range can grow before a condition fails. If you change whole ranges at once, use [`LazySegmentTree`](012-lazysegmenttree.md) instead. Short versions for typing by hand are under [Lite Forms](#lite-forms).
+This header keeps a list. You can change single elements, and combine the elements of any range quickly. You choose what "combine" means, such as finding the smallest element or the sum. You can also find the longest range whose result still meets a condition. If you change whole ranges at once, use [`LazySegmentTree`](012-lazysegmenttree.md) instead. If you only need sums, [`Fenwick`](002-fenwick.md) is shorter and needs less memory. Short versions for typing by hand are under [Lite Forms](#lite-forms).
 
 **Terms:**
 
 - **Range `[l, r)`:** the positions from `l` up to `r - 1`. The position `r` itself is not included. The range `[1, 4)` holds the positions 1, 2, and 3.
-- **Neutral value:** the value that changes nothing when you combine it with another. It is 0 for `Sum`, and the greatest possible number for `Min`.
+- **Operation:** a struct from [`000-monoids.hpp`](000-monoids.md) whose function `op` combines two values. `Sum<int>` adds them, and `Min<int>` takes the smaller one.
+- **Neutral value:** the value that changes nothing when it is combined with another. It is 0 for `Sum`, and the greatest possible number for `Min`.
+- **Condition `pred`:** a function that gets the result of a range, such as its sum, and returns `true` or `false`. If it returns `false` for a range, it must also return `false` for every longer range that contains this one.
 
 ### Which One to Use
 
+This table shows the most common tasks, and the code for each. The part Functions below lists everything in this header.
+
 <table class="overview">
 <tr><th>You Want To</th><th>Use</th></tr>
-<tr><td>Change elements, and combine a range with an operation such as <code>Min</code> or <code>Sum</code></td><td><code>SegmentTree&lt;Min&lt;int&gt;&gt; t(a)</code><br><code>t.prod(l, r)</code></td></tr>
-<tr><td>Find the longest range from <code>l</code> on that still satisfies a condition</td><td><code>t.maxRight(l, pred)</code></td></tr>
-<tr><td>Carry a value through a range from left to right</td><td><code>t.fold(l, r, x, act)</code></td></tr>
-<tr><td>Change many elements at once</td><td><code>t.setManySorted({{i, x}, {j, y}})</code></td></tr>
+<tr><td>Change single elements, and find the minimum, the sum, or a similar result of a range</td><td><code>SegmentTree&lt;Min&lt;int&gt;&gt; t(a)</code><br><code>t.set(i, x)</code><br><code>t.prod(l, r)</code></td></tr>
+<tr><td>Change many elements at once, at positions in increasing order</td><td><code>t.setManySorted({{i, x}, {j, y}})</code></td></tr>
+<tr><td>Start with a value <code>x</code>, and update it with every element of a range by your function <code>act</code></td><td><code>t.fold(l, r, x, act)</code></td></tr>
+<tr><td>Find the longest range that starts at <code>l</code> and has a result that <code>pred</code> accepts</td><td><code>t.maxRight(l, pred)</code></td></tr>
 </table>
 
 ### How to Use It
 
-A comment with `=` shows the result of its line.
+The note above each step says what the step does. A result stands behind its line: `// = 12` means that the line gives 12.
 
 ```cpp
-// Include one more header. It holds Min, Max, Sum, Gcd, and many other operations.
+// Include one more header. It holds `Min`, `Sum`, and many other operations.
 #include "02-Data Structures/000-monoids.hpp"
 
-// Prepare a list for questions about the smallest element of a range.
+// Build a tree from a list. The operation `Min` makes it find the smallest element of a range.
 vector<int> a = {5, 2, 7, 3, 6};
 SegmentTree<Min<int>> t(a);
+
+// Find the smallest element at the positions 1, 2, and 3.
 t.prod(1, 4);    // = 2
 
-// Replace the element at position 1 by 8.
+// Replace the element at position 1 by 8, which gives 5, 8, 7, 3, 6.
 t.set(1, 8);
 t.get(1);        // = 8
 t.prod(0, 3);    // = 5
 
-// Combine the element at position 2 with 4. It becomes the smaller one of 7 and 4.
+// Combine the element at position 2, which is 7, with 4. The smaller one, 4, takes its place.
 t.apply(2, 4);
 t.values();      // = {5, 8, 4, 3, 6}
 
@@ -46,84 +52,108 @@ t.allProd();     // = 3
 ```
 
 ```cpp
-// Use sums instead, and replace the elements at the positions 0 and 3 in one call.
+// Build a tree that finds sums, from the same list 5, 2, 7, 3, 6.
 SegmentTree<Sum<int>> s(a);
+
+// Replace the element at position 0 by 1, and the element at position 3 by 10.
 s.setManySorted({{0, 1}, {3, 10}});
 s.values();                                      // = {1, 2, 7, 10, 6}
 
-// Start at position 1 and go right while the sum is at most 19. The answer is the range [1, 4).
+// Start at position 1, and extend the range to the right as long as its sum is at most 19.
+// The longest such range is [1, 4), so the result is its end, 4.
 s.maxRight(1, [](int x) { return x <= 19; });    // = 4
 
-// Start behind the last element and go left while the sum is at most 16.
+// Let the range end with the last element, and extend it to the left as long as its sum
+// is at most 16. The longest such range is [3, 5), so the result is its start, 3.
 s.minLeft(5, [](int x) { return x <= 16; });     // = 3
 
-// The tree stores the sums of some neighbours as numbered blocks. Find the blocks of [1, 4).
+// The tree stores the sums of certain ranges as numbered blocks. Find the numbers of the blocks
+// that make up the range [1, 4).
 s.prodIds(1, 4);                                 // = {9, 5}
 
-// Read the sums of these two blocks.
+// Read the sums that these two blocks store. Together they give 2 + 17 = 19.
 s.tree[9];                                       // = 2
 s.tree[5];                                       // = 17
 ```
 
 ```cpp
-// Use an operation of your own. Give its neutral value, and a function that combines two values.
+// Write an operation of your own that joins two strings.
+// `Monoid` takes its neutral value, the empty string, and the function.
 auto join = [](string x, string y) { return x + y; };
-SegmentTree w(vector<string>{"a", "b", "c"}, Monoid{string(), join});
-w.prod(0, 2);                                                                // = "ab"
+Monoid strings{string(), join};
 
-// Start with "x" and put the elements behind it, from left to right.
-w.fold(0, 3, string("x"), [](string x, string y) { return x + y; });         // = "xabc"
+// Build a tree with this operation, and join the first two elements.
+SegmentTree w(vector<string>{"a", "b", "c"}, strings);
+w.prod(0, 2);                               // = "ab"
 
-// Start with "x" and put the elements in front of it, from right to left.
-w.foldRight(0, 3, string("x"), [](string y, string x) { return y + x; });    // = "abcx"
+// Start with "x", and go through the elements from left to right. Append each one to the string.
+auto append = [](string x, string y) { return x + y; };
+w.fold(0, 3, string("x"), append);          // = "xabc"
+
+// Start with "x", and go through the elements from right to left. Put each one in front.
+// Here, the function gets the element first and the string so far second.
+auto prepend = [](string y, string x) { return y + x; };
+w.foldRight(0, 3, string("x"), prepend);    // = "abcx"
 ```
 
 ### Good to Know
 
-- **Valid positions:** a position must lie inside the list, and a range needs `0 <= l <= r <= n`. Otherwise the program stops at an `assert`.
-- **Sorted changes:** `t.setManySorted(changes)` needs the positions in ascending order. Otherwise the program stops at an `assert`. If a position appears twice, its last value counts.
-- **The condition:** `maxRight` and `minLeft` need a condition that accepts the neutral value. If it fails a range, it must also fail every longer range that contains that range.
-- **Your own operation:** `(x + y) + z` and `x + (y + z)` must give the same result, where `+` stands for your operation. The order of the elements may matter.
-- **No failure:** `t.maxRight(l, pred)` returns the length of the list if the condition holds up to the end. `t.minLeft(r, pred)` returns 0 if it holds down to the start.
-- **Empty range:** `t.prod(l, l)` is the neutral value.
-- **Only sums:** if you only add up ranges, [`Fenwick`](002-fenwick.md) is shorter and needs less memory.
+The most important points come first.
+
+- **Your own operation:** `op(op(x, y), z)` and `op(x, op(y, z))` must be equal for all elements. Otherwise the results are wrong. `op(x, y)` and `op(y, x)` may differ.
+- **Valid positions:** a position must be inside the list, and a range needs `0 <= l <= r <= n`. Otherwise the program stops at an `assert`.
+- **Sorted changes:** the positions for `setManySorted` must be in increasing order. Otherwise the program stops at an `assert`. If a position occurs twice, its last value counts.
+- **Empty range:** its result is the neutral value. The condition for `maxRight` and `minLeft` must accept it.
 - **Printing:** `cout << t` writes the elements, separated by spaces.
 
 ### Functions
 
-`M` is the operation that combines values, such as `Min<int>`. `S` is the type of these values, here `int`.
+**Reading the Table:**
 
-**Symbols:** *n* is the length of the list. *k* is the number of changes that `setManySorted` gets, and *d* is the number of different positions in them.
+- **Type:** the paler text under a call is the type of its result.
+- **Time and Memory:** both are for one call. Memory does not count the input.
+- **Constructor:** its row shows the time to build the object and the memory the object keeps.
 
-**Type:** the paler text under a call is the type of its result.
+**Names in the Calls:**
 
-**Time and Memory:** the last column shows time, with memory below it. Both are for one call, and memory does not count the input. The row of a constructor shows the time to build the struct and the memory it keeps.
+- **`M`:** the operation, such as `Min<int>`
+- **`S`:** the type of the elements, such as `int`
+- **`X`:** the type of the start value `x` of a `fold`, such as `string`
+
+**Symbols in the Last Column:**
+
+- ***d*:** the number of different positions that `setManySorted` gets
+- ***k*:** the number of changes that `setManySorted` gets
+- ***n*:** the length of the list
 
 <table class="overview">
 <tr><th>Call</th><th>Gives</th><th>Time<br><span class="more">Memory</span></th></tr>
 <tr data-seen="2fbdce46"><td><code>SegmentTree&lt;M&gt; t(n)</code></td><td>A list of <code>n</code> neutral values, such as zeros for <code>Sum</code></td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
-<tr data-seen="2fbdce46"><td><code>SegmentTree&lt;M&gt; t(a)</code></td><td>A copy of the list <code>a</code>, whose ranges can now be combined</td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
+<tr data-seen="2fbdce46"><td><code>SegmentTree&lt;M&gt; t(a)</code></td><td>A list with the elements of <code>a</code></td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
 <tr data-seen="2fbdce46"><td><code>SegmentTree&lt;M&gt; t{x, y, z}</code></td><td>A list with exactly the elements between the braces</td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
-<tr data-seen="0231400f"><td><code>t.get(i)</code><br><code class="more">S</code></td><td>The element at position <code>i</code></td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="b1e1b6dd"><td><code>t.allProd()</code><br><code class="more">S</code></td><td>All elements combined</td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="0231400f"><td><code>t.get(i)</code><br><code class="more">const S &amp;</code></td><td>The element at position <code>i</code></td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="b1e1b6dd"><td><code>t.allProd()</code><br><code class="more">const S &amp;</code></td><td>The result of the whole list</td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="f0db71b2"><td><code>t.values()</code><br><code class="more">vector&lt;S&gt;</code></td><td>All elements in order</td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
 <tr data-seen="b49be745" data-bound="U; O(1)"><td><code>t.set(i, x)</code><br><code class="more">void</code></td><td>Replaces the element at position <code>i</code> by <code>x</code></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="69a09510" data-bound="U; O(1)"><td><code>t.apply(i, x)</code><br><code class="more">void</code></td><td>Replaces the element at position <code>i</code> by the element combined with <code>x</code></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="7b3ecdf3"><td><code>t.setManySorted(changes)</code><br><code class="more">void</code></td><td>Replaces many elements at once, each given as a pair of its position and its new value<br><span class="more">Use it when one step changes many elements</span></td><td class=time>O(<i>k</i> + <i>d</i> log&nbsp;(2 <i>n</i> / <i>d</i>))<br><span class="more">O(<i>k</i>)</span></td></tr>
-<tr data-seen="10a2e9c0" data-bound="Q; O(1)"><td><code>t.prod(l, r)</code><br><code class="more">S</code></td><td>The elements at the positions <code>l</code> to <code>r - 1</code>, combined from left to right</td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="bcc277a9" data-bound="Q; O(log(n + 1))"><td><code>t.prodIds(l, r)</code><br><code class="more">vector&lt;int&gt;</code></td><td>The numbers of the stored blocks that make up the range, from left to right<br><code>t.tree[id]</code> is the combined value of the block <code>id</code></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(log&nbsp;<i>n</i>)</span></td></tr>
-<tr data-seen="73a11274" data-bound="Q; O(1)"><td><code>t.fold(l, r, x, act)</code><br><code class="more">X</code></td><td>Starts with <code>x</code>, and goes through the range from left to right<br>Replaces <code>x</code> by <code>act(x, y)</code>, where <code>y</code> is one element or several neighbours combined<br>It must not matter whether two neighbours come one by one or combined<br><span class="more">Use it when <code>act</code> is cheaper than combining, as for a vector and matrices</span></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="fc298bc9" data-bound="Q; O(1)"><td><code>t.foldRight(l, r, x, act)</code><br><code class="more">X</code></td><td>Starts with <code>x</code>, and goes through the range from right to left<br>Replaces <code>x</code> by <code>act(y, x)</code>, where <code>y</code> is one element or several neighbours combined<br>It must not matter whether two neighbours come one by one or combined<br><span class="more">Use it when <code>act</code> is cheaper than combining, as for a vector and matrices</span></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="f50f9dbc" data-bound="Q; O(1)"><td><code>t.maxRight(l, pred)</code><br><code class="more">int</code></td><td>The greatest <code>r</code> for which <code>pred</code> accepts the combined elements from <code>l</code> to <code>r - 1</code><br><code>l</code> if <code>pred</code> does not accept the element at <code>l</code></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="2afe5c62" data-bound="Q; O(1)"><td><code>t.minLeft(r, pred)</code><br><code class="more">int</code></td><td>The smallest <code>l</code> for which <code>pred</code> accepts the combined elements from <code>l</code> to <code>r - 1</code><br><code>r</code> if <code>pred</code> does not accept the element at <code>r - 1</code></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="7b3ecdf3"><td><code>t.setManySorted(changes)</code><br><code class="more">void</code></td><td>Replaces many elements at once<br><code>changes</code> is a list of pairs: a position, and its new value</td><td class=time>O(<i>k</i> + <i>d</i> log&nbsp;(2 <i>n</i> / <i>d</i>))<br><span class="more">O(<i>k</i>)</span></td></tr>
+<tr data-seen="10a2e9c0" data-bound="Q; O(1)"><td><code>t.prod(l, r)</code><br><code class="more">S</code></td><td>The result of the range <code>[l, r)</code>, combined from left to right</td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="bcc277a9" data-bound="Q; O(log(n + 1))"><td><code>t.prodIds(l, r)</code><br><code class="more">vector&lt;int&gt;</code></td><td>The numbers of the stored blocks that make up the range <code>[l, r)</code>, from left to right<br><code>t.tree[id]</code> is the result of the block <code>id</code></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(log&nbsp;<i>n</i>)</span></td></tr>
+<tr data-seen="73a11274" data-bound="Q; O(1)"><td><code>t.fold(l, r, x, act)</code><br><code class="more">X</code></td><td>Starts with <code>x</code>, and goes through the range <code>[l, r)</code> from left to right<br>Replaces <code>x</code> by <code>act(x, y)</code>, where <code>y</code> is one element or the result of several<br><code>act(act(x, y), z)</code> must be equal to <code>act(x, op(y, z))</code><br><span class="more">Use it when <code>act</code> is faster than <code>op</code>, such as a vector times a matrix</span></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="fc298bc9" data-bound="Q; O(1)"><td><code>t.foldRight(l, r, x, act)</code><br><code class="more">X</code></td><td>Starts with <code>x</code>, and goes through the range <code>[l, r)</code> from right to left<br>Replaces <code>x</code> by <code>act(y, x)</code>, where <code>y</code> is one element or the result of several<br><code>act(y, act(z, x))</code> must be equal to <code>act(op(y, z), x)</code><br><span class="more">Use it when <code>act</code> is faster than <code>op</code>, such as a matrix times a vector</span></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="f50f9dbc" data-bound="Q; O(1)"><td><code>t.maxRight(l, pred)</code><br><code class="more">int</code></td><td>The greatest <code>r</code> for which <code>pred</code> accepts the result of the range <code>[l, r)</code><br><code>l</code> if <code>pred</code> does not accept the element at <code>l</code></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="2afe5c62" data-bound="Q; O(1)"><td><code>t.minLeft(r, pred)</code><br><code class="more">int</code></td><td>The smallest <code>l</code> for which <code>pred</code> accepts the result of the range <code>[l, r)</code><br><code>r</code> if <code>pred</code> does not accept the element at <code>r - 1</code></td><td class=time>O(log&nbsp;<i>n</i>)<br><span class="more">O(1)</span></td></tr>
 </table>
 
 ### Lite Forms
 
-`SegmentTreeLite` is a short version of `SegmentTree`, and it stands in `003-segmenttree_lite.hpp`. It gives the same answers in the same time. You pass the operation and its neutral value behind the list, so it needs no other header.
+These versions are shorter, so you can type them by hand. They stand in `003-segmenttree_lite.hpp` and need only one other file, the template `01-template.hpp`. Results and times are the same unless the table says otherwise.
+
+You pass the operation as a function, and its neutral value after it.
 
 ```cpp
-// Find the smallest element of a range. INT_MAX is the neutral value of the minimum.
+// Find the smallest element of the range [1, 4) of the list 5, 2, 7, 3, 6.
+// INT_MAX is the neutral value, since every int is at most as great.
 SegmentTreeLite<int> tl(a, [](int x, int y) { return min(x, y); }, INT_MAX);
 tl.prod(1, 4);    // = 2
 ```
@@ -158,9 +188,16 @@ You only need this if you cannot run `grab`.
 
 ### Scope
 
-Package DS01 (rows 01–04; DS02 owns rows 05–08). The contracts common to rows 01–08 (indices, preconditions, algebra, moved-from state, braced-list construction, `T = bool`) are in [00-notes.md](00-notes.md#foundations-rows-0108-ds01ds02). C01 supplies the verified template, integer aliases and PBDS imports.
+Package DS01. The contracts common to rows 01 to 08 (indices, preconditions, algebra, moved-from state, braced-list construction, `T = bool`) are in [00-notes.md](00-notes.md#foundations-rows-0108-ds01ds02).
 
 - Lazy and dual segment trees are row 12, dynamic ones row 13 and persistent ones row 18. The presets and adapters (`Sum`, `Min`, `Monoid` and the rest) live in row 00, `000-monoids.hpp`, which `998-basic.hpp` includes and this header does not. `reset`/`build` are left out, since constructing a new object does the same ([00-notes.md](00-notes.md#ds01ds02-re-audit-omissions)).
+
+### Violated Preconditions
+
+Under `NDEBUG` the rules of [00-notes.md](00-notes.md#common-foundation-contracts) hold, and:
+
+- A size outside `[0, 2^29]` is clamped, and a longer vector keeps its first `2^29` elements (Internals).
+- An index or range outside the list may read or write outside the tree.
 
 ### SegmentTree
 
@@ -172,11 +209,11 @@ Package DS01 (rows 01–04; DS02 owns rows 05–08). The contracts common to row
   - `get` and `allProd` return `vector<S>::const_reference`: a reference owned by the tree, or a `bool` value for `S = bool`. `values()` copies the leaves in O(n). `apply(p, x)` sets point `p` to `op(a[p], x)`.
   - `maxRight(l, pred)` returns the largest `r` in `[l, n]` with `pred(prod(l, r))`; `n` means no failure. `minLeft(r, pred)` returns the smallest `l` in `[0, r]`; 0 means no failure. Predicates are deterministic, true on `e()` (asserted), and stay false as the range grows.
   - `fold(l, r, x, act)` returns `act(...act(act(x, a[l]), a[l + 1])..., a[r - 1])` and `foldRight(l, r, x, act)` returns `act(a[l], act(a[l + 1], ...act(a[r - 1], x)...))` for `x` of any type `X`.
-  - `fold` and `foldRight`: `act` is a right action (`act(act(x, s), t) == act(x, op(s, t))`, `act(x, e()) == x`) or a left action (`act(s, act(t, x)) == act(op(s, t), x)`, `act(e(), x) == x`), called at most `2 * bit_width(base)` times on canonical nodes. Neither forms the product, so neither is `act(x, prod(l, r))` in another form: for `K`-vectors over `K × K` matrices a query costs `O(K^2 log(n))` instead of `O(K^3 log(n))`. A chain DP uses row-vector transitions with `fold` or column-vector ones with `foldRight`.
+  - `fold` and `foldRight`: `act` is a right action (`act(act(x, s), t) == act(x, op(s, t))`, `act(x, e()) == x`) or a left action (`act(s, act(t, x)) == act(op(s, t), x)`, `act(e(), x) == x`), called at most `2 * bit_width(base)` times on canonical nodes. Neither forms the product, so neither is `act(x, prod(l, r))` in another form: for `K`-vectors over `K x K` matrices a query costs `O(K^2 * log(n))` instead of `O(K^3 * log(n))`. A chain DP uses row-vector transitions with `fold` or column-vector ones with `foldRight`.
   - `setManySorted(a)` takes pairs `(p, x)` with `0 <= p < n` and `p` nondecreasing (asserted at entry in O(k)) and writes each leaf in order, so a repeated `p` keeps its last `x`; the tree ends as the same `set` calls in order would leave it. `a` is only read, so it may come from `values()`. An empty `a` is a no-op.
   - `prodIds(l, r)` returns the canonical nodes of `[l, r)` left to right as indices into `tree` (node `i` covers the leaves below it, the root is 1, leaf `p` is `base + p`): the maximal dyadic blocks partitioning the range, at most `2 * bit_width(base)` of them (tested on every range), empty for `l == r`. Their `op` product in order is `prod(l, r)`. They stay valid until a constructor or assignment replaces `tree`.
 - **Cost:**
-  - Costs count calls of `op` and copies of `S` as O(1). Build and storage are O(n+1), updates and range searches O(log(n+1)), `get` and `allProd` O(1). `apply` and `values` are one-line compositions of verified operations.
+  - Costs count calls of `op` and copies of `S` as O(1). Build and storage are O(n + 1), updates and range searches O(log(n + 1)), `get` and `allProd` O(1). `apply` and `values` are one-line compositions of verified operations.
   - `setManySorted`: Level `j` above the leaves has at most `min(m, base / 2^j)` touched nodes for `m` distinct positions, which sums to O(m * log(2 * n / m)) `op` calls plus O(k) leaf writes, against `k * log(n)` for `k` calls to `set` (maspypy `set_many_sorted`).
 - **Algorithm:** `fold` applies the left-side canonical nodes as the climb finds them (ascending) and the right-side ones, stacked in at most 30 slots because `base <= 2^29`, in reverse; `foldRight` mirrors it. Both visit the nodes in range order, and the action laws make the node-wise result equal the element-wise fold.
 - **Why It Works:**
@@ -316,4 +353,4 @@ segtree, seg (OI Wiki: 线段树); Library Checker `point_set_range_composite`; 
 - 2026-12-20: SUP35 conversion (2026-12-20 to 2026-12-21; `03-cpp.md`, Comments, Conversion), in its four steps. Comments and layout: on the header as that step left it, `python3 '96-Local Testing/06-compare.py' tokens` against commit e3d16c3, the last before the conversion, gave IDENTICAL. Access: the helpers stand under `protected:` (1 struct). Printing: `<<` and the `debugView` hook, with the printing test of the tester. Contracts: `## Contracts` above. Then `python3 '96-Local Testing/07-checks.py' --headers <the 17 converted headers of this folder> --jobs 6` passed every stage of this header: the tester in full mode on g++ 16.2.1 (peak 1450 MB) and g++-14 (peak 1498 MB), one stress round (peak 843 MB), extraction `ops`, `testers` and `lite`, and the coverage run. The shared stages passed in the same run: `02-integration.py` (840 s, peak 6836 MB), the quick runs of the 40 testers that include a converted header, the testers of the plan, hook, grab and migration tools, the workspace check, the validator and the brace check; the consistency tool's tester, which had counted rows while the tree changed, passed on its rerun of 2026-12-21. The stress round's ASan-UBSan build first hit its 720 s limit while another session loaded the machine (its optimized and checked builds passed), and clang rejected the tester's `AsLite` adapter, which declared two variables of different lambda types with one `auto` (ill-formed, `03-cpp.md`, Toolchain and Judges); with one functor type per monoid in its place, the full runs, the stress round (673 s), extraction `testers` and the coverage run were rerun on 2026-12-21 and passed.
 - 2026-12-21: SUP35 review: three `@reviewer` passes over the folder's conversion, each on a third of its headers, led to these changes here: past a violated size precondition the size constructor clamps n into [0, 2^29] and the vector constructor copies only those n values, in the full type and the Lite form, each line tagged with its item under Internals, and the tester builds both under NDEBUG at sizes -5, 2^30 + 1 and 2^31 - 1 and from a vector of 2^29 + 3 values. `python3 '96-Local Testing/07-checks.py' --headers <the 14 headers the review changed> --jobs 6` (190 stages) then passed the full runs on g++ 16.2.1 and g++-14, the stress round, extraction `ops`, `testers` and `lite`, and the coverage run. Its stress round timed out there at 720 s in the ASan-UBSan build while six stages and another session's checks shared the machine, and passed when rerun alone the same day (ASan-UBSan 420 s).
 - 2026-12-22: DS01 follow-up 1 (user decision 2026-12-21): the `SegmentTreeLite` constructor parameters renamed after the fields they initialize, `(N, op, e)` in place of `(N, f, id)`, the vector constructor's body calling the member through `this->op`; behavior unchanged (an independent review compared old and new under a call-tracing callable, a copy-counting `T` and the NDEBUG size bounds on g++ and g++-14: identical output). `python3 '96-Local Testing/07-checks.py' DS01` passed 94 of 95 stages, among them the full runs, extraction and the coverage run above; the stress round's ASan-UBSan build hit its 720 s limit at a machine load near 19 from another session's checks and passed when rerun alone (`--only '^003-segmenttree stress$'`, 693 s, peak 818 MB).
-- 2026-12-23: SUP51: the Overview, and the rest of this document in the shape of `02-structure.md` (Header Documents); the header and its Lite form are unchanged. The run tables of 2026-11-10 (SUP25) and 2026-11-12 (DS01) left Commands and Results, which keeps the latest run; git holds them. Its first reader read 47 items and failed 5; the second read the 11 changed items and failed none. No reader has seen the new wording of what later reviews corrected ([00-layout.md](<../../96-Local Testing/Docs/00-layout.md>), One-Pass Tests).
+- 2026-12-23: SUP51: the Overview, and the rest of this document in the shape of `02-structure.md` (Header Documents); the header and its Lite form are unchanged. The run tables of 2026-11-10 (SUP25) and 2026-11-12 (DS01) left Commands and Results, which keeps the latest run; git holds them. The Overview was rewritten on 2026-12-24 after the user's review. Its first reader read 68 items and failed 5, with all tasks right; the second read the 11 changed items and failed none. Readers saw all of its text ([00-layout.md](<../../96-Local Testing/Docs/00-layout.md>), One-Pass Tests).

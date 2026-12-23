@@ -2,70 +2,87 @@
 
 ## Overview
 
-This header keeps all old versions of an array. Each change makes a new version and leaves the others as they were. You can read any version, and you can also change any version, not only the newest one. The versions have the numbers 0, 1, 2, and so on, in the order in which they were made. Reading one value and changing one value both take only a few steps, even in a very long array.
+This header keeps every version of a list. Each change makes a new version, and leaves the old ones as they were. You can read and change any version, not only the newest one. Both take only a few steps, even in a very long list. If you also need the sum or the minimum of a range, use [`PersistentSegmentTree`](018-persistentsegmenttree.md) instead.
 
 **Terms:**
 
-- **`lng`:** the library's name for a whole number with 64 bits, the same as `int64_t`.
+- **Version:** one state of the data. The versions have the numbers 0, 1, 2, and so on, in the order in which they were made.
 
 ### How to Use It
 
-A comment with `=` shows the result of its line.
+The note above each step says what the step does. A result stands behind its line: `// = 12` means that the line gives 12. The library writes `lng` for a whole number with 64 bits.
 
 ```cpp
-// Make version 0 from a list.
+// Make an array whose version 0 is the list 5, 1, 4.
 vector<int> list = {5, 1, 4};
 PersistentArray<int> a(list);
 
-// Take version 0 and put 9 at position 1. The result is the number of the new version.
+// Make a new version from version 0, with 9 at position 1.
+// The result is the number of the new version.
 int b = a.set(0, 1, 9);    // = 1
 
-// Take version 0 again and put 7 at position 2. Version 1 does not change.
+// Make another version from version 0, with 7 at position 2.
 int c = a.set(0, 2, 7);    // = 2
 
-// Read position 1 in the versions 0, 1, and 2.
+// Read the element at position 1 in the versions 0, 1, and 2.
 a.get(0, 1);               // = 1
 a.get(b, 1);               // = 9
 a.get(c, 1);               // = 1
+```
 
-// Copy whole versions, and count them.
+```cpp
+// Read the whole list of version 1, and then of version 2.
 a.toVector(b);             // = {5, 9, 4}
 a.toVector(c);             // = {5, 1, 7}
+
+// Count the number of versions.
 a.versionCount();          // = 3
 
-// Start with a billion zeros. This takes almost no time and no memory.
+// Make an array with a billion zeros. This needs almost no time and no memory.
 PersistentArray<lng> z(1000000000, 0);
+
+// Make a new version from version 0, with 5 at the last position. Then read this element.
 z.set(0, 999999999, 5);    // = 1
 z.get(1, 999999999);       // = 5
 ```
 
 ### Good to Know
 
-- **Valid arguments:** the version must exist, and the position must lie inside the array. Otherwise the program stops at an `assert`.
-- **References:** `a.get(v, p)` returns a reference, and the next `a.set` makes it invalid. Store the value in a variable instead, such as `int x = a.get(v, p)`.
-- **Memory:** each `a.set` copies a few small blocks. In an array of a million `int` values, one change adds about 224 bytes.
-- **Block size:** `PersistentArray<int, B>` works with blocks of 2 to the power of `B` elements. `B` must be from 1 to 8, and it is 3 if you leave it out. With 4, reading is faster, but each change needs more memory.
-- **Sums and minimums:** if you also ask for the sum or the minimum of a range, use [`PersistentSegmentTree`](018-persistentsegmenttree.md).
-- **Printing:** `cout << a` writes the newest version, separated by spaces.
+The most important points come first.
+
+- **Old references:** `a.get(v, p)` returns a reference. Do not use it after the next `a.set`. Store the value instead, such as `int x = a.get(v, p)`.
+- **Valid arguments:** the version must exist, and the position must be inside the list. Otherwise the program stops at an `assert`.
+- **Memory:** each `a.set` copies a few small blocks. In a list of a million `int` values, one call adds about 224 bytes.
+- **Block length:** `PersistentArray<int, B>` works with blocks of 2 to the power of `B` elements. `B` must be from 1 to 8, and it is 3 if you leave it out. With 4, `get` is faster, but each `set` needs more memory.
+- **Printing:** `cout << a` writes the elements of the newest version, separated by spaces.
 
 ### Functions
 
-`T` is the type of the elements, such as `int`.
+**Reading the Table:**
 
-**Symbols:** *n* is the length of the array. *k* is the length of a block, which is 8 unless you choose another `B`. *s* is the number of calls of `set`.
+- **Type:** the paler text under a call is the type of its result.
+- **Time and Memory:** both are for one call. Memory does not count the input.
+- **Constructor:** its row shows the time to build the object and the memory the object keeps.
 
-**Type:** the paler text under a call is the type of its result.
+**Names in the Calls:**
 
-**Time and Memory:** the last column shows time, with memory below it. Both are for one call, and memory does not count the input. The row of a constructor shows the time to build the struct and the memory it keeps.
+- **`T`:** the type of the elements, such as `int`
+
+**Symbols in the Last Column:**
+
+- ***k*:** the length of a block, which is 8 unless you choose another `B`
+- ***log_k*:** the logarithm with base *k*
+- ***n*:** the length of the list
+- ***s*:** the number of calls of `set`
 
 <table class="overview">
 <tr><th>Call</th><th>Gives</th><th>Time<br><span class="more">Memory</span></th></tr>
-<tr data-seen="f3fb6cbf" data-bound="O(n); M"><td><code>PersistentArray&lt;int&gt; a(list)</code></td><td>Version 0 holds the values of <code>list</code>, which is a <code>vector</code></td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i> + <i>k</i> <i>s</i> <i>log_k</i> (<i>n</i>))</span></td></tr>
-<tr data-seen="f3fb6cbf" data-bound="O(k + log_k(n)); O(k * s * log_k(n) + k)"><td><code>PersistentArray&lt;int&gt; a(n, x)</code></td><td>Version 0 holds <code>n</code> copies of <code>x</code><br><span class="more">Use it for a long array in which only few positions ever change</span></td><td class=time>O(<i>k</i> + <i>log_k</i> (<i>n</i>))<br><span class="more">O(<i>k</i> <i>s</i> <i>log_k</i> (<i>n</i>) + <i>k</i>)</span></td></tr>
-<tr data-seen="c523e4d7" data-bound="U; O(k * log_k(n))"><td><code>a.set(v, p, x)</code><br><code class="more">int</code></td><td>Makes a new version: a copy of version <code>v</code> with the value <code>x</code> at position <code>p</code><br>The number of the new version</td><td class=time>O(<i>k</i> <i>log_k</i> (<i>n</i>))<br><span class="more">O(<i>k</i> <i>log_k</i> (<i>n</i>))</span></td></tr>
-<tr data-seen="2049cc5d" data-bound="Q; O(1)"><td><code>a.get(v, p)</code><br><code class="more">T</code></td><td>The value at position <code>p</code> of version <code>v</code></td><td class=time>O(<i>log_k</i> (<i>n</i>))<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="028a447d"><td><code>a.toVector(v)</code><br><code class="more">vector&lt;T&gt;</code></td><td>The whole version <code>v</code> as a list</td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
+<tr data-seen="f3fb6cbf" data-bound="O(n); M"><td><code>PersistentArray&lt;int&gt; a(list)</code></td><td>An array whose version 0 has the elements of <code>list</code></td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i> + <i>k</i> <i>s</i> <i>log_k</i> (<i>n</i>))</span></td></tr>
+<tr data-seen="f3fb6cbf" data-bound="O(k + log_k(n)); O(k * s * log_k(n) + k)"><td><code>PersistentArray&lt;int&gt; a(n, x)</code></td><td>An array whose version 0 has <code>n</code> copies of <code>x</code><br><span class="more">Use it for a long list in which only few positions ever change</span></td><td class=time>O(<i>k</i> + <i>log_k</i> (<i>n</i>))<br><span class="more">O(<i>k</i> <i>s</i> <i>log_k</i> (<i>n</i>) + <i>k</i>)</span></td></tr>
+<tr data-seen="2049cc5d" data-bound="Q; O(1)"><td><code>a.get(v, p)</code><br><code class="more">const T &amp;</code></td><td>The element at position <code>p</code> of version <code>v</code></td><td class=time>O(<i>log_k</i> (<i>n</i>))<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="1f81b241" data-bound="O(1); O(1)"><td><code>a.versionCount()</code><br><code class="more">int</code></td><td>The number of versions, with version 0 included</td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="c523e4d7" data-bound="U; O(k * log_k(n))"><td><code>a.set(v, p, x)</code><br><code class="more">int</code></td><td>Makes a new version from version <code>v</code>, with the element <code>x</code> at position <code>p</code><br>Returns the number of the new version</td><td class=time>O(<i>k</i> <i>log_k</i> (<i>n</i>))<br><span class="more">O(<i>k</i> <i>log_k</i> (<i>n</i>))</span></td></tr>
+<tr data-seen="028a447d"><td><code>a.toVector(v)</code><br><code class="more">vector&lt;T&gt;</code></td><td>All elements of version <code>v</code> in order</td><td class=time>O(<i>n</i>)<br><span class="more">O(<i>n</i>)</span></td></tr>
 </table>
 
 ### Copying by Hand
@@ -76,7 +93,7 @@ You only need this if you cannot run `grab`. Paste `01-Core/01-template.hpp`. Th
 
 ### Scope
 
-Package DS31 owns this header. New header; no legacy source. A fully persistent array by 2^B-ary path copying; row 10's `PersistentDSU` is built on it. Each call asserts its preconditions once.
+Package DS31. New header; no legacy source. A fully persistent array by 2^B-ary path copying; row 10's `PersistentDSU` is built on it. Each call asserts its preconditions once.
 
 - k-ary path copying is kept beside row 18's binary `PersistentSegmentTree` get/set as a different time and memory tradeoff (decided 2026-10-17, `duplicates.md`, Keeps).
 - Left out with reasons in [00-notes.md](00-notes.md#ds30ds31ds03ds51-omissions): in-place set, `size`, node pools and garbage collection, the persistent block array.
@@ -207,4 +224,4 @@ persistent array, fully persistent array, path copying; 可持久化块状数组
 - 2026-11-10: SUP25 test speed (SUP25): builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs passed.
 - 2026-12-20: SUP35 conversion (2026-12-20 to 2026-12-21; `03-cpp.md`, Comments, Conversion), in its four steps. Comments and layout: on the header as that step left it, `python3 '96-Local Testing/06-compare.py' tokens` against commit e3d16c3, the last before the conversion, gave IDENTICAL. Access: the helpers stand under `protected:` (1 struct). Printing: `<<` and the `debugView` hook, with the printing test of the tester. Contracts: `## Contracts` above. Then `python3 '96-Local Testing/07-checks.py' --headers <the 17 converted headers of this folder> --jobs 6` passed every stage of this header: the tester in full mode on g++ 16.2.1 (peak 85 MB) and g++-14 (peak 85 MB), one stress round (peak 1019 MB), extraction `ops`, `testers` and `lite`, and the coverage run. The shared stages passed in the same run: `02-integration.py` (840 s, peak 6836 MB), the quick runs of the 40 testers that include a converted header, the testers of the plan, hook, grab and migration tools, the workspace check, the validator and the brace check; the consistency tool's tester, which had counted rows while the tree changed, passed on its rerun of 2026-12-21.
 - 2026-12-21: SUP35 review: three `@reviewer` passes over the folder's conversion, each on a third of its headers, led to these changes here: `toVector` calls its walk without an `if (n)` test, since the walk stops once it holds n values. `python3 '96-Local Testing/07-checks.py' --headers <the 14 headers the review changed> --jobs 6` (190 stages) then passed the full runs on g++ 16.2.1 and g++-14, the stress round, extraction `ops`, `testers` and `lite`, and the coverage run.
-- 2026-12-23: SUP51: the Overview, and the rest of this document in the shape of `02-structure.md` (Header Documents); the header is unchanged. The run tables of 2026-11-10 (SUP25) and 2026-10-17 left Commands and Results, which keeps the latest run; git holds them. Its first reader read 25 items and failed 2, with 5 of 6 tasks and 4 of 4 programs right; the second read the 5 changed items and failed none. No reader has seen the new wording of what later reviews corrected ([00-layout.md](<../../96-Local Testing/Docs/00-layout.md>), One-Pass Tests).
+- 2026-12-23: SUP51: the Overview, and the rest of this document in the shape of `02-structure.md` (Header Documents); the header is unchanged. The run tables of 2026-11-10 (SUP25) and 2026-10-17 left Commands and Results, which keeps the latest run; git holds them. The Overview was rewritten on 2026-12-24 after the user's review. Its first reader read 32 items and failed none, with all tasks right. Readers saw all of its text ([00-layout.md](<../../96-Local Testing/Docs/00-layout.md>), One-Pass Tests).

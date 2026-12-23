@@ -2,71 +2,90 @@
 
 ## Overview
 
-This header keeps a set of lines `y = m * x + b`. For a position `x`, it finds the smallest value of all lines there. A line can also cover only a part of the positions, and is then called a segment. You can add lines at any time and in any order. With `LiChaoTree<true>`, you get the greatest value instead. `PerLiChaoTree` keeps all old versions, and `LiChaoTreeCompressed` is for positions that you know in advance. Short versions for typing by hand are under [Lite Forms](#lite-forms).
+This header keeps a set of lines `y = m * x + b`. At any position `x`, it finds the smallest value that a line has there. A line can also count only at some of the positions, and is then called a segment. You can add lines at any time and in any order. With `LiChaoTree<true>`, you find the greatest value instead. `PerLiChaoTree` keeps every version, and `LiChaoTreeCompressed` also finds which line has the smallest value. If the slopes `m` arrive in order, [`MonotoneCHT`](022-convexhulltrick.md) is faster. Short versions for typing by hand are under [Lite Forms](#lite-forms).
 
 **Terms:**
 
 - **Line `{m, b}`:** the function `m * x + b`. The line `{2, 1}` has the value 7 at `x = 3`.
-- **Range `[lo, hi)`:** the numbers from `lo` up to `hi - 1`. The number `hi` itself is not included.
+- **Range `[l, r)`:** the positions from `l` up to `r - 1`. The position `r` itself is not included. The range `[1, 4)` holds the positions 1, 2, and 3.
 - **Segment:** a line that counts only at the positions of a range `[l, r)`.
 - **Parabola:** the function `a * (x - p)^2 + c`. With `a = 1`, `p = 3`, and `c = 2`, it has the value 3 at `x = 4`.
-- **`lng`:** the library's name for a whole number with 64 bits, the same as `int64_t`.
+- **Version:** one state of the data. The versions have the numbers 0, 1, 2, and so on, in the order in which they were made.
+- **Id:** the number of a line in a `LiChaoTreeCompressed`. The first line added has the id 0, the next one has the id 1, and so on.
 
 ### Which One to Use
 
+This table shows the most common tasks, and the code for each. The last column links an example. The part Functions below lists everything in this header. The library writes `lng` for a whole number with 64 bits.
+
 <table class="overview">
 <tr><th>You Want To</th><th>Use</th><th>Example</th></tr>
-<tr><td>Find the smallest value of all lines at <code>x</code>, for whole numbers <code>x</code> in a known range</td><td><code>LiChaoTree&lt;&gt; t(lo, hi)</code><br><code>t.query(x)</code></td><td class=mid><a href="#lichaotree">LiChaoTree</a></td></tr>
-<tr><td>Find the greatest value instead</td><td><code>LiChaoTree&lt;true&gt; t(lo, hi)</code><br><code>t.query(x)</code></td><td class=mid><a href="#lichaotree">LiChaoTree</a></td></tr>
-<tr><td>Take back the last line, which needs <code>true</code> as the second argument</td><td><code>LiChaoTree&lt;false, true&gt; u(lo, hi)</code><br><code>u.undo()</code></td><td class=mid><a href="#lichaotree">LiChaoTree</a></td></tr>
-<tr><td>Ask an older version, or add lines to it</td><td><code>PerLiChaoTree&lt;&gt; p(lo, hi)</code><br><code>p.query(v, x)</code></td><td class=mid><a href="#perlichaotree">PerLiChaoTree</a></td></tr>
-<tr><td>Learn which line gives the smallest value, when all positions are known in advance</td><td><code>LiChaoTreeCompressed&lt;&gt; c(points)</code><br><code>c.query(x)</code></td><td class=mid><a href="#lichaotreecompressed">LiChaoTreeCompressed</a></td></tr>
+<tr><td>Find the smallest value of all lines at any whole number <code>x</code> in the range <code>[lo, hi)</code></td><td><code>LiChaoTree&lt;&gt; t(lo, hi)</code><br><code>t.query(x)</code></td><td class=mid><a href="#lichaotree">LiChaoTree</a></td></tr>
+<tr><td>Find the greatest value of all lines at any whole number <code>x</code> in the range <code>[lo, hi)</code></td><td><code>LiChaoTree&lt;true&gt; t(lo, hi)</code><br><code>t.query(x)</code></td><td class=mid><a href="#lichaotree">LiChaoTree</a></td></tr>
+<tr><td>Take back the line that you added last</td><td><code>LiChaoTree&lt;false, true&gt; u(lo, hi)</code><br><code>u.undo()</code></td><td class=mid><a href="#lichaotree">LiChaoTree</a></td></tr>
+<tr><td>Keep every version, and find the smallest value at <code>x</code> in any of them</td><td><code>PerLiChaoTree&lt;&gt; p(lo, hi)</code><br><code>p.query(v, x)</code></td><td class=mid><a href="#perlichaotree">PerLiChaoTree</a></td></tr>
+<tr><td>Find the smallest value and the line that has it, at positions that you know in advance</td><td><code>LiChaoTreeCompressed&lt;&gt; c(points)</code><br><code>c.query(x)</code></td><td class=mid><a href="#lichaotreecompressed">LiChaoTreeCompressed</a></td></tr>
 </table>
 
 ### How to Use It
 
-A comment with `=` shows the result of its line.
+The note above each step says what the step does. A result stands behind its line: `// = 12` means that the line gives 12.
 
 #### LiChaoTree
 
 ```cpp
-// Allow the positions from -10 to 10, and add the lines 2x + 1 and -x + 4.
+// Make a tree without lines, for the positions from -10 to 10.
 LiChaoTree<> t(-10, 11);
+
+// Add the lines 2 * x + 1 and -x + 4.
 t.addLine({2, 1});
 t.addLine({-1, 4});
+
+// At x = 0, the lines have the values 1 and 4. Find the smaller one.
 t.query(0);    // = 1
+
+// At x = 5, they have the values 11 and -1.
 t.query(5);    // = -1
 
-// Add a line with the value -10 everywhere, but let it count only at the positions 2 and 3.
+// Add a line with the value -10 everywhere, but let it count only in the range [2, 4).
 t.addSegment(2, 4, {0, -10});
 t.query(3);    // = -10
 t.query(4);    // = 0
-
-// Put all lines of another tree into this one.
-LiChaoTree<> other(-10, 11);
-other.addLine({0, -5});
-t.merge(other);
-t.query(4);    // = -5
 ```
 
 ```cpp
-// Ask for the greatest value, and allow `undo`.
+// Make another tree for the same positions. Its only line has the value -5 everywhere.
+LiChaoTree<> other(-10, 11);
+other.addLine({0, -5});
+
+// Add all lines of `other` to the first tree.
+t.merge(other);
+t.query(4);    // = -5
+
+// Make a tree that finds the greatest value, which is the first `true`.
+// The second `true` allows calls of `undo`.
 LiChaoTree<true, true> u(0, 10);
+
+// Add the line x and a line with the value 5 everywhere. Find the greater value at x = 2.
 u.addLine({1, 0});
 u.addLine({0, 5});
-u.query(2);               // = 5
+u.query(2);    // = 5
 
-// Take back the last line.
+// Take back the line that was added last.
 u.undo();
-u.query(2);               // = 2
+u.query(2);    // = 2
+```
 
-// Find the smallest value of the parabolas (x - 3)^2 + 2 and (x - 8)^2 at x = 4. Both have a = 1.
+```cpp
+// Add the parabolas (x - 3)^2 + 2 and (x - 8)^2. The arguments are `a`, `p`, and `c`.
 LiChaoTree<> s(0, 10);
 s.addParabola(1, 3, 2);
 s.addParabola(1, 8, 0);
+
+// At x = 4, the parabolas have the values 3 and 16. Find the smaller one.
+// The first argument is again `a`, which is 1 for both.
 s.queryParabola(1, 4);    // = 3
 
-// Ask a single line for its value.
+// Make the line 2 * x + 1 without a tree, and find its value at x = 3.
 LiChaoTree<>::Line f{2, 1};
 f.eval(3);                // = 7
 ```
@@ -74,46 +93,61 @@ f.eval(3);                // = 7
 #### PerLiChaoTree
 
 ```cpp
-// Make room for 100 nodes. Then add the line x to version 0, which holds no lines.
+// Make a tree for the positions from 0 to 9, and make room for 100 tree nodes.
 PerLiChaoTree<> p(0, 10);
 p.reserve(100);
-int v1 = p.addLine(0, {1, 0});              // = 1
 
-// Add a line with the value 5 to version 0 as well. Version 1 does not change.
-int v2 = p.addLine(0, {0, 5});              // = 2
-p.query(v1, 7);                             // = 7
-p.query(v2, 7);                             // = 5
+// Make version 1 from version 0, with the line x. The result is the number of the new version.
+int v1 = p.addLine(0, {1, 0});    // = 1
 
-// Add a segment with the value 1 at the positions 3 to 5 to version 1.
+// Make version 2 from version 0 too, with a line that has the value 5 everywhere.
+int v2 = p.addLine(0, {0, 5});    // = 2
+
+// Find the smallest value at x = 7 in version 1, and then in version 2.
+p.query(v1, 7);                   // = 7
+p.query(v2, 7);                   // = 5
+```
+
+```cpp
+// Make version 3 from version 1. Its new line has the value 1, but counts only in the range [3, 6).
 int v3 = p.addSegment(v1, 3, 6, {0, 1});    // = 3
 p.query(v3, 4);                             // = 1
 
-// Add the parabola (x - 3)^2 + 2 to version 0, and ask for its value at x = 4.
+// Make version 4 from version 0, with the parabola (x - 3)^2 + 2.
 int v4 = p.addParabola(0, 1, 3, 2);         // = 4
+
+// Find the smallest value at x = 4 in version 4. The second argument is the `a` of the parabolas.
 p.queryParabola(v4, 1, 4);                  // = 3
 ```
 
 #### LiChaoTreeCompressed
 
 ```cpp
-// List all positions that you will ask for. Then add the lines x and 20, which get the ids 0 and 1.
+// Make a tree for the positions in a list. You can only ask for these positions.
 vector<lng> points = {10, 1000000000000, -5};
 LiChaoTreeCompressed<> c(points);
+
+// Add the line x, which gets the id 0, and a line with the value 20, which gets the id 1.
 c.addLine({1, 0});
 c.addLine({0, 20});
+
+// Find the smallest value at x = 10, and the id of the line that has it.
 c.query(10);               // = (10, 0)
 c.query(1000000000000);    // = (20, 1)
 
-// Add a segment with the value -100 at the positions -10 to -1. Its id is 2.
+// Add a line with the value -100 that counts only at the positions from -10 to -1.
+// It gets the id 2.
 c.addSegment(-10, 0, {0, -100});
 c.query(-5);               // = (-100, 2)
 ```
 
 ```cpp
-// Allow `undo`, and add the parabolas x^2 and (x - 10)^2 + 3.
+// Make a tree that allows calls of `undo`. Add the parabolas x^2 and (x - 10)^2 + 3.
 LiChaoTreeCompressed<false, true> d(points);
 d.addParabola(1, 0, 0);
 d.addParabola(1, 10, 3);
+
+// At x = 10, the parabolas have the values 100 and 3. Find the smaller one and its id.
 d.queryParabola(1, 10);    // = (3, 1)
 
 // Take back the second parabola.
@@ -123,59 +157,74 @@ d.queryParabola(1, 10);    // = (100, 0)
 
 ### Good to Know
 
-- **Valid positions:** `x` must lie in `[lo, hi)`. For `LiChaoTreeCompressed`, it must be one of the points. Otherwise the program stops at an `assert`.
-- **Large values:** `m * x + b` must fit into 64 bits at every position that the line covers. Otherwise answers are wrong without a warning. A parabola is stored as the line with `m = -2 * a * p` and `b = a * p^2 + c`. The values of this line must fit too.
-- **No line there:** if no line covers `x`, `query` returns the constant `NONE`, which is the greatest possible number. For the greatest value, `NONE` is the smallest possible number. `LiChaoTreeCompressed` returns the id -1 with it.
-- **Parabolas:** `a` must be the same for all parabolas of a tree, and also for `queryParabola`. Do not mix them with lines.
-- **Undo:** `undo` needs `true` as the second argument in the angle brackets, as in `LiChaoTree<false, true>`. It takes back one call of `addLine`, `addParabola`, `addSegment`, or `merge`. If no such call is left, it stops the program at an `assert`.
-- **Merging many trees:** always merge the smaller tree into the larger one. The other way can take quadratic time.
-- **Other functions:** the last argument in the angle brackets can be your own struct with a function `eval(x)`. Two such functions may cross at most once.
-- **Printing:** `cout << t` writes `m` and `b` of every line, in the order in which you added them. After `merge`, the order can be different.
+The most important points come first.
+
+- **Large values:** `m * x + b` must fit into 64 bits at every position where the line counts. Otherwise the results are wrong. A parabola is stored as the line with `m = -2 * a * p` and `b = a * p^2 + c`. The values of this line must fit too.
+- **Parabolas:** all parabolas of a tree must have the same `a`, and `queryParabola` needs this `a` too. Never put lines and parabolas into the same tree.
+- **Valid positions:** `x` must be in the range `[lo, hi)`. For `LiChaoTreeCompressed`, it must be one of the points. Otherwise the program stops at an `assert`.
+- **Undo:** it needs `true` as the second argument in the angle brackets, as in `LiChaoTree<false, true>`. One call takes back one `addLine`, `addParabola`, `addSegment`, or `merge`. Without such a call left, the program stops at an `assert`.
+- **No line there:** if no line counts at `x`, the result is the constant `NONE`. This is the greatest possible number, or the smallest possible one in a tree for the greatest value.
+- **Merging many trees:** always merge the smaller tree into the larger one. The other way can be very slow.
+- **Other functions:** the last argument in the angle brackets can be a struct of your own with a function `eval(x)`. Any two of these functions may cross at most once.
+- **Printing:** `cout << t` writes `m` and `b` of every line, in the order in which you added them. After a `merge`, the order can be different.
 
 ### Functions
 
-`T` is the type of the values, which is `lng` unless you choose other functions.
+**Reading the Table:**
 
-**Symbols:** *n* is the number of lines, and *s* is how many of them are segments. *C* is `hi - lo`. *q* is the number of points. *w* is the number of tree nodes that `merge` or `undo` reads or changes, or that `reserve` makes room for.
+- **Type:** the paler text under a call is the type of its result.
+- **Time and Memory:** both are for one call. Memory does not count the input.
+- **Constructor:** its row shows the time to build the object and the memory the object keeps.
 
-**Type:** the paler text under a call is the type of its result.
+**Names in the Calls:**
 
-**Time and Memory:** the last column shows time, with memory below it. Both are for one call, and memory does not count the input. The row of a constructor shows the time to build the struct and the memory it keeps.
+- **`T`:** the type of the values. It is `lng` unless you use functions of your own
+
+**Symbols in the Last Column:**
+
+- ***C*:** the number of positions, which is `hi - lo`
+- ***n*:** the number of lines
+- ***q*:** the number of points
+- ***s*:** the number of lines that are segments
+- ***w*:** the number of tree nodes that `merge` or `undo` reads or changes, or that `reserve` makes room for
 
 <table class="overview">
 <tr><th></th><th>Call</th><th>Gives</th><th>Time<br><span class="more">Memory</span></th></tr>
-<tr data-seen="0808b3b7" data-bound="S; O(n + s * log(C)), O(n * log(C) + s * log(C)^2) for trees with undo"><th rowspan="10">LiChaoTree</th><td><code>LiChaoTree&lt;&gt; t(lo, hi)</code></td><td>A tree without lines, for all whole numbers <code>x</code> in <code>[lo, hi)</code><br><span class="more">Use it when you know the range of the positions, but not the positions themselves</span></td><td class=time>O(1)<br><span class="more">O(<i>n</i> + <i>s</i> log&nbsp;<i>C</i>)<br>O(<i>n</i> log&nbsp;<i>C</i> + <i>s</i> log<sup>2</sup>&nbsp;<i>C</i>) for trees with undo</span></td></tr>
+<tr data-seen="0808b3b7" data-bound="S; O(n + s * log(C)), O(n * log(C) + s * log(C)^2) for trees with undo"><th rowspan="10">LiChaoTree</th><td><code>LiChaoTree&lt;&gt; t(lo, hi)</code></td><td>A tree without lines, for the whole numbers <code>x</code> in the range <code>[lo, hi)</code><br><span class="more">Use it when you know the range of the positions, but not the positions themselves</span></td><td class=time>O(1)<br><span class="more">O(<i>n</i> + <i>s</i> log&nbsp;<i>C</i>)<br>O(<i>n</i> log&nbsp;<i>C</i> + <i>s</i> log<sup>2</sup>&nbsp;<i>C</i>) for trees with undo</span></td></tr>
 <tr data-seen="2fc74d28"><td><code>LiChaoTree&lt;&gt;::Line f{m, b}</code></td><td>The line <code>m * x + b</code><br><code>cin &gt;&gt; f</code> reads <code>m</code> and then <code>b</code></td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="dccf0e98" data-bound="O(1); O(1)"><td><code>f.eval(x)</code><br><code class="more">T</code></td><td>The value of the line at <code>x</code></td><td class=time>O(1)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="eeb483b4" data-bound="U; O(1), O(log(C)) for trees with undo"><td><code>t.addLine({m, b})</code><br><code class="more">void</code></td><td>Adds the line <code>m * x + b</code></td><td class=time>O(log&nbsp;<i>C</i>)<br><span class="more">O(1)<br>O(log&nbsp;<i>C</i>) for trees with undo</span></td></tr>
 <tr data-seen="9781d225" data-bound="U; O(1), O(log(C)) for trees with undo"><td><code>t.addParabola(a, p, c)</code><br><code class="more">void</code></td><td>Adds the parabola <code>a * (x - p)^2 + c</code></td><td class=time>O(log&nbsp;<i>C</i>)<br><span class="more">O(1)<br>O(log&nbsp;<i>C</i>) for trees with undo</span></td></tr>
-<tr data-seen="7209a354" data-bound="O(log(C)^2); O(log(C)), O(log(C)^2) for trees with undo"><td><code>t.addSegment(l, r, {m, b})</code><br><code class="more">void</code></td><td>Adds the line <code>m * x + b</code>, which counts only at the positions <code>l</code> to <code>r - 1</code></td><td class=time>O(log<sup>2</sup>&nbsp;<i>C</i>)<br><span class="more">O(log&nbsp;<i>C</i>)<br>O(log<sup>2</sup>&nbsp;<i>C</i>) for trees with undo</span></td></tr>
-<tr data-seen="eb12f94f" data-bound="Q; O(1)"><td><code>t.query(x)</code><br><code class="more">T</code></td><td>The smallest value of all lines at <code>x</code>, or the greatest one for <code>LiChaoTree&lt;true&gt;</code><br><code>NONE</code> if no line covers <code>x</code></td><td class=time>O(log&nbsp;<i>C</i>)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="7209a354" data-bound="O(log(C)^2); O(log(C)), O(log(C)^2) for trees with undo"><td><code>t.addSegment(l, r, {m, b})</code><br><code class="more">void</code></td><td>Adds the line <code>m * x + b</code>, which counts only in the range <code>[l, r)</code></td><td class=time>O(log<sup>2</sup>&nbsp;<i>C</i>)<br><span class="more">O(log&nbsp;<i>C</i>)<br>O(log<sup>2</sup>&nbsp;<i>C</i>) for trees with undo</span></td></tr>
+<tr data-seen="9ffbcbdc" data-bound="O(w); O(w)"><td><code>t.merge(other)</code><br><code class="more">void</code></td><td>Adds all lines of the tree <code>other</code>, which must have the same <code>lo</code> and <code>hi</code></td><td class=time>O(<i>w</i>)<br><span class="more">O(<i>w</i>)</span></td></tr>
+<tr data-seen="4301c58c" data-bound="O(w); O(1)"><td><code>t.undo()</code><br><code class="more">void</code></td><td>Takes back the last call of <code>addLine</code>, <code>addParabola</code>, <code>addSegment</code>, or <code>merge</code></td><td class=time>O(<i>w</i>)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="eb12f94f" data-bound="Q; O(1)"><td><code>t.query(x)</code><br><code class="more">T</code></td><td>The smallest value of all lines at <code>x</code>, or the greatest one for <code>LiChaoTree&lt;true&gt;</code><br><code>NONE</code> if no line counts at <code>x</code></td><td class=time>O(log&nbsp;<i>C</i>)<br><span class="more">O(1)</span></td></tr>
 <tr data-seen="ac46ac18" data-bound="Q; O(1)"><td><code>t.queryParabola(a, x)</code><br><code class="more">T</code></td><td>The smallest value of all parabolas at <code>x</code>, or the greatest one for <code>LiChaoTree&lt;true&gt;</code><br><code>NONE</code> if there is no parabola</td><td class=time>O(log&nbsp;<i>C</i>)<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="9ffbcbdc" data-bound="O(w); O(w)"><td><code>t.merge(other)</code><br><code class="more">void</code></td><td>Adds all lines of another tree, which must have the same <code>lo</code> and <code>hi</code></td><td class=time>O(<i>w</i>)<br><span class="more">O(<i>w</i>)</span></td></tr>
-<tr data-seen="4301c58c" data-bound="O(w); O(1)"><td><code>t.undo()</code><br><code class="more">void</code></td><td>Takes back the last call that added something</td><td class=time>O(<i>w</i>)<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="4c9f24c5"><th rowspan="7">PerLiChaoTree</th><td><code>PerLiChaoTree&lt;&gt; p(lo, hi)</code></td><td>Version 0, which holds no lines<br><span class="more">Use it when you still need older versions after a change</span></td><td class=time>O(1)<br><span class="more">O(<i>n</i> log&nbsp;<i>C</i> + <i>s</i> log<sup>2</sup>&nbsp;<i>C</i>)</span></td></tr>
-<tr data-seen="d7787d5b" data-bound="O(w); O(w)"><td><code>p.reserve(nodes)</code><br><code class="more">void</code></td><td>Makes room for that many tree nodes, which saves time while the tree grows</td><td class=time>O(<i>w</i>)<br><span class="more">O(<i>w</i>)</span></td></tr>
-<tr data-seen="fe849327" data-bound="U; O(log(C))"><td><code>p.addLine(v, {m, b})</code><br><code class="more">int</code></td><td>Makes a new version: a copy of version <code>v</code> with the line <code>m * x + b</code><br>The number of the new version</td><td class=time>O(log&nbsp;<i>C</i>)<br><span class="more">O(log&nbsp;<i>C</i>)</span></td></tr>
-<tr data-seen="5fc93bd4" data-bound="U; O(log(C))"><td><code>p.addParabola(v, a, p, c)</code><br><code class="more">int</code></td><td>Makes a new version: a copy of version <code>v</code> with the parabola <code>a * (x - p)^2 + c</code><br>The number of the new version</td><td class=time>O(log&nbsp;<i>C</i>)<br><span class="more">O(log&nbsp;<i>C</i>)</span></td></tr>
-<tr data-seen="24695d3e" data-bound="O(log(C)^2); O(log(C)^2)"><td><code>p.addSegment(v, l, r, {m, b})</code><br><code class="more">int</code></td><td>Makes a new version: a copy of version <code>v</code> with a line for the positions <code>l</code> to <code>r - 1</code><br>The number of the new version</td><td class=time>O(log<sup>2</sup>&nbsp;<i>C</i>)<br><span class="more">O(log<sup>2</sup>&nbsp;<i>C</i>)</span></td></tr>
-<tr data-seen="3cbb3b73" data-bound="Q; O(1)"><td><code>p.query(v, x)</code><br><code class="more">T</code></td><td>The smallest value at <code>x</code> in version <code>v</code>, or the greatest one for <code>PerLiChaoTree&lt;true&gt;</code><br><code>NONE</code> if no line of the version covers <code>x</code></td><td class=time>O(log&nbsp;<i>C</i>)<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="5af4bb0c" data-bound="Q; O(1)"><td><code>p.queryParabola(v, a, x)</code><br><code class="more">T</code></td><td>The smallest value of the parabolas of version <code>v</code> at <code>x</code>, or the greatest one<br><code>NONE</code> if there is no parabola</td><td class=time>O(log&nbsp;<i>C</i>)<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="9367c279" data-bound="S; O(n + m), O(m + n * log(m) + s * log(m)^2) for trees with undo; m -&gt; q"><th rowspan="7">LiChaoTreeCompressed</th><td><code>LiChaoTreeCompressed&lt;&gt; c(points)</code></td><td>A tree without lines, for the positions in the list <code>points</code><br><span class="more">Use it when you need the id of the best line, or when the positions are very far apart</span></td><td class=time>O(<i>q</i> log&nbsp;<i>q</i>)<br><span class="more">O(<i>n</i> + <i>q</i>)<br>O(<i>q</i> + <i>n</i> log&nbsp;<i>q</i> + <i>s</i> log<sup>2</sup>&nbsp;<i>q</i>) for trees with undo</span></td></tr>
-<tr data-seen="b57c7f33" data-bound="U; O(1), O(log(m)) for trees with undo; m -&gt; q"><td><code>c.addLine({m, b})</code><br><code class="more">void</code></td><td>Adds the line <code>m * x + b</code>, whose id is the number of lines added before it</td><td class=time>O(log&nbsp;<i>q</i>)<br><span class="more">O(1)<br>O(log&nbsp;<i>q</i>) for trees with undo</span></td></tr>
-<tr data-seen="42968e98" data-bound="U; O(1), O(log(m)) for trees with undo; m -&gt; q"><td><code>c.addParabola(a, p, c)</code><br><code class="more">void</code></td><td>Adds the parabola <code>a * (x - p)^2 + c</code>, whose id is the number of those added before it</td><td class=time>O(log&nbsp;<i>q</i>)<br><span class="more">O(1)<br>O(log&nbsp;<i>q</i>) for trees with undo</span></td></tr>
-<tr data-seen="6864ced8" data-bound="O(log(m)^2); O(1), O(log(m)^2) for trees with undo; m -&gt; q"><td><code>c.addSegment(l, r, {m, b})</code><br><code class="more">void</code></td><td>Adds the line <code>m * x + b</code>, which counts only at the points <code>x</code> with <code>l &lt;= x &lt; r</code></td><td class=time>O(log<sup>2</sup>&nbsp;<i>q</i>)<br><span class="more">O(1)<br>O(log<sup>2</sup>&nbsp;<i>q</i>) for trees with undo</span></td></tr>
-<tr data-seen="c74e367e" data-bound="Q; O(1); m -&gt; q"><td><code>c.query(x)</code><br><code class="more">pair&lt;T, int&gt;</code></td><td>A pair: the smallest value of all lines at <code>x</code>, and the id of the line that has it<br>If several lines have this value, the smallest id<br>The pair (<code>NONE</code>, -1) if no line covers <code>x</code></td><td class=time>O(log&nbsp;<i>q</i>)<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="460d73a0" data-bound="Q; O(1); m -&gt; q"><td><code>c.queryParabola(a, x)</code><br><code class="more">pair&lt;T, int&gt;</code></td><td>A pair: the smallest value of all parabolas at <code>x</code>, and the id of the parabola that has it<br>The pair (<code>NONE</code>, -1) if there is no parabola</td><td class=time>O(log&nbsp;<i>q</i>)<br><span class="more">O(1)</span></td></tr>
-<tr data-seen="98c7a2a9" data-bound="O(w); O(1)"><td><code>c.undo()</code><br><code class="more">void</code></td><td>Takes back the last call that added something</td><td class=time>O(<i>w</i>)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="4c9f24c5"><th rowspan="7">PerLiChaoTree</th><td><code>PerLiChaoTree&lt;&gt; p(lo, hi)</code></td><td>A tree whose version 0 has no lines, for the whole numbers <code>x</code> in the range <code>[lo, hi)</code><br><span class="more">Use it when you still need older versions after a change</span></td><td class=time>O(1)<br><span class="more">O(<i>n</i> log&nbsp;<i>C</i> + <i>s</i> log<sup>2</sup>&nbsp;<i>C</i>)</span></td></tr>
+<tr data-seen="d7787d5b" data-bound="O(w); O(w)"><td><code>p.reserve(nodes)</code><br><code class="more">void</code></td><td>Makes room for that many tree nodes, which saves time and memory while the tree grows</td><td class=time>O(<i>w</i>)<br><span class="more">O(<i>w</i>)</span></td></tr>
+<tr data-seen="fe849327" data-bound="U; O(log(C))"><td><code>p.addLine(v, {m, b})</code><br><code class="more">int</code></td><td>Makes a new version from version <code>v</code>, with the line <code>m * x + b</code><br>Returns the number of the new version</td><td class=time>O(log&nbsp;<i>C</i>)<br><span class="more">O(log&nbsp;<i>C</i>)</span></td></tr>
+<tr data-seen="5fc93bd4" data-bound="U; O(log(C))"><td><code>p.addParabola(v, a, p, c)</code><br><code class="more">int</code></td><td>Makes a new version from version <code>v</code>, with the parabola <code>a * (x - p)^2 + c</code><br>Returns the number of the new version</td><td class=time>O(log&nbsp;<i>C</i>)<br><span class="more">O(log&nbsp;<i>C</i>)</span></td></tr>
+<tr data-seen="24695d3e" data-bound="O(log(C)^2); O(log(C)^2)"><td><code>p.addSegment(v, l, r, {m, b})</code><br><code class="more">int</code></td><td>Makes a new version from version <code>v</code>, with a line that counts only in the range <code>[l, r)</code><br>Returns the number of the new version</td><td class=time>O(log<sup>2</sup>&nbsp;<i>C</i>)<br><span class="more">O(log<sup>2</sup>&nbsp;<i>C</i>)</span></td></tr>
+<tr data-seen="3cbb3b73" data-bound="Q; O(1)"><td><code>p.query(v, x)</code><br><code class="more">T</code></td><td>The smallest value at <code>x</code> in version <code>v</code>, or the greatest one for <code>PerLiChaoTree&lt;true&gt;</code><br><code>NONE</code> if no line of version <code>v</code> counts at <code>x</code></td><td class=time>O(log&nbsp;<i>C</i>)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="5af4bb0c" data-bound="Q; O(1)"><td><code>p.queryParabola(v, a, x)</code><br><code class="more">T</code></td><td>The smallest value of all parabolas of version <code>v</code> at <code>x</code><br>The greatest value instead for <code>PerLiChaoTree&lt;true&gt;</code><br><code>NONE</code> if version <code>v</code> has no parabola</td><td class=time>O(log&nbsp;<i>C</i>)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="9367c279" data-bound="S; O(n + m), O(m + n * log(m) + s * log(m)^2) for trees with undo; m -&gt; q"><th rowspan="7">LiChaoTreeCompressed</th><td><code>LiChaoTreeCompressed&lt;&gt; c(points)</code></td><td>A tree without lines, for the positions in the list <code>points</code><br><span class="more">Use it when you need the id of the line, or when the positions are very far apart</span></td><td class=time>O(<i>q</i> log&nbsp;<i>q</i>)<br><span class="more">O(<i>n</i> + <i>q</i>)<br>O(<i>q</i> + <i>n</i> log&nbsp;<i>q</i> + <i>s</i> log<sup>2</sup>&nbsp;<i>q</i>) for trees with undo</span></td></tr>
+<tr data-seen="b57c7f33" data-bound="U; O(1), O(log(m)) for trees with undo; m -&gt; q"><td><code>c.addLine({m, b})</code><br><code class="more">void</code></td><td>Adds the line <code>m * x + b</code>, which gets the next id</td><td class=time>O(log&nbsp;<i>q</i>)<br><span class="more">O(1)<br>O(log&nbsp;<i>q</i>) for trees with undo</span></td></tr>
+<tr data-seen="42968e98" data-bound="U; O(1), O(log(m)) for trees with undo; m -&gt; q"><td><code>c.addParabola(a, p, c)</code><br><code class="more">void</code></td><td>Adds the parabola <code>a * (x - p)^2 + c</code>, which gets the next id</td><td class=time>O(log&nbsp;<i>q</i>)<br><span class="more">O(1)<br>O(log&nbsp;<i>q</i>) for trees with undo</span></td></tr>
+<tr data-seen="6864ced8" data-bound="O(log(m)^2); O(1), O(log(m)^2) for trees with undo; m -&gt; q"><td><code>c.addSegment(l, r, {m, b})</code><br><code class="more">void</code></td><td>Adds the line <code>m * x + b</code>, which counts only in the range <code>[l, r)</code>, and gets the next id</td><td class=time>O(log<sup>2</sup>&nbsp;<i>q</i>)<br><span class="more">O(1)<br>O(log<sup>2</sup>&nbsp;<i>q</i>) for trees with undo</span></td></tr>
+<tr data-seen="98c7a2a9" data-bound="O(w); O(1)"><td><code>c.undo()</code><br><code class="more">void</code></td><td>Takes back the last call of <code>addLine</code>, <code>addParabola</code>, or <code>addSegment</code></td><td class=time>O(<i>w</i>)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="c74e367e" data-bound="Q; O(1); m -&gt; q"><td><code>c.query(x)</code><br><code class="more">pair&lt;T, int&gt;</code></td><td>A pair: the smallest value of all lines at <code>x</code>, and the id of the line that has it<br>The greatest value instead for <code>LiChaoTreeCompressed&lt;true&gt;</code><br>If several lines have this value, the smallest of their ids<br>The pair (<code>NONE</code>, -1) if no line counts at <code>x</code></td><td class=time>O(log&nbsp;<i>q</i>)<br><span class="more">O(1)</span></td></tr>
+<tr data-seen="460d73a0" data-bound="Q; O(1); m -&gt; q"><td><code>c.queryParabola(a, x)</code><br><code class="more">pair&lt;T, int&gt;</code></td><td>A pair: the smallest value of all parabolas at <code>x</code>, and the id of the parabola that has it<br>The greatest value instead for <code>LiChaoTreeCompressed&lt;true&gt;</code><br>The pair (<code>NONE</code>, -1) if there is no parabola</td><td class=time>O(log&nbsp;<i>q</i>)<br><span class="more">O(1)</span></td></tr>
 </table>
 
 ### Lite Forms
 
-The short versions stand in `021-lichao_lite.hpp`, one for each struct. You write the type of the values in the angle brackets, and you give `m` and `b` without braces. The results and the times are the same.
+These versions are shorter, so you can type them by hand. They stand in `021-lichao_lite.hpp` and need only one other file, the template `01-template.hpp`. Results and times are the same unless the table says otherwise.
+
+You write the type of the values in the angle brackets, and you pass `m` and `b` without braces.
 
 ```cpp
-// Add the lines 2x + 1 and -x + 4, and ask for the smallest value at x = 5.
+// Make a tree for the positions from -10 to 10, and add the lines 2 * x + 1 and -x + 4.
+// At x = 5, they have the values 11 and -1. Find the smaller one.
 LiChaoTreeLite<lng> tl(-10, 11);
 tl.addLine(2, 1);
 tl.addLine(-1, 4);
@@ -211,8 +260,12 @@ namespace lichao_detail {
 
 <table class="overview">
 <tr><th></th><th>To Use</th><th>Paste From Top to Bottom</th></tr>
-<tr><th rowspan="1">This File</th><td><code>LiChaoTree</code><br><code>PerLiChaoTree</code><br><code>LiChaoTreeCompressed</code></td><td><ol><li>In <code>lichao_detail</code>: <code>Line</code> <span class="more">7–16</span>, <code>NONE</code> <span class="more">18–19</span>, <code>better</code> <span class="more">21–22</span>, <code>plusSquare</code> <span class="more">25–28</span>, <code>query</code> <span class="more">31–42</span>, <code>print</code> <span class="more">45–48</span>, <code>view</code> <span class="more">51–57</span></li><li><code>LiChaoTree</code> <span class="more">62–172</span> or <code>PerLiChaoTree</code> <span class="more">176–256</span> or <code>LiChaoTreeCompressed</code> <span class="more">260–368</span></li></ol></td></tr>
-<tr><th rowspan="1">Lite File</th><td><code>LiChaoTreeLite</code><br><code>PerLiChaoTreeLite</code><br><code>LiChaoTreeCompressedLite</code></td><td><ol><li><code>LiChaoTreeLite</code> <span class="more">7–102</span> or <code>PerLiChaoTreeLite</code> <span class="more">106–187</span> or <code>LiChaoTreeCompressedLite</code> <span class="more">191–286</span></li></ol></td></tr>
+<tr><th rowspan="3">This File</th><td><code>LiChaoTree</code></td><td><ol><li>In <code>lichao_detail</code>: <code>Line</code> <span class="more">7–16</span>, <code>NONE</code> <span class="more">18–19</span>, <code>better</code> <span class="more">21–22</span>, <code>plusSquare</code> <span class="more">25–28</span>, <code>query</code> <span class="more">31–42</span>, <code>print</code> <span class="more">45–48</span>, <code>view</code> <span class="more">51–57</span></li><li><code>LiChaoTree</code> <span class="more">62–172</span></li></ol></td></tr>
+<tr><td><code>PerLiChaoTree</code></td><td><ol><li>In <code>lichao_detail</code>: <code>Line</code> <span class="more">7–16</span>, <code>NONE</code> <span class="more">18–19</span>, <code>better</code> <span class="more">21–22</span>, <code>plusSquare</code> <span class="more">25–28</span>, <code>query</code> <span class="more">31–42</span>, <code>print</code> <span class="more">45–48</span>, <code>view</code> <span class="more">51–57</span></li><li><code>PerLiChaoTree</code> <span class="more">176–256</span></li></ol></td></tr>
+<tr><td><code>LiChaoTreeCompressed</code></td><td><ol><li>In <code>lichao_detail</code>: <code>Line</code> <span class="more">7–16</span>, <code>NONE</code> <span class="more">18–19</span>, <code>better</code> <span class="more">21–22</span>, <code>plusSquare</code> <span class="more">25–28</span>, <code>query</code> <span class="more">31–42</span>, <code>print</code> <span class="more">45–48</span>, <code>view</code> <span class="more">51–57</span></li><li><code>LiChaoTreeCompressed</code> <span class="more">260–368</span></li></ol></td></tr>
+<tr><th rowspan="3">Lite File</th><td><code>LiChaoTreeLite</code></td><td><ol><li><code>LiChaoTreeLite</code> <span class="more">7–102</span></li></ol></td></tr>
+<tr><td><code>PerLiChaoTreeLite</code></td><td><ol><li><code>PerLiChaoTreeLite</code> <span class="more">106–187</span></li></ol></td></tr>
+<tr><td><code>LiChaoTreeCompressedLite</code></td><td><ol><li><code>LiChaoTreeCompressedLite</code> <span class="more">191–286</span></li></ol></td></tr>
 </table>
 
 </details>
@@ -247,7 +300,7 @@ Package DS11. Rewrite of the unchanged legacy extraction (`OLD/algorithms.cpp:39
   - Tie rule: `better` is strict on the computed values, so of two equal computed values the stored function stays (in the compressed tree the smaller id, Smallest Id), and `query` returns the computed value of a stored function covering `x` (with its id in the compressed tree), the best computed value on the root path.
 - Rounding can break single crossing near a crossing, so a function may move down the wrong side of a node. The answer is still within `((2 + 4 R) L + 1) E` of the exact optimum.
   - Here E bounds the rounding error of one evaluation (about 1.5 eps (abs(m x) + abs(b)) at most, eps of `T`, for the largest such value over the stored functions and the coordinates), L is the number of levels (at most bit_width(C) + 1, or bit_width(bit_ceil(m)) + 1 in the compressed tree),
-  - and R is 1 for `LiChaoTree` and `PerLiChaoTree` and, for `LiChaoTreeCompressed`, the largest (xs[r - 1] - xs[md]) / (xs[md] - xs[l]) over its nodes [l, r) with md the node's middle point (1 for equally spaced points, large for clustered ones).
+  - R is 1 for `LiChaoTree` and `PerLiChaoTree` and, for `LiChaoTreeCompressed`, the largest (xs[r - 1] - xs[md]) / (xs[md] - xs[l]) over its nodes [l, r) with md the node's middle point (1 for equally spaced points, large for clustered ones).
 - Argument: a function f leaves a node to the side away from `x` only when it is computed better than the function g continuing toward `x` at the left end l and computed worse at the middle md.
   - So the exact f - g is below 2 E at l and at least -2 E at md; being linear, it is at least -2 E on [l, md] and at least -(2 + 4 R) E on the right part, where (x - md) / (md - l) <= R (for the integer range, x <= r - 1 and md - l = floor((r - l) / 2) give R = 1).
   - Later losers at the same node compare through the same computed values, so the loss at a node does not add up, and following the optimum down the root path of `x` loses at most that much per level; the returned computed value lies within E of its exact value.
@@ -283,9 +336,9 @@ Under `NDEBUG`, termination still holds. With `lo >= hi` every segment is empty,
   - `merge(o)`: inserts every function stored in a node of `o` at that node's position in `*this`, creating the path, so a function only moves down. Asserts `this != &o` and equal domains; `o` is unchanged. Cost: O(nodes of o) plus one step per level a function moves down, at most log(C) per function over its lifetime.
   - `undo()`: needs `UNDO = true` (`static_assert`). Reverts the latest `addLine`, `addSegment` or `merge` not yet reverted, restoring every node write and removing the nodes and functions it added, in O(writes of that call). Asserts there is a call to revert; under `NDEBUG` it returns.
 - **Cost:**
-  - `merge`: Merging the smaller tree into the larger (`std::swap` the objects first) gives O(N (log(N) + log(C))) over a tree DP of N functions (OI Wiki). Copying node by node keeps trees independent objects (user decision 2026-10-28, against one shared node pool). Trees own separate node arrays, so `merge` copies `o` node by node: merging a large accumulated tree into each new small one costs Θ(N^2) node copies, and callers merge the smaller tree into the larger. OI Wiki's pointer-sharing merge is O(N log(C)) in any order but needs one node pool for all trees.
+  - `merge`: Merging the smaller tree into the larger (`std::swap` the objects first) gives O(N * (log(N) + log(C))) over a tree DP of N functions (OI Wiki). Copying node by node keeps trees independent objects (user decision 2026-10-28, against one shared node pool). Trees own separate node arrays, so `merge` copies `o` node by node: merging a large accumulated tree into each new small one costs Θ(N^2) node copies, and callers merge the smaller tree into the larger. OI Wiki's pointer-sharing merge is O(N * log(C)) in any order but needs one node pool for all trees.
   - With `UNDO`, each call records its sizes and every node write logs `(slot, old value)`: at most log(C) + 1 pairs per line, O(log(C)^2) per segment and O(nodes of o + moves) per merge.
-  - Memory: O(n + s log(C)) `int` triples for n calls with s segments, plus the log.
+  - Memory: O(n + s * log(C)) `int` triples for n calls with s segments, plus the log.
 - **Algorithm:** Protected helpers: `newNode` (appends a node), `set` (a logged node write), `save` (the sizes an `undo` restores), `better`, `descend` (the insertion of one function into a subtree), `segment` (the nodes a segment covers) and `absorb` (the descent of `merge`).
 
 ### PerLiChaoTree
@@ -303,7 +356,7 @@ Under `NDEBUG`, termination still holds. With `lo >= hi` every segment is empty,
 
 - **Input:**
   - `LiChaoTreeCompressed<MAX = false, UNDO = false, F = Line>`. Kept beside `LiChaoTree` for its other domain, a known point set instead of an integer range (`03-cpp.md`, One API per Operation; `duplicates.md`, Recorded Decisions, Keeps).
-  - `LiChaoTreeCompressed(xs)`: sorts and deduplicates the m query points in O(m log(m)). The tree is a perfect binary tree over `sz = bit_ceil(max(m, 1))` leaves, padded with the largest point; functions are evaluated only at real points. An empty point set is allowed and then admits no query.
+  - `LiChaoTreeCompressed(xs)`: sorts and deduplicates the m query points in O(m * log(m)). The tree is a perfect binary tree over `sz = bit_ceil(max(m, 1))` leaves, padded with the largest point; functions are evaluated only at real points. An empty point set is allowed and then admits no query.
 - **Methods:**
   - `addLine(f)`: O(log(m)). `addSegment(l, r, f)`: `f` covers the points `x` with `l <= x < r`, O(log(m)^2).
   - `query(x)`: asserts that `x` is a point. Returns `{value, line id}`, where the id is the index in `fs` (insertion order of the `addLine` and `addSegment` calls not undone) of the function attaining the optimum with the smallest id among those covering `x` (Smallest Id); or `{NONE, -1}`.
@@ -453,4 +506,4 @@ None.
 - 2026-12-21: DS11 follow-ups: real slopes (`Line<T>`, Lite coordinates `lng` with `T` values, the bound of Floating Values) and the parabola reduction; tests added for both. From the completeness sweep of the same day (user decisions): the smallest-id tie rule of the compressed trees and the parabola wrappers of every tree over lines.
 - 2026-12-22: `/finish` DS11: a full `@reviewer` audit (no wrong answer) found the parabola wrappers overflowing `T` in `a * p^2` and `a * x^2` on in-domain inputs; both now go through `lichao_detail::plusSquare` (`lll` for integer `T`; the Lite forms' `W`), with the test `parabolaWide`. The helper `node` became `newNode`, since grab tied the recorder's `out.node` to it; five version probes added; documentation corrected (fetch dates, midpoint, grab counts, superseded runs). Final checks passed (Commands and Results).
 - 2026-12-22: SUP24 added English names to the search aliases (`grab --find`); no code or test change.
-- 2026-12-23: SUP51: the Overview, and the rest of this document in the shape of `02-structure.md` (Header Documents); the header and its Lite forms are unchanged. The boundaries under Limits and Handoffs moved to Contracts (Scope). Its first reader read 68 items and failed 3; the second read the 8 changed items and failed none. No reader has seen the new wording of what later reviews corrected ([00-layout.md](<../../96-Local Testing/Docs/00-layout.md>), One-Pass Tests).
+- 2026-12-23: SUP51: the Overview, and the rest of this document in the shape of `02-structure.md` (Header Documents); the header and its Lite forms are unchanged. The boundaries under Limits and Handoffs moved to Contracts (Scope). The Overview was rewritten on 2026-12-24 after the user's review. Its first reader read 94 items and failed none, with all tasks right; the last read 6 later changes and failed none. Readers saw all of its text ([00-layout.md](<../../96-Local Testing/Docs/00-layout.md>), One-Pass Tests).
