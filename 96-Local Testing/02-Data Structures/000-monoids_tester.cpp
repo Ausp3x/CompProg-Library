@@ -245,17 +245,20 @@ namespace {
             return tuple(g, LCM ? m : 0, lng(r - l));}
         static bool ok(const auto &k, lng t) { return std::get<0>(k) % max<lng>(1, t % 7) == 0; }
     };
+    // The larger of two values, or the smaller one for the Min forms.
+    template<bool MIN> lng pick(lng x, lng y) { return MIN ? min(x, y) : max(x, y); }
+    template<bool MIN>
     tuple<lng, lng, lng, lng, lng> kadane(const vector<lng> &a, int l, int r) {
         if (l == r) { return tuple(lng(0), lng(0), lng(0), lng(0), lng(0)); }
         lng sum = 0, pre = a[l], suf = a[r - 1], best = a[l];
         for (int i = l; i < r; ++i) {
-            sum += a[i]; pre = max(pre, sum);
+            sum += a[i]; pre = pick<MIN>(pre, sum);
             lng s = 0;
-            for (int j = i; j < r; ++j) { s += a[j]; best = max(best, s); }}
-        for (lng i = r - 1, s = 0; i >= l; --i) { s += a[i]; suf = max(suf, s); }
+            for (int j = i; j < r; ++j) { s += a[j]; best = pick<MIN>(best, s); }}
+        for (lng i = r - 1, s = 0; i >= l; --i) { s += a[i]; suf = pick<MIN>(suf, s); }
         return tuple(sum, pre, suf, best, lng(r - l));}
-    struct AssignMaxSubarray {
-        using A = RangeAssignRangeMaxSubarray<lng>; using V = lng;
+    template<bool MIN> struct AssignMaxSubarray {
+        using A = std::conditional_t<MIN, RangeAssignRangeMinSubarray<lng>, RangeAssignRangeMaxSubarray<lng>>; using V = lng;
         static V value(Rng &rng) { return rnd(rng, -6, 6); }
         static A::F draw(Rng &rng, vector<V> &a, int l, int r) {
             if (rng() % 4 == 0) { return A::id(); }
@@ -264,8 +267,8 @@ namespace {
             return A::assign(x);}
         static A::S leaf(int, V v) { return A::leaf(v); }
         static auto key(const A::S &s) { return s.len ? tuple(s.sum, s.pre, s.suf, s.best, s.len) : tuple(lng(0), lng(0), lng(0), lng(0), lng(0)); }
-        static auto expect(const vector<V> &a, int l, int r) { return kadane(a, l, r); }
-        static bool ok(const auto &k, lng t) { return std::get<4>(k) == 0 || std::get<3>(k) <= t; }
+        static auto expect(const vector<V> &a, int l, int r) { return kadane<MIN>(a, l, r); }
+        static bool ok(const auto &k, lng t) { return std::get<4>(k) == 0 || (MIN ? std::get<3>(k) >= t : std::get<3>(k) <= t); }
     };
     tuple<int, int, lng> runs(const vector<int> &a, int l, int r) {
         if (l == r) { return tuple(0, 0, lng(0)); }
@@ -605,29 +608,28 @@ namespace {
         static auto key(const M::S &s) { return tuple(s.cnt ? s.x : 0, s.cnt); }
         static auto expect(const vector<V> &a, int l, int r) { return AddCount<MAX>::expect(a, l, r); }
     };
-    struct Max2P {
-        using M = Max2<lng>; using V = lng;
+    template<bool MIN> struct Max2P {
+        using M = std::conditional_t<MIN, Min2<lng>, Max2<lng>>; using V = lng;
         static V value(Rng &rng) { return rnd(rng, -3, 3); }
         static M::S leaf(int, V v) { return M::leaf(v); }
         static auto key(const M::S &s) { return tuple(s.c1 ? s.x1 : 0, s.c1, s.c2 ? s.x2 : 0, s.c2); }
         static auto expect(const vector<V> &a, int l, int r) {
             map<lng, lng> cnt;
             for (int i = l; i < r; ++i) { ++cnt[a[i]]; }
-            auto it = cnt.rbegin();
-            lng x1 = 0, c1 = 0, x2 = 0, c2 = 0;
-            if (it != cnt.rend()) { x1 = it->first; c1 = it->second; ++it; }
-            if (it != cnt.rend()) { x2 = it->first; c2 = it->second; }
-            return tuple(x1, c1, x2, c2);}
+            vector<pair<lng, lng>> best(cnt.begin(), cnt.end());
+            if (!MIN) { reverse(best.begin(), best.end()); }
+            best.resize(max<size_t>(best.size(), 2));
+            return tuple(best[0].first, best[0].second, best[1].first, best[1].second);}
     };
-    struct MaxSubarrayP {
-        using M = MaxSubarray<lng>; using V = lng;
+    template<bool MIN> struct MaxSubarrayP {
+        using M = std::conditional_t<MIN, MinSubarray<lng>, MaxSubarray<lng>>; using V = lng;
         static V value(Rng &rng) { return rnd(rng, -6, 6); }
         static M::S leaf(int, V v) { return M::leaf(v); }
-        static auto key(const M::S &s) { return AssignMaxSubarray::key(s); }
-        static auto expect(const vector<V> &a, int l, int r) { return kadane(a, l, r); }
+        static auto key(const M::S &s) { return AssignMaxSubarray<MIN>::key(s); }
+        static auto expect(const vector<V> &a, int l, int r) { return kadane<MIN>(a, l, r); }
     };
-    struct MaxGainP {
-        using M = MaxGain<lng>; using V = lng;
+    template<bool MIN> struct MaxGainP {
+        using M = std::conditional_t<MIN, MinGain<lng>, MaxGain<lng>>; using V = lng;
         static V value(Rng &rng) { return rnd(rng, -9, 9); }
         static M::S leaf(int, V v) { return M::leaf(v); }
         static auto key(const M::S &s) { return s.mx < s.mn ? tuple(lng(0), lng(0), lng(0), false) : tuple(s.mn, s.mx, s.best, true); }
@@ -635,7 +637,7 @@ namespace {
             if (l == r) { return tuple(lng(0), lng(0), lng(0), false); }
             lng best = 0;
             for (int i = l; i < r; ++i) {
-                for (int j = i; j < r; ++j) { best = max(best, a[j] - a[i]); }}
+                for (int j = i; j < r; ++j) { best = MIN ? min(best, a[j] - a[i]) : max(best, a[j] - a[i]); }}
             return tuple(*std::min_element(a.begin() + l, a.begin() + r), *std::max_element(a.begin() + l, a.begin() + r), best, true);}
     };
     struct RunCountP {
@@ -682,9 +684,9 @@ namespace {
             return c;}
     };
     using MatrixP = MatrixPOf<mint>;
-    struct MaxPlusP {
-        using M = MaxPlusMatrix<lng, 3>; using V = Mat;
-        static constexpr lng NO = std::numeric_limits<lng>::lowest();
+    template<bool MIN> struct MaxPlusP {
+        using M = std::conditional_t<MIN, MinPlusMatrix<lng, 3>, MaxPlusMatrix<lng, 3>>; using V = Mat;
+        static constexpr lng NO = MIN ? LLONG_MAX : LLONG_MIN;
         static V value(Rng &rng) { V m; for (auto &row : m) { for (lng &x : row) { x = rng() % 4 ? rnd(rng, -9, 9) : NO; }} return m; }
         static M::S leaf(int, const V &v) { return v; }
         static Mat key(const M::S &s) { return s; }
@@ -698,7 +700,7 @@ namespace {
                     for (int j = 0; j < 3; ++j) {
                         d[i][j] = NO;
                         for (int t = 0; t < 3; ++t) {
-                            if (c[i][t] != NO && a[k][t][j] != NO) { d[i][j] = max(d[i][j], c[i][t] + a[k][t][j]); }}}}
+                            if (c[i][t] != NO && a[k][t][j] != NO) { d[i][j] = pick<MIN>(d[i][j], c[i][t] + a[k][t][j]); }}}}
                 c = d;}
             return c;}
     };
@@ -901,8 +903,8 @@ namespace {
     };
 
     // Acted specs whose raw values carry more than the number: a weight, or the history a point set restarts.
-    template<int K> struct AddTopKCount {
-        using A = RangeAddRangeTopKCount<lng, K>; using V = pair<lng, lng>;
+    template<int K, typename Less = std::less<lng>> struct AddTopKCount {
+        using A = RangeAddRangeTopKCount<lng, K, Less>; using V = pair<lng, lng>;
         static V value(Rng &rng) { lng x = rnd(rng, -3, 3); return {x, rng() % 2 ? 1 : rnd(rng, 0, 5)}; }
         static A::F draw(Rng &rng, vector<V> &a, int l, int r) {
             lng x = rnd(rng, -2, 2);
@@ -914,31 +916,35 @@ namespace {
             for (int i = 0; i < s.size; ++i) { res.push_back({s.x[i], s.cnt[i]}); }
             return res;}
         static vector<V> expect(const vector<V> &a, int l, int r) {
-            map<lng, lng, std::greater<lng>> weight;
+            map<lng, lng> weight;
             for (int i = l; i < r; ++i) { weight[a[i].first] += a[i].second; }
             vector<V> res(weight.begin(), weight.end());
+            if (Less()(0, 1)) { reverse(res.begin(), res.end()); }
             res.resize(min<size_t>(res.size(), K));
             return res;}
-        static bool ok(const vector<V> &k, lng t) { return k.empty() || k[0].first <= t; }
+        static bool ok(const vector<V> &k, lng t) { return k.empty() || !Less()(t, k[0].first); }
     };
-    // V = (value, the largest value it has had).
-    template<bool ASSIGN> struct HistoricMax {
-        using A = std::conditional_t<ASSIGN, RangeAddAssignRangeMaxHistoricMax<lng>, RangeAddRangeHistoricMax<lng>>;
+    // V = (value, the largest value it has had, for MIN the smallest).
+    template<bool ASSIGN, bool MIN> struct HistoricMax {
+        using ForMax = std::conditional_t<ASSIGN, RangeAddAssignRangeMaxHistoricMax<lng>, RangeAddRangeHistoricMax<lng>>;
+        using ForMin = std::conditional_t<ASSIGN, RangeAddAssignRangeMinHistoricMin<lng>, RangeAddRangeHistoricMin<lng>>;
+        using A = std::conditional_t<MIN, ForMin, ForMax>;
         using V = pair<lng, lng>;
         static V value(Rng &rng) { lng x = rnd(rng, -9, 9); return {x, x}; }
         static A::F draw(Rng &rng, vector<V> &a, int l, int r) {
             bool assign = ASSIGN && rng() % 3 == 0;
             lng x = rnd(rng, -6, 6);
-            for (int i = l; i < r; ++i) { a[i].first = assign ? x : a[i].first + x; a[i].second = max(a[i].second, a[i].first); }
+            for (int i = l; i < r; ++i) { a[i].first = assign ? x : a[i].first + x; a[i].second = pick<MIN>(a[i].second, a[i].first); }
             if constexpr (ASSIGN) { if (assign) { return A::assign(x); }}
             return A::add(x);}
         static A::S leaf(int, V v) { return A::leaf(v.first); }
         static auto key(const A::S &s) { return tuple(s.x, s.h); }
         static auto expect(const vector<V> &a, int l, int r) {
-            tuple res(A::LOW, A::LOW);
-            for (int i = l; i < r; ++i) { res = tuple(max(std::get<0>(res), a[i].first), max(std::get<1>(res), a[i].second)); }
+            const lng NO = MIN ? LLONG_MAX : LLONG_MIN;
+            tuple res(NO, NO);
+            for (int i = l; i < r; ++i) { res = tuple(pick<MIN>(std::get<0>(res), a[i].first), pick<MIN>(std::get<1>(res), a[i].second)); }
             return res;}
-        static bool ok(const auto &k, lng t) { return std::get<0>(k) <= t; }
+        static bool ok(const auto &k, lng t) { return MIN ? std::get<0>(k) >= t : std::get<0>(k) <= t; }
     };
     // V = (value, the sum of its values at the ticks that covered it).
     struct HistoricSum {
@@ -1283,6 +1289,14 @@ namespace {
         using B = RangeAddAssignRangeMaxHistoricMax<lng>;
         run(A(), {A::add(TOP), A::add(-TOP)}, {{{-TOP, 0}, {-1, TOP - 1}, {0, TOP}}});
         run(B(), {B::add(TOP), B::assign(-TOP), B::add(TOP)}, {{{0, 0}, {0, TOP - 1}, {0, TOP}}});
+        auto low = [&]<typename L>(L, const vector<typename L::F> &steps, const array<pair<lng, lng>, 3> &want) {
+            LazySegmentTree<L> t(vector{L::leaf(TOP - 1), L::leaf(1), L::leaf(0)});
+            for (const auto &f : steps) { t.apply(0, 3, f); }
+            for (int i = 0; i < 3; ++i) { checkEqual(pair(t.get(i).x, t.get(i).h), want[i], "Min get(" + show(i) + ")"); }};
+        using C = RangeAddRangeHistoricMin<lng>;
+        using D = RangeAddAssignRangeMinHistoricMin<lng>;
+        low(C(), {C::add(-TOP), C::add(TOP)}, {{{TOP - 1, -1}, {1, 1 - TOP}, {0, -TOP}}});
+        low(D(), {D::add(-TOP), D::assign(TOP - 1), D::add(-TOP)}, {{{-1, -1}, {-1, 1 - TOP}, {-1, -TOP}}});
         checkEqual(pair(Maps<MonoidAction<Max<lng>>>, Maps<MonoidAction<Assign<lng>>>), pair(false, true), "MonoidAction maps with eval only");
         // The action, not the type of the literal, decides the type of the value.
         DualSegmentTree<MonoidAction<AffineComposite<lng>>> affine(4);
@@ -1376,6 +1390,7 @@ namespace {
     template<typename T> using TopKOn = RangeAddRangeTopKCount<T, 2>;
     template<typename T> using MatrixOn = MatrixProduct<T, 2>;
     template<typename T> using MaxPlusOn = MaxPlusMatrix<T, 2>;
+    template<typename T> using MinPlusOn = MinPlusMatrix<T, 2>;
     template<typename T> using SquaresOn = RangeAffineRangeSumSquares<T>;
     template<typename T> using PowersOn = RangeAffineRangePowerSums<T, 3>;
     void narrows(Rng &rng) {
@@ -1396,8 +1411,11 @@ namespace {
         narrow<RangeArithmeticAddRangeSum>(rng, "RangeArithmeticAddRangeSum", indexLeaf,
             []<typename T>(auto a, T, int kind, lng x, lng y) { return a.progression(kind, T(y), T(x)); },
             [](const auto &s) { return tuple(lng(s.sum), lng(s.len), lng(s.idx)); });
+        narrow<RangeAddRangeHistoricMin>(rng, "RangeAddRangeHistoricMin", plainLeaf, add, history);
         narrow<RangeAddRangeHistoricMax>(rng, "RangeAddRangeHistoricMax", plainLeaf, add, history);
         narrow<RangeAddAssignRangeMaxHistoricMax>(rng, "RangeAddAssignRangeMaxHistoricMax", plainLeaf,
+            []<typename T>(auto a, T, int kind, lng, lng y) { return kind ? a.add(T(y)) : a.assign(T(y)); }, history);
+        narrow<RangeAddAssignRangeMinHistoricMin>(rng, "RangeAddAssignRangeMinHistoricMin", plainLeaf,
             []<typename T>(auto a, T, int kind, lng, lng y) { return kind ? a.add(T(y)) : a.assign(T(y)); }, history);
         narrow<RangeAddRangeHistoricSum>(rng, "RangeAddRangeHistoricSum", plainLeaf,
             []<typename T>(auto a, T, int kind, lng, lng y) { return kind ? a.add(T(y)) : a.tick(); },
@@ -1412,8 +1430,9 @@ namespace {
             []<typename T>(auto a, T, int, lng x) { return a.leaf(T(x % 2), T(x)); },
             []<typename T>(auto a, T, int kind, lng x, lng y) { return kind ? a.assign(T(x), T(y)) : a.id(); },
             [](const auto &s) { return tuple(lng(s.a), lng(s.b), s.len); });
-        narrow<RangeAssignRangeMaxSubarray>(rng, "RangeAssignRangeMaxSubarray", plainLeaf, assign,
-            [](const auto &s) { return tuple(lng(s.sum), lng(s.pre), lng(s.suf), lng(s.best), s.len); });
+        auto subarray = [](const auto &s) { return tuple(lng(s.sum), lng(s.pre), lng(s.suf), lng(s.best), s.len); };
+        narrow<RangeAssignRangeMaxSubarray>(rng, "RangeAssignRangeMaxSubarray", plainLeaf, assign, subarray);
+        narrow<RangeAssignRangeMinSubarray>(rng, "RangeAssignRangeMinSubarray", plainLeaf, assign, subarray);
         auto pairOf = [](const auto &s) { return tuple(lng(s[0]), lng(s[1])); };
         narrow<LinearOn>(rng, "RangeLinearRangeSum<2>", []<typename T>(auto, T, int, lng x) { return array<T, 2>{T(1), T(x)}; },
             []<typename T>(auto, T, int, lng x, lng y) { return array<array<T, 2>, 2>{array<T, 2>{T(1), T(0)}, array<T, 2>{T(y), T(x)}}; }, pairOf);
@@ -1424,10 +1443,11 @@ namespace {
             res[0][1] = T(x % 2); res[1][0] = T(x > 0); res[1][1] = T(i % 2);
             return res;};
         auto matrixView = [](const auto &s) {
-            auto at = [](auto v) { return v == std::numeric_limits<decltype(v)>::lowest() ? -99999 : lng(v); };
+            auto at = [](auto v) { return v == std::numeric_limits<decltype(v)>::lowest() ? -99999 : v == std::numeric_limits<decltype(v)>::max() ? 99999 : lng(v); };
             return tuple(at(s[0][0]), at(s[0][1]), at(s[1][0]), at(s[1][1]));};
         narrow<MatrixOn>(rng, "MatrixProduct<2>", matrixLeaf, nullptr, matrixView);
         narrow<MaxPlusOn>(rng, "MaxPlusMatrix<2>", matrixLeaf, nullptr, matrixView);
+        narrow<MinPlusOn>(rng, "MinPlusMatrix<2>", matrixLeaf, nullptr, matrixView);
         context = "unsigned clamp";
         using M = AddChminChmax<uint>;
         using A = RangeAddChminChmaxRangeMinMax<uint>;
@@ -1470,7 +1490,8 @@ int main(int argc, char **argv) {
         preset<SumMinMaxIndex>(rng, "RangeAffineRangeSumMinMaxIndex");
         preset<AssignSum>(rng, "RangeAssignRangeSum");
         preset<AssignComposite>(rng, "RangeAssignRangeComposite");
-        acted<AssignMaxSubarray>(rng, "RangeAssignRangeMaxSubarray");
+        acted<AssignMaxSubarray<false>>(rng, "RangeAssignRangeMaxSubarray");
+        acted<AssignMaxSubarray<true>>(rng, "RangeAssignRangeMinSubarray");
         acted<AssignRunCount>(rng, "RangeAssignRangeRunCount");
         preset<Arithmetic>(rng, "RangeArithmeticAddRangeSum");
         preset<AndOrXor<>>(rng, "RangeAndOrXorRangeAndOrXor");
@@ -1492,9 +1513,10 @@ int main(int argc, char **argv) {
         plain<GcdP>(rng, "Gcd"); plain<LcmP>(rng, "Lcm"); plain<AffineP>(rng, "AffineComposite"); plain<ClampP>(rng, "AddChminChmax");
         plain<BitwiseP>(rng, "BitwiseComposite"); plain<IndexP<false, false>>(rng, "MinIndex"); plain<IndexP<true, false>>(rng, "MaxIndex");
         plain<IndexP<false, true>>(rng, "Opposite<MinIndex> (rightmost)"); plain<CountP<false>>(rng, "MinCount"); plain<CountP<true>>(rng, "MaxCount");
-        plain<Max2P>(rng, "Max2"); plain<MaxSubarrayP>(rng, "MaxSubarray"); plain<MaxGainP>(rng, "MaxGain"); plain<RunCountP>(rng, "RunCount");
+        plain<Max2P<false>>(rng, "Max2"); plain<Max2P<true>>(rng, "Min2");
+        plain<MaxSubarrayP<false>>(rng, "MaxSubarray"); plain<MaxSubarrayP<true>>(rng, "MinSubarray"); plain<MaxGainP<false>>(rng, "MaxGain"); plain<MaxGainP<true>>(rng, "MinGain"); plain<RunCountP>(rng, "RunCount");
         plain<LongestRunP>(rng, "LongestRun"); plain<BracketP>(rng, "BracketBalance"); plain<MatrixP>(rng, "MatrixProduct<3>");
-        plain<MaxPlusP>(rng, "MaxPlusMatrix<3>"); plain<MajorityP>(rng, "MajorityVote"); plain<LambdaP>(rng, "Monoid lambda");
+        plain<MaxPlusP<false>>(rng, "MaxPlusMatrix<3>"); plain<MaxPlusP<true>>(rng, "MinPlusMatrix<3>"); plain<MajorityP>(rng, "MajorityVote"); plain<LambdaP>(rng, "Monoid lambda");
         plain<CapturingP>(rng, "Monoid capturing lambda (mod " + show(runtimeMod) + ")"); plain<PairP>(rng, "PairMonoid<Sum,Max>");
         plain<ArrayP>(rng, "ArrayMonoid<Min,3>"); plain<StringP<true>>(rng, "Opposite<concat>"); plain<StringP<false>>(rng, "Reversible<concat>");
         monoidActions(rng);
@@ -1506,13 +1528,15 @@ int main(int argc, char **argv) {
         plain<AssignP>(rng, "Assign"); plain<FloorDivP>(rng, "AddFloorDivComposite"); plain<PermutationP<5>>(rng, "PermutationComposite<5>");
         plain<TableP>(rng, "TableMonoid (maps of 3 points)"); plain<OptionalP>(rng, "OptionalMonoid (stateful semigroup)");
         plain<PrefixP<SumP, Max<lng>>>(rng, "PrefixFold<Sum,Max>");
-        plain<PrefixP<MaxPlusP, ArrayMonoid<ArrayMonoid<Max<lng>, 3>, 3>>>(rng, "PrefixFold<MaxPlusMatrix,Max>");
+        plain<PrefixP<MaxPlusP<false>, ArrayMonoid<ArrayMonoid<Max<lng>, 3>, 3>>>(rng, "PrefixFold<MaxPlusMatrix,Max>");
         floorDivs(rng);
         monoidPowers(rng);
         laws<AddTopKCount<1>>(rng, "RangeAddRangeTopKCount<1>");
         acted<AddTopKCount<3>>(rng, "RangeAddRangeTopKCount<3>");
-        acted<HistoricMax<false>>(rng, "RangeAddRangeHistoricMax");
-        acted<HistoricMax<true>>(rng, "RangeAddAssignRangeMaxHistoricMax");
+        acted<AddTopKCount<3, std::greater<lng>>>(rng, "RangeAddRangeTopKCount<3,greater>");
+        acted<HistoricMax<false, false>>(rng, "RangeAddRangeHistoricMax"); acted<HistoricMax<false, true>>(rng, "RangeAddRangeHistoricMin");
+        acted<HistoricMax<true, false>>(rng, "RangeAddAssignRangeMaxHistoricMax");
+        acted<HistoricMax<true, true>>(rng, "RangeAddAssignRangeMinHistoricMin");
         acted<HistoricSum>(rng, "RangeAddRangeHistoricSum");
         laws<AffinePowers<1>>(rng, "RangeAffineRangePowerSums<1>");
         acted<AffinePowers<5>>(rng, "RangeAffineRangePowerSums<5>");

@@ -143,21 +143,23 @@ struct MinCount {
 template<typename T> using MaxCount = MinCount<T, std::greater<T>>;
 
 // T: O(1) per call; M: O(1)
-template<typename T>
+// D: Less a strict weak order
+template<typename T, typename Less = std::less<T>>
 struct Max2 {
-    // x1 = the largest value, c1 times; x2 = the largest below x1, c2 times; c = 0 when absent
+    // x1 = the largest value under Less, c1 times; x2 = the largest below x1, c2 times; c = 0 when absent
     struct S { T x1; lng c1; T x2; lng c2; };
     static S op(S a, const S &b) {
         for (auto [x, c] : {pair(b.x1, b.c1), pair(b.x2, b.c2)}) {
             if (!c) { continue; }
             if (a.c1 && x == a.x1) { a.c1 += c; }
-            else if (!a.c1 || a.x1 < x) { a.x2 = a.x1; a.c2 = a.c1; a.x1 = x; a.c1 = c; }
+            else if (!a.c1 || Less()(a.x1, x)) { a.x2 = a.x1; a.c2 = a.c1; a.x1 = x; a.c1 = c; }
             else if (a.c2 && x == a.x2) { a.c2 += c; }
-            else if (!a.c2 || a.x2 < x) { a.x2 = x; a.c2 = c; }}
+            else if (!a.c2 || Less()(a.x2, x)) { a.x2 = x; a.c2 = c; }}
         return a;}
     static S e() { return {T(), 0, T(), 0}; }
     static S leaf(T x) { return {x, 1, T(), 0}; }
 };
+template<typename T> using Min2 = Max2<T, std::greater<T>>;
 
 // T: O(K) per call; M: O(K)
 // D: K >= 1, Less a strict weak order; R: the K largest under Less, duplicates kept, equal ones left to right
@@ -199,33 +201,36 @@ struct TopKDistinctKeys {
 // --- SEQUENCES ---
 
 // T: O(1) per call; M: O(1)
-// D: every sum fits T; R: pre, suf, best over nonempty parts
-template<typename T>
+// D: every sum fits T, Less std::less or std::greater; R: pre, suf, best the largest under Less over nonempty parts
+template<typename T, typename Less = std::less<T>>
 struct MaxSubarray {
     // len = the number of elements, 0 in e()
     struct S { T sum, pre, suf, best; lng len; };
     static S op(const S &a, const S &b) {
         if (!a.len) { return b; }
         if (!b.len) { return a; }
-        return {T(a.sum + b.sum), max(a.pre, T(a.sum + b.pre)), max(b.suf, T(b.sum + a.suf)), max({a.best, b.best, T(a.suf + b.pre)}),
-                a.len + b.len};}
+        return {T(a.sum + b.sum), max(a.pre, T(a.sum + b.pre), Less()), max(b.suf, T(b.sum + a.suf), Less()),
+                max({a.best, b.best, T(a.suf + b.pre)}, Less()), a.len + b.len};}
     static S e() { return {T(0), T(0), T(0), T(0), 0}; }
     static S leaf(T x) { return {x, x, x, x, 1}; }
 };
+template<typename T> using MinSubarray = MaxSubarray<T, std::greater<T>>;
 
 // T: O(1) per call; M: O(1)
-// D: differences fit T; R: mn > mx only in e()
-template<typename T>
+// D: differences fit T, Less std::less or std::greater; R: mn > mx only in e(), best the largest under Less
+template<typename T, typename Less = std::less<T>>
 struct MaxGain {
-    // best = max of a[j] - a[i] over i <= j
+    // best = the largest a[j] - a[i] under Less over i <= j
     struct S { T mn, mx, best; };
     static S op(const S &a, const S &b) {
         if (a.mx < a.mn) { return b; }
         if (b.mx < b.mn) { return a; }
-        return {min(a.mn, b.mn), max(a.mx, b.mx), max({a.best, b.best, T(b.mx - a.mn)})};}
+        T gain = Less()(T(0), T(1)) ? T(b.mx - a.mn) : T(b.mn - a.mx);
+        return {min(a.mn, b.mn), max(a.mx, b.mx), max({a.best, b.best, gain}, Less())};}
     static S e() { return {std::numeric_limits<T>::max(), std::numeric_limits<T>::lowest(), T(0)}; }
     static S leaf(T x) { return {x, x, T(0)}; }
 };
+template<typename T> using MinGain = MaxGain<T, std::greater<T>>;
 
 // T: O(1) per call; M: O(1)
 template<typename T>
@@ -389,12 +394,12 @@ struct MatrixProduct {
 };
 
 // T: O(K^3) per op; M: O(K^2)
-// D: finite sums fit T, above NONE; R: op(a, b)[i][j] = max of a[i][k] + b[k][j] over k
-template<typename T, int K>
+// D: Less std::less or std::greater, finite sums fit T, not NONE; R: op(a, b)[i][j] = max of a[i][k] + b[k][j]
+template<typename T, int K, typename Less = std::less<T>>
 struct MaxPlusMatrix {
     using S = array<array<T, K>, K>;
     // NONE = no entry
-    static constexpr T NONE = std::numeric_limits<T>::lowest();
+    static constexpr T NONE = Less()(T(0), T(1)) ? std::numeric_limits<T>::lowest() : std::numeric_limits<T>::max();
     static S op(const S &a, const S &b) {
         S res;
         for (auto &row : res) { row.fill(NONE); }
@@ -402,7 +407,7 @@ struct MaxPlusMatrix {
             for (int k = 0; k < K; ++k) {
                 if (a[i][k] == NONE) { continue; }
                 for (int j = 0; j < K; ++j) {
-                    if (b[k][j] != NONE) { res[i][j] = max(res[i][j], T(a[i][k] + b[k][j])); }}}}
+                    if (b[k][j] != NONE) { res[i][j] = max(res[i][j], T(a[i][k] + b[k][j]), Less()); }}}}
         return res;}
     static S e() {
         S res;
@@ -410,6 +415,7 @@ struct MaxPlusMatrix {
         for (int i = 0; i < K; ++i) { res[i][i] = T(0); }
         return res;}
 };
+template<typename T, int K> using MinPlusMatrix = MaxPlusMatrix<T, K, std::greater<T>>;
 
 // T: O(1) per call; M: O(m^2)
 // D: table[a][b] the product of the elements a and b of [0, m), m = table.size(), associative with identity unit
@@ -534,17 +540,17 @@ struct RangeAddRangeMinCount : MinCount<T, Less> {
 template<typename T> using RangeAddRangeMaxCount = RangeAddRangeMinCount<T, std::greater<T>>;
 
 // T: O(K) per call; M: O(K)
-// D: K >= 1, T ordered by <
-template<typename T, int K>
+// D: K >= 1, Less a strict weak order kept by adding
+template<typename T, int K, typename Less = std::less<T>>
 struct RangeAddRangeTopKCount {
     static_assert(K >= 1);
-    // x = the largest distinct values, descending; cnt = their total weights; size = how many are present
+    // x = the largest distinct values under Less, descending; cnt = their total weights; size = how many are present
     struct S { array<T, K> x; array<lng, K> cnt; int size; };
     using F = T;
     static S op(const S &a, const S &b) {
         S res = e();
         for (int i = 0, j = 0; res.size < K && (i < a.size || j < b.size); ++res.size) {
-            bool u = j == b.size || (i < a.size && !(a.x[i] < b.x[j])), v = i == a.size || (j < b.size && !(b.x[j] < a.x[i]));
+            bool u = j == b.size || (i < a.size && !Less()(a.x[i], b.x[j])), v = i == a.size || (j < b.size && !Less()(b.x[j], a.x[i]));
             res.x[res.size] = u ? a.x[i] : b.x[j];
             if (u) { res.cnt[res.size] += a.cnt[i++]; }
             if (v) { res.cnt[res.size] += b.cnt[j++]; }}
@@ -579,40 +585,42 @@ struct RangeAddChminChmaxRangeMinMax : MinMax<T> {
 // --- RANGE ADD WITH HISTORY ---
 
 // T: O(1) per call; M: O(1)
-// D: values above LOW
-template<typename T>
+// D: Less std::less or std::greater, values differ from NONE; R: x, h the largest under Less
+template<typename T, typename Less = std::less<T>>
 struct RangeAddRangeHistoricMax {
-    static constexpr T LOW = std::numeric_limits<T>::lowest();
-    // x = the maximum, LOW in e(); h = the maximum any value has reached
+    static constexpr T NONE = Less()(T(0), T(1)) ? std::numeric_limits<T>::lowest() : std::numeric_limits<T>::max();
+    // x = the maximum, NONE in e(); h = the maximum any value has reached
     struct S { T x, h; };
     // F = the adds since the last push: a = their sum, up = their largest prefix sum
     struct F { T a, up; };
-    static S op(const S &a, const S &b) { return {max(a.x, b.x), max(a.h, b.h)}; }
-    static S e() { return {LOW, LOW}; }
-    static S mapping(const F &f, const S &s) { return s.x == LOW ? s : S{T(s.x + f.a), max(s.h, T(s.x + f.up))}; }
-    static F composition(const F &f, const F &g) { return {T(g.a + f.a), max(g.up, T(g.a + f.up))}; }
+    static S op(const S &a, const S &b) { return {max(a.x, b.x, Less()), max(a.h, b.h, Less())}; }
+    static S e() { return {NONE, NONE}; }
+    static S mapping(const F &f, const S &s) { return s.x == NONE ? s : S{T(s.x + f.a), max(s.h, T(s.x + f.up), Less())}; }
+    static F composition(const F &f, const F &g) { return {T(g.a + f.a), max(g.up, T(g.a + f.up), Less())}; }
     static F id() { return {T(0), T(0)}; }
     static S leaf(T x) { return {x, x}; }
-    static F add(T x) { return {x, max(x, T(0))}; }
+    static F add(T x) { return {x, max(x, T(0), Less())}; }
 };
+template<typename T> using RangeAddRangeHistoricMin = RangeAddRangeHistoricMax<T, std::greater<T>>;
 
 // T: O(1) per call; M: O(1)
-// D: values above LOW
-template<typename T>
-struct RangeAddAssignRangeMaxHistoricMax : RangeAddRangeHistoricMax<T> {
-    using RangeAddRangeHistoricMax<T>::LOW;
-    using S = typename RangeAddRangeHistoricMax<T>::S;
+// D: Less std::less or std::greater, values differ from NONE; R: x, h the largest under Less
+template<typename T, typename Less = std::less<T>>
+struct RangeAddAssignRangeMaxHistoricMax : RangeAddRangeHistoricMax<T, Less> {
+    using RangeAddRangeHistoricMax<T, Less>::NONE;
+    using S = typename RangeAddRangeHistoricMax<T, Less>::S;
     // F = the map (x, h) -> ((assign ? 0 : x) + a, max(h, x + up, top))
     struct F { bool assign; T a, up, top; };
     static S mapping(const F &f, const S &s) {
-        return s.x == LOW ? s : S{f.assign ? f.a : T(s.x + f.a), max({s.h, T(s.x + f.up), f.top})};}
+        return s.x == NONE ? s : S{f.assign ? f.a : T(s.x + f.a), max({s.h, T(s.x + f.up), f.top}, Less())};}
     static F composition(const F &f, const F &g) {
-        if (g.assign) { return {true, f.assign ? f.a : T(g.a + f.a), g.up, max({g.top, T(g.a + f.up), f.top})}; }
-        return {f.assign, f.assign ? f.a : T(g.a + f.a), max(g.up, T(g.a + f.up)), max(g.top, f.top)};}
-    static F id() { return {false, T(0), T(0), LOW}; }
-    static F add(T x) { return {false, x, max(x, T(0)), LOW}; }
+        if (g.assign) { return {true, f.assign ? f.a : T(g.a + f.a), g.up, max({g.top, T(g.a + f.up), f.top}, Less())}; }
+        return {f.assign, f.assign ? f.a : T(g.a + f.a), max(g.up, T(g.a + f.up), Less()), max(g.top, f.top, Less())};}
+    static F id() { return {false, T(0), T(0), NONE}; }
+    static F add(T x) { return {false, x, max(x, T(0), Less()), NONE}; }
     static F assign(T x) { return {true, x, T(0), x}; }
 };
+template<typename T> using RangeAddAssignRangeMinHistoricMin = RangeAddAssignRangeMaxHistoricMax<T, std::greater<T>>;
 
 // T: O(1) per call; M: O(1)
 // D: T a commutative ring; R: tick() adds every value it covers to its history, 0 at first
@@ -792,19 +800,20 @@ struct RangeAssignRangeProduct {
 };
 
 // T: O(1) per call; M: O(1)
-// D: every sum fits T
-template<typename T>
-struct RangeAssignRangeMaxSubarray : MaxSubarray<T> {
-    using S = typename MaxSubarray<T>::S;
+// D: every sum fits T, Less std::less or std::greater
+template<typename T, typename Less = std::less<T>>
+struct RangeAssignRangeMaxSubarray : MaxSubarray<T, Less> {
+    using S = typename MaxSubarray<T, Less>::S;
     struct F { bool assign; T x; };
     static S mapping(const F &f, const S &x) {
         if (!f.assign || !x.len) { return x; }
-        T sum = T(f.x * T(x.len)), top = f.x > T(0) ? sum : f.x;
+        T sum = T(f.x * T(x.len)), top = Less()(T(0), f.x) ? sum : f.x;
         return {sum, top, top, top, x.len};}
     static F composition(const F &f, const F &g) { return f.assign ? f : g; }
     static F id() { return {false, T(0)}; }
     static F assign(T x) { return {true, x}; }
 };
+template<typename T> using RangeAssignRangeMinSubarray = RangeAssignRangeMaxSubarray<T, std::greater<T>>;
 
 // T: O(1) per call; M: O(1)
 template<typename T>

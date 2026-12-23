@@ -193,7 +193,7 @@ namespace static_range_queries_detail {
 
 <table class="overview">
 <tr><th></th><th>To Use</th><th>Paste From Top to Bottom</th></tr>
-<tr><th rowspan="6">Shared Pieces</th><td><code>MajorityVote</code><br>in <a href="../../02-Data%20Structures/000-monoids.hpp"><code>02-Data Structures/000-monoids.hpp</code></a></td><td><ol><li><code>MajorityVote</code> <span class="more">267–275</span></li></ol></td></tr>
+<tr><th rowspan="6">Shared Pieces</th><td><code>MajorityVote</code><br>in <a href="../../02-Data%20Structures/000-monoids.hpp"><code>02-Data Structures/000-monoids.hpp</code></a></td><td><ol><li><code>MajorityVote</code> <span class="more">272–280</span></li></ol></td></tr>
 <tr><td><code>Min</code><br>in <a href="../../02-Data%20Structures/000-monoids.hpp"><code>02-Data Structures/000-monoids.hpp</code></a></td><td><ol><li>In <code>monoid_detail</code>: <code>highest</code> <span class="more">29–32</span></li><li><code>Min</code> <span class="more">43–48</span></li></ol></td></tr>
 <tr><td><code>Fenwick</code><br>in <a href="../../02-Data%20Structures/002-fenwick.hpp"><code>02-Data Structures/002-fenwick.hpp</code></a></td><td><ol><li><code>Fenwick</code> <span class="more">7–82</span></li></ol></td></tr>
 <tr><td><code>SegmentTree</code><br>in <a href="../../02-Data%20Structures/003-segmenttree.hpp"><code>02-Data Structures/003-segmenttree.hpp</code></a></td><td><ol><li><code>SegmentTree</code> <span class="more">7–129</span></li></ol></td></tr>
