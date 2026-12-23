@@ -26,7 +26,7 @@ The docstring of [25-overview_tester.py](../00-Tools/25-overview_tester.py) maps
 
 ## One-Pass Tests
 
-The test of `05-testing.md` (Overview Checks) on the 19 documents of `02-Data Structures`, 2026-12-23, readers on Claude Opus 5.6. An item is a sentence, row, or note. `Failed` counts the items the session reworded; every reader counted here found its three planted mistakes. All 19 documents passed.
+The test of `05-testing.md` (Overview Checks) on the 19 documents of `02-Data Structures`, 2026-12-23, readers on Claude Opus 5.6. An item is a sentence, row, or note. `Failed` counts the items the session reworded; every reader counted here found its three planted mistakes. The session reworded every failed item, so none is left open; two documents had one wrong task each (below).
 
 | Document | First Reader: Items | Failed | Tasks | Programs | Second Reader: Items | Failed |
 |---|---|---|---|---|---|---|
@@ -54,6 +54,7 @@ The test of `05-testing.md` (Overview Checks) on the 19 documents of `02-Data St
 - The sixth task of 035 was answered from a planted mistake.
 - The third program of 012 stopped at an assertion, because the page did not say that the condition of `maxRight` must accept the neutral value of `MinIndex`. The page now says so in three places. No reader has seen that new wording, which came after the second reader started.
 - The session reworded the eight items a second reader failed, and no reader has seen those rewordings either, since there is no third reader.
+- The review by `@reviewer` came after the readers. The sentences and rows it corrected, about 80 in 18 documents, were checked against the code, and no reader has seen them.
 
 ## Copy Lists Compiled by Hand
 

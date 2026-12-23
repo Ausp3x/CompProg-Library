@@ -328,6 +328,9 @@ def layout_violations(path, rel=None):
     say = lambda line, text: out.append(f'Layout: {rel}:{line}: {text}')
     _spacing(h, h.root, say)
     _order(h, say)
+    full = Path(path).with_name(Path(path).name.replace('_lite.hpp', '.hpp'))
+    if full.name != Path(path).name and full.is_file():
+        _lite_order(h, parse(full), say)
     names = file_operations(h)
     labels = h.labels_in(h.root)
     if len(names) >= FILE_LIMIT and not labels:
@@ -352,6 +355,18 @@ def layout_violations(path, rel=None):
     for n in loose:
         say(n, 'a label stands at file scope or directly in a struct')
     return sorted(set(out), key=lambda m: int(re.search(r':(\d+): ', m)[1]))
+
+
+def _lite_order(h, full, say):
+    """The forms of a Lite file stand in the order of its header, but for a form that a later one calls."""
+    order = {}
+    for k, (scope, m) in enumerate(flat(full.root)):
+        if not scope and m.name:
+            order.setdefault(m.name, k)
+    forms = [m for scope, m in flat(h.root) if not scope and m.kind in ('function', 'type') and (m.name or '').endswith('Lite') and m.name[:-4] in order]
+    for a, b in zip(forms, forms[1:]):
+        if order[a.name[:-4]] > order[b.name[:-4]] and not _calls(h.text(b), a.name):
+            say(b.first, f'`{b.name}` stands below `{a.name}`, unlike `{b.name[:-4]}` in the header')
 
 
 def _names(labels, say):
@@ -416,7 +431,12 @@ def _order(h, say):
             user = next((j for j, x in enumerate(nodes) if j != i and uses(x)), None)
             if user is not None and (user < i or any(x.kind not in ('ns', 'pp') for x in nodes[i + 1:user])):
                 say(m.first, f'`{m.name}` stands directly above `{nodes[user].name}`, the first declaration that uses it')
-        if m.kind == 'alias' and (target := re.search(r'=\s*(?:typename\s+)?(\w+)', m.head)):
+            label = max((n for n, _ in h.labels_in(h.root) if n < m.first), default=0)
+            public = any(exported(x) in [y.name for y in m.members] for x in nodes if exported(x))  # it holds a function of the group itself
+            if label and not public and (i == 0 or nodes[i - 1].last < label):
+                say(m.first, f'`{m.name}` stands above the label of the group that it opens')
+        guide = m.kind == 'function' and not m.body and re.search(rf'\)\s*->\s*{m.name}\b', m.head)
+        if target := re.search(rf'({m.name})' if guide else r'=\s*(?:typename\s+)?(\w+)', m.head) if guide or m.kind == 'alias' else None:
             at = max((j for j, t in enumerate(nodes) if t.kind == 'type' and t.name == target[1]), default=None)
             if at is not None and any(not _follows(nodes[at], x) for x in nodes[at + 1:i]):
                 say(m.first, f'`{m.name}` directly follows its type `{target[1]}`')

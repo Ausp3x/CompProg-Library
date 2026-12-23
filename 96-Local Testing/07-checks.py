@@ -78,7 +78,7 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 TESTS = '96-Local Testing/'
 TIMING = re.compile(r'^TIMING .* compile=([\d.]+)s run=([\d.]+)s', re.M)
-OVERHALF = re.compile(r'^OVERHALF .+$', re.M)
+OVERHALF = re.compile(r'^(?:OVERHALF|NOTE [^:]+: compile the copy lists) .+$', re.M)  # the second: 09-overview.py check
 PEAK = re.compile(r'^MEMORY peak=(\d+)MB', re.M)
 LIBRARY = re.compile(r'0[1-7]-[^/]+/(?!99[89]-)[^/]+\.hpp')  # library headers, aggregates apart
 MODULE_PATH = re.compile(r'08-Python/(?!99[89]-)\d{3}-[^/]+\.py')  # library modules, aggregates apart

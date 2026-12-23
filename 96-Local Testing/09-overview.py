@@ -1760,7 +1760,9 @@ def check(docs, others=()):
                     errors = pool.map(lambda j: copy_error(j[1], j[0], _expanded(doc, model, *j), work), jobs)
                     out += [f'{doc.rel}: the pieces of `{n}` do not compile: {e}' for (_, n), e in zip(jobs, errors) if e]
                 bare = [n for home, n in jobs if len(fitting(n, home, work)) < len(probe(n, home))]
-                print(f'{doc.rel}: {len(jobs)} copy lists compiled' + (f', without a use of {", ".join(bare)}: no candidate of 05-extraction.py fits' if bare else ''))
+                print(f'{doc.rel}: {len(jobs)} copy lists compiled')
+                if bare:
+                    print(f'NOTE {doc.rel}: compile the copy lists of {", ".join(bare)} by hand, with a call of each: no candidate of 05-extraction.py fits')
                 out += run_examples(doc, work)
             except Problem as e:
                 out.append(f'{doc.rel}: {e}')
@@ -1981,10 +1983,18 @@ def main(argv=None):
         elif a.command == 'write':
             write((overview if len(a.args) < 2 else Doc)(a.args[0]), None if len(a.args) < 2 else sys.stdin.read() if a.args[1] == '-' else Path(a.args[1]).read_text(encoding='utf-8'))
         elif a.command == 'lines':
+            bad = []
             for doc in documents(a.args):
-                if (new := renumbered(doc)) != doc.text:
+                try:
+                    new = renumbered(doc)
+                except Problem as e:  # the documents after it still get their numbers
+                    bad.append(str(e))
+                    continue
+                if new != doc.text:
                     doc.path.write_text(new, encoding='utf-8')
                     print('renumbered', doc.rel)
+            if bad:
+                raise Problem('\n'.join(bad))
         elif a.command == 'confirm':
             confirm(overview(a.args[0]), a.args[1:])
         elif a.command in ('check', 'rules'):

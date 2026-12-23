@@ -15,7 +15,8 @@ what a stamp covers -> test_seen;
 the sentence for one piece, the list for more -> test_copy_section;
 the sentences above the Lite table -> test_lines_note;
 the pieces of a header with their lines -> test_pieces; parser: namespaces, bodies on one line, braces in declarations, #if blocks, labels, access, bounds -> test_parse;
-layout rules, one broken header per message -> test_layout; the block check, moves accepted and every change refused -> test_moved;
+layout rules, one broken header per message -> test_layout, a Lite file in its header's order -> test_lite_order; the block check, moves accepted and every change refused -> test_moved,
+test_moved_places;
 fixture library, written, read back, renumbered after an edit without libclang, checked with the compiler, each broken rule found, a
 stale row found and confirmed, a wrong result, a wrong name and a missing piece found -> test_fixture (SKIP without libclang);
 the reference part, one broken document per rule -> test_reference; nothing lost -> test_lost; the one-pass test -> test_fixture, its changed
@@ -770,6 +771,16 @@ template<> struct std::hash<Input<2>> {
         bad('#pragma once\n\ninline int f() { return g(); }\n\ninline int g() { return 1; }\n', '`f` calls `g`')
         bad('#pragma once\n\nnamespace a_detail {\n    inline int f() { return 1; }\n} // namespace a_detail\n\nint x();\n\ninline int g() { return a_detail::f(); }\n',
             'directly above `g`')
+        block = 'namespace a_detail {\n    inline int f() { return 1; }\n} // namespace a_detail\n\n'
+        first = '// T: O(1); M: O(1)\ninline int a(int x)'
+        self.assertIn(first, good)
+        inside = good.replace(first, block + first).replace('int a(int x) { return x; }', 'int a(int x) { return a_detail::f(); }')
+        bad(inside, '`a_detail` stands above the label')
+        label = inside[inside.index('// --- FIRST'):inside.index(block)]
+        self.assertEqual(self.layout(inside.replace(label + block, block + '\n' + label)), [])
+        guide = '#pragma once\n\ntemplate<class T>\nstruct A {\n    T x;\n    A(T x) : x(x) {}\n};\n%stemplate<class T> A(T) -> A<T>;\n'
+        self.assertEqual(self.layout(guide % ''), [])
+        bad(guide % '\nint f();\n\n', '`A` directly follows')
         two = '''#pragma once
 
 namespace a_detail {
@@ -805,6 +816,17 @@ inline int k() { return a_detail::h(); }
         bad(struct((('ACCESS', names[:4]), ('SUMS', names[4:5]), ('PATHS', names[5:]))), 'the group SUMS of `S` holds 1')
         bad(struct((('ACCESS', names),), fields='').replace('};', '    int late;\n};'), 'stands above the first label')
         bad(struct((('ACCESS', names),)).replace('\n    // --- ACCESS', '    // --- ACCESS'), '0 blank lines above a label in a struct')
+
+    def test_lite_order(self):
+        with tempfile.TemporaryDirectory(prefix='cp-overview-test-') as d:
+            line = lambda n, code='1': f'inline int {n}() {{ return {code}; }}\n'
+            (Path(d) / '001-a.hpp').write_text('#pragma once\n\n' + '\n'.join(map(line, 'fgh')))
+            lite = Path(d) / '001-a_lite.hpp'
+            for forms, part in (((line('fLite'), line('hLite')), None), ((line('hLite'), line('fLite')), '`fLite` stands below `hLite`'),
+                                ((line('hLite'), line('fLite', 'hLite()')), None), ((line('hLite'), line('ownLite'), line('gLite')), '`gLite` stands below')):
+                lite.write_text('#pragma once\n\n' + '\n'.join(forms))
+                found = L.layout_violations(lite)
+                self.assertTrue([m for m in found if part in m] if part else not found, (forms, found))
 
     def test_moved(self):
         old = '''#pragma once
