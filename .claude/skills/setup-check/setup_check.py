@@ -89,6 +89,7 @@ TOOLS = [  # need: None when required, else the optional feature; exes: alternat
          'python-pipx && pipx install online-judge-verify-helper'),
     Tool('libclang', 'grab pruning and extraction checks', ('python3',), None, 'python3-clang', 'clang'),  # import clang.cindex (09-Contest Testing/10-grab.py)
     Tool('clipboard', 'grab copying', ('wl-copy', 'xclip', 'xsel', 'pbcopy'), None, 'wl-clipboard xclip', 'wl-clipboard xclip'),
+    Tool('xdot', 'Debug::dot viewer', ('xdot',), None, 'graphviz xdot', 'graphviz xdot'),  # opens the graph files of 01-Core/02-debug.hpp; run by hand, by no script
     Tool('bash', 'grab alias tests', ('bash',), None, 'bash', 'bash'),  # oracle of 09-setup_tester.py's alias tests
     Tool('desktop notifier', 'session notifications', ('notify-send', 'terminal-notifier', 'osascript', 'powershell.exe', 'powershell'),
          None, 'libnotify-bin', 'libnotify'),  # .claude/hooks/notify.py: Linux, macOS, Windows and WSL
