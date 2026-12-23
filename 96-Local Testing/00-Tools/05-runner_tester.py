@@ -11,7 +11,9 @@ quick: output identity at -j 1 and -j 4, first-failure status, rerun alone, the 
 forwarding() handler restore, gate decide(), need_of()/recorded() and held(), --filter implying --no-integration, the
 coverage scaling of a heavy compile's gate and its untimed launcher (test_gated_coverage), _result_key() with reads, and the
 contest runner's state()/reads() (clock, random_device and file reads in the include closure; fixture hashes), and sigkill_note()'s three wordings.
-full: every test, including a later task stopped after its result restarting without a NOTE, signals, real capped scopes, SIGTERM/SIGHUP sent to a supervisor pid alone (main run and
+full: every test, including a later task stopped after its result restarting without a NOTE, signals, a SIGKILL of the runner alone
+ending its suites and the integration stage (test_runner_killed), a signal landing as that stage starts
+(test_signal_held_as_a_stage_starts), a parent dead before prctl (test_parent_death_after_the_fork), real capped scopes, SIGTERM/SIGHUP sent to a supervisor pid alone (main run and
 pre-flight, and to the ad-hoc CLI's supervisor, each in a real scope; explicit SKIP without one), a supervisor's SIGKILL
 ending its whole scope (reporter, entry point or CLI command, and a grandchild), the scope's leftovers (a setsid grandchild)
 ending with a normal exit and past the CLI's time limit (test_scope_ends_leftovers), the cap killing an entry point itself still
@@ -159,6 +161,13 @@ INTEGRATION = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(INTEGRATION)
 
 
+def alive(pid):
+    """Whether pid runs: not a zombie (Z) nor one being reaped (X, which a read after Z can still show)."""
+    with contextlib.suppress(OSError):  # gone, also between two reads
+        return Path(f'/proc/{pid}/stat').read_text().rsplit(')', 1)[1].split()[0] not in 'ZX'
+    return False
+
+
 def overlap(intervals):
     """Most intervals alive at once (ends sort before starts at equal instants)."""
     best = now = 0
@@ -172,7 +181,7 @@ class Fixture:
     def __init__(self, root):
         self.root, self.suites = root, {}
         (root / 'busy').mkdir(parents=True)
-        for name in ('01-run.py', '_00_memory_gate.py'):  # 01-run.py merges its records through the gate's remember()
+        for name in ('01-run.py', '_00_memory_cap.py', '_00_memory_gate.py'):  # what 01-run.py imports
             shutil.copy(LT / name, root / name)
 
     def suite(self, rel, **P):
@@ -282,7 +291,6 @@ class Runner(Base):
     def test_real_scope(self):
         if not _00_memory_cap.available(): self.skipTest('SKIP: no systemd user scope')
         f = self.f
-        for name in ('_00_memory_cap.py', '_00_memory_gate.py'): shutil.copy(LT / name, f.root)
         a, _ = f.add(dict(scope=True, sleep=0.2), dict(scope=True, sleep=0.2))
         code, out, err = f.run('-j', '2')
         self.assertEqual(code, 0, out + err)
@@ -290,7 +298,6 @@ class Runner(Base):
         stats = json.loads((f.root / '.run-stats.json').read_text())
         self.assertTrue(all(v[0] > 0 for v in stats.values()), f'peaks learned from real MEMORY lines: {stats}')
         g = Fixture(self.root / 'g')
-        for name in ('_00_memory_cap.py', '_00_memory_gate.py'): shutil.copy(LT / name, g.root)
         for i in range(2): g.suite(f'02-Data Structures/0{i}-s_tester.py', scope=True, sleep=60, cleanup=1)  # quick: no pre-flight
         proc = subprocess.Popen([sys.executable, g.root / '01-run.py', '--mode', 'quick', '--no-integration', '-j', '2'],
                                 env=g.env(), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
@@ -346,6 +353,50 @@ class Runner(Base):
             if proc.poll() is None: os.killpg(proc.pid, signal.SIGKILL)
         for r in f.recs():
             self.assertRaises(ProcessLookupError, os.kill, r['pid'], 0)
+
+    def test_runner_killed(self):
+        """A SIGKILL of the runner alone ends its suites, a capped one with its scope, and the integration stage."""
+        scope = _00_memory_cap.available()
+        for stage in 'suites', 'integration':
+            with self.subTest(stage=stage):
+                f = Fixture(self.root / stage)
+                if stage == 'suites':
+                    for i, capped in enumerate((False, scope)): f.suite(f'02-Data Structures/0{i}-s_tester.py', scope=capped, sleep=60)
+                else:
+                    f.suite('02-Data Structures/00-s_tester.py')
+                    f.suite('02-integration.py', sleep=60)
+                jobs = '0*' if stage == 'suites' else '02-integration'
+                proc = subprocess.Popen([sys.executable, f.root / '01-run.py', '--mode', 'quick', '-j', '2', '--memory-mb', '100000'],
+                                        env=f.env(TMPDIR=str(f.root)), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+                deadline, count = time.monotonic() + 30, 2 if stage == 'suites' else 1  # TMPDIR: the killed runner leaves its logs
+                while len(f.recs(jobs)) < count and time.monotonic() < deadline: time.sleep(0.05)
+                pids = [r['pid'] for r in f.recs(jobs)]
+                self.assertEqual([alive(p) for p in pids], [True] * count, 'fixture premise: the jobs run')
+                os.kill(proc.pid, signal.SIGKILL)
+                proc.wait(30)
+                deadline = time.monotonic() + 10
+                while any(map(alive, pids)) and time.monotonic() < deadline: time.sleep(0.05)
+                left = [p for p in pids if alive(p)]
+                for pid in left: os.kill(pid, signal.SIGKILL)
+                self.assertEqual(left, [], 'no job outlives the runner')
+        if not scope: self.skipTest('SKIP: no systemd user scope; the uncapped jobs passed')
+
+    def test_signal_held_as_a_stage_starts(self):
+        """A SIGTERM that lands right after call()'s Popen returns: call() stops the stage before it raises."""
+        code = f"""import importlib.util, os, signal, subprocess, sys
+sys.path.insert(0, {str(LT)!r})
+spec = importlib.util.spec_from_file_location('run', {str(LT / '01-run.py')!r}); run = importlib.util.module_from_spec(spec); spec.loader.exec_module(run)
+for s in run.SIGNALS: signal.signal(s, signal.default_int_handler)
+real, procs = subprocess.Popen, []
+def popen(*a, **k):
+    procs.append(real(*a, **k)); procs[-1].stdout.readline(); os.kill(os.getpid(), signal.SIGTERM); return procs[-1]
+subprocess.Popen = popen
+try: run.call([sys.executable, '-c', "import time\\ntry: print(flush=True); time.sleep(20)\\nfinally: time.sleep(0.3); print('cleaned', flush=True)"], [])
+except KeyboardInterrupt: print('raised', procs[0].returncode is not None)
+finally: procs[0].kill()
+"""
+        r = subprocess.run([sys.executable, '-c', code], capture_output=True, text=True, timeout=60)
+        self.assertEqual(r.stdout.split('\n'), ['cleaned', 'raised True', ''], r.stderr)
 
     def test_signal_held_during_restart_stop(self):
         f = self.f
@@ -443,10 +494,11 @@ class Runner(Base):
     def test_stats_tolerance(self):
         f, stats = self.f, self.f.root / '.run-stats.json'
         f.add(dict(mem=7))
-        for content in ('{"full 01-A/00-s_tester.py": [1, 2', None):
+        for content in ('{"full 01-A/00-s_tester.py": [1, 2', '{"full 01-A/00-s_tester.py": [1e999, 1]}', '{"full 01-A/00-s_tester.py": [1, 1e999]}', None):
             stats.write_text(content) if content else stats.unlink()
             self.check(f.run('-j', '2'), 0, f.expect(), repr(content))
-            self.assertEqual(json.loads(stats.read_text())['full 01-A/00-s_tester.py'][0], 7)
+            peak, seconds, *_ = json.loads(stats.read_text())['full 01-A/00-s_tester.py']
+            self.assertEqual((peak, seconds < 60), (7, True), f'{content!r}: an infinite number is no record')
 
     def test_stats_merged(self):
         """01-run.py merges what it measured into .run-stats.json: a record another run wrote while it ran stays, one it did
@@ -694,7 +746,10 @@ class Integration(Base):
                           '01-Core/999-all.hpp': '#pragma once\n#include "01-a.hpp"\n',
                           '02-Data Structures/01-x.hpp': '#pragma once\ninline int x() { return 2; }\n',
                           '99-Workspace/template.cpp': 'int main() {}\n',
-                          '96-Local Testing/01-Core/01-t_tester.cpp': '#include "../../01-Core/01-a.hpp"\nint main() { return a() - 1; }\n'}.items():
+                          '01-Core/03-p.hpp': '#pragma once\ninline int p() { return 0; }\n',
+                          '96-Local Testing/01-Core/01-t_tester.cpp': '#include "../../01-Core/01-a.hpp"\nint tu();\nint main() { return a() - tu(); }\n',
+                          '96-Local Testing/01-Core/01-t_tester_tu.cpp': '#include "../../01-Core/01-a.hpp"\nint tu() { return a(); }\n',
+                          '96-Local Testing/01-Core/03-p_tester.cpp': '#include <unistd.h>\n#include "../../01-Core/03-p.hpp"\nint main() { return getpid() > 0 ? p() : 1; }\n'}.items():
             (root / rel).parent.mkdir(parents=True, exist_ok=True)
             (root / rel).write_text(text)
         stub, log = self.root / 'bin/ccache', self.root / 'ccache.log'
@@ -723,7 +778,7 @@ class Integration(Base):
         self.assertEqual(list((self.root / 'scratch').iterdir()), [], 'the build directory on disk is removed')
         self.assertEqual([c for c in calls if 'cp-ccache-probe-' not in c and not ((tmp := c.rsplit('|', 1)[1]).startswith(str(self.root / 'scratch/'))
                           and c.split('|', 1)[0].startswith(tmp))], [], 'every compile but the ccache probe runs in it, TMPDIR naming it')
-        self.assertIn('PASS: 3 standalone/aggregate headers', out)
+        self.assertIn('PASS: 4 standalone/aggregate headers', out)
         self.assertEqual(budgets[-1], 2488, 'the budget follows the cap in force')
         args = [c.split('|', 2)[2].rsplit('|', 1)[0] for c in calls]
         self.assertTrue(calls and all(c.split('|')[1] == '1' for c in calls), 'CCACHE_NOHASHDIR set for every compile')
@@ -734,9 +789,14 @@ class Integration(Base):
         self.assertEqual(any(a.startswith(INTEGRATION.MINGW + ' ') and ' -c windows-01-t_tester.cpp ' in a and '-static' in a for a in args), windows,
                          'the Core full fixture cross-built for Windows where mingw and wine exist (01-a.hpp is a full header of the fake tree)')
         self.assertEqual('SKIP Windows ABI:' in out, not windows)
+        self.assertTrue(any(' -c ' in a and '/01-t_tester_tu.cpp -o ' in a for a in args), "a fixture's second unit is built and linked (main() needs it)")
+        cross = {a.split(' -c ')[1].split()[0] for a in args if a.startswith(INTEGRATION.MINGW + ' ') and ' -c windows-' in a}
+        self.assertEqual(cross, {'windows-01-t_tester.cpp', 'windows-01-t_tester_tu.cpp', 'windows-alone-03-p.cpp'} if windows else set(),
+                         'both units of a fixture, and the header alone for one on POSIX headers')
+        self.assertEqual('NOTE Windows ABI: 03-p_tester.cpp includes <unistd.h>; 03-p.hpp is built and run alone instead' in out, windows)
         (here / '01-Core/01-t_cases.cpp').write_text('int main() {}\n')
         with patch.object(INTEGRATION, 'HERE', here), patch.object(INTEGRATION, 'STATIC_MODINT', ('01-t_cases.cpp',)):
-            self.assertEqual([s.name for s in INTEGRATION.core_sources()], ['01-t_cases.cpp', '01-t_tester.cpp'], 'case fixtures of any prefix')
+            self.assertEqual([s.name for s in INTEGRATION.core_sources()], ['01-t_cases.cpp', '01-t_tester.cpp', '03-p_tester.cpp'], 'case fixtures of any prefix')
         with patch.object(INTEGRATION, 'HERE', here), patch.object(INTEGRATION, 'STATIC_MODINT', ('07-gone_cases.cpp',)), \
              self.assertRaisesRegex(SystemExit, r'no fixture 07-gone_cases\.cpp'):
             INTEGRATION.core_sources()  # a renamed static fixture fails the run instead of leaving it
@@ -1601,13 +1661,22 @@ class Forward(Base):
                 self.assertIn('full run skipped', err)
                 self.assertFalse((self.root / 'full.start').exists(), 'the full run never starts')
 
+    def test_parent_death_after_the_fork(self):
+        """parent_death(): a child whose parent died between the fork and prctl gets the signal at once, another runs on;
+        also under a handler of the parent's, as 01-run.py's held() sets, while an ignored signal stays ignored."""
+        bind = _00_memory_cap.parent_death(signal.SIGTERM)
+        if bind is None: self.skipTest('SKIP: no prctl')
+        with patch.object(_00_memory_cap.os, 'getpid', lambda: 0):  # no process's parent, as if it had died
+            orphan = _00_memory_cap.parent_death(signal.SIGTERM)
+        for action, want in (signal.SIG_DFL, -signal.SIGTERM), (lambda *_: None, -signal.SIGTERM), (signal.SIG_IGN, 0):
+            old = signal.signal(signal.SIGTERM, action)
+            try: codes = [subprocess.run([sys.executable, '-c', ''], preexec_fn=f, timeout=30).returncode for f in (bind, orphan)]
+            finally: signal.signal(signal.SIGTERM, old)
+            self.assertEqual(codes, [0, want], action)
+
     def test_supervisor_death_ends_scope(self):
         """A supervisor killed outright (a caller's subprocess timeout sends SIGKILL, which cannot be forwarded) still takes
         its whole scope down: the reporter, the capped entry point or CLI command and a grandchild."""
-        def alive(pid):
-            with contextlib.suppress(OSError):
-                return Path(f'/proc/{pid}/stat').read_text().rsplit(')', 1)[1].split()[0] != 'Z'
-            return False
         for cli in False, True:
             with self.subTest(cli=cli):
                 proc, rec = self.start('quick', cli=cli, kid=True)
@@ -1632,10 +1701,6 @@ class Forward(Base):
                                                f'sys.argv[1:] = sys.argv[3:]\nexec(open({str(self.root / "daemon.py")!r}).read())\n')
         env = {k: v for k, v in os.environ.items() if not k.startswith('CP_TEST_') and k != 'CP_MEMORY_CAPPED'} | dict(CP_TEST_MEMORY_MB='256')
         cli = [sys.executable, LT / '_00_memory_cap.py', '--mb', '256', '--need', '0']
-        def alive(pid):
-            with contextlib.suppress(OSError):
-                return Path(f'/proc/{pid}/stat').read_text().rsplit(')', 1)[1].split()[0] != 'Z'
-            return False
         for name, cmd, code in (('entry', [sys.executable, self.root / 'd_tester.py', '--mode', 'quick'], 0),
                                 ('cli', [*cli, '--', sys.executable, self.root / 'daemon.py'], 0),
                                 ('timeout', [*cli, '--time', '2', '--', sys.executable, self.root / 'daemon.py'], 124)):
@@ -1725,15 +1790,10 @@ class Forward(Base):
         pid = int(kid.read_text())
         os.killpg(proc.pid, signal.SIGKILL)
         proc.wait(30)
-        def alive():
-            try:
-                return Path(f'/proc/{pid}/stat').read_text().rsplit(')', 1)[1].split()[0] != 'Z'
-            except OSError:  # gone, also between two reads
-                return False
         deadline = time.monotonic() + 10
-        while alive() and time.monotonic() < deadline: time.sleep(0.05)
-        if alive(): os.kill(pid, signal.SIGKILL)
-        self.assertFalse(alive(), 'the new-session sleep ended with its scope')
+        while alive(pid) and time.monotonic() < deadline: time.sleep(0.05)
+        if alive(pid): os.kill(pid, signal.SIGKILL)
+        self.assertFalse(alive(pid), 'the new-session sleep ended with its scope')
 
     def test_preflight_interrupted(self):
         """The terminal's SIGINT ending the pre-flight's command (the reporter exits 130 for it) prints INTERRUPTED, skips the long run and returns 130."""
@@ -2570,10 +2630,6 @@ class Gate(Base):
         env = {k: v for k, v in os.environ.items() if k not in ('CP_MEMORY_CAPPED', 'CP_TEST_MEMORY_MB')}
         cli = lambda *args: subprocess.run([sys.executable, lt / '_00_memory_cap.py', '--mb', '64', '--need', '0', *args], capture_output=True,
                                            text=True, timeout=60, env=env)
-        def alive(pid):
-            with contextlib.suppress(OSError):
-                return Path(f'/proc/{pid}/stat').read_text().rsplit(')', 1)[1].split()[0] != 'Z'
-            return False
         for k, args in enumerate((['--'], ['--time', '2', '--'], ['--time=1', '--'])):
             kid = self.root / f'kid{k}'
             start = time.monotonic()
@@ -2806,9 +2862,9 @@ class Gate(Base):
                 self.assertEqual(GATE.key('full', lt / '00-Tools/x_tester.py'), 'full 00-Tools/x_tester.py')
             self.assertEqual(GATE.stats('full a'), (0, 0), 'no file')
             lt.mkdir()
-            stats.write_text(json.dumps({'a': [10, 2.5], 'b': [10, True], 'c': [10], 'd': [0, 3], 'e': 'x', 'f': [5, -1]}))
-            self.assertEqual([GATE.stats(k) for k in ('a', 'b', 'c', 'd', 'e', 'f', 'g', None)],
-                             [(10, 2.5), (10, 0), (10, 0), (0, 3), (0, 0), (5, 0), (0, 0), (0, 0)])
+            stats.write_text(json.dumps({'a': [10, 2.5], 'b': [10, True], 'c': [10], 'd': [0, 3], 'e': 'x', 'f': [5, -1], 'h': [5, float('inf')]}))
+            self.assertEqual([GATE.stats(k) for k in ('a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', None)],
+                             [(10, 2.5), (10, 0), (10, 0), (0, 3), (0, 0), (5, 0), (0, 0), (5, 0), (0, 0)])
 
     def test_gate_variant_keys(self):
         """02-integration.py and 06-compare.py run reserve and record under keys naming what their peaks depend on (user

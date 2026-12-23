@@ -149,12 +149,20 @@ def lead():
 
 
 def parent_death(sig):
-    """A Popen preexec_fn giving the child sig when this process dies (prctl PR_SET_PDEATHSIG); None without prctl."""
+    """A Popen preexec_fn giving the child sig when this process dies (prctl PR_SET_PDEATHSIG), at once if it died since the
+    fork; None without prctl."""
     try:
         prctl = ctypes.CDLL(None, use_errno=True).prctl  # resolved before the fork
     except (OSError, AttributeError):
         return None
-    return lambda: prctl(1, int(sig))
+    parent = os.getpid()
+    def bind():
+        if signal.getsignal(sig) != signal.SIG_IGN:
+            signal.signal(sig, signal.SIG_DFL)  # a handler inherited from the parent would swallow sig until the exec
+        prctl(1, int(sig))
+        if os.getppid() != parent:
+            os.kill(os.getpid(), sig)
+    return bind
 
 
 def unrecorded():

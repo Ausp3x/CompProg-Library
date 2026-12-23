@@ -36,16 +36,16 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 
 ### Support
 
-36 of 50 verified, 20 with work left; the first 8 in order (`plan.py status support` lists all):
+36 of 50 verified, 19 with work left; the first 8 in order (`plan.py status support` lists all):
 
 - [ ] **SUP43** (opus, M): Python debug and __repr__; waits for PY49.
-- [!] **SUP16** (opus, M): Parallel test runner and integration build; 1 follow-up(s).
 - [!] **SUP08** (opus, L): Documentation site generator, header pages and dependency charts; 4 follow-up(s).
 - [!] **SUP20** (opus, M): Mutation testing of the testers; 2 follow-up(s).
 - [!] **SUP21** (opus, L): Mutation testing in every package; 3 follow-up(s).
 - [-] **SUP03** (opus, S): Online solution coverage and expansion audit; waits for C31.
 - [ ] **SUP02** (opus, S): Whole-library test-runner, aggregate and build integration audit.
 - [ ] **SUP04** (opus, M): Curated notebook, contest notes and printable-build audit; 2 follow-up(s).
+- [ ] **SUP09** (opus, L): Site articles and practice lists: 01-Core.
 
 ### Research
 

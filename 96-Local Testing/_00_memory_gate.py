@@ -107,7 +107,7 @@ def stats(k):
     """(peak MB, seconds) recorded under key k, each 0 when missing or malformed."""
     try:
         v = json.loads(STATS.read_text()).get(k) if k else None
-        number = lambda x: isinstance(x, (int, float)) and not isinstance(x, bool) and x > 0
+        number = lambda x: isinstance(x, (int, float)) and not isinstance(x, bool) and 0 < x < float('inf')
         return (v[0] if isinstance(v[0], int) and v[0] > 0 else 0), (v[1] if len(v) > 1 and number(v[1]) else 0)
     except (OSError, ValueError, TypeError, AttributeError, IndexError, KeyError):
         return 0, 0
@@ -126,7 +126,7 @@ def remember(updates):
     suite lowers its record after RECENT runs, while one light, partial or warm-cache run cannot. A two-element record,
     written before this rule or by code from before it, counts as one run. A lock whose holder is stuck (LOCK_WAIT) merges without it."""
     def pair(x):
-        return isinstance(x, list) and len(x) >= 2 and all(isinstance(y, (int, float)) and not isinstance(y, bool) for y in x[:2])
+        return isinstance(x, list) and len(x) >= 2 and all(isinstance(y, (int, float)) and not isinstance(y, bool) and abs(y) < float('inf') for y in x[:2])
 
     def merge():
         try:

@@ -95,7 +95,7 @@ time.sleep(120)
 
 def alive(pid):
     try:
-        return Path(f'/proc/{pid}/stat').read_text().rsplit(')', 1)[1].split()[0] != 'Z'
+        return Path(f'/proc/{pid}/stat').read_text().rsplit(')', 1)[1].split()[0] not in 'ZX'  # X: being reaped, seen after Z
     except OSError:
         return False
 

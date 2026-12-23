@@ -13,12 +13,14 @@ import tempfile
 import threading
 import time
 
+import _00_memory_cap
 import _00_memory_gate
 
 HERE = Path(__file__).resolve().parent
 QUICK = {'01-template_tester.py', '02-debug_tester.py', '03-barrett_tester.py', '05-montgomery_tester.py', '07-modint_tester.py', '08-modintmini_tester.py', '09-infint_tester.py', '10-infintmini_tester.py', '11-rational_tester.py', '19-poly_tester.py', '20-polymini_tester.py', '21-bitset_tester.py', '23-fastio_tester.py'}
 CAP_MB = int(os.environ.get('CP_TEST_MEMORY_MB', '4096'))
 SIGNALS = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)  # each stops every job as Ctrl-C does
+ORPHANED = _00_memory_cap.parent_death(signal.SIGTERM)  # preexec_fn of every job: a SIGKILL of the runner alone, which it cannot pass on, ends them too
 OVERHALF = re.compile(rb'^OVERHALF (.+)$', re.M)  # printed by _00_cpp_test_runner.over_half
 QUICK_SECONDS = 10.0  # a build's quick run alone (05-testing.md, Layout and Modes); here measured beside other suites, so a NOTE only
 
@@ -81,20 +83,23 @@ def call(command, flagged):
 
     A thread relays the child's output, so an interrupted child's cleanup output still prints and never blocks on a full pipe.
     """
-    proc = subprocess.Popen(command, start_new_session=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT if merged() else None,
-                            env=dict(os.environ, PYTHONUNBUFFERED='1'))
+    proc = None
     def relay():
         for line in proc.stdout:
             sys.stdout.buffer.write(line)
             sys.stdout.flush()
             flagged.extend(m[1].decode() for m in OVERHALF.finditer(line))
     thread = threading.Thread(target=relay, daemon=True)
-    thread.start()
     try:
+        with held():  # recorded in proc and relayed before an interrupt can land
+            proc = subprocess.Popen(command, start_new_session=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT if merged() else None,
+                                    preexec_fn=ORPHANED, env=dict(os.environ, PYTHONUNBUFFERED='1'))
+            thread.start()
         code = proc.wait()
     except BaseException:
-        stop([proc])
-        thread.join()
+        if proc:
+            stop([proc])
+            thread.join()
         raise
     thread.join()
     return code
@@ -138,7 +143,7 @@ def run(tasks, mode, jobs, budget, stats, slow=None, flagged=None):
                     queue.remove(i)
                     with open(log(i), 'wb') as out, held():  # recorded in running before an interrupt can land
                         running[i] = subprocess.Popen([sys.executable, str(tasks[i][2])], stdin=subprocess.DEVNULL, stdout=out,
-                                                      stderr=subprocess.STDOUT, start_new_session=True,
+                                                      stderr=subprocess.STDOUT, start_new_session=True, preexec_fn=ORPHANED,
                                                       env=dict(os.environ, CP_TEST_MODE=mode, CP_TEST_SEED=str(tasks[i][1]),
                                                                CP_RUN_STATS_OWNER='1')), time.monotonic()  # it records them, not their supervise()
                 if len(running) > 1:
@@ -221,7 +226,7 @@ def main():
     runs = a.rounds if a.mode == 'stress' else 1
     try:
         stats = {key: [int(v[0]), float(v[1])] for key, v in json.loads(_00_memory_gate.STATS.read_text()).items()}
-    except (OSError, ValueError, TypeError, AttributeError, IndexError, KeyError):
+    except (OSError, ValueError, OverflowError, TypeError, AttributeError, IndexError, KeyError):  # OverflowError: an infinite peak
         stats = {}
     tasks = [(f'{a.mode} {s.relative_to(HERE).as_posix()}', a.seed + i, s) for i in range(runs) for s in suites]
     slow, flagged, loaded = [], [], dict(stats)

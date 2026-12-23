@@ -50,7 +50,8 @@ PRAGMA_COMPILERS = ('g++', 'g++-14', 'g++-15')  # local, floor, deciding compile
 MINGW = 'x86_64-w64-mingw32-g++'
 WINDOWS_FLAGS = ['-static', '-Wl,--stack=268435456', '-Wa,-mbig-obj']  # Codeforces links statically with a 256 MB stack; big objects need the COFF extension
 # MB a sanitized or Windows build reserves where HEAVY is too little: its compile's scope peak alone, the assembly file in /tmp
-# included (2026-12-19, GCC 16.2.1, mingw-w64 GCC 16.2.0; Docs/00-parallel.md, Contracts), plus about 10%.
+# included (2026-12-19, GCC 16.2.1, mingw-w64 GCC 16.2.0; Docs/00-parallel.md, Contracts), plus about 10%. 02-debug_tester.cpp, which
+# HEAVY would hold (1,380 MB with that file on disk, 2026-12-23), is here for the longer limit below.
 SANITIZED = {'07-modint64_cases.cpp': 6912, '07-montmodint64_cases.cpp': 4736, '07-modint32_cases.cpp': 3968, '19-poly_tester.cpp': 3072,
              '20-polymini_tester.cpp': 2816, '08-modintmini_tester.cpp': 2624, '07-dynmodint64_cases.cpp': 1792,
              '02-debug_tester.cpp': 1792}

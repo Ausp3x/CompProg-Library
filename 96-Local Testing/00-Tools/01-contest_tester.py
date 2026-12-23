@@ -714,7 +714,7 @@ class ContestTools(unittest.TestCase):
         try:
             os.kill(pid, 0)
             status = Path(f"/proc/{pid}/stat")
-            return not status.exists() or status.read_text().split(")", 1)[1].split()[0] != "Z"
+            return not status.exists() or status.read_text().split(")", 1)[1].split()[0] not in "ZX"  # X: being reaped, seen after Z
         except (ProcessLookupError, FileNotFoundError):
             return False
 
