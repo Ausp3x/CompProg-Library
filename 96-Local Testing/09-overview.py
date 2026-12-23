@@ -60,9 +60,8 @@ ALIAS_NOTE = {'lng': '`lng` is `long long`', 'lll': '`lll` is a 128-bit integer'
 COST_NOTE = '**Time and Memory:** the last column shows time, with memory below it. Both are for one call, and memory does not count the input.'
 CTOR_NOTE = ' The row of a constructor shows the time to build the struct and the memory it keeps.'
 LABEL_NOTE = {'amortized': ' *Amortized* means on average over all calls, so a single call can take longer.',
-              'expected': ' *Expected* means on average over the random choices the code makes.'}
-LINES_NOTE = '**Lines** counts all the code that one call needs, without blank lines. The row of a constructor counts the whole struct. For any other call, unused parts of a struct are left out.'
-SHORT_NOTE = 'Functions that are not in this table are short enough to copy as they are.'
+              'expected': ' *Expected* means on average over the random choices the code makes.',
+              'per call': ' *Per call* means for one call of a function of the struct, such as `op`. The memory below it is what the struct and one element take.'}
 COST = 'Time<br><span class="more">Memory</span>'
 CAP = 88  # characters of a cell line, and the lines of a function above which it needs a row in the Lite table
 RESULT = re.compile(r'^(?!\s*//)(.*?;)\s*// ([=≈]) (.*)$')
@@ -450,9 +449,11 @@ class Source:
         return out
 
     def named(self, name, kinds=('type', 'alias', 'function'), lite=False):
-        """(header, node) of the declarations called name outside detail namespaces: the header's own, else of what it includes."""
+        """(header, node) of the declarations called name outside detail namespaces or made public by a using-declaration: the header's own, else of what it includes."""
         for h in [self.lite] if lite and self.lite else [self.head, *self.included]:
             found = [(h, m) for scope, m in layout.flat(h.root) if m.name == name and m.kind in kinds and not any((s or '').endswith('_detail') for s in scope)]
+            if not found and any(layout.exported(m) == name for m in h.root.members):
+                found = [(h, m) for _, m in layout.flat(h.root) if m.name == name and m.kind in kinds]
             if found:
                 return found
         return []
@@ -478,16 +479,19 @@ class Source:
             name = target[1]
         return None
 
-    def members(self, name, member, lite=False):
-        """(header, node) of the public members called member of a type, its base types included; friends too."""
+    def members(self, name, member, lite=False, base=False):
+        """(header, node) of the public members called member of a type, its base types included; friends too. Only a base may
+        stand in a detail namespace."""
         found = self.underlying(name, lite)
+        if not found and base:
+            found = next(((h, m) for h in ([self.lite] if lite and self.lite else [self.head, *self.included]) for _, m in layout.flat(h.root) if m.kind == 'type' and m.name == name), None)
         if not found:
             return []
         h, t = found
         out = [(h, m) for m in t.public() if m.name == member or m.kind == 'data' and field_type(m, member) is not None]
         if not out and (bases := re.search(r'\b(?:struct|class)\s+\w+[^:]*:(?!:)(.*)$', ' '.join(t.head.split()))):
             for b in re.findall(r'(?:^|,)\s*(?:public\s+)?(?:\w+::)*(\w+)', re.sub(r'<.*?>', '', bases[1])):
-                out = out or self.members(b, member, lite)
+                out = out or self.members(b, member, lite, True)
         return out
 
     def group_order(self):
@@ -542,6 +546,23 @@ def variables(calls, src, lite=False):
             if v := re.match(r'\s+(\w+)', rest):
                 out[v[1]] = m[1] + (inner[0] if inner else '')
     return out
+
+
+def lines_note(kinds, rest):
+    """The sentences above the Lite table: what Lines counts for calls of these kinds, and the names that have no row because they are short."""
+    built = {k for k in kinds if k in ('ctor', 'type')}
+    if built and built == kinds:
+        out = '**Lines** counts the whole struct and all other code that it needs, without blank lines.'
+    else:
+        out = ('**Lines** counts all the code that one call needs, without blank lines. '
+               + ('The row of a constructor counts the whole struct. For any other call, unused parts of a struct are left out.' if built else 'Unused parts of a struct are left out.'))
+    names = [f'`{n}`' for n in rest]
+    if len(names) == 1:
+        return f'{out} {names[0]} is short enough to copy as it is.'
+    if len(names) > 5:
+        return f'{out} All other structs and functions of this header are short enough to copy as they are.'
+    listed = ' and '.join(names) if len(names) < 3 else ', '.join(names[:-1]) + f', and {names[-1]}'
+    return f'{out} {listed} are short enough to copy as they are.' if names else out
 
 
 def entity(call, src, names, of='', lite=False):
@@ -657,8 +678,8 @@ def cost(row, e, src, lite=False):
     if e.kind == 'type':
         base = own or struct
         time, memory = '-', resolve_as(base.get('M', '-'), 'M', src, h)
-        if 'S' in base and not spec:  # a type named without a constructor call that is no result struct
-            time = resolve_as(base['S'], 'S', src, h)
+        if letter := next((x for x in 'ST' if x in base and not spec), None):  # a type named without a constructor call that is no result struct
+            time = resolve_as(base[letter], letter, src, h)
     elif e.kind == 'ctor':
         time = own.get('T') or struct.get('S') or struct.get('T') or '-'
         time = resolve_as(time, 'T' if 'T' in own else 'S', src, h)
@@ -747,7 +768,7 @@ def sections(over):
 def strip_fixed(section):
     """A section without the sentences and tables the tool writes."""
     out = re.sub(r'<table class="overview">.*?</table>', '\0', section, flags=re.S)
-    for start in ('**Type:**', '**Time and Memory:**', '**Lines** counts', SHORT_NOTE):
+    for start in ('**Type:**', '**Time and Memory:**', '**Lines** counts'):
         out = re.sub(rf'(?m)^{re.escape(start)}.*\n?', '', out)
     out = re.sub(r'(?m)^\*\*`\w+`:\*\*\n?', '', out)
     return re.sub(r'\n{3,}', '\n\n', out).strip('\n')
@@ -809,7 +830,7 @@ def groups_of(rows, src):
         if node.kind == 'type' and name in labelled:
             return (title(head.labels_in(node)[0][1]), name)
         if src.file_labels():
-            label = next((l for l, ms in head.groups(head.root) if node in ms), None)
+            label = next((l for l, ms in head.groups(head.root) if node in ms or any(layout.exported(m) == name for m in ms)), None)
             return (title(label), None) if label else using(name)
         if node.kind == 'type':
             return (name, None) if name in built or (src.underlying(name) and any(e.kind == 'type' and e.name == name for es in entities.values() for e in es)
@@ -894,8 +915,8 @@ def build(doc, prose, tables, copy, sizes, old=()):
                     es = entities[id(r)]
                     kind = type_of(r, es, src)
                     types |= set(re.findall(r'\w+', kind))
-                    ctor |= any(e.kind == 'ctor' for e in es)
                     time, memory = cost(r, es[0], src)
+                    ctor |= any(e.kind == 'ctor' for e in es) and not any('per call' in x for x in time)
                     labels += ' '.join(time + memory)
                     stamped('functions', r, es)
                     cells.append((attributes(r), (code(r.calls) + (f'<br><code class="more">{html.escape(kind, quote=False)}</code>' if kind else ''), text(r.lines),
@@ -922,19 +943,20 @@ def build(doc, prose, tables, copy, sizes, old=()):
                 for r in rs:
                     for e in entities[id(r)]:
                         of.setdefault(e.struct, name)
-        cells, order = collections.defaultdict(list), [g for _, gs in grouped for g, _ in gs]
+        cells, order, kinds = collections.defaultdict(list), [g for _, gs in grouped for g, _ in gs], set()
         for r in rows:
             es = [entity(c, src, full if r.none else names, '', not r.none) for c in r.calls]
             base = es[0].owner or es[0].name
             group = of.get(base if r.none else base.removesuffix('Lite'), order[0]) if src.file_labels() else None
             if not r.none:
+                kinds |= {e.kind for e in es}
                 stamped('lite', r, es, True)
             size = '—' if r.none else str(max(int(sizes.get(c, 0)) for c in r.calls) or '?')
             cells[group].append((attributes(r), (code(r.calls), text(r.lines), size)))
         keys = [g for g in order if g in cells] if src.file_labels() else [None]
         have = {e.struct.removesuffix('Lite') for r in rows for c in r.calls for e in [entity(c, src, full if r.none else names, '', not r.none)]}
-        rest = {e.struct for es in entities.values() for e in es if e.kind != 'type'} - have
-        return '\n\n'.join([LINES_NOTE + (' ' + SHORT_NOTE if rest else ''), table(['Call', 'What Is Different', 'Lines'], [(k if len(keys) > 1 else None, cells[k]) for k in keys], ('Lines',))])
+        rest = [n for n in dict.fromkeys(e.struct for _, gs in grouped for _, rs in gs for r in rs for e in entities[id(r)] if e.kind != 'type') if n not in have]
+        return '\n\n'.join([lines_note(kinds, rest), table(['Call', 'What Is Different', 'Lines'], [(k if len(keys) > 1 else None, cells[k]) for k in keys], ('Lines',))])
 
     for name, body in prose:
         fill = {'Which One to Use': which, 'Functions': functions, 'Lite Forms': lite}.get(name)
@@ -1039,27 +1061,35 @@ def compiles(text, work):
     return ext.compile_check(os.environ.get('CXX', 'g++'), str(ext.write_source(Path(work), text)))
 
 
+@functools.lru_cache(maxsize=None)
+def fitting(name, home, work):
+    """For each template that name instantiates, its first use that compiles after the whole header."""
+    ext = extraction()
+    whole = f'#include "{ROOT}/01-Core/01-template.hpp"\n#include "{ROOT}/{ext.MONOIDS}"\n#include "{ROOT}/{home}"\n'
+    return [c for options in probe(name, home) for c in [next((c for c in options if compiles(whole + ext.probe_text([c]), work) is None), None)] if c]
+
+
 def copy_error(name, home, pieces, work):
     """None when the pieces compile alone with a real use of name, else the error."""
-    text, ext = pasted(pieces), extraction()
-    chosen = []
-    monoids = f'#include "{ROOT}/{ext.MONOIDS}"\n'
-    for options in probe(name, home):
-        for c in options:
-            if compiles(f'#include "{ROOT}/01-Core/01-template.hpp"\n{monoids}#include "{ROOT}/{home}"\n' + ext.probe_text([c]), work) is None:
-                chosen.append(c)
-                break
-    extra = ''
-    if any(re.search(rf'\b{p}<', c) for c in chosen for p in ext.PRESETS) and not any(h == ext.MONOIDS for h, _ in pieces):
-        extra = f'#include "{ROOT}/{ext.MONOIDS}"\n'
-    return compiles(text.replace('\n', '\n' + extra, 1) + ext.probe_text(chosen), work)
+    text, ext, chosen = pasted(pieces), extraction(), fitting(name, home, work)
+    before, after, presets = '', '', [p for p in ext.PRESETS if any(re.search(rf'\b{p}<', c) for c in chosen)]
+    if presets and not any(h == ext.MONOIDS for h, _ in pieces):
+        before = f'#include "{ROOT}/{ext.MONOIDS}"\n'
+    elif missing := list(dict.fromkeys(q for p in presets for q in closure(p, ext.MONOIDS) if q not in pieces)):
+        after = pasted(missing).split('\n', 1)[1]  # pieces of the presets' own header: what the use adds stands below them, where it hides no missing piece
+    return compiles(text.replace('\n', '\n' + before, 1) + after + ext.probe_text(chosen), work)
 
 
 def trimmed(name, home, pieces, work):
-    """pieces without a public function grab kept only because a helper of a detail namespace has its name."""
-    simple = collections.Counter(q.split('::')[-1] for _, q in pieces)
+    """pieces without a public function grab kept only because a helper of a detail namespace has its name. A piece outside that
+    namespace that calls it by its plain name needs it, although the compiler may find the helper through an argument's type."""
+    spaces = collections.defaultdict(set)
+    for _, q in pieces:
+        ns, _, n = q.rpartition('::')
+        spaces[n].add(ns)
     for p in list(pieces):
-        if '::' not in p[1] and p[1] != name and simple[p[1]] > 1:
+        others = '\n'.join(pasted([x]).split('\n', 1)[1] for x in pieces if x != p and x[1].rpartition('::')[0] not in spaces[p[1]] - {''})
+        if '::' not in p[1] and p[1] != name and len(spaces[p[1]]) > 1 and not re.search(rf'(?<![\w:.])(?<!->){p[1]}\b', re.sub(r'//.*', '', others)):
             fewer = [x for x in pieces if x != p]
             if copy_error(name, home, fewer, work) is None:
                 pieces = fewer
@@ -1245,11 +1275,11 @@ def code_blocks(over):
     return out
 
 
-HARNESS = '''int bad = 0, all = 0;
+HARNESS = '''int overview_bad = 0, overview_all = 0;
 string squeezed(const string &s) { string r; for (char c : s) { if (!isspace(static_cast<unsigned char>(c))) { r += c; } else if (!r.empty() && r.back() != ' ') { r += ' '; } } while (!r.empty() && r.back() == ' ') { r.pop_back(); } return r; }
 template<class T> string shown(const T &x) { std::ostringstream o; auto *b = cerr.rdbuf(o.rdbuf()); debug(x); cerr.rdbuf(b); string s = squeezed(o.str()); size_t i = s.find("]: "); return i == string::npos ? s : s.substr(i + 3); }
-void same(const string &got, const string &want, const char *what) { ++all; if (got != squeezed(want)) { ++bad; cout << what << " gives " << got << ", the document says " << want << "\\n"; } }
-void near(long double got, long double want, long double eps, const char *what) { ++all; if (!(std::abs(got - want) <= eps)) { ++bad; cout << what << " gives " << got << ", the document says about " << want << "\\n"; } }
+void same(const string &got, const string &want, const char *what) { ++overview_all; if (got != squeezed(want)) { ++overview_bad; cout << what << " gives " << got << ", the document says " << want << "\\n"; } }
+void near(long double got, long double want, long double eps, const char *what) { ++overview_all; if (!(std::abs(got - want) <= eps)) { ++overview_bad; cout << what << " gives " << got << ", the document says about " << want << "\\n"; } }
 '''
 DECLARED = re.compile(r'^(?:const\s+)?(?:auto|[A-Za-z_][\w:]*(?:<.*?>)?)\s*&?\s+&?(\w+)\s*(?:=|\{|\()')
 
@@ -1289,7 +1319,7 @@ def example_source(doc):
     src = doc.src
     files = ['01-Core/01-template.hpp', '01-Core/02-debug.hpp', *dict.fromkeys(includes), src.rel, *([src.lite_rel] if src.lite else [])]
     return '\n'.join([*(f'#include "{src.root}/{f}"' for f in files), HARNESS, *alone, 'int main() {', main,
-                      'cout << all - bad << " of " << all << " results match\\n"; return bad != 0; }']) + '\n'
+                      'cout << overview_all - overview_bad << " of " << overview_all << " results match\\n"; return overview_bad != 0; }']) + '\n'
 
 
 def run_examples(doc, work):
@@ -1681,7 +1711,8 @@ def check(docs):
                     jobs = [(home, n) for home, n in _items(doc, model)]
                     errors = pool.map(lambda j: copy_error(j[1], j[0], _expanded(doc, model, *j), work), jobs)
                     out += [f'{doc.rel}: the pieces of `{n}` do not compile: {e}' for (_, n), e in zip(jobs, errors) if e]
-                print(f'{doc.rel}: {len(jobs)} copy lists compiled')
+                bare = [n for home, n in jobs if len(fitting(n, home, work)) < len(probe(n, home))]
+                print(f'{doc.rel}: {len(jobs)} copy lists compiled' + (f', without a use of {", ".join(bare)}: no candidate of 05-extraction.py fits' if bare else ''))
                 out += run_examples(doc, work)
             except Problem as e:
                 out.append(f'{doc.rel}: {e}')

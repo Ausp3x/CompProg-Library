@@ -143,10 +143,10 @@ This text goes into the guides. *(judged)* marks what a person or `@reviewer` de
 10. **Symbols and terms.**
    - Symbols stand above the function table and are italic everywhere: "**Symbols:** *n* is the number of vertices, and *m* is the number of edges." A symbol that only one call uses names the call. A symbol is one letter, or a short word such as *out* for the size of the output. It means one thing in the whole Overview. If the header uses a letter twice, the writer picks another one for one of the two. Arguments of a call stand in code, such as `limit`.
    - A term is one bullet: the word in bold, a colon, then what it means in at most four sentences. A small example with numbers may be one of them. No abbreviations, except names in code and those the summary explains.
-11. **The Lite table** has the columns `Call`, `What Is Different`, and `Lines`. No cell is empty. A fixed sentence above the table says what `Lines` counts: all the code one call needs, without blank lines.
+11. **The Lite table** has the columns `Call`, `What Is Different`, and `Lines`. No cell is empty. Fixed sentences above the table say what `Lines` counts for the rows it has: all the code one call needs, without blank lines. A constructor counts its whole struct.
    - A form with another time or memory bound says so.
    - A function without a Lite form gets a red row only when its full version is too long to type (more than 88 lines). The row names the form to use instead, or says that there is none.
-   - One sentence covers the others: "Functions that are not in this table are short enough to copy as they are." Without this rule, 31 of the 33 rows for `001-graph` would be red.
+   - One sentence covers the others: it names up to five of them, such as "`f` and `g` are short enough to copy as they are.", and says "All other structs and functions of this header" for more. Without this rule, 31 of the 33 rows for `001-graph` would be red.
 12. **Copying by Hand** starts with fixed steps: the template first, how to read the list, and how to write a `..._detail` namespace around what you paste. Then comes the folded list, "Show the List".
    - Each row holds numbered steps in the order of pasting. The function itself is the last step.
    - Pieces from one file and one namespace that follow each other share a step. A new namespace or file starts a new step.

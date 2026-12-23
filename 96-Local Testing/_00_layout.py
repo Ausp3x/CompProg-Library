@@ -282,9 +282,17 @@ def _blocks(node):
 
 # ---------------------------------------------------------------- layout rules
 
+def exported(m):
+    """The name that `using family_detail::name;` makes public, or None for any other declaration."""
+    found = m.kind == 'using' and re.fullmatch(r'using\s+\w+_detail::(\w+)\s*;?', m.head.strip())
+    return found[1] if found else None
+
+
 def file_operations(header):
-    """Names of the functions, structs and aliases at file scope with a complexity line, overloads once."""
-    return list(dict.fromkeys(m.name for scope, m in flat(header.root) if not scope and m.name and header.bound(m)))
+    """Names of the functions, structs and aliases at file scope with a complexity line, overloads once; a function of a detail
+    namespace counts when a using-declaration makes it public."""
+    bound = {m.name for scope, m in flat(header.root) if scope and m.name and header.bound(m)}
+    return list(dict.fromkeys(m.name or exported(m) for scope, m in flat(header.root) if not scope and (m.name and header.bound(m) or exported(m) in bound)))
 
 
 def methods(node):
@@ -319,7 +327,7 @@ def layout_violations(path, rel=None):
         say(labels[0][0], f'a file with {len(names)} functions and structs gets no group labels (fewer than {FILE_LIMIT})')
     _names(labels, say)
     for name, members in h.groups(h.root):
-        found = list(dict.fromkeys(m.name for m in members if m.kind in ('type', 'function') and m.name))
+        found = list(dict.fromkeys(m.name or exported(m) for m in members if m.kind in ('type', 'function') and m.name or exported(m)))
         if name is None and labels:
             blocks = '\n'.join(h.text(m) for m in members if m.kind in ('ns', 'pp'))
             for m in members:

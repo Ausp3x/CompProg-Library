@@ -9,6 +9,9 @@ Feature map:
 bounds: products, powers, logarithms with a number added, nested functions, cases, own output read again -> test_formula;
 cells there and back, code, links, symbols, bounds -> test_cells; labels in Title Case -> test_title;
 plain text to rows and back -> test_plain_text; results in one column -> test_align; result types and field types -> test_types;
+public names of a detail namespace, base types there -> test_exported; copy lists of the presets' own header -> test_presets; a public function with a helper's
+name -> test_trimmed; the time of a type's calls -> test_costs;
+the sentences above the Lite table -> test_lines_note;
 parser: namespaces, bodies on one line, braces in declarations, #if blocks, labels, access, bounds -> test_parse;
 layout rules, one broken header per message -> test_layout; the block check, moves accepted and every change refused -> test_moved;
 fixture library, written, read back, renumbered after an edit without libclang, checked with the compiler, each broken rule found, a
@@ -162,6 +165,8 @@ b.items; // = {1, 2, 3}
 b.add(9);
 b.size(); // = 4
 b.total(); // = 15
+int all = 2, bad = 3;
+all + bad; // = 5
 Box empty;
 ```
 
@@ -370,6 +375,107 @@ class Text(unittest.TestCase):
             self.assertEqual([(s, [(g, [r.calls[0] for r in rs]) for g, rs in gs]) for s, gs in groups],
                              [(None, [('Hull', ['Hull<> h(n)', 'Hull<>::Line f{m, b}', 'f.eval(x)']), ('Functions', ['Best r = best(h)', 'r.at'])])])
             self.assertEqual([(e.kind, e.struct) for r in rows for e in entities[id(r)]][:3], [('ctor', 'Hull'), ('type', 'Hull'), ('member', 'Hull')])
+
+    def test_exported(self):
+        """A function of a detail namespace that a using-declaration makes public, under labels, and a base type in a detail namespace."""
+        with tempfile.TemporaryDirectory(prefix='cp-overview-test-') as d:
+            path = Path(d) / '02-Data Structures/001-shared.hpp'
+            path.parent.mkdir()
+            others = ''.join(f'\n// T: O(1); M: O(1)\ninline int {n}(int x) {{ return x; }}\n' for n in 'abcdef')
+            path.write_text('''#pragma once
+
+
+// --- POWERS ---
+
+namespace shared_detail {
+    // T: O(log(k + 1)); M: O(1)
+    inline int power(int x, int k) { return k ? x * power(x, k - 1) : 1; }
+
+    inline int hidden(int x) { return x; }
+
+    struct Base {
+        int size() const { return 1; }
+    };
+} // namespace shared_detail
+
+using shared_detail::power;
+
+// S: O(1); Q: O(1); M: O(1)
+struct Real : shared_detail::Base {
+    int x;
+};
+
+
+// --- OTHERS ---
+''' + others)
+            self.assertEqual(L.layout_violations(path, 'x.hpp'), [])
+            src = O.Source(path)
+            self.assertEqual(L.file_operations(src.head), ['power', 'Real', *'abcdef'])
+            self.assertEqual([m.name for _, m in src.named('power')], ['power'])
+            self.assertEqual(src.named('hidden'), [])
+            self.assertEqual(src.named('Base'), [])
+            self.assertEqual([m.name for _, m in src.members('Real', 'size')], ['size'])
+            self.assertEqual(src.members('Base', 'size'), [])
+            rows = O.rows_of('power(2, 5)\n- x\n\nReal r{{}, 3}\n- x\n\nr.size()\n- x\n\na(1)\n- x', 'functions')
+            groups, _ = O.groups_of(rows, src)
+            self.assertEqual([(s, [(g, [r.calls[0] for r in rs]) for g, rs in gs]) for s, gs in groups],
+                             [(None, [('Powers', ['power(2, 5)', 'Real r{{}, 3}', 'r.size()']), ('Others', ['a(1)'])])])
+
+    def test_presets(self):
+        """A copy list from the header of the presets: the use brings a preset the list lacks, and a missing piece still shows, a function too."""
+        home = '02-Data Structures/000-monoids.hpp'
+        pieces = [(home, q) for q in ('monoid_detail::monoidPow', 'monoidPow', 'Assign', 'RangeAssignRangeProduct')]
+        with tempfile.TemporaryDirectory(prefix='cp-overview-test-') as d, mock.patch.object(O, 'closure', lambda *a: [(home, 'Sum')]), \
+                mock.patch.object(O, 'probe', lambda *a: [['template struct RangeAssignRangeProduct<Sum<lng>>;']]):
+            self.assertIsNone(O.copy_error('RangeAssignRangeProduct', home, pieces, d))
+            for gone in ('Assign', 'monoidPow'):
+                self.assertIn(gone, O.copy_error('RangeAssignRangeProduct', home, [p for p in pieces if p[1] != gone], d) or '', gone)
+
+    def test_trimmed(self):
+        """A public function with the name of a helper leaves a copy list only when no piece calls it by its plain name."""
+        texts = {'a_detail::power': 'inline int power(int x) { return x; }', 'power': 'inline int power(int x) { return a_detail::power(x); }',
+                 'plain': 'inline int plain(int x) { return power(x); }', 'typed': 'inline int typed(int x) { return a_detail::power(x); }  // power',
+                 'member': 'template<class M> int member(M m) { return m.power(1); }'}
+        with mock.patch.object(O, 'pasted', lambda ps: '#include\n' + '\n'.join(texts[q] for _, q in ps)), mock.patch.object(O, 'copy_error', lambda *a: None):
+            for name, kept in (('plain', True), ('typed', False), ('member', False)):
+                pieces = [('h', q) for q in ('a_detail::power', 'power', name)]
+                self.assertEqual(('h', 'power') in O.trimmed(name, 'h', pieces, ''), kept, name)
+        with mock.patch.object(O, 'pasted', lambda ps: '#include\n' + '\n'.join(texts[q] for _, q in ps)), mock.patch.object(O, 'copy_error', lambda *a: 'error'):
+            self.assertEqual(len(O.trimmed('typed', 'h', pieces, '')), 3, 'the compiler decides last')
+
+    def test_costs(self):
+        """A type with the time of one call shows it; a result type without bounds shows a dash."""
+        with tempfile.TemporaryDirectory(prefix='cp-overview-test-') as d:
+            h = Path(d) / '02-Data Structures/001-ops.hpp'
+            h.parent.mkdir()
+            h.write_text('''#pragma once
+
+// T: O(K) per call; M: O(K)
+template<int K>
+struct Ops {
+    static int op(int a, int b) { return a + b; }
+};
+
+struct Result {
+    int x;
+};
+''')
+            src = O.Source(h)
+            for call, want in (('Ops<K>', (['O(<i>K</i>) per call'], ['O(<i>K</i>)'])), ('Result', (['—'], ['—']))):
+                row = O.rows_of(f'{call}\n- x', 'functions')[0]
+                self.assertEqual(O.cost(row, O.entity(call, src, {}), src), want)
+
+    def test_lines_note(self):
+        struct, call = '**Lines** counts the whole struct and all other code that it needs, without blank lines.', '**Lines** counts all the code that one call needs, without blank lines.'
+        for kinds, rest, want in (
+                ({'ctor'}, [], struct),
+                ({'type'}, ['A'], f'{struct} `A` is short enough to copy as it is.'),
+                ({'function'}, ['f', 'g'], f'{call} Unused parts of a struct are left out. `f` and `g` are short enough to copy as they are.'),
+                ({'ctor', 'member'}, ['f', 'g', 'h'], f'{call} The row of a constructor counts the whole struct. For any other call, unused parts of a struct are left out. '
+                                                      '`f`, `g`, and `h` are short enough to copy as they are.'),
+                ({'ctor'}, list('abcdef'), f'{struct} All other structs and functions of this header are short enough to copy as they are.')):
+            with self.subTest(kinds=kinds, rest=rest):
+                self.assertEqual(O.lines_note(kinds, rest), want)
 
     def test_changed_parts(self):
         part = lambda text, items: {'text': text, 'items': items}
@@ -736,7 +842,7 @@ class Documents(unittest.TestCase):
         self.assertEqual((code, doc.read_text()), (0, good), 'written again from its own text')
         code, out = self.run_tool('check', doc)
         self.assertEqual(code, 0, out)
-        self.assertIn('7 of 7 results match', out)
+        self.assertIn('8 of 8 results match', out)
 
         # each rule, broken alone
         for a, b, part in (
