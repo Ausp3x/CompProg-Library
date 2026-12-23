@@ -850,3 +850,7 @@ Asked during `/finish DS05`, after its full review, the user decided (user decis
 - **Domain of `AddChminChmax`.** A value or bound plus any sum of consecutive adds must fit 64 bits. The overflow check that would allow more cost about 45% more cycles on every input, and contest values stay far below the limit.
 - **`StarrySkyTree` with an Index.** The range minimum or maximum with its leftmost position joins row 012 through `MinIndex` and `MaxIndex`, instead of being left to the lazy tree.
 - **No Prefix, Suffix or Whole-Array Updates.** They differ from the range `apply` only in the shape of their arguments (`03-cpp.md`, One API per Operation).
+
+## 2026-12-23 Shape Check of `gh pr view`
+
+`merge_pr.py` trusted the output of `gh pr view`, so an answer such as `{"message":"rate limited"}` ended `/merge-pr` with a traceback. The user approved the fix outside a process batch (user decision; SUP19, [00-contribution.md](13-Plan/Docs/00-contribution.md), Merging Pull Requests): `merge_pr.py` now stops with one line, as `plan.py` does for `gh pr list`. No rule or skill text changes.

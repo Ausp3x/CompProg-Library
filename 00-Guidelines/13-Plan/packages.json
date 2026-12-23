@@ -955,10 +955,7 @@
       "evidence": [
         "00-Guidelines/13-Plan/Docs/00-contribution.md"
       ],
-      "note": "",
-      "followups": [
-        "merge_pr.py view() trusts the shape of gh pr view's JSON: output that is not JSON, or JSON without a requested field such as {\"message\":\"rate limited\"}, ends /merge-pr files and land with a traceback instead of a one-line reason (nothing is changed before it); check it as plan.py pull_requests() checks gh pr list, with a case in 10-merge_tester.py (found by SUP37's follow-ups, 2026-12-23)"
-      ]
+      "note": ""
     },
     {
       "id": "SUP22",
