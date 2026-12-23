@@ -21,7 +21,7 @@ I tried this on a scratch copy of `006-mst.hpp`. All 7,401 code tokens were stil
 
 ## 2. Approval
 
-You approved the sample and this plan on 2026-12-23. The sample is the model for all other docs until `006-mst` is converted, which then takes its place.
+You approved the sample and this plan on 2026-12-23. The sample is the model for all other docs until `006-mst` is converted, which then takes its place. `02-structure.md` names `02-Data Structures/Docs/005-prefix_sum.md` in its place, since git ignores the sample and other checkouts lack it.
 
 ## 3. Example: `006-mst.hpp`
 

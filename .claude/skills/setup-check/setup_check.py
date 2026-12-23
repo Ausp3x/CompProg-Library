@@ -87,7 +87,7 @@ TOOLS = [  # need: None when required, else the optional feature; exes: alternat
          'python-cmarkgfm'),  # GitHub's Markdown parser: oracle of 06-site_tester.py
     Tool('oj-bundle', 'online expansion', ('oj-bundle',), None, 'pipx && pipx install online-judge-verify-helper',
          'python-pipx && pipx install online-judge-verify-helper'),
-    Tool('libclang', 'grab pruning and extraction checks', ('python3',), None, 'python3-clang', 'clang'),  # import clang.cindex (09-Contest Testing/10-grab.py)
+    Tool('libclang', 'grab pruning, extraction checks, and header Overviews', ('python3',), None, 'python3-clang', 'clang'),  # import clang.cindex (09-Contest Testing/10-grab.py, 96-Local Testing/09-overview.py)
     Tool('clipboard', 'grab copying', ('wl-copy', 'xclip', 'xsel', 'pbcopy'), None, 'wl-clipboard xclip', 'wl-clipboard xclip'),
     Tool('xdot', 'Debug::dot viewer', ('xdot',), None, 'graphviz xdot', 'graphviz xdot'),  # opens the graph files of 01-Core/02-debug.hpp; run by hand, by no script
     Tool('bash', 'grab alias tests', ('bash',), None, 'bash', 'bash'),  # oracle of 09-setup_tester.py's alias tests
