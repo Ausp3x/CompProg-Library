@@ -330,8 +330,7 @@
       ],
       "note": "DS01 and DS02 done 2026-11-12 (rows 01-08 verified). The calls Claude made while the user was away (MovableDSU left to row 65 (DS25/DS32/DS52); COS 411 and the BlockList::locate bound survivors untestable; the any-assert probe caveat on COS 528 and the Fenwick get survivors) were confirmed by the user on 2026-11-13. Follow-ups moved to their owners: the any-assert death checks (Core and contest) and the masked survivors to a package dropped by user decision 2026-12-11 (no entry); the harness tester's load-only failure to SUP02.",
       "followups": [
-        "SegmentTree and SegmentTreeLite: with NDEBUG, maxRight(-1, ...) and minLeft(-1, ...) can loop forever for n <= 1 (03-cpp.md, Toolchain and Judges: no infinite loop). Clamp the start into [0, n] with a guard line, as 012-lazysegmenttree.hpp does, and test it without assertions (found by the DS05 review, 2026-12-22).",
-        "SegmentTree and SegmentTreeLite: report the nodes [l, r): value for Debug::tree, plain debug keeping values(), once C01 has the protocol and SUP51 has landed this folder. (user decision 2026-12-24; filed by the debug review of 2026-12-24)"
+        "SegmentTree and SegmentTreeLite: with NDEBUG, maxRight(-1, ...) and minLeft(-1, ...) can loop forever for n <= 1 (03-cpp.md, Toolchain and Judges: no infinite loop). Clamp the start into [0, n] with a guard line, as 012-lazysegmenttree.hpp does, and test it without assertions (found by the DS05 review, 2026-12-22)."
       ]
     },
     {
@@ -1231,14 +1230,11 @@
       "tiers": [],
       "targets": [],
       "support_targets": [],
-      "focus": "Debug Lite (`00-Guidelines/10-decisions.md`, 2026-12-12 Printable Library Types and Debug; `01-Core/Docs/00-notes.md`, Template and Debug): `01-Core/02-debug_lite.hpp`, a Lite form under the Contest profile on Opus (`03-cpp.md`, Lite Forms), printing the same text as `02-debug.hpp` for every value it handles, without trees, Graphviz and helper functions, in at most 188 lines for the whole file (user decision 2026-12-22, replacing 88); it calls the `debugView` hooks, printing `out.node` as a flat list, when that fits, else library types through `<<`; if it cannot fit, ask which features drop. Tested against `02-debug.hpp`'s output on shared values; in the notebook.",
+      "focus": "Debug Lite (`00-Guidelines/10-decisions.md`, 2026-12-12 Printable Library Types and Debug; `01-Core/Docs/00-notes.md`, Template and Debug): `01-Core/02-debug_lite.hpp`, a Lite form under the Contest profile on Opus (`03-cpp.md`, Lite Forms), printing the same text as `02-debug.hpp` for every value it handles, without trees, Graphviz and helper functions, in at most 200 lines for the whole file (188 by user decision 2026-12-22, replacing 88; 200 since 2026-12-24, `00-Guidelines/10-decisions.md`, Debug Review); it calls the `debugView` hooks, printing `out.node` as a flat list, when that fits, else library types through `<<`; if it cannot fit, ask which features drop. Tested against `02-debug.hpp`'s output on shared values; in the notebook.",
       "evidence": [
         "01-Core/Docs/02-debug.md"
       ],
-      "note": "",
-      "followups": [
-        "Debug Lite prints the names beside values as 02-debug.hpp does (follow-up on C01); the file stands at its cap of 188 lines, so tighten it first and raise the cap only by what is missing. (user decision 2026-12-24; filed by the debug review of 2026-12-24)"
-      ]
+      "note": ""
     },
     {
       "id": "C01",
@@ -1267,11 +1263,6 @@
       "note": "",
       "followups": [
         "Overview and document shape for 01-Core/Docs/01-template.md and 02-debug.md, Debug Lite included, now that SUP51's rules and tools have landed; the three headers keep their layout (user decision 2026-12-23; 00-Guidelines/13-Plan/Docs/00-readability.md, section 7; filed with SUP51)",
-        "Debug::dot writes a wrong graph and still reports success for types whose hook does not list one entry per vertex: out.node types (Trie draws \"root\" -> \"0\", its terminal flag), records of fields (SuffixAutomaton, PalindromicTree draw vertices nodes, last, built) and edge lists (0 1 7 becomes 0 -> 0 labelled 1, 7). Draw out.node types as trees by depth, refuse what is no graph, and state in 02-debug.md that an edge list is no adjacency list. (user decision 2026-12-24; filed by the debug review of 2026-12-24)",
-        "Names beside values: when a debug call of several arguments prints on several lines, no value carries its name (debug(dp, cost) prints two unlabelled tables). Name each value there; Debug Lite prints the same text (follow-up on SUP42). (user decision 2026-12-24; filed by the debug review of 2026-12-24)",
-        "Debug::rooted takes per-vertex data (distance, colour, size) to print at each vertex, which today needs a hand-written hook. (user decision 2026-12-24; filed by the debug review of 2026-12-24)",
-        "Bitmask DP: print the index in binary and the value as usual; Debug::bin(Debug::indexed(dp)) prints the values in binary too, INF as 30 digits. (user decision 2026-12-24; filed by the debug review of 2026-12-24)",
-        "Debug::tree of SegmentTree and LazySegmentTree prints <no nodes>, because their hooks report only values(). Let a hook report nodes for Debug::tree while plain debug(st) keeps its text (03-cpp.md, Printing); the two headers follow on DS01 and DS05. (user decision 2026-12-24; filed by the debug review of 2026-12-24)",
         "For the Overview of 02-debug.md (follow-up 1): debug needs -DLOCAL; how to open a .dot file (xdot, dot -Tsvg) and that a relative path lands in the folder the program runs from; a function of the caller named trace does not compile, since trace is a macro; debug(S::N) of an in-class static const int does not link, debug(+S::N) does; an example of a debugView hook. (user decision 2026-12-24; filed by the debug review of 2026-12-24)"
       ]
     },
@@ -2223,10 +2214,7 @@
         "02-Data Structures/Docs/012-lazysegmenttree.md",
         "02-Data Structures/Docs/000-monoids.md"
       ],
-      "note": "",
-      "followups": [
-        "LazySegmentTree, the dual trees, StarrySkyTree and their Lite forms: report the nodes [l, r): value and tag for Debug::tree, plain debug keeping values(), once C01 has the protocol and SUP51 has landed this folder. (user decision 2026-12-24; filed by the debug review of 2026-12-24)"
-      ]
+      "note": ""
     },
     {
       "id": "DS06",
@@ -2466,8 +2454,7 @@
       "note": "",
       "followups": [
         "Limits recheck: make each Limits and Handoffs item of this package's evidence done, moved to Contracts when the algorithm or contract implies it, or decided by the user (02-structure.md, Names); filed by restructure R2 (SUP37) when this batch became a package of its own, its limits having been covered until then by the open work of ST04/ST06/ST33.",
-        "Open work from the note of ST04/ST06/ST33, whose batch this was until restructure R2 (SUP37) made it a package of its own: The next run rechecks the probe passes of rows 10, 12, 18 that predate the 2026-11-12 runner fix.",
-        "SuffixAutomaton: Debug::dot draws its states, labelled transitions and suffix links (suisen library/debug/suffix_automaton.hpp does), and its transitions print letters rather than codes (97 for a). (user decision 2026-12-24; filed by the debug review of 2026-12-24)"
+        "Open work from the note of ST04/ST06/ST33, whose batch this was until restructure R2 (SUP37) made it a package of its own: The next run rechecks the probe passes of rows 10, 12, 18 that predate the 2026-11-12 runner fix."
       ]
     },
     {
@@ -2745,8 +2732,7 @@
       "note": "",
       "followups": [
         "Limits recheck: make each Limits and Handoffs item of this package's evidence done, moved to Contracts when the algorithm or contract implies it, or decided by the user (02-structure.md, Names); filed by restructure R2 (SUP37) when this batch became a package of its own, its limits having been covered until then by the open work of ST07/ST34.",
-        "Open work from the note of ST07/ST34, whose batch this was until restructure R2 (SUP37) made it a package of its own: The next run rechecks the probe passes of rows 13, 14, 15, 19 that predate the 2026-11-12 runner fix.",
-        "PalindromicTree: Debug::dot draws its nodes, labelled transitions and suffix links, as SuffixAutomaton does (follow-up on ST04). (user decision 2026-12-24; filed by the debug review of 2026-12-24)"
+        "Open work from the note of ST07/ST34, whose batch this was until restructure R2 (SUP37) made it a package of its own: The next run rechecks the probe passes of rows 13, 14, 15, 19 that predate the 2026-11-12 runner fix."
       ]
     },
     {

@@ -18,7 +18,7 @@ Start with [CLAUDE.md](CLAUDE.md) (Claude Code) or [AGENTS.md](AGENTS.md) (other
 | [96-Local Testing](<96-Local Testing/00-index.md>) | Maintained library regression suites |
 | [97-Online Testing](<97-Online Testing/00-index.md>) | Judge solutions and generated submission files |
 | [98-Team Notebook](<98-Team Notebook/00-index.md>) | Configurable canonical-source notebook and contest notes |
-| [99-Workspace](99-Workspace) | Standalone `template.cpp` and temporary contest work |
+| [99-Workspace](99-Workspace) | Standalone `template.cpp` and `template_lite.cpp`, and temporary contest work |
 | [OLD](OLD/00-index.md) | Preserved legacy sources/materials; not active library dependencies |
 
 ## Topics

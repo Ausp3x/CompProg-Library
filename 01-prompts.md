@@ -15,7 +15,7 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 - [!] **C03** (fable, L): 01-Core — modint; 4 follow-up(s).
 - [ ] **C17** (opus, L): 01-Core — modintmini parity.
 - [ ] **C20** (fable, L): 01-Core — short aliases to minis; 1 follow-up(s); waits for C17.
-- [!] **C01** (opus, M): 01-Core — template, debug; 7 follow-up(s).
+- [!] **C01** (opus, M): 01-Core — template, debug; 2 follow-up(s).
 - [!] **C04** (fable, XL): 01-Core — infint; 12 follow-up(s).
 - [ ] **C42** (opus, L): 01-Core — fastiomini.
 - [ ] **C18** (opus, XL): 01-Core — infintmini parity; 2 follow-up(s); waits for C20.
@@ -23,9 +23,9 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 
 ### Contest
 
-33 of 425 verified, 422 with work left; the first 8 in order (`plan.py status contest` lists all):
+33 of 425 verified, 421 with work left; the first 8 in order (`plan.py status contest` lists all):
 
-- [!] **DS01** (opus, M): 02-Data Structures — dsu, fenwick, segmenttree, sparsetable; 2 follow-up(s).
+- [!] **DS01** (opus, M): 02-Data Structures — dsu, fenwick, segmenttree, sparsetable; 1 follow-up(s).
 - [!] **DS02** (opus, M): 02-Data Structures — prefix sum, sqrt decomposition, ordered set, monotone stack; 1 follow-up(s).
 - [!] **GE01** (opus, L): 03-Geometry — point, line segment, polygon, convexhull; 2 follow-up(s).
 - [!] **GR01** (opus, M): 04-Graphs — graph, traversal, toposort, dsu; 1 follow-up(s); waits for DS49.
@@ -36,9 +36,8 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 
 ### Support
 
-36 of 51 verified, 20 with work left; the first 8 in order (`plan.py status support` lists all):
+36 of 51 verified, 19 with work left; the first 8 in order (`plan.py status support` lists all):
 
-- [!] **SUP42** (opus, M): Debug Lite; 1 follow-up(s).
 - [ ] **SUP43** (opus, M): Python debug and __repr__; waits for PY49.
 - [!] **SUP20** (opus, M): Mutation testing of the testers; 2 follow-up(s).
 - [!] **SUP21** (opus, L): Mutation testing in every package; 3 follow-up(s).
@@ -46,6 +45,7 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 - [ ] **SUP02** (opus, S): Whole-library test-runner, aggregate and build integration audit.
 - [ ] **SUP04** (opus, M): Curated notebook, contest notes and printable-build audit; 2 follow-up(s).
 - [ ] **SUP09** (opus, L): Site articles and practice lists: 01-Core; 1 follow-up(s).
+- [ ] **SUP10** (opus, XL): Site articles and practice lists: 02-Data Structures.
 
 ### Research
 
