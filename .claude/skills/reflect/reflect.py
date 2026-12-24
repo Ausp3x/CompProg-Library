@@ -21,7 +21,7 @@ import harness_audit as A  # noqa: E402
 OUT = A.MAIN / '.claude/reflect'
 CHUNK = 60_000  # characters per chunk file: one reading agent's share
 CONTEXT = 400  # characters of the reply before an item
-TEXT = 2_000  # characters kept of one item
+TEXT = 50_000  # characters kept of one item: longer than any message so far, and with its context below CHUNK
 SKIP = re.compile(r'^\s*(<(local-command|bash-|task-notification|command-name|system-reminder)|Caveat:)')
 REJECTED = "The user doesn't want to proceed with this tool use."
 
@@ -51,7 +51,13 @@ def items(path, since):
                     asks.add(b.get('id'))
                     reply = json.dumps(A.H.obj(b.get('input')).get('questions'), ensure_ascii=False)
             continue
-        if e.get('type') != 'user' or t is None or t <= since:
+        if t is None or t <= since:
+            continue
+        a = A.H.obj(e.get('attachment'))
+        if a.get('type') == 'queued_command' and A.H.obj(a.get('origin')).get('kind') == 'human':  # typed while Claude was working
+            content = a.get('prompt')
+            content = [{'type': 'text', 'text': content}] if isinstance(content, str) else content
+        elif e.get('type') != 'user':
             continue
         if isinstance(content, str):
             g = re.search(r'<command-name>(/[\w:-]+)</command-name>.*?<command-args>(.*?)</command-args>', content, re.S)
@@ -66,7 +72,7 @@ def items(path, since):
                 body = b.get('content')
                 body = body if isinstance(body, str) else '\n'.join(x.get('text', '') for x in body if isinstance(x, dict)) \
                     if isinstance(body, list) else ''
-                if b.get('type') == 'text' and b.get('text', '').strip() and not SKIP.match(b['text']):
+                if b.get('type') == 'text' and isinstance(b.get('text'), str) and b['text'].strip() and not SKIP.match(b['text']):
                     out.append((t, 'typed', b['text'], reply))
                 elif b.get('type') == 'tool_result' and b.get('tool_use_id') in asks:
                     out.append((t, 'answer', body, reply))

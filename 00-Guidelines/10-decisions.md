@@ -904,3 +904,25 @@ The user reviewed the first converted documents, `000-monoids.md` in detail (SUP
 - **Order, Second Look.** `000-monoids.hpp` got new groups: Basic Operations, Minimum and Maximum, Subarrays and Runs, and among the operations that change ranges Add, Assign and Flip, Affine, Bitwise and GCD, and Add with History; `TableMonoid` joined the adapters. `clear` stands last among the methods that change an object. A file that mixes structs with free functions gets labels too. Pairs stand in one fixed order (`03-cpp.md`, Order and Labels).
 - **Title and Link.** A document with an Overview has the name of its header as its title, without `— Evidence`, and its inventory row links it as `guide`.
 - **Files the Rules Reached.** The two decisions of 2026-12-23 and 2026-12-24 also changed the steps that apply them in `.claude/agents/reviewer.md`, `.claude/skills/setup-check/setup_check.py`, `.claude/skills/tidy/SKILL.md`, `00-Guidelines/07-notebook.md`, `00-Guidelines/08-contest-tools.md`, and `CLAUDE.md`.
+
+## 2026-12-24 Reflect
+
+The process batch's `/reflect` read the sessions of 2026-12-22 to 2026-12-24 and the five open lines of `process.md`. The user decided each row (user decisions 2026-12-24):
+
+- **Closing a Session.** A final report says whether the session can be closed or what still needs it (`CLAUDE.md`, Final reports): the user had asked "can I exit?" more than 40 times since the rule of 2026-12-22, which names only the next command.
+- **Finish Times.** A wait on a background job ends the turn with the job and its expected finish (`CLAUDE.md`, Turns), after about ten "How long left?".
+- **Leaving and Returning.** "Commit if no issues" allows landing, since two sessions read the same words differently, and decisions of a landing made while the user was away are walked through on the first message back, after SUP35's 23 were not (`01-principles.md`, Away).
+- **Doubtful First.** Decided Alone puts the doubtful decisions first, with a recommendation (`01-principles.md`, Scope Discipline). It replaces the sentence in `CLAUDE.md` that named them only when the user asked.
+- **Interim Commits.** A session that stops with its package unfinished commits its edits to its own branch (`CLAUDE.md`, Git), a standing yes after the user asked three sessions for it in a row. `/pause` got `git add` and `git commit` for it. A session on `master` leaves its edits uncommitted, since unfinished work does not belong there and a new branch would disturb other sessions' landings.
+- **Work under an Experiment.** It is rechecked in full before it lands (`CLAUDE.md`, Model guard), as the user asked for pull request 5.
+- **Mirror Forms.** The mirror form of an operation its header has joins without a contest source (`01-principles.md`, Completeness), after four such exceptions. A wider rule, any operation a sibling type has, was not chosen, and the backlog is not reopened.
+- **Sharing the Queue.** While others wait, a session has at most two heavy compiles queued or running and reserves nothing for queued work (`05-testing.md`, Memory Safety); SUP48 builds this into the shared runner. A machine-wide hold on timing runs is a follow-up on SUP33.
+- **Cause before Coverage.** When the printing check fails, the session finds the cause before the coverage run of several hours (`05-testing.md`, Coverage); the script change is a follow-up on SUP48.
+- **Tool Fixes and Messages.** A fix of a shared tool that harms live sessions lands at once, and a message asking sessions to hold asks for a one-line reply (`01-prompts.md`, Workflow). Others wait for a merge only when the user says so (`/merge-pr`, step 3).
+- **Fetch First.** A source file is tried from its source page before the user is asked, and a page that changes with every download is filed as a fresh copy (`95-Resources/00-index.md`, Storage).
+- **No Judge Problem.** `/speed-sweep` measures such a header against the fastest comparable library and files the targets without asking (Scout, step 2).
+- **`typename` Everywhere.** Template type parameters are written `typename` (`03-cpp.md`, Style). SUP52 converts all headers, the shared test headers and the quoted signatures at once, chosen over a gradual change, and adds a validator check; `07-modint.hpp` is a follow-up on SUP36.
+- **Smaller Edits.** Text to forward is one complete block (`CLAUDE.md`, Questions to the user), and `/finish` step 7 gives the true reason for `/exit`.
+- **Reader of `/reflect`.** `reflect.py` missed messages typed while Claude was working and cut long ones at 2,000 characters; both are fixed.
+- **From `process.md`.** The build memory of the printing check and the missing `Comparison:` line of a gate with 0 rows are follow-ups on SUP48.
+- **Declined.** A rule for two versions of one header in `/merge-pr` (it happened once, and claims prevent it), and naming agents as the first readers of a document from Contracts on (the present sentence is better, and the one-read principle already rules out ambiguity).

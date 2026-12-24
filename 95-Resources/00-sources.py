@@ -10,7 +10,7 @@ so the public repository never sees it. Maintainer only; the user pushes.
                  manifest files the main checkout lacks there (/finish runs it)
   fetch          bring each manifest entry missing here: a file in 00-Inbox/ with its SHA-256 is moved into place,
                  otherwise it is downloaded from its download_url and its SHA-256 verified; needs no private history (a
-                 contributor's setup, CONTRIBUTING.md); a failure is listed for the user to supply in 00-Inbox/, and the
+                 contributor's setup, CONTRIBUTING.md); a failure is listed, to be tried from its source page and else supplied by the user in 00-Inbox/, and the
                  local-only entries without a URL are named in one line, not failed
   file SRC DEST --title T --url U --cited-in DOC [--cited-in DOC ...] [--download-url D] [--pages N] [--provided-by P]
        [--reuse-note R]

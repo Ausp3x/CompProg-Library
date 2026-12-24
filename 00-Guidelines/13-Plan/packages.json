@@ -1164,7 +1164,10 @@
         "00-Guidelines/13-Plan/Docs/00-harness-review.md",
         "00-Guidelines/13-Plan/Docs/00-harness-audit.md"
       ],
-      "note": ""
+      "note": "",
+      "followups": [
+        "A machine-wide hold on exclusive (timing) runs in _00_memory_gate.py: one command holds them for every session and one releases them, ordinary runs go on, and a waiting run prints that the user holds it (user decision 2026-12-24; on 2026-12-23 the user had to tell five sessions one by one)"
+      ]
     },
     {
       "id": "SUP34",
@@ -12158,7 +12161,8 @@
       "evidence": [],
       "note": "User decisions 2026-12-04 (asked in /finish C03, replacing those of 2026-12-01 for Core full headers): the comment shapes of 03-cpp.md (Comments) on the Core full headers other than 07-modint.hpp, on Fable; shares the evidence document with SUP35. User decision 2026-12-05: 02-debug.hpp takes the shapes without complexity lines and 01-template.hpp keeps only its motto line; since 2026-12-12 both belong to Opus packages (01-template.hpp to SUP35, 02-debug.hpp to SUP41), not to this one. User decision 2026-12-06 (asked in /finish C03; 10-decisions.md, 2026-12-06 Line Length): each header converted here is also laid out within the line length of 03-cpp.md (Style), 135 characters without indentation, breaking at white space only; its evidence is the unchanged token sequence (01-Core/07-modint.hpp is the model). Python modules keep 04-python.md. Each converted header also takes its helpers under `protected:` and its printing with the printing test (`03-cpp.md`, Comments, Conversion; Printing).",
       "followups": [
-        "Readability (user decision 2026-12-23; 00-Guidelines/13-Plan/Docs/00-readability.md; filed with SUP51): each Core full header also takes the order, group labels, spacing, Overview and document shape of SUP51 in the same visit, 07-modint.hpp only these steps; SUP51's rules, tools, and first folder have landed"
+        "Readability (user decision 2026-12-23; 00-Guidelines/13-Plan/Docs/00-readability.md; filed with SUP51): each Core full header also takes the order, group labels, spacing, Overview and document shape of SUP51 in the same visit, 07-modint.hpp only these steps; SUP51's rules, tools, and first folder have landed",
+        "07-modint.hpp writes its template type parameters with typename instead of class, as 03-cpp.md (Style) asks (user decision 2026-12-24); the other headers are converted by the typename package filed the same day"
       ]
     },
     {
@@ -12299,7 +12303,11 @@
       "note": "Follow-up 1 (check costs, Lite counting) landed 2026-12-20: 06-compare.py tokens and same --printing (Machine code line with base blob, plan.alike), token-based mutation lines and the bounded-counter skip, coverage without sanitized builds, grab and py_measure count no printing, 05-extraction.py lite --check in 07-checks.py; evidence 96-Local Testing/Docs/00-parallel.md, 00-compare.md, 00-mutation.md, 00-extraction.md. Remaining package work, focus (1)-(4): per-variant failures caught alone from recorded runs, cut proposals for the user, splitting Core testers whose build compiles over ~120 s, before/after 07-checks.py wall times on C03 and C16 (data in .claude/finish/SUP44-proto/).",
       "followups": [
         "07-checks.py coverage stage (the branches summary, near line 572): within one binary it sums every branch region with the same file and source range, so two different regions that share a range (a condition the compiler splits, a macro expansion) merge, and an outcome one of them never takes is hidden by the other's count; keep such regions apart (found by @reviewer in SUP35's review of 02-Data Structures, 2026-12-21)",
-        "96-Local Testing/04-mutation.py docstring (line 4) still describes a 07-checks.py '<stem> mutation' stage, stale since the mutation sample was dropped (user decision 2026-12-21); reword it as the optional hand tool (found by the /reflect of 2026-12-22)"
+        "96-Local Testing/04-mutation.py docstring (line 4) still describes a 07-checks.py '<stem> mutation' stage, stale since the mutation sample was dropped (user decision 2026-12-21); reword it as the optional hand tool (found by the /reflect of 2026-12-22)",
+        "The printing stage of 07-checks.py (06-compare.py same --printing) reserves BUILD_MB = 6800, measured on the modint rig, for each build of every header, so the six builds of the small 08-modintmini.hpp kept queued jobs of other sessions waiting for over 25 minutes and the stage took 3975 s: size each build for the header it compares, from recorded peaks, or do not run the stage beside 02-integration.py (C16, 2026-12-24; /reflect 2026-12-24)",
+        "06-compare.py run --gate --since prints no Comparison: line when no symbol differs (0 rows), so gaps.py keeps reporting the older record as stale until a line is written by hand (C03, 2026-12-24): print the line with 0 rows timed and let gaps.py accept it as current (/reflect 2026-12-24)",
+        "When the printing stage of 07-checks.py fails, hold the coverage stage back instead of starting it, name the functions whose machine code differs, finish the other stages and print the command that starts the coverage, so that the session finds the cause first (user decision 2026-12-24; C03 lost hours of coverage to a fault of 06-compare.py on 2026-12-23)",
+        "Build the queue limit into Builder (_00_cpp_test_runner.py): while the run of another session waits in the gate, a session has at most two heavy compiles queued or running, more when nobody waits, and reserves no memory for a run whose compile is still queued; then drop the clauses of 05-testing.md that name follow-ups on SUP48 (user decision 2026-12-24)"
       ]
     },
     {
@@ -12358,6 +12366,21 @@
       "evidence": [
         "00-Guidelines/13-Plan/Docs/00-contribution.md"
       ],
+      "note": ""
+    },
+    {
+      "id": "SUP52",
+      "label": "`typename` for every template type parameter",
+      "folder": "support",
+      "targets": [],
+      "support_targets": [],
+      "size": "M",
+      "model": "opus",
+      "status": "planned",
+      "tiers": [],
+      "prerequisites": [],
+      "focus": "Every `class` that names a template type parameter in 01–07 (Lite forms and the template and debug headers included) and in the shared test headers becomes `typename`, in one pass (user decision 2026-12-24; 03-cpp.md, Style). A template template parameter keeps its `class` (`template<template<typename> class W>` in 02-debug.hpp). On 2026-12-24 the headers held about 797 lines with `class`: 04-Graphs 363, 07-Strings 257, 02-Data Structures 88, 06-Miscellaneous 75, 01-Core 14 (02-debug, 02-debug_lite, 07-modint, 08-modintmini). The pass also covers signatures quoted in documents (07-Strings/Docs 012, 016, 017, 021 and 029, 01-Core/Docs/07-modint.md), the examples in 10-grab.py (inputs), 09-overview.py (HARNESS) and 00-readability.md, and the generated 99-Workspace/template.cpp; dated History lines stay. 07-modint.hpp is a Core full header: its lines are the follow-up on SUP36. A line that passes 135 characters is wrapped by the rules of Style. Prove each header unchanged with 06-compare.py same against its commit before the change (the same tokens but for this keyword, the same machine code), so that no coverage run is needed, and run the quick modes and grab --check. A validator check in 03-consistency.py then rejects the old form. Leave a header that a live session is editing to that session and tell it.",
+      "evidence": [],
       "note": ""
     }
   ]

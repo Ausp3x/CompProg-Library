@@ -144,8 +144,8 @@ accepted_texts -> test_audit_hide; early compactions (manual and >= 90% not, `au
 "while idle" notice before or after, not 400 s away), not flagged again without new bytes -> test_audit_compaction;
 SUP34 `skills`: bundled skills from `skill_listing` attachments in the newest week, less project and user skills, plugin and
 folder-scoped names and every settings layer's skillOverrides, keyed by the names (stable, reopened by a new one, cleared
-once decided, aged out) -> test_audit_skills; reflect.py: typed messages, commands with arguments, AskUserQuestion
-answers and rejections with the reply before them, meta, summaries, local and bare commands and sidechains skipped,
+once decided, aged out) -> test_audit_skills; reflect.py: typed messages (during work too, kept
+whole), commands with arguments, AskUserQuestion answers and rejections with the reply before them, meta, summaries, local and bare commands and sidechains skipped,
 `done` refused without a pending run and recording the time `list` started, chunks within 60,000 characters with a
 split session repeating its heading -> test_reflect;
 session starts (SUP33: a main transcript's first reply with usage, synthetic, id-less and usage-less records skipped,
@@ -3569,8 +3569,8 @@ class Audit(Fixture):
         self.assertTrue('<redacted>' in held and 'sk-aaaaaaaa1' not in held and 'sk-bbbbbbbb2' not in held, 'no audit file holds the names')
 
     def test_reflect(self):
-        """SUP34: reflect.py lists typed messages, commands with arguments, AskUserQuestion answers and rejections after the
-        last run, each with the reply before it; skips meta, compaction summaries, local commands, bare commands and
+        """SUP34: reflect.py lists typed messages, commands with arguments, AskUserQuestion answers, rejections and messages
+        typed during work after the last run, whole, each with the reply before it; skips meta, compaction summaries, local commands, bare commands and
         sidechains; splits chunks; `done` records the time `list` started and only then."""
         self.write('.claude/skills/reflect/reflect.py', (ROOT / '.claude/skills/reflect/reflect.py').read_text())
         def run(*args):
@@ -3582,6 +3582,8 @@ class Audit(Fixture):
         ask = {'type': 'tool_use', 'id': 'q1', 'name': 'AskUserQuestion', 'input': {'questions': [{'question': 'Keep 400k?'}]}}
         edit = {'type': 'tool_use', 'id': 'e1', 'name': 'Edit', 'input': {}}
         result = lambda tid, text, **kw: {'type': 'tool_result', 'tool_use_id': tid, 'content': text, **kw}
+        queued = lambda t, text, kind: R('attachment', t, attachment={'type': 'queued_command', 'prompt': text, 'commandMode': 'prompt',
+                                                                      'origin': kind and {'kind': kind}})
         self.tx('s1.jsonl',
                 said(T0, 'I set the window to 300k.'),
                 user(T0 + 1, 'No, keep 400k. That is final.'),
@@ -3595,15 +3597,21 @@ class Audit(Fixture):
                 said(T0 + 9, 'Editing.', [edit]),
                 user(T0 + 10, [result('e1', "The user doesn't want to proceed with this tool use. The user said: not that file", is_error=True)]),
                 user(T0 + 11, [result('zz', 'plain output')]),
-                user(T0 + 12, 'side', isSidechain=True))
+                user(T0 + 12, 'side', isSidechain=True),
+                queued(T0 + 13, 'Also keep the tests.', 'human'),
+                queued(T0 + 14, 'Agent finished.', 'task-notification'),
+                queued(T0 + 15, 'From another session.', 'peer'),
+                queued(T0 + 16, None, None),
+                queued(T0 + 17, [{'type': 'text', 'text': None}, {'type': 'image'}, 'x'], 'human'))
         self.assertEqual(run('done'), (1, 'reflect: no pending run; run `reflect.py list` first\n'))
         rc, out = run('list', '--since', '2026-09-29')
-        self.assertEqual((rc, out.splitlines()[0][:34]), (0, 'reflect: 4 item(s) in 1 session(s)'), out)
+        self.assertEqual((rc, out.splitlines()[0][:34]), (0, 'reflect: 5 item(s) in 1 session(s)'), out)
         text = (self.rrepo / '.claude/reflect/chunk-01.txt').read_text()
         self.assertEqual([l.split(' ', 3)[3] for l in text.splitlines() if l.startswith('- ')],
                          ['typed: No, keep 400k. That is final.', 'command: /package SUP34',
                           'answer: User has answered your questions: "Keep 400k?"="Yes"',
-                          "rejected: The user doesn't want to proceed with this tool use. The user said: not that file"])
+                          "rejected: The user doesn't want to proceed with this tool use. The user said: not that file",
+                          'typed: Also keep the tests.'], 'a message typed during work is read; agents and other sessions are not')
         self.assertIn('  before: …I set the window to 300k.', text)
         self.assertIn('Keep 400k?', text.split('answer:')[1].split('\n')[1], 'an answer carries its questions')
         pending = json.loads((self.rrepo / '.claude/reflect/pending.json').read_text())
@@ -3620,7 +3628,12 @@ class Audit(Fixture):
         self.assertTrue(all(len(c.read_text()) <= 60_000 for c in chunks))
         self.assertTrue(all(c.read_text().startswith('## session ') for c in chunks), 'a chunk opens with its session')
         self.assertEqual(sum(c.read_text().count('## session s2\n') for c in chunks), 2, 'a split session repeats its heading')
-        self.assertEqual(sum(c.read_text().count('\n- ') + c.read_text().startswith('- ') for c in chunks), 45, 'the 5 of s1 and the 40 of s2')
+        self.assertEqual(sum(c.read_text().count('x' * 2500) for c in chunks), 40, 'a long message is kept whole')
+        self.assertEqual(sum(c.read_text().count('\n- ') + c.read_text().startswith('- ') for c in chunks), 46, 'the 6 of s1 and the 40 of s2')
+        self.tx('s3.jsonl', user(T0, 'y' * 70_000))
+        run('list', '--since', '2026-09-29')
+        chunks = sorted((self.rrepo / '.claude/reflect').glob('chunk-*.txt'))
+        self.assertTrue(all(len(c.read_text()) <= 60_000 for c in chunks), 'the longest item fits a chunk')
         self.assertEqual(run('bogus')[0], 2)
 
     def test_audit_startup(self):

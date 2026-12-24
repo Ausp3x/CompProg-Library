@@ -7,7 +7,7 @@ model: claude-fable-5-2
 effort: high
 ---
 
-`$ARGUMENTS` is a package id or a header path, optionally followed by `scout` (the default) or `verify`. `J` stands for `python3 '96-Local Testing/00-Tools/07-judge.py'` (usage: `J --help`; endpoints and judge recipe: `00-Guidelines/09-sources.md`, Fastest Submissions). The sweep writes only the evidence and sources documents named below. Findings become `/package` work, never code edits here; the tool never submits.
+`$ARGUMENTS` is a package id or a header path, optionally followed by `scout` (the default) or `verify`. `J` stands for `python3 '96-Local Testing/00-Tools/07-judge.py'` (usage: `J --help`; endpoints and judge recipe: `00-Guidelines/09-sources.md`, Fastest Submissions). The sweep writes only the evidence and sources documents named below, and files the follow-ups that Scout step 2 and Verify name. Findings become `/package` work, never code edits here; the tool never submits.
 
 ## Scout
 
@@ -16,6 +16,8 @@ effort: high
    - the `// PROBLEM:` judge URLs of the `97-Online Testing/src` sources that include it (`rg -l '<header file name>' '97-Online Testing/src'`);
    - the problems named in its evidence document's Library Checker section;
    - the problems from `J problems <word>` that the header's family solves but no source covers. List these as candidates in the report; adding a judge source is `/package` work.
+
+   A header without any problem in scope (fast I/O, rationals) is measured against the fastest comparable library instead, such as GMP (user decision 2026-12-24): step 3 falls away; step 5 times both on the same inputs with a scratch program, checking that the results agree; step 6 reads that library's source; step 7 names the library in place of the judge standing and the leaders; and the targets are filed with `plan.py follow-up <package>` without asking. For such a header Verify repeats step 5 against that library and appends its row.
 3. **Leaders.** Per problem:
    - `J fastest <problem>` gives the distinct users, with similar sources merged.
    - `J submission <id>` for the top five gives each cached source path and per-case table.
@@ -42,7 +44,7 @@ effort: high
    - the standing per problem and the top causes;
    - the targets the next `/package` session should take, and any candidate problems;
    - fetches that failed;
-   - `git add <evidence document> <sources document> && git commit -m "Speed sweep <scope>"`;
+   - `git add <evidence document> <sources document> && git commit -m "Speed sweep <scope>"`, with `00-Guidelines/13-Plan/packages.json` and `01-prompts.md` added when follow-ups were filed;
    - last the two lists `01-principles.md` (Scope Discipline) ends every report with.
 
 ## Verify
