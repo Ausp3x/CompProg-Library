@@ -1164,10 +1164,7 @@
         "00-Guidelines/13-Plan/Docs/00-harness-review.md",
         "00-Guidelines/13-Plan/Docs/00-harness-audit.md"
       ],
-      "note": "",
-      "followups": [
-        "A machine-wide hold on exclusive (timing) runs in _00_memory_gate.py: one command holds them for every session and one releases them, ordinary runs go on, and a waiting run prints that the user holds it (user decision 2026-12-24; on 2026-12-23 the user had to tell five sessions one by one)"
-      ]
+      "note": ""
     },
     {
       "id": "SUP34",

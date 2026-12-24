@@ -25,11 +25,19 @@ without the gate, while one whose holder still works, however slowly, is waited 
 
 An exclusive run (`held(..., exclusive=True)`: a timing measurement, user decision 2026-11-26) needs the machine alone. It
 starts once no other gated run is running except its own ancestors and runs that wait for an exclusive run below them
-(idle until it ends), and no older exclusive run waits; it passes older ordinary waiters, never older exclusive ones.
+(idle until it ends), and no older exclusive run waits; it passes older ordinary waiters, never older exclusive ones, unless it
+runs inside a running exclusive run, whose part it is.
 While it waits, no younger run starts past it except inside a running reservation (which must end first anyway); while
 it runs, every run but its own descendants waits. A nested run that breaks a wait cycle (above) never defers to an
 exclusive waiter, which waits for busy runs itself. Code from before this rule in another checkout sees its entry (an
 extra key `excl`) as an ordinary reservation.
+
+The user's hold on timed runs (user decision 2026-12-24): `python3 _00_memory_gate.py hold` lets no exclusive run of any session
+start until `release`, or until a logout or restart clears $XDG_RUNTIME_DIR; without an argument the command prints whether
+they are held, and all three print the timed runs running and waiting. A timed run already running ends as usual, runs inside
+it included. The others wait and say that the user holds them; ordinary runs go on as if those waiters, and the runs idle until
+they end (except a run's own ancestors), were not there. A held entry's beat is saved as 0, so code from before the hold in another
+checkout takes it for stale and lets its ordinary runs pass; its timed runs do not see the hold. The hold is a file beside the reservations file, `<name>.hold`, so a gate of its own has its own hold.
 
 `remember()` merges peaks into `.run-stats.json` under its own lock, each record the maxima of its last RECENT runs:
 `supervise()` records the runs it starts and `01-run.py` its own.
@@ -79,6 +87,7 @@ def main_checkout(root):
 
 STATS = Path(os.environ.get('CP_RUN_STATS') or main_checkout(HERE.parent) / HERE.name / '.run-stats.json')
 RECENT = 3  # runs a record keeps
+HOLD = 'the user holds all timed runs until they release them'
 
 
 def store():
@@ -87,6 +96,11 @@ def store():
     if where == '0':
         return None
     return Path(where) if where else Path(os.environ.get('XDG_RUNTIME_DIR') or tempfile.gettempdir()) / 'cp-memory-gate.json'
+
+
+def hold_file(path):
+    """The file whose existence holds the timed runs of the reservations file path."""
+    return path.with_name(path.name + '.hold')
 
 
 def need_of(peak, cap):
@@ -288,11 +302,12 @@ def shadow(spare, head, running, grows, used, now):
     return end
 
 
-def decide(free, me, entries, grows, mine, above=lambda e: (), used=lambda e: 0, now=None, keep=None):
+def decide(free, me, entries, grows, mine, above=lambda e: (), used=lambda e: 0, now=None, keep=None, hold=False):
     """(admit, text) for entry me among the live entries: free is MemAvailable in MB, grows(entry) the MB a running
     entry may still use and used(entry) the MB its run holds now, mine the pids of me's ancestors, above(entry) those of
     another entry, now the poll's clock (default me's beat), keep the MB to leave free (margin(), default
-    RESERVE_MB). text is the WARNING of an admission, or why an exclusive run holds me back.
+    RESERVE_MB), hold whether the user holds the timed runs. text is the WARNING of an admission, or why an exclusive run or
+    the user holds me back.
 
     A waiter whose last poll is STALE seconds older than me's holds no place. A run inside a running reservation (its
     ancestor's) does not queue, since the waiters before it may wait for that very reservation, but must fit beside it,
@@ -306,6 +321,15 @@ def decide(free, me, entries, grows, mine, above=lambda e: (), used=lambda e: 0,
     keep = RESERVE_MB if keep is None else keep
     beat = lambda e: e.get('beat', e['since'])
     order = lambda e: (e['since'], e['pid'])
+    lineage_of = lambda e: mine if e is me else above(e)
+    timed = {e['pid'] for e in entries if e.get('excl') and e['state'] == 'run'}
+    apart = lambda e: e.get('excl') and timed.isdisjoint(lineage_of(e))  # an exclusive run inside a running one is part of it
+    if hold:
+        if apart(me):
+            return False, HOLD
+        back = [e for e in entries if e['state'] == 'wait' and apart(e)]
+        idle = set().union(*map(above, back)) - set(mine)  # their ancestors grow no further until they ran
+        entries = [e for e in entries if e not in back and e['pid'] not in idle]
     running = [e for e in entries if e is not me and e['state'] == 'run']
     waiting = [e for e in entries if e is not me and e['state'] == 'wait' and beat(e) >= beat(me) - STALE]
     inside = [e for e in running if e['pid'] in mine]
@@ -318,7 +342,7 @@ def decide(free, me, entries, grows, mine, above=lambda e: (), used=lambda e: 0,
         return False, 'an exclusive (timed) run holds the machine'
     if me.get('excl'):  # runs whose exclusive descendant waits are idle until it ends; older exclusive runs go first
         busy = [e for e in others if not any(e['pid'] in above(w) for w in alone)]
-        if busy or any(order(w) < order(me) for w in alone):
+        if busy or apart(me) and any(order(w) < order(me) for w in alone):
             return False, ''
         if fits:
             return True, ''
@@ -340,8 +364,8 @@ def decide(free, me, entries, grows, mine, above=lambda e: (), used=lambda e: 0,
         held = f'{len(running)} ancestor run(s) hold reservations' if running else 'no other gated run is running'
         return True, f'{short}; {held}, so it runs now'
     queued = [*waiting, me]
-    lineage_of = lambda e: mine if e is me else above(e)
-    nested = [e for e in queued if not e.get('excl') and any(r['pid'] in lineage_of(e) for r in running)]  # an exclusive one waits for runs
+    nested = [e for e in queued if not e.get('excl') and any(r['pid'] in lineage_of(e) for r in running)  # an exclusive one waits for runs,
+              and timed <= set(lineage_of(e))]  # and one outside a running exclusive run for that run
     if inside and all(any(r['pid'] in lineage_of(w) for w in queued) for r in running) and min(nested, key=order) is me:
         return True, f'{short}; every running gated run waits for a queued run below it, so the oldest of those runs now'
     return False, ''
@@ -436,9 +460,10 @@ def look(path, me):
 
 
 def wait(path, me, label, out, until=None, state=None):
-    """Block until me is admitted (its entry then runs) and return True; print WAIT once, then ADMIT, and any WARNING.
+    """Block until me is admitted (its entry then runs) and return True; print WAIT once, and again when the user's hold
+    begins or ends meanwhile, then ADMIT, and any WARNING.
     Return False, still queued, once the time.monotonic() deadline until has passed."""
-    waited = None
+    waited = said = None
     while True:
         free, parent, used, keep = look(path, me)
         mine = lineage(me['pid'], parent)
@@ -449,10 +474,12 @@ def wait(path, me, label, out, until=None, state=None):
             # read again: the wait for the lock may have been long, and what grew during look() counts there as used
             free = min((mb for mb in (free, available()) if mb is not None), default=None)
             admit, text = decide(free, me, entries, lambda e: max(0, e['need'] - used.get(e['pid'], 0)), mine,
-                                 lambda e: lines[e['pid']], lambda e: used.get(e['pid'], 0), keep=keep)
+                                 lambda e: lines[e['pid']], lambda e: used.get(e['pid'], 0), keep=keep, hold=hold_file(path).exists())
             me['state'] = 'run' if admit else 'wait'
             if admit:
                 me['admit'] = me['beat']
+            if text == HOLD:
+                me['beat'] = 0.0  # stale to code from before the hold, whose ordinary runs would wait behind it
             save(path, json.dumps(entries))
         if admit:
             break
@@ -462,9 +489,11 @@ def wait(path, me, label, out, until=None, state=None):
         if waited is None:
             waited = time.monotonic()
             mark(state, 'wait')
-            why = ('waits until no other gated run runs, to be timed alone' if me.get('excl') else text
+        if said is None or (text == HOLD) != (said == HOLD):
+            why = ('waits until no other gated run runs, to be timed alone' if me.get('excl') and text != HOLD else text
                    or f'needs {me["need"]} MB beside the running gated runs')
             print(f'WAIT {label}: {why} (_00_memory_gate.py); queued', file=out, flush=True)
+        said = text
         time.sleep(POLL)
     if admit and text:
         print(f'WARNING {label}: memory gate: {text}', file=out, flush=True)
@@ -512,3 +541,33 @@ def release(path, me, wait=None, until=None):
         entries = load(path)
         if any(e['pid'] == me['pid'] for e in entries):
             save(path, json.dumps([e for e in entries if e['pid'] != me['pid']]))
+
+
+def main(args):
+    """The command line: hold or release the user's timed runs (module docstring), then print the state."""
+    if args not in ([], ['hold'], ['release']):
+        raise SystemExit('usage: _00_memory_gate.py [hold | release]')
+    path = store()
+    if path is None:
+        raise SystemExit('the gate is off (CP_MEMORY_GATE=0), so there is nothing to hold')
+    hold = hold_file(path)
+    if args:
+        act = hold.touch if args == ['hold'] else lambda: hold.unlink(missing_ok=True)
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            try:
+                with locked(path):  # so that no poll that saw no hold admits a timed run after this
+                    act()
+            except TimeoutError as e:
+                act()
+                print(f'WARNING done without the lock of the gate ({e.strerror}): a timed run may just have started')
+        except OSError as e:
+            raise SystemExit(f'the gate is unusable ({e.strerror}: {path.parent})') from None
+    print('HELD: no timed run of any session starts until _00_memory_gate.py release' if hold.exists() else 'NOT HELD: timed runs start as usual')
+    for e in load(path):
+        if e.get('excl'):
+            print(f'  {"running" if e["state"] == "run" else "waiting"}: {e.get("label")} (pid {e["pid"]})')
+
+
+if __name__ == '__main__':
+    main(sys.argv[1:])

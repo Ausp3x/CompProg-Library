@@ -56,11 +56,13 @@ sessions side by side (test_gate_sessions); /proc read outside the lock; a slow 
 an unrecorded comparison reserves for itself (test_gate_variant_keys).
 Exclusive runs (full and quick; user decision 2026-11-26): decide() for an exclusive entry (it waits for running runs
 other than its ancestors and those idle below a waiting exclusive run, passes older ordinary waiters, never older
-exclusive ones; a stale one holds no place; its WARNING when memory is short) and for others beside it (a running one
+exclusive ones unless it runs inside a running exclusive run; a stale one holds no place; its WARNING when memory is short) and for others beside it (a running one
 blocks all but its descendants, a waiting one every younger top-level run, backfill included, never a run inside a
 running reservation or an older run); held(0, exclusive) entering the gate with `excl`, its WAIT texts and the entry
 kept whole; supervise(alone), ensure() running a *_benchmark.py alone, the CLI's --alone; main_checkout() and the
 default .run-stats.json of a linked worktree (the main checkout's) unless CP_RUN_STATS names one.
+The user's hold on them (full and quick; user decision 2026-12-24): decide() for a held run, one inside a running exclusive run and
+the ordinary runs beside them; the WAIT texts when it begins and ends, the beat of a held entry, the command line, its lock and errors.
 stress: full with --rounds seeded random runs (default 6) of random suite counts, sleeps, failures, jobs and budgets.
 Oracles: the expected log rebuilt from the suite parameters (RUN lines in rounds x sorted-path order, each suite's known
 text, NOTE before a task whose failed run beside others was rerun, nothing after the first always-failing task, the PASS line); overlaps from a
@@ -103,6 +105,7 @@ MODE, SEED, ROUNDS = 'full', 42, 6
 QUICK = {'test_order_identity', 'test_first_failure_status', 'test_retry_alone', 'test_jobs_bound',
          'test_parallel_budget', 'test_parallel_rerun_alone', 'test_forwarding_restores_handlers', 'test_gate_decide',
          'test_gate_need_and_recorded', 'test_gate_held', 'test_gate_nested_decide', 'test_gate_small_decide', 'test_gate_backfill', 'test_gate_stats_keys', 'test_gate_exclusive',
+         'test_gate_hold_decide', 'test_gate_hold_queue', 'test_gate_hold_lock',
          'test_filter_skips_integration', 'test_gated_coverage', 'test_result_key_reads', 'test_contest_cache_state', 'test_sigkill_note'}
 SUITE = r'''import json, os, signal, sys, time
 d, env = os.environ['RT_DIR'], os.environ
@@ -2731,7 +2734,7 @@ class Gate(Base):
 
     def test_gate_exclusive(self):
         """An exclusive (timed) run, user decision 2026-11-26: it starts once only its ancestors and runs idle below a waiting
-        exclusive run are running and no older exclusive run waits, passing older ordinary waiters; while it waits no younger
+        exclusive run are running and no older exclusive run waits (but inside a running one), passing older ordinary waiters; while it waits no younger
         top-level run starts, while it runs only its descendants do."""
         e = lambda pid, since, state='wait', need=0, grow=0, excl=False, above=(), **kw: dict(
             pid=pid, since=since, state=state, need=need, grow=grow, above=set(above), **({'excl': True} if excl else {}), **kw)
@@ -2768,6 +2771,12 @@ class Gate(Base):
         self.assertEqual(d(10 ** 6, me, [e(20, 4.0, excl=True, above={31}), e(31, 1.0, 'run')], {31}), (True, ''),
                          'inside a running reservation it starts: that reservation must end before the exclusive run anyway')
         self.assertEqual(d(10 ** 6, me, [e(20, 6.0, excl=True)]), (True, ''), 'a younger exclusive waiter does not hold an older run back')
+        self.assertEqual(d(10 ** 6, xme, [x_run, e(20, 4.0, excl=True)], {30}), (True, ''),
+                         'inside a running exclusive run it passes an older exclusive waiter, which waits for that run')
+        below = [e(31, 2.0, 'run', 5000, 5000), x_run, e(20, 2.5, excl=True, above={31}), e(21, 3.0, need=1000, above={31})]
+        self.assertEqual(d(3000, e(10, 4.0, need=1000), below, {30}), (True, '3000 MB available, 1000 MB needed and 1000 MB kept free; '
+                         'every running gated run waits for a queued run below it, so the oldest of those runs now'),
+                         'the older run beside the exclusive one waits for it, so the run inside breaks the cycle')
         self.assertEqual(d(1500, xme, []), (True, ''), 'need 0 fits whenever MemAvailable covers the reserve')
         self.assertEqual(d(500, xme, []), (True, '500 MB available, 0 MB needed and 1000 MB kept free; it runs alone now'))
         self.assertEqual(d(500, dict(xme, need=100), [e(30, 1.0, 'run', 100)], {30}),
@@ -2793,6 +2802,118 @@ class Gate(Base):
             self.assertFalse(ok)
         self.assertIn('WAIT plain: an exclusive (timed) run holds the machine (_00_memory_gate.py); queued', out.getvalue())
         self.assertEqual(GATE.load(self.path), [dict(other, excl=True)], 'the entry kept whole, its excl key included')
+
+    def test_gate_hold_decide(self):
+        """The user's hold (user decision 2026-12-24): no exclusive run starts but one inside a running exclusive run, and ordinary
+        runs are decided as if the held waiters, and the runs idle above them, were not there (1000 MB kept free)."""
+        e = lambda pid, since, state='wait', need=0, grow=0, excl=False, above=(): dict(
+            pid=pid, since=since, state=state, need=need, grow=grow, above=set(above), **({'excl': True} if excl else {}))
+        d = lambda free, me, others, mine=(), hold=True: GATE.decide(free, me, [*others, me], lambda x: x['grow'], set(mine),
+                                                                     lambda x: x['above'], hold=hold)
+        held, x_run = (False, GATE.HOLD), e(30, 1.0, 'run', excl=True)
+        xme, me = e(10, 5.0, excl=True), e(10, 5.0, need=3000)
+        self.assertEqual([d(10 ** 6, xme, [], hold=h) for h in (True, False)], [held, (True, '')], 'nothing else runs')
+        self.assertEqual(d(10 ** 6, xme, [e(31, 1.0, 'run', 4000)], {31}), held, 'inside an ordinary run')
+        self.assertEqual(d(10 ** 6, xme, [x_run], {30}), (True, ''), 'inside a running exclusive run it is part of that run')
+        self.assertEqual(d(10 ** 6, me, [x_run]), (False, 'an exclusive (timed) run holds the machine'), 'which holds ordinary runs back until it ends')
+        waiter = e(20, 4.0, excl=True)
+        self.assertEqual([d(10 ** 6, me, [waiter], hold=h) for h in (True, False)],
+                         [(True, ''), (False, 'an exclusive (timed) run waits ahead of it')], 'an older held waiter is passed')
+        self.assertEqual(d(10 ** 6, me, [waiter, e(21, 4.5, need=100)]), (False, ''), 'an older ordinary one is not')
+        parent, waiter = e(31, 1.0, 'run', 4000, 3500), e(20, 4.0, excl=True, above={31})
+        self.assertEqual([d(4000, me, [parent, waiter]), d(3999, me, [parent, waiter, e(32, 2.0, 'run')])], [(True, ''), (False, '')],
+                         'the idle parent of a held waiter grows no further: 4000 - 3000 = 1000 is kept free')
+        self.assertEqual(d(4000, me, [parent, e(20, 4.0, need=100, above={31})]), (False, ''), 'the parent of an ordinary waiter does')
+        self.assertEqual(d(4000, me, [parent, waiter], hold=False), (False, 'an exclusive (timed) run waits ahead of it'))
+        self.assertEqual(d(4000, me, [parent, waiter], {31}), (True, '4000 MB available, 3000 MB needed and 1000 MB kept free; '
+                         '1 ancestor run(s) hold reservations, so it runs now'), 'a run inside that parent counts what the parent reserved')
+        self.assertEqual(d(500, me, [parent, waiter]), (True, '500 MB available, 3000 MB needed and 1000 MB kept free; no other gated '
+                         'run is running, so it runs now'), 'waiting for the idle parent would last as long as the hold')
+        self.assertEqual(d(4000, me, [parent, e(33, 1.5, 'run', 4000, 3500), dict(waiter, above={31, 33})]), (True, ''), 'two idle levels above it')
+        self.assertEqual(GATE.decide(4000, dict(me, beat=100.0), [parent, dict(waiter, beat=0.0), me], lambda x: x['grow'], set(),
+                                     lambda x: x['above'], hold=True), (True, ''), 'a held waiter needs no fresh beat for its parent to be idle')
+        inner = e(20, 4.0, excl=True, above={30})  # part of the running exclusive run, so no held waiter
+        self.assertEqual(d(10 ** 6, e(10, 5.0, need=100), [x_run, inner], {30}), (True, ''), 'beside it, inside the same exclusive run')
+        self.assertEqual(d(4000, me, [x_run, parent, dict(inner, above={30, 31})], {30}),
+                         (True, '4000 MB available, 3000 MB needed and 1000 MB kept free; every running gated run waits for a queued run below it, '
+                                'so the oldest of those runs now'), 'its parent is not left out: with it nothing fits, and the cycle rule decides')
+
+    def test_gate_hold_queue(self):
+        """The hold through held() and the command line: a timed run says that the user holds it, also when the hold begins while
+        it waits, and starts after the release; an ordinary run starts at once; hold and release may be repeated, and print the
+        timed runs; a gate of its own ignores another gate's hold."""
+        cli = lambda *args, **env: subprocess.run([sys.executable, str(LT / '_00_memory_gate.py'), *args], capture_output=True, text=True,
+                                                  timeout=60, env=dict(os.environ, **env))
+        on, off = 'HELD: no timed run of any session starts until _00_memory_gate.py release\n', 'NOT HELD: timed runs start as usual\n'
+        self.assertEqual([cli(*a).stdout for a in ((), ('hold',), ('hold',), ())], [off, on, on, on])
+        hold = self.path.with_name(self.path.name + '.hold')
+        self.assertTrue(hold.exists())
+        said = 'WAIT timed: the user holds all timed runs until they release them (_00_memory_gate.py); queued\n'
+        out, polls = io.StringIO(), []
+
+        def release():
+            polls.append(1)
+            if len(polls) == 3:
+                self.assertEqual([(e['beat'], e['state']) for e in GATE.load(self.path)], [(0.0, 'wait')], 'stale to code from before the hold')
+                with GATE.held(100, 'plain', out=out):
+                    pass
+                self.assertEqual(cli('release').stdout, off)
+        with patch.object(GATE, 'time', self.stepped(release)), GATE.held(0, 'timed', out=out, exclusive=True) as ok:
+            self.assertEqual(GATE.load(self.path)[0]['state'], 'run')
+            self.assertEqual(cli('hold').stdout, f'{on}  running: timed (pid {os.getpid()})\n')
+        self.assertEqual((ok, len(polls), out.getvalue()), (True, 3, said + 'ADMIT timed: after 0 s in the memory queue\n'))
+        self.assertEqual(cli('release').stdout, off)
+        self.assertEqual(cli('release').stdout, off)
+        other, out, polls = self.foreign(100), io.StringIO(), []
+        self.path.write_text(json.dumps([other, dict(self.foreign(0, 'wait'), excl=True, label='theirs', since=10 ** 9)]))
+
+        def begin():
+            polls.append(1)
+            if len(polls) == 2:
+                self.assertRegex(cli('hold').stdout, rf'^{on}  waiting: theirs \(pid \d+\)\n  waiting: timed \(pid {os.getpid()}\)\n$')
+            if len(polls) == 4:
+                cli('release')
+        clock = self.stepped(begin)
+        with patch.object(GATE, 'time', clock), GATE.held(0, 'timed', out=out, until=clock.monotonic() + 0.055, exclusive=True) as ok:
+            self.assertFalse(ok)
+        alone = 'WAIT timed: waits until no other gated run runs, to be timed alone (_00_memory_gate.py); queued\n'
+        self.assertEqual(out.getvalue(), alone + said + alone + 'STOP timed: its deadline passed in the memory queue\n', 'the hold is named once when it begins, the other reason again when it ends')
+        with patch.dict(os.environ, CP_MEMORY_GATE=str(self.root / 'own.json')), GATE.held(0, 'timed', out=out, exclusive=True) as ok:
+            self.assertTrue(ok)
+        env = {k: v for k, v in os.environ.items() if k != 'CP_MEMORY_GATE'}
+        shared = subprocess.run([sys.executable, str(LT / '_00_memory_gate.py'), 'hold'], capture_output=True, text=True, timeout=60,
+                                env=dict(env, XDG_RUNTIME_DIR=str(self.root)))
+        self.assertEqual((shared.stdout, (self.root / 'cp-memory-gate.json.hold').exists()), (on, True), 'the shared file of every session')
+        for args, gate, want in ((('holds',), None, 'usage: _00_memory_gate.py [hold | release]\n'), (('hold', 'x'), None, 'usage: _00_memory_gate.py [hold | release]\n'),
+                                 (('hold',), '0', 'the gate is off (CP_MEMORY_GATE=0), so there is nothing to hold\n')):
+            r = cli(*args, **({'CP_MEMORY_GATE': gate} if gate else {}))
+            self.assertEqual((r.returncode, r.stdout, r.stderr), (1, '', want), args)
+        (self.root / 'file').write_text('')
+        r = cli('hold', CP_MEMORY_GATE=str(self.root / 'file/gate.json'))
+        self.assertEqual((r.returncode, r.stderr), (1, f'the gate is unusable (File exists: {self.root / "file"})\n'))
+        self.assertEqual(cli('hold', CP_MEMORY_GATE=str(self.root / 'new/gate.json')).stdout, on, 'a missing folder is made, as held() does')
+
+    def test_gate_hold_lock(self):
+        """`hold` waits for the gate's lock, so that no poll under way admits a timed run afterwards; past a stopped holder it holds
+        them all the same and says so."""
+        hold, on = GATE.hold_file(self.path), 'HELD: no timed run of any session starts until _00_memory_gate.py release\n'
+        with GATE.locked(self.path):
+            p = subprocess.Popen([sys.executable, str(LT / '_00_memory_gate.py'), 'hold'], stdout=subprocess.PIPE, text=True)
+            self.addCleanup(lambda: (p.kill(), p.wait()))
+            time.sleep(1)
+            self.assertEqual((p.poll(), hold.exists()), (None, False), 'it created the hold beside a poll')
+        self.assertEqual((p.communicate(timeout=30)[0], hold.exists()), (on, True))
+        hold.unlink()
+        holder = subprocess.Popen([sys.executable, '-c', 'import fcntl, os, signal, sys\nf = open(sys.argv[1] + ".lock", "a")\n'
+                                   'fcntl.flock(f, fcntl.LOCK_EX)\nprint("held", flush=True)\nos.kill(os.getpid(), signal.SIGSTOP)\n',
+                                   str(self.path)], stdout=subprocess.PIPE, text=True)
+        self.addCleanup(lambda: (holder.kill(), holder.wait()))
+        self.assertEqual(holder.stdout.readline(), 'held\n')
+        out = io.StringIO()
+        with patch.object(GATE, 'LOCK_WAIT', 0.3), contextlib.redirect_stdout(out):
+            GATE.main(['hold'])
+        self.assertEqual((out.getvalue(), hold.exists()), ('WARNING done without the lock of the gate (its holder did nothing for 0.3 s): '
+                                                           'a timed run may just have started\n' + on, True))
 
     def test_gate_main_checkout(self):
         """.run-stats.json is the main checkout's in every linked worktree (user decision 2026-11-26)."""
