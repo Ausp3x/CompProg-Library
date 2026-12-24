@@ -1266,7 +1266,8 @@
       "note": "",
       "followups": [
         "Overview and document shape for 01-Core/Docs/01-template.md and 02-debug.md, Debug Lite included, now that SUP51's rules and tools have landed; the three headers keep their layout (user decision 2026-12-23; 00-Guidelines/13-Plan/Docs/00-readability.md, section 7; filed with SUP51)",
-        "For the Overview of 02-debug.md (follow-up 1): debug needs -DLOCAL; how to open a .dot file (xdot, dot -Tsvg) and that a relative path lands in the folder the program runs from; a function of the caller named trace does not compile, since trace is a macro; debug(S::N) of an in-class static const int does not link, debug(+S::N) does; an example of a debugView hook. (user decision 2026-12-24; filed by the debug review of 2026-12-24)"
+        "For the Overview of 02-debug.md (follow-up 1): debug needs -DLOCAL; how to open a .dot file (xdot, dot -Tsvg) and that a relative path lands in the folder the program runs from; a function of the caller named trace does not compile, since trace is a macro; debug(S::N) of an in-class static const int does not link, debug(+S::N) does; an example of a debugView hook. (user decision 2026-12-24; filed by the debug review of 2026-12-24)",
+        "02-debug.hpp only, not Debug Lite: a one-line macro that names the fields of the user's own struct for debug (DEBUG_FIELDS(Edge, to, w) or a better name), private fields and structs with constructors included, in place of a debugView hook written by hand; nothing without LOCAL. (user decision 2026-12-25)"
       ]
     },
     {
@@ -2217,7 +2218,10 @@
         "02-Data Structures/Docs/012-lazysegmenttree.md",
         "02-Data Structures/Docs/000-monoids.md"
       ],
-      "note": ""
+      "note": "",
+      "followups": [
+        "000-monoids.hpp: a defaulted operator== on each action type that lacks one (the F of RangeAssignRangeSum and the other presets, the S of Assign, AddChminChmax, BitwiseComposite and MatrixProduct where used as F), as AffineComposite<T>::S has, so that Debug::tree and Debug::dot of a lazy tree leave out the tag of a node with no waiting action (range assign shows tag: (false, 0) everywhere) and containers of these actions print; results unchanged. (user decision 2026-12-25)"
+      ]
     },
     {
       "id": "DS06",
