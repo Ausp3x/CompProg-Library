@@ -709,7 +709,8 @@ def unverified_rows(root, p, inv=None):
 def sweeps(root=ROOT):
     """(pending, faults, named) for the verified Core full headers (05-testing.md, Benchmarks): those whose evidence
     lacks the candidates table, the faults of the tables that exist (shape, verdict words, undecided wording), and per
-    header with a table the names its Operation column holds."""
+    header with a table the names its Operation column holds, a pipe a cell writes `\\|` read as `|` (`operator|`; user
+    decision 2026-12-24)."""
     pending, faults, named = [], [], {}
     for target, (parts, _) in sorted(inventories(root).items()):
         if not core_full(target) or row_status(parts) != 'verified':
@@ -736,7 +737,7 @@ def sweeps(root=ROOT):
                 faults.append(where + 'undecided wording: ' + ' | '.join(r)[:80])
             elif r[2].lower().startswith(VERDICTS[:2]) and not re.search(r'GCC \d+|argument:', r[3]):
                 faults.append(where + 'verdict without its compiler (`GCC <n>`) or `argument:`: ' + ' | '.join(r)[:80])
-            named[target] |= {x.strip() for x in re.sub(r'`', '', r[0]).split(',')}
+            named[target] |= {x.strip() for x in re.sub(r'`', '', r[0]).replace('\\|', '|').split(',')}
     return pending, faults, named
 
 

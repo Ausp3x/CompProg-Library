@@ -109,7 +109,7 @@ mini (a row or a Core entry whose label names it) and no `No mini (user decision
 only -> test_syn_minis_and_unconfirmed, test_syn_sweeps);
 sweeps (verified Core full headers without a candidates table are pending; minis, unverified rows, the template and
 debug are not; a table's shape, verdict words, empty evidence and undecided wording are faults; the Operation column's
-names; the maintainer's waiting line) -> test_syn_sweeps;
+names, an escaped pipe read as the pipe; the maintainer's waiting line) -> test_syn_sweeps;
 impact (rg over files git does not ignore, one row per area in order, matches of any term, work in flight: /finish
 ledgers and /pause handoffs, a linked worktree's own ledgers and changes since its fork point, untracked included, open
 pull requests whose diff adds or removes a match, terms in ripgrep syntax throughout, a gh
@@ -2714,12 +2714,12 @@ class Synthetic(Base):
         head = '## Benchmarks\n\n### Optimization Candidates\n\nText.\n\n| Operation | Candidate | Verdict | Evidence |\n|---|---|---|---|\n'
         (core / 'Docs/03-a.md').write_text(head + '| `f`, `g` | select | adopted | GCC 15: 0.91 |\n| `g` | simd | rejected | argument: outside the ISA set |\n| `f` | — | none found: one add | read the code |\n| `g` | lazy table | follow-up | plan.py follow-up C01: a lazy table |\n\n## Next\n\n| x | y |\n')
         (core / 'Docs/04-b.md').write_text('## Benchmarks\n')
-        (core / 'Docs/05-c.md').write_text(head + '| `k` | table | maybe | 1.0 |\n| `k` | chain | rejected | |\n| `k` | asm | rejected: Deferred | x |\n| `k` | fold | rejected | 1.2 |\n')
+        (core / 'Docs/05-c.md').write_text(head + '| `k` | table | maybe | 1.0 |\n| `k` | chain | rejected | |\n| `k` | asm | rejected: Deferred | x |\n| `k`, `operator\\|=` | fold | rejected | 1.2 |\n')
         (core / 'Docs/06-cmini.md').write_text('mini\n')
         (core / 'Docs/08-e.md').write_text('### Optimization Candidates\n\nNo table.\n')
         pending, faults, named = PLAN.sweeps(self.root)
         self.assertEqual(pending, ['01-Core/04-b.hpp'], 'a mini, a partial row and the template are not pending')
-        self.assertEqual(named, {'01-Core/03-a.hpp': {'f', 'g'}, '01-Core/05-c.hpp': {'k'}})
+        self.assertEqual(named, {'01-Core/03-a.hpp': {'f', 'g'}, '01-Core/05-c.hpp': {'k', 'operator|='}}, 'a pipe a cell escapes is the pipe')
         where = 'Optimization Candidates (05-testing.md, Benchmarks): 01-Core/'
         self.assertEqual([f[len(where):].split(':')[0] + ':' + f[len(where):].split(': ')[1].split(' ')[0] for f in faults],
                          ['05-c.hpp:row', '05-c.hpp:row', '05-c.hpp:undecided', '05-c.hpp:verdict', '08-e.hpp:no'], faults)
