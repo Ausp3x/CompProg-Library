@@ -436,14 +436,14 @@ namespace monoid_detail {
 <table class="overview">
 <tr><th></th><th>To Use</th><th>Paste From Top to Bottom</th></tr>
 <tr><th rowspan="1">Shared Pieces</th><td><code>Min</code><br>in <a href="../../02-Data%20Structures/000-monoids.hpp"><code>02-Data Structures/000-monoids.hpp</code></a></td><td><ol><li>In <code>monoid_detail</code>: <code>highest</code> <span class="more">75–78</span></li><li><code>Min</code> <span class="more">92–97</span></li></ol></td></tr>
-<tr><th rowspan="5">This File</th><td><code>LazySegmentTree</code></td><td><ol><li><code>LazySegmentTree</code> <span class="more">8–177</span></li></ol></td></tr>
-<tr><td><code>RollbackLazySegmentTree</code></td><td><ol><li><code>LazySegmentTree</code> <span class="more">8–177</span></li><li><code>RollbackLazySegmentTree</code> <span class="more">181</span></li></ol></td></tr>
-<tr><td><code>DualSegmentTree</code></td><td><ol><li><code>DualSegmentTree</code> <span class="more">185–243</span></li></ol></td></tr>
-<tr><td><code>CommutativeDualSegmentTree</code></td><td><ol><li><code>CommutativeDualSegmentTree</code> <span class="more">247–303</span></li></ol></td></tr>
-<tr><td><code>StarrySkyTree</code></td><td><ol><li>All of <code>Min</code></li><li><code>StarrySkyTree</code> <span class="more">307–413</span></li></ol></td></tr>
-<tr><th rowspan="3">Lite File</th><td><code>LazySegmentTreeLite</code></td><td><ol><li><code>LazySegmentTreeLite</code> <span class="more">7–92</span></li></ol></td></tr>
-<tr><td><code>RollbackLazySegmentTreeLite</code></td><td><ol><li><code>RollbackLazySegmentTreeLite</code> <span class="more">96–181</span></li></ol></td></tr>
-<tr><td><code>StarrySkyTreeLite</code></td><td><ol><li><code>StarrySkyTreeLite</code> <span class="more">185–255</span></li></ol></td></tr>
+<tr><th rowspan="5">This File</th><td><code>LazySegmentTree</code></td><td><ol><li><code>LazySegmentTree</code> <span class="more">8–187</span></li></ol></td></tr>
+<tr><td><code>RollbackLazySegmentTree</code></td><td><ol><li><code>LazySegmentTree</code> <span class="more">8–187</span></li><li><code>RollbackLazySegmentTree</code> <span class="more">191</span></li></ol></td></tr>
+<tr><td><code>DualSegmentTree</code></td><td><ol><li><code>DualSegmentTree</code> <span class="more">195–259</span></li></ol></td></tr>
+<tr><td><code>CommutativeDualSegmentTree</code></td><td><ol><li><code>CommutativeDualSegmentTree</code> <span class="more">263–329</span></li></ol></td></tr>
+<tr><td><code>StarrySkyTree</code></td><td><ol><li>All of <code>Min</code></li><li><code>StarrySkyTree</code> <span class="more">333–445</span></li></ol></td></tr>
+<tr><th rowspan="3">Lite File</th><td><code>LazySegmentTreeLite</code></td><td><ol><li><code>LazySegmentTreeLite</code> <span class="more">7–102</span></li></ol></td></tr>
+<tr><td><code>RollbackLazySegmentTreeLite</code></td><td><ol><li><code>RollbackLazySegmentTreeLite</code> <span class="more">106–201</span></li></ol></td></tr>
+<tr><td><code>StarrySkyTreeLite</code></td><td><ol><li><code>StarrySkyTreeLite</code> <span class="more">205–281</span></li></ol></td></tr>
 </table>
 
 </details>
@@ -519,6 +519,11 @@ With `NDEBUG` a size outside `[0, 2^29]` is clamped, so construction stays bound
 
 - `LazySegmentTree`, `StarrySkyTree`: `<<` prints the current elements (the current actions in the two dual trees) in index order, one space apart, and needs `<<` on them; `debugView` reports `values()`.
 - `DualSegmentTree`, `CommutativeDualSegmentTree`: the same, with the current actions in place of the elements.
+- Where nodes are drawn (`Debug::tree`, `Debug::dot`), the hooks of all types and Lite forms report them instead, in preorder, labelled `[l, r)`, `r` cut to `n`, and nodes of padding alone left out. An empty tree has no nodes. A node holds:
+  - `LazySegmentTree`, `RollbackLazySegmentTree`: the stored product `d[k]`, in which the actions still waiting above the node are missing, and on a line `tag` below it the action `lz[k]` waiting for its children. The line is left out when the action equals `id()`; an action type without `==` always has one. A `vector` or `array` of such a type (on GCC 14 also a `pair` or `tuple`) claims an `==` that does not compile, so `Debug::tree` and `Debug::dot` of a tree with these actions do not compile either; give the type an `==`.
+  - `DualSegmentTree`: the stored action `lz[k]`; an element's action is the composition of those from the root down to its leaf.
+  - `CommutativeDualSegmentTree`: the same. Its `2n` slots form several trees when `n` is no power of two: a forest, with one root for each node an action on `[0, n)` touches. Slots whose leaves are no range of positions never hold an action and are left out.
+  - `StarrySkyTree`: `prod(l, r)`, since the stored `t[k]` is only a difference. O(n * log(n)) in all, O(n) for the others.
 
 ### Internals
 
@@ -580,47 +585,48 @@ Tester `96-Local Testing/02-Data Structures/012-lazysegmenttree_tester.cpp`, ent
 | `snapshot`, `rollback` | `history`, `edges` | Random nested snapshots against saved vectors; the log grows by at most `1 + 4 * lg` an operation; `rollback(0)` equals a fresh build node by node |
 | DualSegmentTree, CommutativeDualSegmentTree | `dual`, `dualHistory` | Over `mint` and `mintmini`: per-point affine pairs composed in order, per-point sums, flips: point and range `apply`, `set`, `get`, `get(p, x)`, `values`; every `n` from 0 to 40 (9 in quick) |
 | StarrySkyTree with `Min`, `Max`, `MinIndex` and `MaxIndex`, StarrySkyTreeLite | `starryHistory` | The indexed trees take the same steps as the plain ones, against the leftmost position a scan finds. Searches with thresholds and with "differs from the extreme"; every operation and both constructors on `int`, values in `[-5, 5]`, `[-2^30, 2^30 - 1]`, `[0, INT_MAX]` and `[-INT_MAX, 0]` with both ends drawn; `n` 0 to 100, every range and search start for `n <= 17` |
-| `<<` | `printing` | Literal texts for every full type; the Lite forms have none |
+| `<<`, `debugView` | `printing` | Literal texts for every full type; the Lite forms have no `<<` |
+| `debugView` where nodes are drawn | `printing`, `history`, `dualHistory`, `starryHistory` | Literal nodes for every type but the indexed starry sky trees. On random histories, every depth and label against halving the range, and each value against the plain vector: a lazy node after the tags above it act on it, a dual leaf as the composition of its path, a starry node as the extreme of its range (also with its index). The roots of the commutative tree are the slots an action on `[0, n)` changes |
 | Empty tree, constructors by size, copy and move, folds that push one boundary | `edges` | Direct values |
 | Preconditions with assertions | `--invalid` | 77 probes over all seven types |
 | Preconditions under `NDEBUG` | `bounded` | `add` and `prod` with `l > r` on both starry sky trees; search starts -100, -1, `n + 1` and `n + 100` under a predicate always true and always false, for `n` 0, 1, 2 and 5; Sizes -5, `2^30 + 1` and `INT_MAX`, `rollback(-1)` and `rollback(INT_MAX)`; in full mode vectors past `2^29`. The vector constructors of `StarrySkyTree` and `StarrySkyTreeLite` have no such run, since theirs needs over 1.5 GB: the full type's clamp is `checkedSize`, tested by size, and the Lite form's is the line the other Lite forms run |
 
 ## Commands and Results
 
-2026-12-23, Linux x86-64, Intel Core i9-11900H, GNU++20, CPython 3.14.7; the runner's optimized, checked and ASan/UBSan builds. The final checks of DS05 ran on the headers of this document.
+2026-12-25 (DS05 follow-up 1, landed with C01), Linux 7.3 x86-64, Intel Core i9-11900H, GNU++20, CPython 3.14; the runner's optimized, checked and ASan/UBSan builds.
 
 | Run | Result |
 |---|---|
-| full, GCC 16.2.1 | PASS, 3 configurations, 30,965,476 checks in the optimized build and 30,965,051 in the others, 77 assertion probes, MEMORY peak 2446 MB |
-| full, GCC 14.4.1 (floor) | PASS, the same counts, MEMORY peak 2497 MB |
-| stress | PASS, 91,251,747 checks in the optimized build and 91,251,322 in the others, MEMORY peak 1559 MB |
-| integration | PASS, 224 standalone and aggregate headers, scalar and AVX2 multi-TU, workspace; MEMORY peak 5529 MB |
-| Quick mode of the 31 other testers that include a target | all passed |
+| full, GCC 16.2.1 | PASS, 3 configurations, 55,217,792 checks in the optimized build and 55,217,367 in the others, 77 assertion probes, MEMORY peak 3092 MB |
+| full, GCC 14.4.1 (floor) | PASS, the same counts, MEMORY peak 3106 MB |
+| stress | PASS, 184,409,197 checks in the optimized build and 184,408,772 in the others, MEMORY peak 1988 MB |
+| integration | PASS, 236 standalone and aggregate headers, scalar and AVX2 multi-TU, workspace; MEMORY peak 7433 MB |
+| Quick mode of the other testers that include a target | all passed |
 | Extraction of every operation and of the tester, Lite forms, migration, validator, braces, workspace | all passed |
-| `07-checks.py DS05` | all 55 stages passed |
+| `07-checks.py C01` | one run of all 230 stages passed 228; the other two test tools of the repository (a fixture without the second template, the length of the `/finish` skill) and passed once both were fixed |
 
 ```bash
-python3 '96-Local Testing/07-checks.py' DS05
+python3 '96-Local Testing/07-checks.py' C01
 python3 '96-Local Testing/02-Data Structures/012-lazysegmenttree_tester.py' --mode full --seed 1      # CXX=g++-14 for the floor
 python3 '96-Local Testing/02-Data Structures/012-lazysegmenttree_tester.py' --mode stress --seed 1
 python3 '96-Local Testing/02-integration.py'
 ```
 
-Coverage run (2026-12-23, header blob `a9baf586f2ac`; `05-testing.md`, Coverage), the stage `012-lazysegmenttree coverage` of that run:
+Coverage run (2026-12-25, header blob `105b956dffea`; `05-testing.md`, Coverage), the stage `012-lazysegmenttree coverage` of that run:
 
-Coverage run (2026-12-23, lite blob `7f2dd996b658`), the same stage, for `012-lazysegmenttree_lite.hpp`.
+Coverage run (2026-12-25, lite blob `cb6fd36712e4`), the same stage, for `012-lazysegmenttree_lite.hpp`.
 
 ```bash
 # lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
 CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covg++> GCOV_PREFIX=<counts> python3 '96-Local Testing/02-Data Structures/012-lazysegmenttree_tester.py' --mode full --seed 1
-gcov -b -c --json-format --stdout <counts of each build>   # header: 282 lines with a counter in 2 builds, 1 never executed; no function body without a counter; Lite: 177 lines, none never executed
+gcov -b -c --json-format --stdout <counts of each build>   # header: 308 lines with a counter in 2 builds, 1 never executed; no function body without a counter; Lite: 198 lines, none never executed
 # branches: clang++ 23.1.5 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 23.1.5
 CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covclang++> LLVM_PROFILE_FILE=<profiles> python3 '96-Local Testing/02-Data Structures/012-lazysegmenttree_tester.py' --mode full --seed 1
-llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 136 branches, 31 with an outcome never taken; Lite: 88 branches, 16
+llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 153 branches, 31 with an outcome never taken; Lite: 101 branches, 16
 ```
 
-- Line never executed: 402 (`StarrySkyTree::val`). Every operation calls it, but g++ folds it into its callers, so gcov records no count there (a code placement the compiler decides); Clang records 2.27 million calls in quick mode (seed 1). (Line numbers of the header after the move of 2026-12-24, `Machine code` line.)
-- Branch outcomes never taken: the failure paths of the assertions alone, in the header on lines 24, 36, 52, 54, 55, 57, 69, 79, 90, 102, 115, 132, 158, 194, 204, 216, 217, 219, 237, 256, 265, 278, 287, 289, 302, 322, 334, 347, 360, 377 and 400, in the Lite form on lines 20, 27, 37, 42, 53, 65, 112, 119, 132, 137, 149, 156, 192, 208, 221 and 233. (Line numbers of the header after the move of 2026-12-24, `Machine code` line.)
+- Line never executed: 434 (`StarrySkyTree::val`). Every operation calls it, but g++ folds it into its callers, so gcov records no count there (a code placement the compiler decides); Clang recorded 2.27 million calls in quick mode (seed 1, 2026-12-23).
+- Branch outcomes never taken: the failure paths of the assertions alone, in the header on lines 24, 36, 52, 54, 55, 57, 69, 79, 90, 102, 115, 132, 168, 204, 214, 226, 227, 229, 253, 272, 281, 294, 303, 305, 328, 348, 360, 373, 386, 403 and 432, in the Lite form on lines 20, 27, 37, 42, 53, 65, 122, 129, 142, 147, 159, 166, 212, 228, 241 and 253.
 
 The move of 2026-12-23 (SUP51), the stage `012-lazysegmenttree moved`:
 
@@ -656,7 +662,7 @@ The range minimum with its leftmost index: stored in the nodes, found by `maxRig
 
 **Conclusion:** The stored index takes 69% to 72% of the lazy tree's time. The search on the plain tree, whose nodes are half as wide, takes 5% to 17% less than the stored index: `x = t.prod(l, r)`, then `t.maxRight(l, [&](lng y) { return y > x; })`, for a nonempty range whose minimum is below the numeric maximum.
 
-The move of 2026-12-24 (SUP51), the stage `012-lazysegmenttree moved`; the line numbers above are those after it:
+The move of 2026-12-24 (SUP51), the stage `012-lazysegmenttree moved`; since then only the `debugView` hooks have changed:
 
 Machine code (2026-12-24, header blob `c25955c26954`, base blob `2c83fabad17d`): identical against 2b2b72bd86e9, 3 builds, 3527 functions identical, 0 printing functions differ, g++-15 15.3.0
 
@@ -697,3 +703,4 @@ Search aliases (SUP24, grab --find): lazy segtree, lazy propagation; Library Che
 - 2026-12-23: DS05: `RollbackLazySegmentTree`, both dual trees' `get(p, x)`, `StarrySkyTree`, `combine`, the missing constructors and accessors, printing and the Lite forms; independent review of rows 00 and 12 (11 findings, 3 of them wrong answers, all fixed); full (seed 1) on g++ and g++-14, stress, coverage and the other final checks passed, MEMORY peak 2418/2442/1313 MB.
 - 2026-12-23: `/finish DS05`: second full review (11 findings over rows 00 and 12, 3 of them wrong answers at the ends of a domain) and a review of the fixes (8 findings), all fixed; `StarrySkyTree` with its leftmost index (user decision 2026-12-23); full (seed 1) on g++ and g++-14, stress, coverage and the other final checks passed, MEMORY peak 2446/2497/1559 MB.
 - 2026-12-23: SUP51: group labels in `LazySegmentTree`, the Overview, and the rest of this document in the shape of `02-structure.md` (Header Documents). No code changed, and the Lite form is unchanged. The Overview was rewritten on 2026-12-24 after the user's review. Its first reader read 155 items and failed 5, with all tasks right; the second read the 16 changed items and failed none; the last read 5 later changes and failed none. After the final review of the same day, a new reader read the 26 changed items and failed 2; the last one read 2 of them again and failed none. Readers saw all of its text ([00-layout.md](<../../96-Local Testing/Docs/00-layout.md>), One-Pass Tests).
+- 2026-12-25: DS05 follow-up 1 (user decision 2026-12-24), done with C01: the hooks of all types and Lite forms report the nodes to `Debug::tree` and `Debug::dot`, a waiting action on a line `tag`; no operation changed. Independent review; its finding here, a container of an action type without `==`, is under Printing. All final checks passed on g++ and g++-14, with the stress and coverage runs.

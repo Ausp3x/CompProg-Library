@@ -4,7 +4,7 @@ A competitive-programming library: GNU C++20 headers for core numeric types, dat
 
 ## Using It in a Contest
 
-Start from the standalone [`99-Workspace/template.cpp`](99-Workspace/template.cpp). Headers need GCC 14 or newer with `-std=gnu++20`. How to use a header is in its folder's `Docs/<NN-name>.md`, linked from the folder index. The document of a converted header opens with an Overview: what it does, examples, and one table of all its functions. Its contract (domain, complexity, sentinels) follows. [`09-Contest Testing`](<09-Contest Testing/00-index.md>) holds the stress, checker and interactor tools.
+Start from the standalone [`99-Workspace/template.cpp`](99-Workspace/template.cpp), or from [`template_lite.cpp`](99-Workspace/template_lite.cpp), the same with the shorter Debug Lite. Headers need GCC 14 or newer with `-std=gnu++20`. How to use a header is in its folder's `Docs/<NN-name>.md`, linked from the folder index. The document of a converted header opens with an Overview: what it does, examples, and one table of all its functions. Its contract (domain, complexity, sentinels) follows. [`09-Contest Testing`](<09-Contest Testing/00-index.md>) holds the stress, checker and interactor tools.
 
 To paste library code, use [`09-Contest Testing/10-grab.py`](<09-Contest Testing/10-grab.py>). It needs libclang, whose install command `/setup-check` prints. The first run indexes the library for a few minutes, then reuses the cache.
 

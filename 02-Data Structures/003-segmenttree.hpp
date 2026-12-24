@@ -122,7 +122,13 @@ struct SegmentTree {
     friend ostream &operator<<(ostream &os, const SegmentTree &a) {
         for (int i = 0; i < a.n; ++i) { os << (i ? " " : "") << a.tree[a.base + i]; }
         return os;}
-    template<class Out> friend void debugView(const SegmentTree &a, Out &out) { out(a.values()); }
+    template<typename Out> friend void debugView(const SegmentTree &a, Out &out) {
+        if constexpr (requires { out.edge(0, 0); }) {
+            for (int l = 0; l < a.n; ++l) {
+                for (int w = l ? l & -l : a.base; w; w /= 2) {
+                    out.node(std::countr_zero(uint(a.base / w)), "[" + std::to_string(l) + ", " + std::to_string(min(l + w, a.n)) + ")",
+                             a.tree[(a.base + l) / w]);}}}
+        else { out(a.values()); }}
 
 protected:
     static int checkedSize(size_t n) { assert(n <= MAX_SIZE); return int(n); }

@@ -33,7 +33,7 @@ template<typename T>
 struct Fields {
     vector<pair<string, T>> fields;
 
-    template<class Out>
+    template<typename Out>
     friend void debugView(const Fields &a, Out &out) {
         for (const auto &[name, x] : a.fields) {
             if (name.empty()) { out(x); }
@@ -43,18 +43,37 @@ struct Fields {
 struct Nodes {
     int n, gap = -1;
 
-    template<class Out>
+    template<typename Out>
     friend void debugView(const Nodes &a, Out &out) {
         for (int i = 0; i < a.n; ++i) { out.node(i % 3, std::to_string(i), i == a.n / 2 ? 123456789 : i % 5); }
         if (a.gap >= 0) {
             out("gap", a.gap + 0.5);
             for (int i = 0; i < a.n; ++i) { out.node(0, "x", i == a.n / 2 ? 1e-9 : i % 5); }}}
 };
+// an unnamed value, then n nodes, one of them wide
+struct ValueNodes {
+    vector<int> a;
+    int n;
+
+    template<typename Out>
+    friend void debugView(const ValueNodes &x, Out &out) {
+        out(x.a);
+        for (int i = 0; i < x.n; ++i) { out.node(0, std::to_string(i), i == x.n / 2 ? 123456789 : i % 5); }}
+};
+// n nodes without labels, then a value
+struct Unlabelled {
+    int n;
+
+    template<typename Out>
+    friend void debugView(const Unlabelled &x, Out &out) {
+        for (int i = 0; i < x.n; ++i) { out.node(0, "", i); }
+        if (x.n > 1) { out("n", x.n); }}
+};
 struct Deep {
     int d;
     vector<vector<int>> m;
 
-    template<class Out>
+    template<typename Out>
     friend void debugView(const Deep &a, Out &out) {
         out("d", a.d);
         if (a.d) {
@@ -87,7 +106,7 @@ struct Link {
     int x;
     vector<Link> next;
 
-    template<class Out>
+    template<typename Out>
     friend void debugView(const Link &a, Out &out) { out("x", a.x); out("next", a.next); }
 };
 
@@ -221,15 +240,31 @@ void testRandom() {
     randomSame<vector<vector<pair<double, vector<Fields<double>>>>>>("padded floats in records");}
 
 void testNodes() {
+    for (int n = 0; n < 5; ++n) { SAME(Unlabelled{n}); }
+    SAME(Unlabelled{3000});
     for (int n : {0, 1, 6, 7, 8, 499, 500, 501, 999, 1000, 1001, 3000}) {
         for (int gap : {-1, 5}) {
             SAME(Nodes{n, gap});
             SAME(vector<Nodes>{{n, gap}, {3}});
-            SAME(vector<Nodes>(2, Nodes{n, gap}));}}
+            SAME(vector<Nodes>(2, Nodes{n, gap}));}
+        SAME(ValueNodes{{1, 20}, n});
+        SAME(vector<ValueNodes>{{{1, 20}, n}, {{}, n}, {{3}, 2}});
+        SAME(Fields<ValueNodes>{{{"a", {{1, 20}, n}}, {"b", {{}, 1}}}});}
     for (int d = 0; d < 6; ++d) {
         SAME(Deep{d, {{1, 2}, {30}}});
         SAME(vector<Deep>{{d, {{1}, {2}}}, {1, {}}});
         SAME(map<int, Deep>{{100, {d, {{1}, {2}}}}, {2, {1, {}}}});}}
+
+// both headers cut the text of a call's arguments into the same names
+void testNames() {
+    std::mt19937 rng(20261224);
+    const string alphabet = "ab18,,,  .''\"\\()[]{}<>";
+    for (int i = 0; i < 20000; ++i) {
+        string names;
+        for (int n = int(rng() % 24); n > 0; --n) { names += alphabet[rng() % alphabet.size()]; }
+        if (Debug::split(names) != DebugLite::split(names)) {
+            std::clog << "FAIL: names of [" << names << "]\n";
+            std::abort();}}}
 
 // chains of one-element sequences, whose builds must not multiply with the depth, and types only near a protocol
 void testChains() {
@@ -319,6 +354,7 @@ int main() {
     if (const char *s = std::getenv("CP_TEST_SEED")) { seed = uint(std::stoul(s)); }
     if (const char *s = std::getenv("CP_TEST_ITERATIONS")) { rounds = min(std::stoi(s), 1000); }
     testNodes();
+    testNames();
     testChains();
     testBranches();
     testLookalikes();

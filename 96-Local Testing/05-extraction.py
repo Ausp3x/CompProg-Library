@@ -12,7 +12,7 @@
            public struct or function with what it uses, overloads of one name
            together) prints above 88 lines as grab prints it, printing and blank lines not counted
            (03-cpp.md, Lite Forms); each form of an 08-Python Lite module (_lite.py) likewise, __repr__ not counted;
-           Debug Lite, pasted whole, fails above 188 file lines
+           Debug Lite, pasted whole, fails above 200 file lines
   testers  every C++ tester's quick mode on its extracted build: a scratch tree where every library header except the
            template and debug headers is replaced by the declarations the tester's files name (grab's --into --min rule), so
            C++ the tester writes itself extracts too

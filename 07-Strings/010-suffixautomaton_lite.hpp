@@ -10,8 +10,11 @@ template<int S = 0, unsigned char BASE = 0> struct BasicSuffixAutomatonLite {
         // next[c - BASE] = the state by byte c, 0 or no entry without one
         std::conditional_t<S == 0, map<int, int>, array<int, S>> next{};
 
-        template<class Out> friend void debugView(const Node &u, Out &out) {
-            out("len", u.len); out("link", u.link); out("end", u.end); out("next", u.next);}
+        template<typename Out> friend void debugView(const Node &u, Out &out) {
+            auto a = u.next;
+            map<char, int> next;
+            for (int x = 0; x < (S ? S : 256); ++x) { if (a[x]) { next[char(x + BASE)] = a[x]; } }
+            out("len", u.len); out("link", u.link); out("end", u.end); out("next", next);}
     };
     vector<Node> nodes{Node{}};
     int last = 0;
@@ -77,17 +80,22 @@ template<int S = 0, unsigned char BASE = 0> struct BasicSuffixAutomatonLite {
             if (!k--) { return {nodes[v].end - len + 1, len}; }
             u = v;}}
 
-    template<class Out> friend void debugView(const BasicSuffixAutomatonLite &a, Out &out) {
-        out("nodes", a.nodes); out("last", a.last); out("cnt", a.cnt);}
+    template<typename Out> friend void debugView(const BasicSuffixAutomatonLite &a, Out &out) {
+        int n = int(a.nodes.size());
+        if constexpr (requires { out.edge(0, 0); }) {
+            for (int v = 0; v < n; ++v) { out.node(0, std::to_string(v) + " len", a.nodes[v].len); }
+            for (int v = 0; v < n; ++v) {
+                if (v) { out.edge(v, a.nodes[v].link); }
+                for (int x = 0; x < (S ? S : 256); ++x) {
+                    if (int u = a.step(v, char(x + BASE)); u >= 0) { out.edge(v, u, char(x + BASE)); }}}}
+        else { out("nodes", a.nodes); out("last", a.last); out("cnt", a.cnt); }}
 
 protected:
     // R: {y, state} of the least transition y >= x of u; N: {S, -1}
     pair<int, int> firstFrom(int u, int x) const {
         const auto &next = nodes[u].next;
         if constexpr (S == 0) { auto it = next.lower_bound(x); return it == next.end() ? pair<int, int>{S, -1} : pair<int, int>{*it}; }
-        else {
-            for (; x < S && !next[x]; ++x) {}
-            return {x, x < S ? next[x] : -1};}}
+        else { for (; x < S && !next[x]; ++x) {} return {x, x < S ? next[x] : -1}; }}
 };
 using SuffixAutomatonLite = BasicSuffixAutomatonLite<>;
 template<int S = 26, unsigned char BASE = 'a'> using SuffixAutomatonDenseLite = BasicSuffixAutomatonLite<S, BASE>;

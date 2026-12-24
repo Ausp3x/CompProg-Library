@@ -22,8 +22,11 @@ template<int S = 0, unsigned char BASE = 0> struct BasicSuffixAutomaton {
                 for (int x = 0; x < S; ++x) {
                     if (u.next[x]) { os << ' ' << char(x + BASE) << ' ' << u.next[x]; }}}
             return os;}
-        template<class Out> friend void debugView(const Node &u, Out &out) {
-            out("len", u.len); out("link", u.link); out("end", u.end); out("next", u.next);}
+        template<typename Out> friend void debugView(const Node &u, Out &out) {
+            Next a = u.next;
+            map<char, int> next;
+            for (int x = 0; x < A; ++x) { if (a[uint8_t(x)]) { next[char(x + BASE)] = a[uint8_t(x)]; } }
+            out("len", u.len); out("link", u.link); out("end", u.end); out("next", next);}
     };
     vector<Node> nodes{Node{}};
     int last = 0;
@@ -158,7 +161,7 @@ template<int S = 0, unsigned char BASE = 0> struct BasicSuffixAutomaton {
     pair<int, int> kthSubstring(lng k) const { return kth(k, true); }
     // T: O(out * A); M: O(n)
     // D: out = the calls; R: false if visit stopped it; E: visit(word, state) by distinct substring, until it is false
-    template<class F> bool lexicographicWalk(F &&visit) const {
+    template<typename F> bool lexicographicWalk(F &&visit) const {
         string word;
         vector<pair<int, int>> stack{{0, 0}};
         while (!stack.empty()) {
@@ -243,9 +246,17 @@ template<int S = 0, unsigned char BASE = 0> struct BasicSuffixAutomaton {
     friend ostream &operator<<(ostream &os, const BasicSuffixAutomaton &a) {
         for (int v = 0; v < int(a.nodes.size()); ++v) { os << (v ? "\n" : "") << a.nodes[v]; }
         return os;}
-    template<class Out> friend void debugView(const BasicSuffixAutomaton &a, Out &out) {
-        out("nodes", a.nodes); out("last", a.last); out("built", a.built);
-        if (a.built) { out("cnt", a.cnt); out("last_end", a.last_end); }}
+    template<typename Out> friend void debugView(const BasicSuffixAutomaton &a, Out &out) {
+        int n = int(a.nodes.size());
+        if constexpr (requires { out.edge(0, 0); }) {
+            for (int v = 0; v < n; ++v) { out.node(0, std::to_string(v) + " len", a.nodes[v].len); }
+            for (int v = 0; v < n; ++v) {
+                if (v) { out.edge(v, a.nodes[v].link); }
+                for (int x = 0; x < A; ++x) {
+                    if (int u = a.step(v, x); u >= 0) { out.edge(v, u, char(x + BASE)); }}}}
+        else {
+            out("nodes", a.nodes); out("last", a.last); out("built", a.built);
+            if (a.built) { out("cnt", a.cnt); out("last_end", a.last_end); }}}
 
 protected:
     static int target(const auto &e) {

@@ -22,9 +22,14 @@ template<int S = 0, int BASE = 0> struct BasicPalindromicTree {
                 for (int x = 0; x < S; ++x) {
                     if (u.next[x]) { os << ' ' << x + BASE << ' ' << u.next[x]; }}}
             return os;}
-        template<class Out> friend void debugView(const Node &u, Out &out) {
+        template<typename Out> friend void debugView(const Node &u, Out &out) {
+            map<int, int> next;
+            if constexpr (S == 0) { next = u.next; }
+            else {
+                for (int x = 0; x < S; ++x) {
+                    if (u.next[x]) { next[x + BASE] = u.next[x]; }}}
             out("len", u.len); out("link", u.link); out("diff", u.diff); out("series", u.series);
-            out("parent", u.parent); out("pos", u.pos); out("next", u.next);}
+            out("parent", u.parent); out("pos", u.pos); out("next", next);}
     };
     // nodes[0] = the root of length -1; nodes[1] = the empty palindrome
     vector<Node> nodes{{-1, 0, 0, 0, 0, -1}, {0, 0, 0, 0, 0, -1}};
@@ -105,7 +110,7 @@ template<int S = 0, int BASE = 0> struct BasicPalindromicTree {
 
     // T: O(n * log(n + 1)); M: O(n + V)
     // D: V = size(), piece distributes over plus; R: res[i] = the plus of piece(res[l]) over the palindromes s[l, i)
-    template<class T, class Plus, class Piece>
+    template<typename T, typename Plus, typename Piece>
     vector<T> palindromicFactorization(T zero, T one, Plus plus, Piece piece, bool even = false) const {
         int n = int(s.size()) - start;
         vector<T> res(n + 1, zero), series(size(), zero);
@@ -124,7 +129,7 @@ template<int S = 0, int BASE = 0> struct BasicPalindromicTree {
         return palindromicFactorization(INT_MAX, 0, [](int a, int b) { return min(a, b); }, [](int a) { return a + 1; });}
     // T: as palindromicFactorization; M: O(n + V)
     // D: V = size(); R: res[i] = the partitions of the prefix i of the current string into palindromes of even length
-    template<class T> vector<T> evenPalindromePartition() const {
+    template<typename T> vector<T> evenPalindromePartition() const {
         return palindromicFactorization(T(0), T(1), [](const T &a, const T &b) { return a + b; }, [](const T &a) { return a; }, true);}
     // T: as palindromicFactorization; M: O(n + V)
     // D: V = size(); R: the cuts 0 = c[0] < ... < c[k] = n of the current string into the least number k of palindromes
@@ -147,8 +152,17 @@ template<int S = 0, int BASE = 0> struct BasicPalindromicTree {
     friend ostream &operator<<(ostream &os, const BasicPalindromicTree &t) {
         for (int v = 0; v < t.size(); ++v) { os << (v ? "\n" : "") << t.nodes[v]; }
         return os;}
-    template<class Out> friend void debugView(const BasicPalindromicTree &t, Out &out) {
-        out("nodes", t.nodes); out("s", t.s); out("suffix", t.suffix); out("last", t.last); out("start", t.start);}
+    template<typename Out> friend void debugView(const BasicPalindromicTree &t, Out &out) {
+        if constexpr (requires { out.edge(0, 0); }) {
+            for (int v = 0; v < t.size(); ++v) { out.node(0, std::to_string(v) + " len", t.nodes[v].len); }
+            for (int v = 0; v < t.size(); ++v) {
+                if (v) { out.edge(v, t.nodes[v].link); }
+                if constexpr (S == 0) {
+                    for (auto [c, u] : t.nodes[v].next) { out.edge(v, u, c); }}
+                else {
+                    for (int x = 0; x < S; ++x) {
+                        if (int u = t.nodes[v].next[x]) { out.edge(v, u, x + BASE); }}}}}
+        else { out("nodes", t.nodes); out("s", t.s); out("suffix", t.suffix); out("last", t.last); out("start", t.start); }}
 };
 using PalindromicTree = BasicPalindromicTree<>;
 template<int S = 26, int BASE = 'a'> using PalindromicTreeDense = BasicPalindromicTree<S, BASE>;

@@ -8,7 +8,7 @@ Every case runs copies of both hooks in a temporary `git init` repository with a
 <path>' for each `need <path>` line of its checkout's 05-M/00-index.md whose file that checkout lacks, 'Unplanned <id>' for
 each `plan <id>` line its packages.json lacks, crashes or sleeps for a `crash` or `sleep <path>` line, and lists the lines of
 HOOK_FAIL.reattach as skill_reattach warnings) and a stub
-`97-Online Testing/03-workspace.py` (`--check` passes only for template.cpp reading 'generated'). A "command" is
+`97-Online Testing/03-workspace.py` (`--check` calls a template current that reads 'generated'). A "command" is
 `shell.py pre`, then file operations done here, then `shell.py post`, with the same tool_use_id. The real repository is
 only read (its .claude/settings.json). resume.py runs as a copy in the same repository beside a stub
 .claude/skills/finish/gaps.py whose target(root, arg='') has the real return shape (key, package dict, warning) over
@@ -23,7 +23,7 @@ restores, new files, staging and commits, with outside changes between commands.
 Oracle (written here, independent of shell.py): a model of HEAD and working-tree contents; a path changed when its
 content (or absence) before the command differs from after; it is blocked when it then differs from its content at the
 HEAD the command started on and lies under OLD/ (00-index.md excepted) or is a present 97-Legacy/ file (00-index.md
-excepted), or when it is template.cpp and does not read 'generated'; the validator runs when a changed path ends in .md or .hpp, lies in 00-Guidelines/13-Plan/, is
+excepted), or when it is a template of 99-Workspace and does not read 'generated'; the validator runs when a changed path ends in .md or .hpp, lies in 00-Guidelines/13-Plan/, is
 a .py file in 08-Python/, 09-Contest Testing/, 96-Local Testing/, 98-Team Notebook/, 95-Resources/ or .claude/, or is a ledger JSON, the notebook selection
 or 95-Resources/99-sources.json (user decision 2026-12-12). Failing random rounds print the seed, mode, round and the command log.
 
@@ -33,7 +33,7 @@ the memory-cap note on compiles and built-binary runs, none on mentions, queries
 holding `$(...)`, `$((...))`, backticks, a variable or a glob, or a source suffix (CLAUDE.md's scratchpad idiom) -> test_memory_cap_note;
 OLD/ edit, deletion, new file, rename, 00-index.md -> test_old;
 97-Legacy/ edit, new file, deletion (unlink, git rm), 00-index.md, top-level and nested folders -> test_legacy;
-template.cpp hand edit, regenerated, deleted -> test_template;
+hand edit (guard.py on Edit too), regeneration and deletion of each template, one beside a stale other -> test_template;
 validator on .md, .hpp, plan file, 08-Python module, tool scripts (96-Local Testing, 13-Plan, .claude at any depth, contest
 tools), ledgers and the source manifest; not on other files; failure text as additionalContext; block and context together
 -> test_validator, test_block_and_context; a report names only the lines its session's previous report lacked, with the
@@ -76,12 +76,13 @@ key; pushes after env and sudo options; a Monitor call gets no snapshot -> test_
 the real settings wire shell.py pre/post to Bash beside guard.py, and consistency.py to PostToolBatch only -> test_settings;
 random command sequences against the oracle -> test_random;
 shell.py commit through the real .claude/githooks/pre-commit as git runs it (core.hooksPath absolute): staged OLD/ and
-97-Legacy/ rules with the same exceptions, template.cpp regenerated, hand-edited, staged but edited again, deleted;
+97-Legacy/ rules with the same exceptions, each template regenerated, hand-edited, staged but edited again, deleted, beside a stale
+or unstaged other one, and in a checkout without the other;
 validator on watched staged paths only, its failure refused with its lines; a staged watched file edited again or
 deleted from the index while its working copy stays is refused without running the validator; a partial commit (`git commit -- <path>`)
 checks only its paths, `commit -a` all; the first commit (no HEAD); a package worktree runs the validator in its own
 checkout; a /merge-pr worktree (.claude/worktrees/PR<N>) gets the path rules only and its own copy of the hook never
-runs; an internal error refuses -> test_commit, test_commit_worktrees, test_commit_error; a commit to master that leaves changes uncommitted (untracked
+runs; an internal error refuses -> test_commit, test_commit_templates, test_commit_worktrees, test_commit_error; a commit to master that leaves changes uncommitted (untracked
 files, unstaged edits, a file staged beside a partial commit): the validator also on a checkout of the staged tree, its
 errors less HEAD's (those named on stderr), a first commit too, none on another branch, a detached HEAD, a clean checkout,
 an empty commit or one refused before, a HEAD whose validator crashed or stopped early excusing nothing, status.showUntrackedFiles off, and no folder, worktree or index change left ->
@@ -200,9 +201,10 @@ _00_memory_cap.ensure()
 ROOT = Path(__file__).resolve().parents[2]
 HOOKS = ROOT / '.claude/hooks'
 MODE, SEED, ROUNDS = 'full', 42, 300
-TEMPLATE = '99-Workspace/template.cpp'
+TEMPLATES = ('99-Workspace/template.cpp', '99-Workspace/template_lite.cpp')
+TEMPLATE = TEMPLATES[0]
 FILES = {'OLD/00-index.md': 'old index\n', 'OLD/a.cpp': 'old a\n', '97-Legacy/00-index.md': 'top legacy\n', '97-Legacy/t.cpp': 'top\n',
-         '05-M/97-Legacy/00-index.md': 'legacy index\n', '05-M/97-Legacy/x.cpp': 'legacy x\n', TEMPLATE: 'generated\n',
+         '05-M/97-Legacy/00-index.md': 'legacy index\n', '05-M/97-Legacy/x.cpp': 'legacy x\n', **dict.fromkeys(TEMPLATES, 'generated\n'),
          '05-M/00-index.md': 'rows\n', '05-M/01-a.hpp': '#pragma once\n', '08-Python/01-a.py': 'a = 1\n', 'tools/t.py': 't\n',
          '00-Guidelines/13-Plan/packages.json': '{}\n', 'notes.txt': 'n\n', '.gitignore': '__pycache__/\n.claude/hooks/.state/\n.claude/finish/\n'}
 VALIDATOR = '''import json, os, subprocess, sys, time
@@ -226,8 +228,11 @@ print(json.dumps({'errors': bad, 'skill_reattach': [l for l in open(r).read().sp
 sys.exit(1 if bad else 0)
 '''
 WORKSPACE = '''import pathlib, sys
-p = pathlib.Path(__file__).resolve().parents[1] / '99-Workspace/template.cpp'
-sys.exit(0 if sys.argv[1:] == ['--check'] and p.is_file() and p.read_text() == 'generated\\n' else 1)
+files = [pathlib.Path(__file__).resolve().parents[1] / '99-Workspace' / name for name in ('template.cpp', 'template_lite.cpp')]
+current = [p for p in files if sys.argv[1:] == ['--check'] and p.is_file() and p.read_text() == 'generated\\n']
+for p in files:
+    print(f'Current: {p}' if p in current else f'--- {p}')
+sys.exit(len(current) < 2)
 '''
 GAPS = '''import re, subprocess
 PACKAGES = ('SUP32', 'SUP33', 'C18')
@@ -311,13 +316,13 @@ def o_watched(p):
     return (p.endswith(('.md', '.hpp')) or p.startswith('00-Guidelines/13-Plan/') or p.startswith('00-Guidelines/Ledgers/') and p.endswith('.json')
             or p.endswith('.py') and p.startswith(('08-Python/', '09-Contest Testing/', '96-Local Testing/', '98-Team Notebook/', '95-Resources/', '.claude/'))
             or p.endswith('.cpp') and p.startswith('96-Local Testing/') or p.startswith('97-Online Testing/src/')
-            or p in ('99-Workspace/template.cpp', '98-Team Notebook/02-selection.json', '95-Resources/99-sources.json', '97-Online Testing/02-expansion.json'))
+            or p in (*TEMPLATES, '98-Team Notebook/02-selection.json', '95-Resources/99-sources.json', '97-Online Testing/02-expansion.json'))
 
 
 def o_blocked(p, after, base):
     if after == base.get(p):
         return False
-    if p == TEMPLATE:
+    if p in TEMPLATES:
         return after != 'generated\n'
     if p.startswith('OLD/'):
         return p != 'OLD/00-index.md'
@@ -417,11 +422,22 @@ class Hooks(unittest.TestCase):
                                                                            self.edit('05-M/97-Legacy/x.cpp', 'back but different\n'))[0]))
 
     def test_template(self):
-        self.assertIn(TEMPLATE, self.blocked(self.command(self.edit(TEMPLATE, 'hand\n'))[0]))
-        self.assertEqual(self.command(self.edit(TEMPLATE, 'generated\n')), (None, True), 'regenerated, then validated (a workspace file)')
-        self.write(TEMPLATE, 'stale\n')
-        self.assertEqual(self.command(self.edit(TEMPLATE, 'generated\n')), (None, True), 'regenerated over a stale copy')
-        self.assertIn(TEMPLATE, self.blocked(self.command(self.delete(TEMPLATE))[0]))
+        self.write('.claude/hooks/guard.py', (HOOKS / 'guard.py').read_text())
+        for p, other in (TEMPLATES, TEMPLATES[::-1]):
+            out = self.hook('guard.py', payload={'tool_name': 'Edit', 'tool_input': {'file_path': str(self.repo / p)}})
+            self.assertIn(Path(p).name + ' is generated', out['hookSpecificOutput']['permissionDecisionReason'])
+            reason = self.blocked(self.command(self.edit(p, 'hand\n'))[0])
+            self.assertIn(p, reason)
+            self.assertNotIn(other, reason)
+            self.assertEqual(self.command(self.edit(p, 'generated\n')), (None, True), 'regenerated, then validated (a workspace file)')
+            self.write(p, 'stale\n')
+            self.assertEqual(self.command(self.edit(p, 'generated\n')), (None, True), 'regenerated over a stale copy')
+            self.write(p, 'stale\n')
+            self.write(other, 'old\n')
+            self.assertEqual(self.command(self.edit(p, 'generated\n')), (None, True), 'regenerated while the other is stale')
+            self.write(other, 'generated\n')
+            self.assertIn(p, self.blocked(self.command(self.delete(p))[0]))
+            self.write(p, 'generated\n')
 
     def test_validator(self):
         for rel in ('05-M/00-index.md', '05-M/01-a.hpp', '00-Guidelines/13-Plan/packages.json', '08-Python/01-a.py', 'docs/new.md',
@@ -579,7 +595,7 @@ class Hooks(unittest.TestCase):
         for calls, n in (((('Edit', '05-M/00-index.md'),), 1), ((('Write', '05-M/01-a.hpp'),), 1),
                          ((('Edit', '00-Guidelines/13-Plan/packages.json'),), 1), ((('Write', '08-Python/01-a.py'),), 1),
                          *(((('Edit', p),), 1) for p in ('96-Local Testing/02-D/001-a_tester.cpp', '97-Online Testing/src/lc/x.cpp',
-                                                        '97-Online Testing/02-expansion.json', '99-Workspace/template.cpp')),
+                                                        '97-Online Testing/02-expansion.json', *TEMPLATES)),
                          ((('Edit', '96-Local Testing/02-D/001-a_benchmark.jsonl'), ('Edit', '97-Online Testing/01-x.json'),
                            ('Write', '99-Workspace/CSES/a.cpp')), 0),
                          ((('Edit', 'notes.txt'), ('Write', 'tools/t.py'), ('Edit', outside), ('Write', escaping)), 0),
@@ -2543,18 +2559,19 @@ class Hooks(unittest.TestCase):
         git(self.repo, 'checkout', '--', '05-M/97-Legacy/x.cpp', '97-Legacy/t.cpp')
         (self.repo / '05-M/97-Legacy/n.cpp').unlink()
         self.assertEqual(self.stage(('05-M/97-Legacy/x.cpp', None), ('05-M/97-Legacy/00-index.md', 'i\n'))[:2], (0, ''), 'excerpt deleted')
-        self.refused(self.stage((TEMPLATE, 'hand\n')), TEMPLATE, '03-workspace.py')
-        self.assertEqual(self.stage((TEMPLATE, 'generated\n'))[:2], (0, ''), 'regenerated over the staged hand edit')
-        self.write(TEMPLATE, 'stale\n')
-        git(self.repo, 'add', TEMPLATE)
-        self.write(TEMPLATE, 'generated\n')
-        self.refused(self.commit(), TEMPLATE)  # the staged copy is not the checked one
-        git(self.repo, 'add', TEMPLATE)
-        self.refused(self.stage((TEMPLATE, None)), TEMPLATE)
-        git(self.repo, 'restore', '--staged', '--worktree', '--', TEMPLATE)
-        git(self.repo, 'rm', '-q', '--cached', TEMPLATE)
-        self.refused(self.commit(), TEMPLATE)  # deleted from the index while the working copy stays
-        git(self.repo, 'reset', '-q', '--', TEMPLATE)
+        for p in TEMPLATES:
+            self.refused(self.stage((p, 'hand\n')), p, '03-workspace.py')
+            self.assertEqual(self.stage((p, 'generated\n'))[:2], (0, ''), 'regenerated over the staged hand edit')
+            self.write(p, 'stale\n')
+            git(self.repo, 'add', p)
+            self.write(p, 'generated\n')
+            self.refused(self.commit(), p)  # the staged copy is not the checked one
+            git(self.repo, 'add', p)
+            self.refused(self.stage((p, None)), p)
+            git(self.repo, 'restore', '--staged', '--worktree', '--', p)
+            git(self.repo, 'rm', '-q', '--cached', p)
+            self.refused(self.commit(), p)  # deleted from the index while the working copy stays
+            git(self.repo, 'reset', '-q', '--', p)
         for rel in ('05-M/00-index.md', '05-M/01-a.hpp', '00-Guidelines/13-Plan/packages.json', '08-Python/01-a.py', 'docs/new.md'):
             self.assertEqual(self.stage((rel, 'v1\n')), (0, '', True), rel)
         for rel in ('tools/t.py', 'notes.txt', '05-M/x.cpp'):
@@ -2586,6 +2603,26 @@ class Hooks(unittest.TestCase):
         self.write('tools/t.py', 'partial\n')
         self.assertEqual(self.commit('--', 'tools/t.py'), (0, '', True), 'a partial commit checks its own paths, the validator on them alone')
         self.refused(self.commit('-a'), 'OLD/a.cpp')
+
+    def test_commit_templates(self):
+        """A commit of one template needs the other current and staged too, but not in a checkout that has none."""
+        for p in TEMPLATES:
+            self.write(p, 'stale\n')
+        git(self.repo, 'commit', '-q', '-a', '-m', 'older sources')
+        self.enable_commit_hook()
+        start = git(self.repo, 'rev-parse', 'HEAD').strip()
+        for p, other in (TEMPLATES, TEMPLATES[::-1]):
+            self.refused(self.stage((p, 'generated\n')), f'Generated: {other}: run python3')  # the other one is stale
+            self.write(other, 'generated\n')
+            self.refused(self.commit(), f'Generated: {other}: run python3')  # regenerated, not staged: HEAD would hold the stale one
+            git(self.repo, 'add', other)
+            self.assertEqual(self.commit()[:2], (0, ''), 'both')
+            git(self.repo, 'reset', '-q', '--hard', start)
+            git(self.repo, 'rm', '-q', other)
+            without = git(self.repo, 'commit-tree', '-p', start, '-m', 'before the other', git(self.repo, 'write-tree').strip()).strip()
+            git(self.repo, 'reset', '-q', '--hard', without)
+            self.assertEqual(self.stage((p, 'generated\n'))[:2], (0, ''), 'a checkout without the other')
+            git(self.repo, 'reset', '-q', '--hard', start)
 
     def test_commit_clean_tree(self):
         """SUP49: 44c387d committed an index row without the files it needs, which the working copy held."""
@@ -2889,8 +2926,9 @@ class Hooks(unittest.TestCase):
                 failing = rng.random() < 0.3
                 self.fail_file.write_text('E\n') if failing else self.fail_file.unlink(missing_ok=True)
                 staged = {p for p in set(head) | set(index) if head.get(p) != index.get(p)}
-                bad = {p for p in staged if p != TEMPLATE and o_blocked(p, index.get(p), head)}
-                template = TEMPLATE in staged and (index.get(TEMPLATE) != work.get(TEMPLATE) or work.get(TEMPLATE) != 'generated\n')
+                bad = {p for p in staged if p not in TEMPLATES and o_blocked(p, index.get(p), head)}
+                template = any(p in staged for p in TEMPLATES) and any(index.get(p) != work.get(p) or work.get(p) != 'generated\n' for p in TEMPLATES
+                                                                       if p in staged or index.get(p) is not None or work.get(p) is not None)
                 watched = any(o_watched(p) for p in staged)
                 stale = {p for p in staged if o_watched(p) and index.get(p) != work.get(p)}
                 missing = lambda t: (t.get('05-M/00-index.md') or '').startswith('need ') and t.get('05-M/02-b.md') is None

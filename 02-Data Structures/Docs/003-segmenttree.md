@@ -207,8 +207,8 @@ The tool [`grab`](<../../09-Contest Testing/10-grab.py>) prints any function or 
 
 <table class="overview">
 <tr><th></th><th>To Use</th><th>Paste From Top to Bottom</th></tr>
-<tr><th rowspan="1">This File</th><td><code>SegmentTree</code></td><td><ol><li><code>SegmentTree</code> <span class="more">7–129</span></li></ol></td></tr>
-<tr><th rowspan="1">Lite File</th><td><code>SegmentTreeLite</code></td><td><ol><li><code>SegmentTreeLite</code> <span class="more">7–90</span></li></ol></td></tr>
+<tr><th rowspan="1">This File</th><td><code>SegmentTree</code></td><td><ol><li><code>SegmentTree</code> <span class="more">7–135</span></li></ol></td></tr>
+<tr><th rowspan="1">Lite File</th><td><code>SegmentTreeLite</code></td><td><ol><li><code>SegmentTreeLite</code> <span class="more">7–96</span></li></ol></td></tr>
 </table>
 
 </details>
@@ -260,6 +260,7 @@ Under `NDEBUG` the rules of [00-notes.md](00-notes.md#common-foundation-contract
 ### Printing
 
 - `SegmentTree`: `os << t` writes the leaf values `a[0..n)` in order, separated by single spaces (nothing for `n = 0`), in O(n) time and O(1) extra space; it needs `os << S`. The `debugView` hook (`03-cpp.md`, Printing) records `values()` as one sequence.
+- Where nodes are drawn (`Debug::tree`, `Debug::dot`), the hook of both types reports them instead, in preorder: `[l, r): product`, `r` cut to `n`, and nodes of padding alone left out. So a node half in the padding has the label of its left child when both hold the same elements. An empty tree has no nodes. O(n) calls of `out.node`.
 
 ### Internals
 
@@ -295,50 +296,49 @@ The names changed in the DS04/DS05/DS06/DS47 monoid pass (2026-10-17).
 | `fold`, `foldRight` | `folds`, `booleans` | Every range of 80 arrays (10 quick, 250 stress) of up to 39 points, three point-update rounds each: 3×3 max-plus matrices with missing entries on row vectors (`fold`) and column vectors (`foldRight`) against leaf-by-leaf products, at most `2 * bit_width(base)` act calls; Point Set Range Composite (affine maps modulo 97 acting on values) against direct evaluation, and composite maps (`foldRight`) by exact coefficients; strings both ways with an `op`-counting monoid that must see no call during either fold; AND/OR trees on `bool`; 6 probes (negative, reversed and past-the-end ranges) |
 | Operand order and construction | `noncommutative` | Ordered strings and direct affine evaluation modulo 97; `apply` operand order on strings at every point and on affine maps against `g(old(x))`; direction-sensitive search; nondefault payload; identity, empty, alias, copy and move; braced singleton and list; 15 probes including `apply-end` and `apply-end-full` (`n == base`, so a missing assert reads past `tree`) |
 | `prodIds` | `exhaustive`, `noncommutative` | Every range of every enumerated array: the nodes lie in `[1, 2 * base)`, cover `[l, r)` contiguously left to right and are maximal (each parent leaves `[l, r)`), which characterizes the canonical decomposition; concatenating `tree[id]` over random string trees equals the direct concatenation; 3 `prod-ids-*` probes |
-| `<<`, `debugView` | `printing` | Literal `<<` and `debugView` text of a 3-value sum tree after `set`, the empty and identity-filled trees, and a `Min<int>` tree holding its identity `INT_MAX` |
+| `<<`, `debugView` | `printing`, `exhaustive`, `booleans`, `noncommutative` | Literal `<<` and `debugView` text of a 3-value sum tree after `set`, the empty and identity-filled trees, and a `Min<int>` tree holding its identity `INT_MAX`; literal nodes of trees of 3, 1 and 0 elements; the nodes of every enumerated array, of every bool array of `booleans` and of the random string trees after `set` and `apply` against a text built by halving the range, each product folded from the elements |
 | `SegmentTreeLite`: size, vector and braced-list constructors, `get`, `allProd`, `values`, `set`, `apply`, `prod`, `fold`, `maxRight`, `minLeft`, `debugView` | `lite` | The same template functions as the full type, instantiated with `AsLite`, which builds the Lite form from each test's monoid object: `exhaustive`, `booleans` (including the `n = 2^29` OR tree through the size constructor), `randomHistories`, `stateful`, `noncommutative` and `folds` without the full-only `prodIds` and `foldRight` checks, and the `debugView` text of `printing`; the default `F` through a captureless lambda; 9 `lite-*` probes: a negative and an oversized size, `get`, `set`, `apply`, `prod`, `fold` out of range, the `maxRight` identity and the `minLeft` index |
 | `setManySorted` | `setManyExhaustive`, `setManyRandom`, `setManyPayloads` | Every nondecreasing position multiset of length <= 4 on n <= 8 (two values, three starting arrays, sum and string concatenation): `values`, `allProd`, every `prod` and the internal `tree` against a brute-force fold and a twin tree driven by `set`; `op` calls counted and equal to the distinct ancestors (`std::set` of `(base + p) >> j`); 40 random rounds on n <= 4096 (k = n, random k, clustered duplicates) interleaved with `set`/`apply`/`prod`/`maxRight` against a vector; stateful `ModSum`, capturing lambda, `vector<bool>`, affine composition, `Box`; pairs built from `values()`; 5 `set-many-*` probes |
 
 ## Commands and Results
 
-2026-12-21 to 2026-12-22 (SUP35, DS01 follow-up 1), Linux 7.2 x86-64, Intel Core i9-11900H, GNU++20, CPython 3.14.8, GCC 16.2.1 and GCC 14.4.1; the runner's optimized, checked, and ASan/UBSan builds. The peaks come from the runs of 2026-12-20 to 2026-12-21, the counts of checks from those of 2026-11-12 (DS01).
+2026-12-25 (DS01 follow-up 2, landed with C01), Linux 7.3 x86-64, Intel Core i9-11900H, GNU++20, CPython 3.14, GCC 16.2.1 and GCC 14.4.1; the runner's optimized, checked, and ASan/UBSan builds. The peaks of the full runs come from the first run on these files, whose builds were not cached yet.
 
 | Run | Result |
 |---|---|
-| full, GCC 16.2.1 | PASS, 3 configurations, 5,465,498 checks per configuration (seed 20261112); peak 1450 MB |
-| full, GCC 14.4.1 | PASS, 3 configurations; peak 1498 MB |
-| stress, one round | PASS, 77,356,102 checks per configuration (seed 7); the ASan-UBSan build alone 693 s, peak 818 MB |
+| full, GCC 16.2.1 | PASS, 3 configurations, 6,605,384 checks per configuration (seed 1), 38 assertion probes; peak 1476 MB |
+| full, GCC 14.4.1 | PASS, the same counts; peak 1516 MB |
+| stress, one round | PASS, 82,849,942 checks per configuration (seed 1); the ASan-UBSan build alone 423 s, peak 890 MB |
 | extraction `ops`, `testers`, and `lite` | PASS |
-| `07-checks.py DS01` | PASS in 94 of 95 stages, and the stress round alone afterwards |
+| `07-checks.py C01` | one run of all 230 stages passed 228; the other two test tools of the repository (a fixture without the second template, the length of the `/finish` skill) and passed once both were fixed |
 
 ```bash
-python3 '96-Local Testing/07-checks.py' DS01
-python3 '96-Local Testing/07-checks.py' DS01 --only '^003-segmenttree stress$'
-python3 '96-Local Testing/02-Data Structures/003-segmenttree_tester.py' --mode full --seed 20261112      # CXX=g++-14 for the floor
+python3 '96-Local Testing/07-checks.py' C01
+python3 '96-Local Testing/02-Data Structures/003-segmenttree_tester.py' --mode full --seed 1      # CXX=g++-14 for the floor
 ```
 
-Coverage run (2026-12-21, header blob `918893af821b`; `05-testing.md`, Coverage), the stage `003-segmenttree coverage`:
-
-```
-# lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
-CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covg++> GCOV_PREFIX=<counts> python3 '96-Local Testing/02-Data Structures/003-segmenttree_tester.py' --mode full --seed 1
-gcov -b -c --json-format --stdout <counts of each build>      # 92 lines with a counter in 2 builds, 0 never executed; no function body without a counter
-# branches: clang++ 23.1.5 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 23.1.5
-CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covclang++> LLVM_PROFILE_FILE=<profiles> python3 '96-Local Testing/02-Data Structures/003-segmenttree_tester.py' --mode full --seed 1
-llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # 52 branches, 12 with an outcome never taken
-```
-
-Listed as never run or never taken: the failure paths of the assertions at lines 16, 26, 33, 36, 41, 52, 59, 69, 79, 90, 106 and 128, which the checked build's `--invalid` probes reach in processes the coverage run does not count.
-
-Coverage run (2026-12-22, lite blob `7285b22469ab`; `05-testing.md`, Coverage), the stage `003-segmenttree coverage` (its Lite form, in the same builds):
+Coverage run (2026-12-25, header blob `dc6a792f52e8`; `05-testing.md`, Coverage), the stage `003-segmenttree coverage`:
 
 ```
 # lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
 CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covg++> GCOV_PREFIX=<counts> python3 '96-Local Testing/02-Data Structures/003-segmenttree_tester.py' --mode full --seed 1
-gcov -b -c --json-format --stdout <counts of each build>      # 61 lines with a counter in 2 builds, 0 never executed; no function body without a counter
+gcov -b -c --json-format --stdout <counts of each build>      # 97 lines with a counter in 2 builds, 0 never executed; no function body without a counter
 # branches: clang++ 23.1.5 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 23.1.5
 CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covclang++> LLVM_PROFILE_FILE=<profiles> python3 '96-Local Testing/02-Data Structures/003-segmenttree_tester.py' --mode full --seed 1
-llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # 31 branches, 8 with an outcome never taken
+llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # 55 branches, 12 with an outcome never taken
+```
+
+Listed as never run or never taken: the failure paths of the assertions at lines 16, 26, 33, 36, 41, 52, 59, 69, 79, 90, 106 and 134, which the checked build's `--invalid` probes reach in processes the coverage run does not count.
+
+Coverage run (2026-12-25, lite blob `ef827483557a`; `05-testing.md`, Coverage), the stage `003-segmenttree coverage` (its Lite form, in the same builds):
+
+```
+# lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covg++> GCOV_PREFIX=<counts> python3 '96-Local Testing/02-Data Structures/003-segmenttree_tester.py' --mode full --seed 1
+gcov -b -c --json-format --stdout <counts of each build>      # 66 lines with a counter in 2 builds, 0 never executed; no function body without a counter
+# branches: clang++ 23.1.5 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 23.1.5
+CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covclang++> LLVM_PROFILE_FILE=<profiles> python3 '96-Local Testing/02-Data Structures/003-segmenttree_tester.py' --mode full --seed 1
+llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # 34 branches, 8 with an outcome never taken
 ```
 
 Listed as never run or never taken: the failure paths of the assertions at lines 15, 25, 32, 35, 38, 47, 58 and 74, which the checked build's `--invalid` probes reach in processes the coverage run does not count.
@@ -383,3 +383,4 @@ segtree, seg (OI Wiki: 线段树); Library Checker `point_set_range_composite`; 
 - 2026-12-21: SUP35 review: three `@reviewer` passes over the folder's conversion, each on a third of its headers, led to these changes here: past a violated size precondition the size constructor clamps n into [0, 2^29] and the vector constructor copies only those n values, in the full type and the Lite form, each line tagged with its item under Internals, and the tester builds both under NDEBUG at sizes -5, 2^30 + 1 and 2^31 - 1 and from a vector of 2^29 + 3 values. `python3 '96-Local Testing/07-checks.py' --headers <the 14 headers the review changed> --jobs 6` (190 stages) then passed the full runs on g++ 16.2.1 and g++-14, the stress round, extraction `ops`, `testers` and `lite`, and the coverage run. Its stress round timed out there at 720 s in the ASan-UBSan build while six stages and another session's checks shared the machine, and passed when rerun alone the same day (ASan-UBSan 420 s).
 - 2026-12-22: DS01 follow-up 1 (user decision 2026-12-21): the `SegmentTreeLite` constructor parameters renamed after the fields they initialize, `(N, op, e)` in place of `(N, f, id)`, the vector constructor's body calling the member through `this->op`; behavior unchanged (an independent review compared old and new under a call-tracing callable, a copy-counting `T` and the NDEBUG size bounds on g++ and g++-14: identical output). `python3 '96-Local Testing/07-checks.py' DS01` passed 94 of 95 stages, among them the full runs, extraction and the coverage run above; the stress round's ASan-UBSan build hit its 720 s limit at a machine load near 19 from another session's checks and passed when rerun alone (`--only '^003-segmenttree stress$'`, 693 s, peak 818 MB).
 - 2026-12-23: SUP51: the Overview, and the rest of this document in the shape of `02-structure.md` (Header Documents); the header and its Lite form are unchanged. The run tables of 2026-11-10 (SUP25) and 2026-11-12 (DS01) left Commands and Results, which keeps the latest run; git holds them. The Overview was rewritten on 2026-12-24 after the user's review. Its first reader read 68 items and failed 5, with all tasks right; the second read the 11 changed items and failed none. After the final review of the same day, a new reader read the 27 changed items and failed 1; the last one read 2 of them again and failed 1. Readers saw all of its text ([00-layout.md](<../../96-Local Testing/Docs/00-layout.md>), One-Pass Tests).
+- 2026-12-25: DS01 follow-up 2 (user decision 2026-12-24), done with C01: the hook of both types reports the nodes to `Debug::tree` and `Debug::dot`; no operation changed. Independent review; its finding here, no test on a tree of `bool`, is fixed. All final checks passed on g++ and g++-14, with the stress and coverage runs.

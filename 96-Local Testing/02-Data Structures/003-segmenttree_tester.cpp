@@ -60,6 +60,17 @@ namespace {
             at = lo + (1 << s);}
         checkEqual(at, r, "prodIds cover(" + show(l) + "," + show(r) + ")");}
 
+    // What a drawing of a tree over the array a holds, by halving the range: "[l, r): product" two spaces deeper a level, r cut to n.
+    template<typename S, typename Op> string drawn(const vector<S> &a, S e, Op op) {
+        int n = int(a.size());
+        auto rec = [&](auto &&f, int l, int r, const string &pad) -> string {
+            if (l >= n) { return ""; }
+            S x = std::accumulate(a.begin() + l, a.begin() + min(r, n), e, op);
+            string s = pad + "[" + show(l) + ", " + show(min(r, n)) + "): " + show(x) + "\n";
+            int m = (l + r) / 2;
+            return r - l == 1 ? s : s + f(f, l, m, pad + "  ") + f(f, m, r, pad + "  ");};
+        return rec(rec, 0, int(std::bit_ceil(uint(n))), "");}
+
     template<typename Mk> void numeric(const vector<lng> &a, bool searches) {
         int n = int(a.size()); context = Mk::pre + "array=" + show(a);
         auto t = Mk::template make<Add>(a), empty = Mk::template make<Add>(n);
@@ -74,6 +85,7 @@ namespace {
             if (l < n) { checkEqual(t.get(l), a[l], "get(" + show(l) + ")"); total += a[l]; }}
         checkEqual(t.allProd(), total, "allProd");
         checkEqual(show(t.values()), show(a), "values");
+        checkEqual(viewOf<GraphRecorder>(t), drawn(a, lng(0), std::plus<lng>()), "drawn nodes");
         if (n) {
             lng delta = a[n - 1] >= 0 ? -1 : 1; auto u = t; u.apply(n - 1, delta);
             checkEqual(u.get(n - 1), a[n - 1] + delta, "apply"); checkEqual(u.allProd(), total + delta, "apply aggregate");}
@@ -128,6 +140,7 @@ namespace {
                 const bool &oa = o.allProd(), &ca = c.allProd();
                 checkEqual(oa, any, "or allProd"); checkEqual(ca, all, "and allProd");
                 checkEqual(o.values() == a, true, "bool values");
+                checkEqual(viewOf<GraphRecorder>(o), drawn(a, false, orf), "or drawn nodes");
                 for (int l = 0; l <= n; ++l) {
                     bool x = false, y = true;
                     for (int r = l; r <= n; ++r) {
@@ -232,6 +245,7 @@ namespace {
             auto t = Mk::make(affine, Monoid{Affine{1, 0}, Compose{}});
             for (int step = 0; step < 3; ++step) {
                 context = Mk::pre + "trial=" + show(trial) + " step=" + show(step) + " strings=" + show(a);
+                checkEqual(viewOf<GraphRecorder>(s), drawn(a, string(), Join{}), "drawn nodes");
                 for (int l = 0; l <= n; ++l) {
                     string joined;
                     for (int r = l; r <= n; ++r) {
@@ -461,7 +475,8 @@ namespace {
         Tree none(0); none.setManySorted({}); checkEqual(none.allProd(), 0, "empty on n=0");
         std::cout << "PASS setManySorted stateful/lambda/bool/affine/Box payloads, values() copies, repeated calls\n";}
 
-    // Printing: << on the full type alone (the Lite form keeps only the hook), on empty, identity-filled and set trees.
+    // Printing: << on the full type alone (the Lite form keeps only the hook), on empty, identity-filled and set trees; the hook's
+    // values, and its nodes for Debug::tree.
     template<typename Mk> void printing() {
         context = Mk::pre + "printing";
         auto t = Mk::template make<Add>(vector<lng>{3, -1, 4}), empty = Mk::template make<Add>(0), filled = Mk::template make<Add>(2);
@@ -471,6 +486,9 @@ namespace {
             checkEqual(printOf(filled), string("0 0"), "<< identity-filled"); checkEqual(printOf(mn), string("2147483647 7"), "<< Min identity");}
         checkEqual(viewOf(t), string("{3, 5, 4}\n"), "debugView"); checkEqual(viewOf(empty), string("{}\n"), "debugView empty");
         checkEqual(viewOf(filled), string("{0, 0}\n"), "debugView identity-filled"); checkEqual(viewOf(mn), string("{2147483647, 7}\n"), "debugView Min");
+        checkEqual(viewOf<GraphRecorder>(t), string("[0, 3): 12\n  [0, 2): 8\n    [0, 1): 3\n    [1, 2): 5\n  [2, 3): 4\n    [2, 3): 4\n"), "drawn");
+        checkEqual(viewOf<GraphRecorder>(empty), string(""), "drawn empty");
+        checkEqual(viewOf<GraphRecorder>(Mk::template make<Add>({7})), string("[0, 1): 7\n"), "drawn, one element");
         std::cout << "PASS " << Mk::pre << "printing\n";}
 
     // SegmentTreeLite through every test function its operations share with SegmentTree, then its function-pointer default F.

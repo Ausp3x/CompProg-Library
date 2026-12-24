@@ -86,5 +86,11 @@ struct SegmentTreeLite {
             acc = std::move(next);} while ((r & -r) != r);
         return 0;}
 
-    template<class Out> friend void debugView(const SegmentTreeLite &a, Out &out) { out(a.values()); }
+    template<typename Out> friend void debugView(const SegmentTreeLite &a, Out &out) {
+        if constexpr (requires { out.edge(0, 0); }) {
+            for (int l = 0; l < a.n; ++l) {
+                for (int w = l ? l & -l : a.base; w; w /= 2) {
+                    out.node(std::countr_zero(uint(a.base / w)), "[" + std::to_string(l) + ", " + std::to_string(min(l + w, a.n)) + ")",
+                             a.tree[(a.base + l) / w]);}}}
+        else { out(a.values()); }}
 };

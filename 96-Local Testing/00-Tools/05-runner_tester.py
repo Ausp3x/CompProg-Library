@@ -749,6 +749,7 @@ class Integration(Base):
                           '01-Core/999-all.hpp': '#pragma once\n#include "01-a.hpp"\n',
                           '02-Data Structures/01-x.hpp': '#pragma once\ninline int x() { return 2; }\n',
                           '99-Workspace/template.cpp': 'int main() {}\n',
+                          '99-Workspace/template_lite.cpp': 'int main() {}\n',
                           '01-Core/03-p.hpp': '#pragma once\ninline int p() { return 0; }\n',
                           '96-Local Testing/01-Core/01-t_tester.cpp': '#include "../../01-Core/01-a.hpp"\nint tu();\nint main() { return a() - tu(); }\n',
                           '96-Local Testing/01-Core/01-t_tester_tu.cpp': '#include "../../01-Core/01-a.hpp"\nint tu() { return a(); }\n',
@@ -788,6 +789,8 @@ class Integration(Base):
         self.assertTrue(all(' -c ' in a or '-fsyntax-only' in a for a in args), 'ccache never sees a link')
         self.assertIn('-fsyntax-only 02-Data_Structures__01-x.cpp', ' '.join(args), 'syntax units named by header path, relative')
         self.assertTrue(any(' -c a.cpp ' in a for a in args) and any('01-t_tester.cpp' in a and ' -c ' in a for a in args))
+        self.assertEqual(sorted((Path(a.split()[-1]).name, ' -DLOCAL ' in a) for a in args if '-fsyntax-only' in a and '/99-Workspace/' in a),
+                         [(name, local) for name in ('template.cpp', 'template_lite.cpp') for local in (False, True)], 'both templates, with and without LOCAL')
         self.assertEqual(sorted(a.split()[0] for a in args if ' -c pragma.cpp ' in a), sorted(installed), 'the pragma form on each installed compiler')
         self.assertEqual(any(a.startswith(INTEGRATION.MINGW + ' ') and ' -c windows-01-t_tester.cpp ' in a and '-static' in a for a in args), windows,
                          'the Core full fixture cross-built for Windows where mingw and wine exist (01-a.hpp is a full header of the fake tree)')
@@ -809,6 +812,13 @@ class Integration(Base):
                         'each measured reservation exceeds HEAVY and fits the budget of the 8192 MB cap')
         real = {s.name for s in INTEGRATION.core_sources()}
         self.assertTrue(set(INTEGRATION.SANITIZED) | set(INTEGRATION.WINDOWS) <= real, 'every reservation names a real fixture')
+        for template in sorted((root / '99-Workspace').iterdir()):
+            text = template.read_text()
+            template.unlink()
+            with self.assertRaises(RuntimeError) as caught:
+                run('-j', '1')
+            self.assertIn(f'Required workspace snapshot missing: {template}; run', str(caught.exception), 'the missing one alone')
+            template.write_text(text)
         out, calls = run('-j', '2', ccache='broken')
         self.assertIn('SKIP ccache:', out)
         probed = {tuple(CPP.compiler_command())} | {(c,) for c in installed} | ({(INTEGRATION.MINGW,)} if windows else set())

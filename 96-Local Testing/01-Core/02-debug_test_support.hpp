@@ -72,7 +72,7 @@ template<typename T>
 struct Fields {
     vector<pair<string, T>> fields;
 
-    template<class Out>
+    template<typename Out>
     friend void debugView(const Fields &a, Out &out) {
         for (const auto &[name, x] : a.fields) {
             if (name.empty()) { out(x); }
@@ -85,10 +85,32 @@ struct Forest {
     vector<tuple<int, string, T>> nodes;
     int n = -1;
 
-    template<class Out>
+    template<typename Out>
     friend void debugView(const Forest &a, Out &out) {
         if (a.n >= 0) { out("n", a.n); }
         for (const auto &[d, label, x] : a.nodes) { out.node(d, label, x); }}
+};
+
+// A hook with an unnamed value, then n nodes.
+struct ValueNodes {
+    vector<int> a;
+    int n;
+
+    template<typename Out>
+    friend void debugView(const ValueNodes &x, Out &out) {
+        out(x.a);
+        for (int i = 0; i < x.n; ++i) { out.node(0, std::to_string(i), i); }}
+};
+
+// A hook that reports nodes where they are drawn, and its values elsewhere.
+struct Sums {
+    vector<int> a;
+
+    template<typename Out>
+    friend void debugView(const Sums &s, Out &out) {
+        if constexpr (requires { out.edge(0, 0); }) {
+            out.node(0, "[0, 2)", s.a[0] + s.a[1]); out.node(1, "[0, 1)", s.a[0]); out.node(1, "[1, 2)", s.a[1]);}
+        else { out(s.a); }}
 };
 
 struct NoLess {
@@ -105,7 +127,7 @@ namespace Custom {
 
     struct Both { int x; };
     string debugString(const Both&) { return "wrong precedence"; }
-    template<class Out> void debugView(const Both &a, Out &out) { out("x", a.x); }
+    template<typename Out> void debugView(const Both &a, Out &out) { out("x", a.x); }
 
     struct ComplexAggregate { int a[2]; int &ref; };
     string debugString(const ComplexAggregate &x) { return Debug::to_string(std::tie(x.a, x.ref)); }

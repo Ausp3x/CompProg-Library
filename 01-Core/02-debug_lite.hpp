@@ -54,8 +54,7 @@ namespace Debug {
                 f.push_back(join(name + (named && !last.s.empty() ? ": " : ""), {last.s}, "", ""));}
             template<typename T> void operator()(const T &x) { (*this)("", x); }
             template<typename T> void operator()(const string &name, const T &x) {
-                if (counting) { runs.push_back(0); }
-                else { add(name, x); ++r; k = 0; }}
+                if (counting) { runs.push_back(0); } else { add(name, x); ++r; k = 0; }}
             template<typename T> void node(int, const string &label, const T &x) {
                 if (counting) { ++runs.back(); }
                 else if (p.left >= 0 || ++k <= 3 || k > runs[r] - 3) { add(label, x); p.left -= last.n <= 0; }
@@ -92,7 +91,7 @@ namespace Debug {
             for (int k = 0; on && k < 3; ++k) { t = items(x); }
             return std::exchange(on, false) ? t : items(x);}
         template<typename ...T> Text members(const string &open, const T &...x) { return {join(open, {build(x).s...}, ", ", ")")}; }
-        template<class T, size_t ...I> Text tied(const T &x, std::index_sequence<I...>) { using std::get; return members("(", get<I>(x)...); }
+        template<size_t ...I> Text tied(const auto &x, std::index_sequence<I...>) { using std::get; return members("(", get<I>(x)...); }
         template<size_t N> Text build(const bitset<N> &x) { return {cut(x.to_string()), 1}; }
         template<typename T> Text build(const std::complex<T> &x) { return members("(", x.real(), x.imag()); }
         template<typename T> Text build(const std::optional<T> &x) { return x ? members("optional(", *x) : Text{"nullopt"}; }
@@ -154,6 +153,17 @@ namespace Debug {
         string s = Printer{.left = dry.left < 0 ? -1 : INF64, .on = false, .dry = false}.build(x).s;
         for (char &c : s) { if (c == '\v' || c == '\f') { c = '\n'; } }
         return s;}
+    // R: the arguments in names, cut at the commas outside brackets and literals
+    inline vector<string> split(const string &names) {
+        vector<string> v(1); int d = 0; char q = 0, first = 0, last = 0;
+        for (char c : names) {
+            if (!q && !std::isalnum(uint8_t(last)) && last != '\'') { first = c; }
+            if (q ? c == q && last != '\\' : c == '"' || (c == '\'' && !std::isdigit(uint8_t(first)))) { q = q ? 0 : c; }
+            if (!q) { d += (c == '(' || c == '[' || c == '{') - (c == ')' || c == ']' || c == '}'); }
+            if (c == ',' && !q && !d) { v.push_back(""); } else { v.back() += c; }
+            last = last == '\\' ? 0 : c;}
+        for (string &s : v) { s.erase(0, s.starts_with(' ')); if (s.ends_with(' ')) { s.pop_back(); } }
+        return v;}
     inline int dep = 0;
     inline string indent() { return string(size_t(2 * std::clamp(dep, 0, 64)), ' '); }
     struct Calls : map<int, lng> {
@@ -166,8 +176,10 @@ namespace Debug {
         cout.flush();
         string title = indent() + (COLOR ? "\033[1;31m[L" : "[L") + std::to_string(line) + "] [" + names + (COLOR ? "]:\033[0m" : "]:");
         if (calls[line] > 1000) { cerr << title + " printed 1000 times, the rest is suppressed\n"; return; }
-        vector<string> v{Debug::to_string(args)...};
+        vector<string> v{Debug::to_string(args)...}, w = split(names);
         string sep = v.empty() ? "" : tall(v) ? '\n' + indent() : " ";
+        bool named = tall(v) && v.size() > 1 && v.size() == w.size() && std::ranges::none_of(w, [](auto &s) { return s.ends_with("..."); });
+        for (size_t i = 0; named && i < v.size(); ++i) { if (w[i] != v[i]) { v[i] = w[i] + (tall({v[i]}) ? ":\n" : ": ") + v[i]; } }
         cerr << join(title + sep, v, sep, "\n");}
     template<typename T> T value(int line, const string &names, T &&x) { Debug::print(line, names, x); return std::forward<T>(x); }
     struct Tracer {

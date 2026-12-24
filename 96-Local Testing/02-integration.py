@@ -168,9 +168,9 @@ def build_directory():
 
 def main():
     args = options()
-    workspace = ROOT/'99-Workspace/template.cpp'
-    if not workspace.is_file():
-        raise RuntimeError('Required workspace snapshot missing: '+str(workspace)+'; run 97-Online Testing/03-workspace.py explicitly')
+    workspace = [ROOT/'99-Workspace/template.cpp', ROOT/'99-Workspace/template_lite.cpp']
+    if missing := [str(p) for p in workspace if not p.is_file()]:
+        raise RuntimeError('Required workspace snapshot missing: '+', '.join(missing)+'; run 97-Online Testing/03-workspace.py explicitly')
     os.environ.update(cache_env())  # the build directory differs per run; -g would hash it
     cxx, compiler = compiler_command(), cached(compiler_command())
     headers = sorted(p for d in ROOT.iterdir() if d.is_dir() and d.name[:2] in ('01','02','03','04','05','06','07') for p in d.rglob('*.hpp'))
@@ -203,7 +203,8 @@ def main():
         for label,target in variants:
             output = build/f'all-{label}'
             tasks.append(linked(output, [a, b], [*flags, *target], ([str(output)],)))
-        for local in ([],['-DLOCAL']): tasks.append((LIGHT, [([*compiler,*flags,*local,'-fsyntax-only',str(workspace)],)]))
+        for template in workspace:
+            for local in ([],['-DLOCAL']): tasks.append((LIGHT, [([*compiler,*flags,*local,'-fsyntax-only',str(template)],)]))
         pragma = Path('pragma.cpp')
         pragma.write_text(PRAGMA + includes + 'int main() {}\n')
         for name in PRAGMA_COMPILERS:

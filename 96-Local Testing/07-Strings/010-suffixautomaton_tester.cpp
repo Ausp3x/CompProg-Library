@@ -7,15 +7,15 @@ ulng test_seed = 0;
 lng checks = 0, cases = 0;
 string context;
 // A label is a text or a function that builds it, called only on a failure.
-template<class Op> string label(const Op &op) {
+template<typename Op> string label(const Op &op) {
     if constexpr (std::is_invocable_v<Op>) { return op(); }
     else { return string(op); }}
-template<class Op> void check(bool ok, const Op &op) {
+template<typename Op> void check(bool ok, const Op &op) {
     ++checks;
     if (ok) { return; }
     cerr << "FAIL seed=" << test_seed << " smallest known reproducer=" << context << " operation=" << label(op) << " expected=true actual=false\n";
     std::exit(1);}
-template<class Op> void expectEqual(lll actual, lll expected, const Op &op) {
+template<typename Op> void expectEqual(lll actual, lll expected, const Op &op) {
     ++checks;
     if (actual == expected) { return; }
     cerr << "FAIL seed=" << test_seed << " smallest known reproducer=" << context << " operation=" << label(op)
@@ -31,7 +31,7 @@ lng countOccurrences(const string &s, const string &w) {
     return res;}
 
 // The operations only the full type has, on the substrings occ (starts of each), their sorted list keys and the counts per.
-template<class Sam>
+template<typename Sam>
 void verifyWhole(const Sam &sam, const string &s, const string &alphabet, const vector<string> &probes, map<string, vector<int>> &occ,
                  const vector<string> &keys, const vector<lng> &per) {
     int n = int(s.size());
@@ -103,9 +103,9 @@ void verifyWhole(const Sam &sam, const string &s, const string &alphabet, const 
             for (int r = l + 1; r <= i; ++r) { prefix.insert(s.substr(l, r - l)); }}
         expectEqual(per[i], lng(prefix.size()), [&] { return "distinctSubstringsOnline i=" + std::to_string(i); });}}
 // Whether Sam is the full type: the Lite form lacks the operations checked under it, and distinctSubstrings needs its build().
-template<class Sam> constexpr bool whole = requires(Sam a) { a.built; };
+template<typename Sam> constexpr bool whole = requires(Sam a) { a.built; };
 // Every check below uses direct substring enumeration over s.
-template<class Sam> void verify(const string &s, const string &alphabet, const vector<string> &probes) {
+template<typename Sam> void verify(const string &s, const string &alphabet, const vector<string> &probes) {
     ++cases;
     context = show(s);
     int n = int(s.size());
@@ -314,8 +314,8 @@ int invalid(const string &probe) {
 void printing() {
     auto same = [](const string &what, const string &actual, const string &expected) {
         if (actual != expected) { cerr << "FAIL printing " << what << " expected=\n" << expected << "\nactual=\n" << actual << '\n'; std::exit(1); }};
-    auto run = [&]<class Automaton>(Automaton a, const string &name, const string &next) {
-        same(name + " empty <<", printOf(a), "0 -1 -1"); same(name + " empty hook", viewOf(a), "nodes: {0 -1 -1}\nlast: 0\nbuilt: 0\n");
+    auto run = [&]<typename Automaton>(Automaton a, const string &name) {
+        same(name + " empty graph", viewOf<GraphRecorder>(a), "0 len: 0\n"); same(name + " empty <<", printOf(a), "0 -1 -1"); same(name + " empty hook", viewOf(a), "nodes: {0 -1 -1}\nlast: 0\nbuilt: 0\n");
         a.extend('a'); a.extend('b'); a.extend('b');
         // States: root, a, ab, abb, and the clone b.
         string lines[]{"0 -1 -1 a 1 b 4", "1 0 0 b 2", "2 4 1 b 3", "3 4 2", "1 0 1 b 3"}, rows, list;
@@ -324,16 +324,25 @@ void printing() {
         a.build();
         same(name + " hook", viewOf(a), "nodes: {" + list + "}\nlast: 3\nbuilt: 1\ncnt: {4, 1, 1, 1, 2}\nlast_end: {2, 0, 1, 2, 2}\n");
         same(name + " Node <<", printOf(a.nodes[1]), lines[1]);
-        same(name + " Node hook", viewOf(a.nodes[1]), "len: 1\nlink: 0\nend: 0\nnext: " + next + "\n");};
+        same(name + " Node hook", viewOf(a.nodes[1]), "len: 1\nlink: 0\nend: 0\nnext: {(b, 2)}\n");
+        // Each state's suffix link, then its transitions.
+        same(name + " graph", viewOf<GraphRecorder>(a), "0 len: 0\n1 len: 1\n2 len: 2\n3 len: 3\n4 len: 1\n0 -> 1 a\n0 -> 4 b\n1 -> 0\n1 -> 2 b\n"
+             "2 -> 4\n2 -> 3 b\n3 -> 4\n4 -> 0\n4 -> 3 b\n");};
+    SuffixAutomaton high("\xff");
+    same("high byte hook", viewOf(high.nodes[0]), "len: 0\nlink: -1\nend: -1\nnext: {(\xff, 1)}\n");
+    same("high byte graph", viewOf<GraphRecorder>(high), "0 len: 0\n1 len: 1\n0 -> 1 \xff\n1 -> 0\n");
     same("Lite empty hook", viewOf(SuffixAutomatonLite()), "nodes: {{len: 0, link: -1, end: -1, next: {}}}\nlast: 0\ncnt: {1}\n");
-    same("Lite hook", viewOf(SuffixAutomatonDenseLite<2>("ab")), "nodes: {{len: 0, link: -1, end: -1, next: {1, 2}}, {len: 1, link: 0, end: 0, next: {0, 2}}, "
-         "{len: 2, link: 0, end: 1, next: {0, 0}}}\nlast: 2\ncnt: {3, 1, 1}\n");
-    run(SuffixAutomaton(), "SuffixAutomaton", "{(b, 2)}"); run(SuffixAutomatonDense<3>(), "SuffixAutomatonDense", "{0, 2, 0}");}
+    auto lite = [&](const auto &a, const string &name) {
+        same(name + " hook", viewOf(a), "nodes: {{len: 0, link: -1, end: -1, next: {(a, 1), (b, 2)}}, {len: 1, link: 0, end: 0, next: {(b, 2)}}, "
+             "{len: 2, link: 0, end: 1, next: {}}}\nlast: 2\ncnt: {3, 1, 1}\n");
+        same(name + " graph", viewOf<GraphRecorder>(a), "0 len: 0\n1 len: 1\n2 len: 2\n0 -> 1 a\n0 -> 2 b\n1 -> 0\n1 -> 2 b\n2 -> 0\n");};
+    lite(SuffixAutomatonLite("ab"), "Lite"); lite(SuffixAutomatonDenseLite<2>("ab"), "dense Lite");
+    run(SuffixAutomaton(), "SuffixAutomaton"); run(SuffixAutomatonDense<3>(), "SuffixAutomatonDense");}
 
 #ifdef NDEBUG
 // Violated preconditions of the guards: bounded, and the later valid calls keep their answers.
 void violated() {
-    auto stale = [&]<class Sam>(Sam a, const string &name) {
+    auto stale = [&]<typename Sam>(Sam a, const string &name) {
         a.extend('a');
         for (lng k = 0; k < 9; ++k) { check(a.kthSubstringDistinct(k) == pair<int, int>{-1, 0}, [&] { return name + " NDEBUG kthSubstringDistinct before build"; }); }
         if constexpr (requires { a.kthSubstring(1); }) { check(a.kthSubstring(1) == pair<int, int>{-1, 0}, [&] { return name + " NDEBUG kthSubstring before build"; }); }
@@ -341,7 +350,7 @@ void violated() {
         a.build();
         check(a.kthSubstringDistinct(0) == pair<int, int>{4, 1}, [&] { return name + " kthSubstringDistinct after build"; });};
     stale(SuffixAutomaton("bbbb"), "map"); stale(SuffixAutomatonDense<26>("bbbb"), "dense26"); stale(SuffixAutomatonLite("bbbb"), "Lite map");
-    auto foreign = [&]<class Sam>(Sam a, const string &name) {
+    auto foreign = [&]<typename Sam>(Sam a, const string &name) {
         for (char c : {'A', '~', 'd'}) { a.extend(c); }
         check(a.occurrenceCount("a") == 2 && a.occurrenceCount("ab") == 1 && a.occurrenceCount("") == 4 && a.distinctSubstrings() == 5, [&] { return name + " NDEBUG foreign symbols"; });};
     foreign(SuffixAutomatonDense<3>("aba"), "dense"); foreign(SuffixAutomatonDenseLite<3>("aba"), "Lite dense");

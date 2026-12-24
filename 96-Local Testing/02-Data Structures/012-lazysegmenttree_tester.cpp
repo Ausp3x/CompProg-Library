@@ -227,6 +227,48 @@ namespace {
         if constexpr (requires { C::make(); }) { return C::make(); }
         else { return typename C::A{}; }}
 
+    // What a hook draws, typed: a node's depth, label and value x, and the tag on the line below it. F: the tag's type.
+    template<typename X, typename F = X> struct Drawn {
+        struct Node { int dep; string label; X x; std::optional<F> tag; };
+        vector<Node> nodes;
+        void edge(int, int) {}
+        template<typename T> void node(int dep, const string &label, const T &v) {
+            if (label != "tag") {
+                if constexpr (std::is_same_v<T, X>) { nodes.push_back({dep, label, v, {}}); return; }}
+            else if constexpr (std::is_same_v<T, F>) {
+                checkEqual(!nodes.empty() && !nodes.back().tag && dep == nodes.back().dep + 1, true, "a tag line below its node");
+                nodes.back().tag = v; return;}
+            throw std::runtime_error(context + " drawn value of another type at " + label);}
+    };
+    template<typename X, typename F = X> auto drawnNodes(const auto &t) { Drawn<X, F> out; debugView(t, out); return out.nodes; }
+    // Checks the depths and labels of the nodes over [l, l + w) and below, by halving, padding past n left out and ends cut to n.
+    // f(node, l, w, above) checks a node and returns what its children get as above. i = the next node; R: the one after them.
+    size_t checkRanges(const auto &nodes, size_t i, int n, int dep, int l, int w, const auto &above, const auto &f) {
+        if (l >= n) { return i; }
+        checkEqual(i < nodes.size(), true, "nodes drawn");
+        const auto &u = nodes[i];
+        checkEqual(tuple(u.dep, u.label), tuple(dep, "[" + show(l) + ", " + show(min(l + w, n)) + ")"), "drawn node " + show(i));
+        auto next = f(u, l, w, above);
+        if (w == 1) { checkEqual(u.tag.has_value(), false, "a leaf has no tag"); return i + 1; }
+        i = checkRanges(nodes, i + 1, n, dep + 1, l, w / 2, next, f);
+        return checkRanges(nodes, i, n, dep + 1, l + w / 2, w / 2, next, f);}
+    // Each node of a lazy tree holds the product of its range once the tags above it act, the nearest first.
+    template<typename C> void checkNodes(const auto &t, const vector<typename C::V> &a, const string &at) {
+        using S = typename C::A::S;
+        using F = typename C::A::F;
+        auto m = makeMonoid<C>();
+        auto nodes = drawnNodes<S, F>(t);
+        int n = int(a.size());
+        size_t end = checkRanges(nodes, 0, n, 0, 0, int(std::bit_ceil(uint(n))), vector<F>{}, [&](const auto &u, int l, int w, vector<F> above) {
+            S x = u.x;
+            for (int i = int(above.size()) - 1; i >= 0; --i) { x = m.mapping(F(above[i]), x); }
+            checkEqual(C::key(x), C::expect(a, l, min(l + w, n)), [&] { return at + " drawn node " + u.label; });
+            if constexpr (std::equality_comparable<F>) { if (u.tag) { checkEqual(*u.tag == m.id(), false, at + " no identity tag at " + u.label); }}
+            else { checkEqual(u.tag.has_value(), w > 1, at + " tag at " + u.label); }
+            if (u.tag) { above.push_back(*u.tag); }
+            return above;});
+        checkEqual(end, nodes.size(), at + " drawn nodes");}
+
     // MORE adds combine and, with undo, snapshot and rollback to nested snapshots, and checks all ranges on a scratch state so
     // that t keeps its pending actions; without it the histories are those of the first four presets below.
     template<typename C, typename Mk, bool MORE>
@@ -259,6 +301,7 @@ namespace {
             auto v = std::as_const(t).values();
             checkEqual(int(v.size()), n, at + " values size");
             for (int i = 0; i < n; ++i) { checkEqual(C::key(v[i]), C::expect(a, i, i + 1), [&] { return at + " values[" + show(i) + "]"; }); }
+            checkNodes<C>(t, a, at);
             if constexpr (std::equality_comparable<S> && std::equality_comparable<F>) {
                 checkEqual(t.d == d && t.lz == lz, true, at + " values pushes nothing");}};
         verify("build");
@@ -457,8 +500,31 @@ namespace {
         static lng run(V f, lng x) { return (x & 1) ^ lng(f); }
         template<typename T> static lng got(const T &t, int p, lng x) { return t.get(p, A::leaf(x & 1)).one; }
     };
+    // The actions on the way to a leaf of a drawn dual tree compose to its element. The roots of the commutative tree are the
+    // nodes an action on [0, n) touches.
+    template<typename C, typename T> void checkDualNodes(const T &t, const vector<typename C::V> &a, const string &at) {
+        int n = int(a.size());
+        vector<pair<int, int>> roots; // l and w
+        if constexpr (requires { t.base; }) { roots.push_back({0, t.base}); }
+        else {
+            T z(n);
+            z.apply(0, n, C::act(typename C::V(1)));
+            for (int k = 1; k < 2 * n; ++k) {
+                if (C::key(z.lz[k]) == C::none()) { continue; }
+                int w = 1;
+                while (k * w < n) { w *= 2; }
+                roots.push_back({k * w - n, w});}
+            std::ranges::sort(roots);}
+        auto nodes = drawnNodes<typename C::A::F>(t);
+        size_t end = 0;
+        for (auto [l, w] : roots) {
+            end = checkRanges(nodes, end, n, 0, l, w, C::none(), [&](const auto &u, int p, int len, const auto &above) {
+                auto f = C::after(above, C::key(u.x));
+                if (len == 1) { checkEqual(f, a[p], [&] { return at + " drawn leaf " + u.label; }); }
+                return f;});}
+        checkEqual(end, nodes.size(), at + " drawn nodes");}
     // Range and point apply, set, get, get(p, x) and const values against one action per position, every n up to a bound.
-    template<template<typename> class Tree, typename C> void dualHistory(Rng &rng, const string &name) {
+    template<template<typename> typename Tree, typename C> void dualHistory(Rng &rng, const string &name) {
         int limit = mode == "quick" ? 9 : mode == "full" ? 40 : 70, steps = mode == "quick" ? 60 : mode == "full" ? 300 : 600;
         for (int n = 0; n <= limit; ++n) {
             context = name + " n=" + show(n);
@@ -489,6 +555,7 @@ namespace {
                         auto v = std::as_const(t).values();
                         checkEqual(int(v.size()), n, at + " values size");
                         for (int i = 0; i < n; ++i) { checkEqual(C::key(v[i]), a[i], at + " values[" + show(i) + "]"); }
+                        checkDualNodes<C>(t, a, at);
                         checkEqual(t.lz == lz, true, at + " values pushes nothing");}}
                 lng x = rnd(rng, 0, 99);
                 for (int i = 0; i < n; ++i) {
@@ -520,6 +587,14 @@ namespace {
             while (want > 0 && pass(a[want - 1])) { --want; }
             checkEqual(u.minLeft(l, pred), want, when + " indexed minLeft(" + show(l) + ")");}
     };
+
+    // A drawn node of a starry sky tree holds the extreme of its range; want(l, r) gives it.
+    template<typename S> void checkStarryNodes(const auto &t, int n, const auto &key, const auto &want, const string &at) {
+        auto nodes = drawnNodes<S>(t);
+        size_t end = checkRanges(nodes, 0, n, 0, 0, int(std::bit_ceil(uint(n))), 0, [&](const auto &u, int l, int w, int) {
+            checkEqual(key(u.x), want(l, min(l + w, n)), [&] { return at + " drawn node " + u.label; });
+            return 0;});
+        checkEqual(end, nodes.size(), at + " drawn nodes");}
 
     // Every range and every search start after each step for n <= 17, a random one of each beyond; values stay in [lo, hi], where
     // differences of values and of 0 fit T, and reach both ends.
@@ -573,7 +648,12 @@ namespace {
                 if constexpr (!LITE) { X::check(u, a, l, n && rng() % 8 ? a[rng() % n] : M::e(), when); }}
             for (int i = 0; i < n; ++i) { checkEqual(t.get(i), a[i], [&] { return when + " get(" + show(i) + ")"; }); }
             if constexpr (!LITE) { checkEqual(t.allProd(), std::accumulate(a.begin(), a.end(), M::e(), M::op), when + " allProd"); }
-            if (when == "build" || rng() % 4 == 0) { checkEqual(t.values() == a, true, when + " values"); }};
+            if (when == "build" || rng() % 4 == 0) {
+                checkEqual(t.values() == a, true, when + " values");
+                auto best = [&](int l, int r) { return std::accumulate(a.begin() + l, a.begin() + r, M::e(), M::op); };
+                checkStarryNodes<T>(t, n, std::identity{}, best, when);
+                if constexpr (!LITE) {
+                    checkStarryNodes<typename X::I::S>(u, n, X::key, [&](int l, int r) { return X::expect(a, l, r); }, when + " indexed");}}};
         verify("build");
         for (int step = 0; step < steps; ++step) {
             int l = int(rnd(rng, 0, n)), r = int(rnd(rng, 0, n)), p = n ? int(rnd(rng, 0, n - 1)) : 0;
@@ -636,43 +716,6 @@ namespace {
         checkEqual(sized.allProd().len, lng(0), "size ctor holds e");
         std::cout << "PASS " << Mk::pre << "edges, copies and empty trees\n";}
 
-    // Printing: values under pending actions, an empty tree and nonpowers of two; << on the full types alone (a Lite form keeps
-    // only the hook). plain and view are the literal texts of one tree.
-    template<bool FULL, typename T> void checkPrint(const T &t, const string &plain, const string &view, const string &what) {
-        if constexpr (FULL) { checkEqual(printOf(t), plain, "<< " + what); }
-        else { static_assert(!requires(ostream &os) { os << t; }); }
-        checkEqual(viewOf(t), view + "\n", "debugView " + what);}
-    template<typename Mk> void printing() {
-        context = Mk::pre + "printing";
-        using A = RangeAddRangeMin<lng>;
-        auto t = Mk::template make<A>(vector<lng>{3, -1, 4});
-        t.apply(0, 3, 5);
-        checkEqual(t.lz[2], lng(5), "an action is pending");
-        checkPrint<Mk::full>(t, "8 4 9", "{8, 4, 9}", "pending action");
-        checkEqual(t.lz[2], lng(5), "the action is still pending");
-        checkPrint<Mk::full>(Mk::template make<A>(vector<lng>{}), "", "{}", "empty");
-        checkPrint<Mk::full>(Mk::template make<A>(vector<lng>{7}), "7", "{7}", "one element");
-        checkPrint<Mk::full>(Mk::template make<A>(vector<lng>(2, A::e())), "9223372036854775807 9223372036854775807",
-                             "{9223372036854775807, 9223372036854775807}", "identities");
-        std::cout << "PASS " << Mk::pre << "printing\n";}
-    template<template<typename> class Tree> void dualPrinting(const string &name) {
-        context = name + " printing";
-        using A = RangeAddRangeMin<lng>;
-        Tree<A> t(vector<lng>{3, -1, 4, 0, 2});
-        t.apply(0, 5, 5); t.apply(1, 3, -2);
-        checkPrint<true>(t, "8 2 7 5 7", "{8, 2, 7, 5, 7}", "pending action");
-        checkPrint<true>(Tree<A>(), "", "{}", "empty");
-        checkPrint<true>(Tree<A>(3), "0 0 0", "{0, 0, 0}", "no actions");
-        std::cout << "PASS " << name << " printing\n";}
-    template<typename Tree, bool FULL> void starryPrinting(const string &name) {
-        context = name + " printing";
-        Tree t(vector<lng>{3, -1, 4});
-        t.add(0, 3, 5); t.add(1, 2, -7);
-        checkPrint<FULL>(t, "8 -3 9", "{8, -3, 9}", "range adds");
-        checkPrint<FULL>(Tree(vector<lng>{}), "", "{}", "empty");
-        checkPrint<FULL>(Tree(vector<lng>{7}), "7", "{7}", "one element");
-        std::cout << "PASS " << name << " printing\n";}
-
     // Bits under range clears: S = F = bool keeps trees of 2^29 elements at 192 MB; clearing keeps e() = false.
     struct ClearOr {
         using S = bool;
@@ -683,6 +726,54 @@ namespace {
         static F composition(F f, F g) { return f || g; }
         static F id() { return false; }
     };
+
+    // Printing: values under pending actions, an empty tree and nonpowers of two; << on the full types alone (a Lite form keeps
+    // only the hook). plain and view are the literal texts of one tree.
+    template<bool FULL, typename T> void checkPrint(const T &t, const string &plain, const string &view, const string &what) {
+        if constexpr (FULL) { checkEqual(printOf(t), plain, "<< " + what); }
+        else { static_assert(!requires(ostream &os) { os << t; }); }
+        checkEqual(viewOf(t), view + "\n", "debugView " + what);}
+    void checkDrawn(const auto &t, const string &want) { checkEqual(viewOf<GraphRecorder>(t), want, "drawn nodes"); }
+    template<typename Mk> void printing() {
+        context = Mk::pre + "printing";
+        using A = RangeAddRangeMin<lng>;
+        auto t = Mk::template make<A>(vector<lng>{3, -1, 4});
+        t.apply(0, 3, 5);
+        checkEqual(t.lz[2], lng(5), "an action is pending");
+        checkPrint<Mk::full>(t, "8 4 9", "{8, 4, 9}", "pending action");
+        checkEqual(t.lz[2], lng(5), "the action is still pending");
+        checkDrawn(t, "[0, 3): 4\n  [0, 2): 4\n    tag: 5\n    [0, 1): 3\n    [1, 2): -1\n  [2, 3): 9\n    [2, 3): 9\n");
+        checkDrawn(Mk::template make<A>(vector<lng>{}), "");
+        auto bits = Mk::template make<ClearOr>(vector<bool>{true, false, true});
+        bits.apply(0, 2, true);
+        checkDrawn(bits, "[0, 3): 1\n  [0, 2): 0\n    tag: 1\n    [0, 1): 1\n    [1, 2): 0\n  [2, 3): 1\n    [2, 3): 1\n");
+        checkPrint<Mk::full>(Mk::template make<A>(vector<lng>{}), "", "{}", "empty");
+        checkPrint<Mk::full>(Mk::template make<A>(vector<lng>{7}), "7", "{7}", "one element");
+        checkPrint<Mk::full>(Mk::template make<A>(vector<lng>(2, A::e())), "9223372036854775807 9223372036854775807",
+                             "{9223372036854775807, 9223372036854775807}", "identities");
+        std::cout << "PASS " << Mk::pre << "printing\n";}
+    template<template<typename> typename Tree> void dualPrinting(const string &name, const string &drawing) {
+        context = name + " printing";
+        using A = RangeAddRangeMin<lng>;
+        Tree<A> t(vector<lng>{3, -1, 4, 0, 2});
+        t.apply(0, 5, 5);
+        checkDrawn(t, drawing);
+        t.apply(1, 3, -2);
+        checkPrint<true>(t, "8 2 7 5 7", "{8, 2, 7, 5, 7}", "pending action");
+        checkPrint<true>(Tree<A>(), "", "{}", "empty");
+        checkPrint<true>(Tree<A>(3), "0 0 0", "{0, 0, 0}", "no actions");
+        std::cout << "PASS " << name << " printing\n";}
+    template<typename Tree, bool FULL> void starryPrinting(const string &name) {
+        context = name + " printing";
+        Tree t(vector<lng>{3, -1, 4});
+        t.add(0, 3, 5); t.add(1, 2, -7);
+        checkPrint<FULL>(t, "8 -3 9", "{8, -3, 9}", "range adds");
+        if constexpr (!std::is_same_v<Tree, StarrySkyTree<lng, MaxIndex<lng>>>) { // its nodes have no text; starryHistory checks them
+            checkDrawn(t, "[0, 3): -3\n  [0, 2): -3\n    [0, 1): 8\n    [1, 2): -3\n  [2, 3): 9\n    [2, 3): 9\n");}
+        checkPrint<FULL>(Tree(vector<lng>{}), "", "{}", "empty");
+        checkPrint<FULL>(Tree(vector<lng>{7}), "7", "{7}", "one element");
+        std::cout << "PASS " << name << " printing\n";}
+
     template<typename Tree> struct Open : Tree { using Tree::checkedSize; };
 
     // The probes of one lazy form, whose operations keep the assertions of LazySegmentTree; false for an unknown name.
@@ -916,7 +1007,10 @@ int main(int argc, char **argv) {
         starry<int, Max<int>>(rng, "StarrySkyTree Max");
         starry<int, Min<int>, true>(rng, "StarrySkyTreeLite");
         printing<AsFull<false>>(); printing<AsFull<true>>(); printing<AsLite<LazyLite>>(); printing<AsLite<RollbackLite>>();
-        dualPrinting<DualSegmentTree>("DualSegmentTree"); dualPrinting<CommutativeDualSegmentTree>("CommutativeDualSegmentTree");
+        dualPrinting<DualSegmentTree>("DualSegmentTree", "[0, 5): 0\n  [0, 4): 5\n    [0, 2): 0\n      [0, 1): 3\n      [1, 2): -1\n"
+            "    [2, 4): 0\n      [2, 3): 4\n      [3, 4): 0\n  [4, 5): 0\n    [4, 5): 0\n      [4, 5): 7\n");
+        dualPrinting<CommutativeDualSegmentTree>("CommutativeDualSegmentTree", "[0, 1): 8\n[1, 3): 5\n  [1, 2): -1\n  [2, 3): 4\n"
+            "[3, 5): 5\n  [3, 4): 0\n  [4, 5): 2\n");
         starryPrinting<StarrySkyTree<lng>, true>("StarrySkyTree"); starryPrinting<StarrySkyTreeLite<lng>, false>("StarrySkyTreeLite");
         starryPrinting<StarrySkyTree<lng, MaxIndex<lng>>, true>("StarrySkyTree MaxIndex");
         bounded();

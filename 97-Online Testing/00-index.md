@@ -14,7 +14,7 @@ It bundles through [`10-grab.py`](<../09-Contest Testing/10-grab.py>). Without l
 
 `04-submit.py` is the maintainer's submission tool: `python3 '97-Online Testing/04-submit.py' login` once, `list` for every Yosupo source with its state, and `python3 '97-Online Testing/04-submit.py' <selection>` to submit; with no selection it lists and asks. It refuses the shells Claude Code starts, so a `!` command inside a session prefixes `CP_USER=1` ([CLAUDE.md](../CLAUDE.md), Git). Evidence: [judge sources](Docs/00-judge-sources.md).
 
-`03-workspace.py` regenerates `99-Workspace/template.cpp`; `--check` prints a diff and exits nonzero when the snapshot is stale. Evidence: [workspace verification](Docs/00-workspace-verification.md).
+`03-workspace.py` regenerates `99-Workspace/template.cpp` and `template_lite.cpp`; `--check` prints a diff and exits nonzero when one is stale. Evidence: [workspace verification](Docs/00-workspace-verification.md).
 
 ## Judge Coverage Backlog
 

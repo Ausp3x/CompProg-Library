@@ -174,30 +174,42 @@ def test_workspace(temp: Path) -> None:
     online = library / "97-Online Testing"
     core.mkdir(parents=True)
     online.mkdir()
-    for name in ("01-template.hpp", "02-debug.hpp"):
+    for name in ("01-template.hpp", "02-debug.hpp", "02-debug_lite.hpp"):
         shutil.copy2(ROOT / "01-Core" / name, core / name)
     script = online / "03-workspace.py"
     shutil.copy2(ONLINE / script.name, script)
-    target = library / "99-Workspace" / "template.cpp"
+    target, lite = library / "99-Workspace" / "template.cpp", library / "99-Workspace" / "template_lite.cpp"
     require(run(script, "--check", cwd=temp).returncode != 0, "check accepted a missing snapshot")
     result = run(script, cwd=temp)
     require(result.returncode == 0, f"workspace generation: {result.stderr}")
-    contents = target.read_text(encoding="utf-8")
-    require("#pragma once" not in contents and '#include "' not in contents,
-            "snapshot contains duplicate local directives")
-    require(contents.startswith("// 知彼知己，百战不殆\n"), "snapshot does not open with the motto line")
-    require(contents.count("void solve(int t)") == 1 and contents.count("int main()") == 1,
-            "snapshot has duplicate solve/main")
-    require(all(part in contents for part in ("ios::sync_with_stdio(false);", "cin.tie(nullptr);",
-                                              "int t = 1;", "cin >> t;", "solve(i);")),
-            "workspace main is incomplete")
-    require(run(script, "--check", cwd=temp).returncode == 0, "fresh snapshot failed --check")
-    comments = [line for line in contents.splitlines() if line.strip().startswith("//")]
-    require(comments == ["// 知彼知己，百战不殆", "    // trace(to_string(t));"],
-            f"snapshot keeps Core comment lines: {comments[:4]}")
+    fresh = run(script, "--check", cwd=temp)
+    require(fresh.returncode == 0 and all(f"Current: {file}\n" in fresh.stdout for file in (target, lite)), "fresh snapshots failed --check")
     umask = os.umask(0)
     os.umask(umask)
-    require(target.stat().st_mode & 0o777 == 0o666 & ~umask, "generated snapshot mode ignores the umask")
+    def code(name: str) -> set[str]:
+        lines = (core / name).read_text(encoding="utf-8").splitlines()
+        return {line for line in lines if line.strip() and not line.strip().startswith(("//", "#pragma once", "#include"))}
+    for file, own, other in ((target, "02-debug.hpp", "02-debug_lite.hpp"), (lite, "02-debug_lite.hpp", "02-debug.hpp")):
+        contents = file.read_text(encoding="utf-8")
+        require("#pragma once" not in contents and '#include "' not in contents, "snapshot contains duplicate local directives")
+        require(contents.startswith("// 知彼知己，百战不殆\n"), "snapshot does not open with the motto line")
+        require(contents.count("void solve(int t)") == 1 and contents.count("int main()") == 1, "snapshot has duplicate solve/main")
+        require(all(part in contents for part in ("ios::sync_with_stdio(false);", "cin.tie(nullptr);",
+                                                  "int t = 1;", "cin >> t;", "solve(i);")), "workspace main is incomplete")
+        comments = [line for line in contents.splitlines() if line.strip().startswith("//")]
+        require(comments == ["// 知彼知己，百战不殆", "    // trace(to_string(t));"], f"snapshot keeps Core comment lines: {comments[:4]}")
+        require(code(own) <= set(contents.splitlines()) and not code(other) <= set(contents.splitlines()), f"{file.name} holds the wrong debug header")
+        require(file.stat().st_mode & 0o777 == 0o666 & ~umask, "generated snapshot mode ignores the umask")
+    for file in (target, lite):
+        text = file.read_text(encoding="utf-8")
+        file.write_text(text + "// by hand\n", encoding="utf-8")
+        result = run(script, "--check", cwd=temp)
+        require(result.returncode != 0 and "-// by hand" in result.stdout and f"Current: {file}\n" not in result.stdout
+                and result.stdout.count("Current: ") == 1, f"--check does not single out a changed {file.name}")
+        file.unlink()
+        require(run(script, "--check", cwd=temp).returncode != 0, f"--check accepted a missing {file.name}")
+        file.write_text(text, encoding="utf-8")
+    contents, small = target.read_text(encoding="utf-8"), lite.read_text(encoding="utf-8")
     debug = core / "02-debug.hpp"
     original = debug.read_text(encoding="utf-8")
     debug.write_text(original.replace('#include "01-template.hpp"', '#include "01-template.hpp" // aliases'), encoding="utf-8")
@@ -205,15 +217,15 @@ def test_workspace(temp: Path) -> None:
     debug.write_text(original + '\n#include "missing.hpp" // fixture\n', encoding="utf-8")
     result = run(script, cwd=temp)
     require(result.returncode != 0 and "unexpanded local include" in result.stderr
-            and target.read_text(encoding="utf-8") == contents, "unexpanded include did not fail atomically")
+            and target.read_text(encoding="utf-8") == contents and lite.read_text(encoding="utf-8") == small, "unexpanded include did not fail atomically")
     debug.write_text(original, encoding="utf-8")
     with (core / "01-template.hpp").open("a", encoding="utf-8") as file:
         file.write("\nconstexpr int FIXTURE_CHANGE = 0;\n")
     result = run(script, "--check", cwd=temp)
-    require(result.returncode != 0 and "FIXTURE_CHANGE" in result.stdout,
+    require(result.returncode != 0 and result.stdout.count("FIXTURE_CHANGE") == 2,
             "stale snapshot did not produce a diff")
     require(target.read_text(encoding="utf-8") == contents, "--check modified the snapshot")
-    require(run(script, cwd=temp).returncode == 0 and "FIXTURE_CHANGE" in target.read_text(encoding="utf-8"),
+    require(run(script, cwd=temp).returncode == 0 and all("FIXTURE_CHANGE" in file.read_text(encoding="utf-8") for file in (target, lite)),
             "explicit regeneration did not update snapshot")
     print("PASS online: script-relative workspace generation and check")
 

@@ -338,6 +338,21 @@ Completeness sweep of the debug row by `@researcher`, read through WebFetch summ
 | Nyaan, tourist, Benq, ngthanhtrung23, UFMG, verngutz, beet, neal, rsk0315 and USACO Guide debug files; CF blogs 65311, 68809, 68920, 79024, 79066, 79100, 79446, 97218, 106195, 124449, 125435, 135301, 143310 | their repositories; `https://codeforces.com/blog/entry/<n>` | yes | Nothing the row lacks |
 | "ACM - 本地Debug的个人方案" (Zhihu) | https://zhuanlan.zhihu.com/p/612410270 | no (HTTP 403) | The search excerpt shows nested-container printing only; no claim rests on it |
 
+## Fetched 2026-12-24 (Debug Review)
+
+Comparison of the debug row with other debug tools by `@researcher`, read through WebFetch summaries at each repository's HEAD, no commit pinned; no code was copied. Codeforces posts were read at `codeforces.me/blog/entry/<n>`.
+
+| Source | URL | Fetched | Used for |
+|---|---|---|---|
+| Maspy `SHOW`, TKO `show`, teapotd `deb`, harly24 | https://raw.githubusercontent.com/maspypy/library/main/other/io.hpp, https://raw.githubusercontent.com/tko919/library/HEAD/Template/template.hpp, https://raw.githubusercontent.com/teapotd/algolib/master/src/template.cpp, https://raw.githubusercontent.com/Abhayanthk/harly24-cp/main/docs/debugger.md | yes | A name beside each value, here for a call that prints on several lines |
+| CF blogs 67830, 76087, 79450, 125435, 143310 | `https://codeforces.com/blog/entry/<n>` | yes (76087 and 125435 cut off near the end) | A name beside each value; a comment on 125435 asks for column numbers, left out |
+| SUI `library/debug/suffix_automaton.hpp` | https://suisen-cp.github.io/cp-library-cpp/library/debug/suffix_automaton.hpp | yes | An automaton with its suffix links as Graphviz: follow-ups on ST04 and ST07 |
+| another_graph_editor, graph-editor | https://github.com/anAcc22/another_graph_editor, https://github.com/graph-editor/graph-editor.github.io | yes | They take edge lists, which `Graph` prints through `<<` |
+| Usernamedayo, mdnihal5, Anshul-Johri-1, DhruvGheewala, dcclyde debug files | https://raw.githubusercontent.com/Usernamedayo/cp-template/main/dump.h, https://raw.githubusercontent.com/mdnihal5/competitive-programming/main/Templete/debug.hpp, https://raw.githubusercontent.com/Anshul-Johri-1/Debug-Template/main/template_cpp20_std.cpp, https://raw.githubusercontent.com/DhruvGheewala/CP-Library/master/bits/debug.h, https://github.com/dcclyde/coding_puzzles/blob/master/templates/dbg_demo.cpp | yes | `priority_queue` in priority order, left out ([00-notes.md](00-notes.md), Template and Debug) |
+| cpp-dump, dbg-macro | https://github.com/philip82148/cpp-dump, https://github.com/sharkdp/dbg-macro | yes | Nothing further: `map_kv` of cpp-dump formats keys apart from values, as `Debug::masks` does for an index |
+| CF blogs 80965, 95594, 134688; KACTL, dacin21, ei1333, kmyk | `https://codeforces.com/blog/entry/<n>`; their repositories | yes | Nothing the row lacks |
+| creativ.xyz `dump-cpp-652` | https://www.creativ.xyz/dump-cpp-652/ | no (HTTP 403) | No claim rests on it |
+
 ## Fetched 2026-12-23 (Speed Sweep)
 
 `/speed-sweep 01-Core/11-rational.hpp` scout at commit e5b6962. The header has no judge problem, so exact rational implementations stand in for the leaders; standing, causes and targets in [11-rational.md](11-rational.md#optimality-gap). `@speedscout` read the ruler sources through WebFetch summaries (so quotations are not verbatim) at each repository's default branch, no commit pinned, with no web search; no code was copied, compiled or run.

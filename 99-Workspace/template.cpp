@@ -100,13 +100,16 @@ namespace Debug {
 
     struct Text { string s; };
     template<typename T> struct All { const T &x; };
-    template<typename T> struct Indexed { const T &x; };
+    template<typename T> struct Indexed { const T &x; bool mask = false; };
     template<typename T> struct Bits { const T &x; int base, width; };
+    template<typename T> struct Edges { const T &x; };
 
     template<typename T> All<T> all(const T &x) { return {x}; }
     template<typename T> Indexed<T> indexed(const T &x) { return {x}; }
+    template<typename T> Indexed<T> masks(const T &x) { return {x, true}; }
     template<typename T> Bits<T> bin(const T &x, int width = 0) { return {x, 2, width}; }
     template<typename T> Bits<T> hex(const T &x, int width = 0) { return {x, 16, width}; }
+    template<typename T> Edges<T> edges(const T &x) { return {x}; }
 
     struct Node {
         enum Kind : uint8_t { TEXT, NUMBER, REAL, STRING, SEQUENCE, TUPLE, RECORD, MORE };
@@ -305,11 +308,11 @@ namespace Debug {
             return res;}
         template<typename T>
         Node build(const Indexed<All<T>> &a) {
-            Indexed<T> x{a.x.x};
+            Indexed<T> x{a.x.x, a.mask};
             return build(All<Indexed<T>>{x});}
         template<typename T>
         Node build(const Indexed<Bits<T>> &a) {
-            Indexed<T> x{a.x.x};
+            Indexed<T> x{a.x.x, a.mask};
             return build(Bits<Indexed<T>>{x, a.x.base, a.x.width});}
         template<typename T>
         Node build(const Indexed<T> &a) {
@@ -318,11 +321,16 @@ namespace Debug {
             if constexpr (std::is_convertible_v<const T &, string_view> && !std::is_null_pointer_v<T>) { res = sequence(string_view(a.x)); }
             else { res = build(a.x); }
             if (res.kind != Node::SEQUENCE) { return res; }
-            lng i = 0;
+            lng i = 0, n = 0;
+            for (const Node &b : res.kids) { n += b.kind == Node::MORE ? b.skipped : 1; }
+            Builder bits{.base = 2, .width = int(std::bit_width(ulng(n - 1)))};
             for (Node &b : res.kids) {
                 if (b.kind == Node::MORE) { i += b.skipped; }
-                else if (b.key.empty()) { b.key.push_back(Node{.kind = Node::NUMBER, .s = std::to_string(i++)}); }}
+                else if (b.key.empty()) {
+                    b.key.push_back(a.mask ? Node{.s = bits.integer(i).s} : Node{.kind = Node::NUMBER, .s = std::to_string(i)});
+                    ++i;}}
             return res;}
+        template<typename T> Node build(const Edges<T> &a) { return build(a.x); }
         template<typename T> Node build(const std::complex<T> &x) { return members(x.real(), x.imag()); }
         template<size_t N>
         Node build(const bitset<N> &x) { return leaf(x.to_string(), Node::STRING); }
@@ -475,6 +483,11 @@ namespace Debug {
             if constexpr (sizeof...(args) == 0) { return v; }
             else { return std::move(v) | std::views::transform([=](auto &&cur) { return slice(std::forward<decltype(cur)>(cur), args...); }); }}}
 
+    template<typename T>
+    string line(const string &label, const T &x) {
+        string s = Debug::text(Builder{}.make(x), true);
+        return label + (label.empty() || s.empty() ? "" : ": ") + s;}
+
     struct Tree {
         static constexpr int NIL = -1;
         enum Zoom : uint8_t { NONE, VERTEX, RANGE };
@@ -491,11 +504,10 @@ namespace Debug {
 
         template<typename T> void operator()(const T &) {}
         template<typename T> void operator()(const string &, const T &) {}
+        template<typename ...T> requires (sizeof...(T) <= 1) void edge(int, int, const T &...) {}
         template<typename T>
         void node(int d, const string &label, const T &x) {
-            auto line = [&]() {
-                string s = Debug::text(Builder{}.make(x), true);
-                return Node{.kind = Node::SEQUENCE, .s = label + (s.empty() ? "" : ": " + s)};};
+            auto line = [&]() { return Node{.kind = Node::SEQUENCE, .s = Debug::line(label, x)}; };
             if (zoom != NONE) {
                 if (d <= root) { root = NIL; }
                 while (!heads.empty() && d <= heads.back().first) { heads.pop_back(); }
@@ -557,35 +569,49 @@ namespace Debug {
             out.node(d, std::to_string(i), a[i]);
             for (int j : {2 * i + 1 - root, 2 * i + 2 - root}) { view(out, j, d + 1); }}
     };
-    template<typename G>
+    template<typename G, typename ...D>
     struct Rooted {
         const G &g;
         int root;
+        tuple<const D &...> data;
 
+        template<typename T>
+        static decltype(auto) at(const T &a, int v) {
+            if constexpr (std::is_invocable_v<const T &, int>) { return a(v); }
+            else {
+                assert(v < int(std::size(a)));
+                return a[v];}}
         template<typename O>
         friend void debugView(const Rooted &t, O &out) {
             vector<bool> seen(std::size(t.g));
             vector<pair<int, decltype(std::begin(t.g[0]))>> path;
-            auto open = [&](int v, const auto &w) {
+            auto draw = [&](int v, const auto &...x) {
+                if constexpr (sizeof...(x) == 0) { out.node(int(path.size()), std::to_string(v), Text{}); }
+                else if constexpr (sizeof...(x) == 1) { (out.node(int(path.size()), std::to_string(v), x), ...); }
+                else { out.node(int(path.size()), std::to_string(v), std::tie(x...)); }};
+            auto open = [&](int v, const auto &...w) {
                 assert(0 <= v && v < int(seen.size()));
                 if (seen[v]) { return; }
                 seen[v] = true;
-                out.node(int(path.size()), std::to_string(v), w);
+                std::apply([&](const D &...a) { draw(v, w..., at(a, v)...); }, t.data);
                 path.push_back({v, std::begin(t.g[v])});};
-            open(t.root, Text{});
+            open(t.root);
             while (!path.empty()) {
                 auto &[v, it] = path.back();
                 if (it == std::end(t.g[v])) { path.pop_back(); continue; }
                 const auto &e = *it++;
                 using E = std::remove_cvref_t<decltype(e)>;
-                if constexpr (std::is_integral_v<E>) { open(int(e), Text{}); }
+                if constexpr (std::is_integral_v<E>) { open(int(e)); }
                 else if constexpr (requires { std::tuple_size<E>::value; }) { open(int(Debug::element<0>(e)), Debug::element<1>(e)); }
                 else {
                     const auto &[to, w] = e;
                     open(int(to), w);}}}
     };
     template<typename T> Heap<T> heap(const T &a, int root = 1) { assert(root == 0 || root == 1); return {a, root}; }
-    template<typename G> Rooted<G> rooted(const G &g, int root = 0) { assert(0 <= root && root < int(std::size(g))); return {g, root}; }
+    template<typename G, typename ...D>
+    Rooted<G, D...> rooted(const G &g, int root = 0, const D &...data) {
+        assert(0 <= root && root < int(std::size(g)));
+        return {g, root, {data...}};}
 
     template<typename T> Text tree(const T &x, int levels = 8) { return Tree{.levels = levels}.show(x); }
     template<typename T> Text tree(const T &x, int levels, lng v) { return Tree{.levels = levels, .zoom = Tree::VERTEX, .l = v}.show(x); }
@@ -594,38 +620,131 @@ namespace Debug {
         assert(l < r);
         return Tree{.levels = levels, .zoom = Tree::RANGE, .l = l, .r = r}.show(x);}
 
-    template<typename T>
-    Text dot(const T &g, const string &file, bool directed = true) {
-        Node a = Builder{.exact = true}.make(g);
-        assert(a.kind == Node::SEQUENCE || a.kind == Node::RECORD);
-        auto quote = [](const string &s) {
+    struct Drawing {
+        bool directed;
+        bool values = false;
+        string vertices = {}, edges = {};
+        vector<int> path = {};
+        int n = 0;
+
+        static string quote(const string &s) {
             string res = "\"";
             for (char c : s) { if (c == '"' || c == '\\') { res += '\\'; } res += c; }
-            return res + '"';};
-        std::ofstream os(file);
-        map<array<string, 3>, int> unpaired;
-        string vertices, edges;
-        bool nodes = std::any_of(a.kids.begin(), a.kids.end(), [](const Node &v) { return v.node; });
-        for (int i = 0; i < int(a.kids.size()); ++i) {
-            const Node &v = a.kids[i];
-            if (nodes && !v.node) { continue; }
-            string name = v.key.empty() ? std::to_string(i) : Debug::text(v.key[0], true);
-            vertices += "  " + quote(name) + ";\n";
-            vector<Node> ends = v.kind == Node::SEQUENCE ? v.kids : vector<Node>{v};
-            if (v.kind != Node::SEQUENCE) { ends[0].key.clear(); }
-            for (const Node &e : ends) {
-                bool pack = !e.kids.empty();
-                string to = Debug::text(pack ? e.kids[0] : e, true), label = e.key.empty() ? "" : Debug::text(e.key[0], true);
-                for (int j = 1; j < int(e.kids.size()); ++j) { label += (label.empty() ? "" : ", ") + Debug::text(e.kids[j], true); }
-                if (to.starts_with('-')) { continue; }
-                if (int &k = unpaired[{to, name, label}]; !directed && k > 0) { --k; continue; }
-                ++unpaired[{name, to, label}];
-                edges += "  " + quote(name) + (directed ? " -> " : " -- ") + quote(to);
-                edges += (label.empty() ? "" : " [label=" + quote(label) + "]") + ";\n";}}
-        os << (directed ? "digraph {\n" : "graph {\n") << vertices << edges << "}\n";
-        os.close();
-        assert(os);
-        return {(os ? "wrote " : "could not write ") + file};}
+            return res + '"';}
+        void edge(const string &u, const string &v, const string &label, bool dashed = false) {
+            edges += "  " + quote(u) + (directed ? " -> " : " -- ") + quote(v);
+            edges += (dashed ? " [style=dashed]" : label.empty() ? "" : " [label=" + quote(label) + "]") + ";\n";}
+
+        template<typename T> void operator()(const T &) { values = true; }
+        template<typename T> void operator()(const string &, const T &) { values = true; }
+        template<typename T>
+        void node(int d, const string &label, const T &x) {
+            assert(0 <= d && d <= int(path.size()));
+            path.resize(size_t(std::clamp(d, 0, int(path.size()))));
+            vertices += "  " + quote(std::to_string(n)) + " [label=" + quote(line(label, x)) + "];\n";
+            if (!path.empty()) { edge(std::to_string(path.back()), std::to_string(n), ""); }
+            path.push_back(n++);}
+        template<typename ...T> requires (sizeof...(T) <= 1)
+        void edge(int u, int v, const T &...label) {
+            assert(0 <= min(u, v) && max(u, v) < n);
+            edge(std::to_string(u), std::to_string(v), (text(Builder{}.make(label)) + ... + ""), sizeof...(T) == 0);}
+
+        static string text(const Node &a) { return Debug::text(a, true); }
+        static string labels(string res, const Node &a, size_t k) {
+            for (; k < a.kids.size(); ++k) { res += (res.empty() ? "" : ", ") + text(a.kids[k]); }
+            return res;}
+        string list(const Node &a) {
+            for (const Node &e : a.kids) {
+                if (e.kids.size() < 2) { return text(e) + " is no edge"; }
+                edge(text(e.kids[0]), text(e.kids[1]), labels("", e, 2));}
+            return "";}
+        static bool trees(const Node &a) { return a.node || std::any_of(a.kids.begin(), a.kids.end(), trees); }
+
+        enum Held { UNTOLD, VALUE, ELEMENT, PART };
+        template<typename K, typename E>
+        static constexpr bool LEADS = requires { requires std::is_same_v<K, std::ranges::range_value_t<E>>; } ||
+                                      requires { requires (std::tuple_size<E>::value > 0) && std::is_same_v<K, std::tuple_element_t<0, E>>; };
+        template<typename K, typename M> static constexpr bool LISTS = false;
+        template<typename K, typename M> requires (IS_MAP<M> && std::ranges::range<typename M::mapped_type>)
+        static constexpr bool LISTS<K, M> =
+            !std::is_same_v<K, typename M::mapped_type> && !std::is_convertible_v<typename M::mapped_type, string_view>;
+        template<typename K, typename M>
+        static constexpr Held held() {
+            auto in = []<typename E>(std::type_identity<E>) { return std::is_same_v<K, E> ? ELEMENT : LEADS<K, E> ? PART : UNTOLD; };
+            if constexpr (std::is_same_v<K, M>) { return VALUE; }
+            else if constexpr (LISTS<K, M>) { return in(std::type_identity<std::ranges::range_value_t<typename M::mapped_type>>{}); }
+            else if constexpr (IS_MAP<M>) { return in(std::type_identity<typename M::mapped_type>{}); }
+            else if constexpr (std::ranges::range<M>) { return in(std::type_identity<std::ranges::range_value_t<M>>{}); }
+            else { return LEADS<K, M> ? PART : UNTOLD; }}
+        static bool alike(const Node &a, const Node &b) {
+            size_t n = a.kids.size(), m = b.kids.size();
+            return a.kind == b.kind && (a.kind == Node::SEQUENCE || n == m) &&
+                   std::equal(a.kids.begin(), a.kids.begin() + lng(min(n, m)), b.kids.begin(), alike);}
+        string adjacency(const Node &a, Held types, bool lists) {
+            vector<string> names;
+            for (const Node &v : a.kids) { names.push_back(v.key.empty() ? std::to_string(names.size()) : text(v.key[0])); }
+            set<string> known(names.begin(), names.end());
+            bool keyed = a.kind == Node::SEQUENCE && !a.kids.empty() && !a.kids[0].key.empty();
+            Node vertex = keyed ? a.kids[0].key[0] : Node{};
+            auto listed = [&](const Node &x) { return known.contains(text(x)) || (keyed && alike(x, vertex)); };
+            map<array<string, 3>, int> unpaired;
+            for (int i = 0; i < int(a.kids.size()); ++i) {
+                const Node &v = a.kids[i];
+                const string &from = names[i];
+                bool one = types == VALUE || v.kind != Node::SEQUENCE;
+                Held by = types == VALUE || v.kind == Node::SEQUENCE || v.kind == Node::TUPLE ? types : UNTOLD;
+                vertices += "  " + quote(from) + ";\n";
+                vector<Node> ends;
+                if (one) { ends = {v}; ends[0].key.clear(); }
+                else {
+                    for (const Node &e : v.kids) {
+                        bool list = lists && !e.key.empty() && e.kind == Node::SEQUENCE && (e.kids.empty() || e.kids[0].key.empty());
+                        if (!list) { ends.push_back(e); continue; }
+                        for (const Node &t : e.kids) { ends.push_back(t); ends.back().key = e.key; }}}
+                for (const Node &e : ends) {
+                    bool told = by && (by != PART || !e.kids.empty()), whole = told ? by != PART : e.kids.empty() || listed(e);
+                    size_t k = whole ? e.kids.size() : 1;
+                    if (!whole && e.kind == Node::SEQUENCE && !e.kids[0].key.empty()) { return from + " holds maps, not targets"; }
+                    bool nested = std::any_of(e.kids.begin() + lng(k), e.kids.end(), [](const Node &b) { return b.kind == Node::SEQUENCE; });
+                    if (one && (nested || (!whole && e.kind == Node::RECORD))) { return from + " holds a struct, not targets"; }
+                    const Node &target = whole ? e : e.kids[0];
+                    string to = text(target), label = labels(e.key.empty() ? "" : text(e.key[0]), e, k);
+                    if (to.starts_with('-')) { continue; }
+                    if (!told && !listed(target)) { return "the target " + to + " of " + from + " is no vertex"; }
+                    if (int &open = unpaired[{to, from, label}]; !directed && open > 0) { --open; continue; }
+                    ++unpaired[{from, to, label}];
+                    edge(from, to, label);}}
+            bool fields = a.kind == Node::RECORD && !names.empty() && !std::isdigit(uint8_t(names[0][0]));
+            return fields && edges.empty() ? names[0] + " is a field, no vertex" : "";}
+        Text write(const string &file) const {
+            std::ofstream os(file);
+            os << (directed ? "digraph {\n" : "graph {\n") << vertices << edges << "}\n";
+            os.close();
+            assert(os);
+            return {(os ? "wrote " : "could not write ") + file};}
+    };
+    template<typename T>
+    Text dot(const T &g, const string &file, bool directed = true) {
+        Drawing res{.directed = directed};
+        if constexpr (Builder::OWN_VIEW<T> && requires { debugView(g, res); }) { debugView(g, res); }
+        else { res.values = true; }
+        if (res.n == 0 && res.values) {
+            Drawing::Held types = Drawing::UNTOLD;
+            bool lists = true;
+            if constexpr (IS_MAP<T>) {
+                using K = typename T::key_type;
+                using M = typename T::mapped_type;
+                types = Drawing::held<K, M>();
+                lists = Drawing::LISTS<K, M>;}
+            Node a = Builder{.exact = true}.make(g);
+            assert(a.kind == Node::SEQUENCE || a.kind == Node::RECORD);
+            string why = Drawing::trees(a) ? "the nodes are inside a value or of a hook that is no template" :
+                         requires { []<typename E>(const Edges<E> &) {}(g); } ? res.list(a) : res.adjacency(a, types, lists);
+            if (!why.empty()) { return {"no graph: " + why}; }}
+        return res.write(file);}
+    template<template<typename> typename W, typename T>
+    requires (std::is_same_v<W<T>, All<T>> || std::is_same_v<W<T>, Indexed<T>> || std::is_same_v<W<T>, Bits<T>>)
+    Text dot(const W<T> &g, const string &file, bool directed = true) { return dot(g.x, file, directed); }
 
     inline int dep = 0;
     inline bool color = string_view(std::getenv("NO_COLOR") ?: "").empty() && string_view(std::getenv("TERM") ?: "") != "dumb" &&
@@ -639,6 +758,22 @@ namespace Debug {
         return string_view(SPACES.data(), size_t(2 * std::clamp(dep, 0, 64)));}
     inline string title(int line, string_view names) {
         return string(color ? "\033[1;31m" : "") + "[L" + std::to_string(line) + "] [" + string(names) + "]:" + (color ? "\033[0m" : "");}
+
+    inline vector<string> split(string_view names) {
+        vector<string> res(1);
+        int depth = 0;
+        char quote = 0, first = 0, last = 0;
+        for (char c : names) {
+            if (!quote && !std::isalnum(uint8_t(last)) && last != '\'') { first = c; }
+            if (quote ? c == quote && last != '\\' : c == '"' || (c == '\'' && !std::isdigit(uint8_t(first)))) { quote = quote ? 0 : c; }
+            if (!quote) { depth += (c == '(' || c == '[' || c == '{') - (c == ')' || c == ']' || c == '}'); }
+            if (c == ',' && !quote && !depth) { res.emplace_back(); }
+            else { res.back() += c; }
+            last = last == '\\' ? 0 : c;}
+        for (string &s : res) {
+            s.erase(0, s.starts_with(' '));
+            if (s.ends_with(' ')) { s.pop_back(); }}
+        return res;}
 
     struct Calls {
         map<int, lng> count = {};
@@ -657,9 +792,14 @@ namespace Debug {
         string res = title(line, names);
         if (k > LIMIT) { res += " printed " + std::to_string(LIMIT) + " times, the rest is suppressed"; }
         else {
-            vector<string> a{Debug::to_string(args)...};
+            vector<string> a{Debug::to_string(args)...}, name = split(names);
             bool tall = std::any_of(a.begin(), a.end(), [](const string &s) { return s.find('\n') != string::npos; });
-            for (const string &s : a) { res += (tall ? '\n' : ' ') + s; }}
+            bool pack = std::any_of(name.begin(), name.end(), [](const string &s) { return s.ends_with("..."); });
+            bool named = tall && !pack && a.size() > 1 && a.size() == name.size();
+            for (int i = 0; i < int(a.size()); ++i) {
+                res += tall ? '\n' : ' ';
+                if (named && name[i] != a[i]) { res += name[i] + (a[i].find('\n') == string::npos ? ": " : ":\n"); }
+                res += a[i];}}
         string out(indent());
         for (char c : res) { out += c; if (c == '\n') { out += indent(); } }
         cerr << out + '\n';}

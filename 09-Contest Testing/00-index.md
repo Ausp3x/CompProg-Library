@@ -54,7 +54,7 @@ python3 08-shrink.py failing.in --propose my_proposer.py --valid my_input_valida
 
 ## Extraction
 
-`10-grab.py` pastes only the library code a solution needs, without the template and debug headers that `99-Workspace/template.cpp` already holds:
+`10-grab.py` pastes only the library code a solution needs, without the template and debug headers that the templates in `99-Workspace` already hold:
 
 ```bash
 python3 10-grab.py bellTable DSU          # print and copy the declarations these names reach

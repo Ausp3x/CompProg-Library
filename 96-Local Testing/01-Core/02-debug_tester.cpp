@@ -387,6 +387,10 @@ void testRecords() {
     check(Forest<vector<int>>{{{0, "0", {1, 2}}, {0, "1", {}}}}, "[0: {1, 2}, 1: {}]", "nodes with sequences");
     check(Forest<>{{{0, "0", 5}}, 1}, "[n: 1, 0: 5]", "field and node");
     check(Forest<>{{{0, "0", 5}}}, "[0: 5]", "one node keeps its label");
+    check(ValueNodes{{4, 5}, 2}, "[{4, 5}, 0: 0, 1: 1]", "nodes after an unnamed value");
+    check(ValueNodes{{4, 5}, 0}, "[4, 5]", "an unnamed value alone");
+    check(Sums{{4, 5}}, "[4, 5]", "nodes for drawing are no part of the text");
+    check(vector<Sums>{{{1, 2}}, {{30, 4}}}, "{[ 1,  2],\n [30,  4]}", "values of types with nodes for drawing");
 
     check(Custom::Hook{3}, "Hook(3)", "debugString before stream and aggregate");
     check(Custom::Both{3}, "[x: 3]", "debugView before debugString");
@@ -399,7 +403,7 @@ void testRecords() {
 struct Onion {
     int d;
 
-    template<class Out>
+    template<typename Out>
     friend void debugView(const Onion &x, Out &out) {
         if (x.d) { out("x", Onion{x.d - 1}); }
         else { out("s", string(130, 'x')); }}
@@ -413,10 +417,10 @@ struct FromVector {
     FromVector(int x) : v(x) {}
     FromVector(const vector<FromVector> &a) : v(int(a.size())) {}
 
-    template<class Out> friend void debugView(const FromVector &x, Out &out) { out("v", x.v); }
+    template<typename Out> friend void debugView(const FromVector &x, Out &out) { out("v", x.v); }
 };
 template<typename T> struct FreeHook { T x; };
-template<typename T, class Out> void debugView(const FreeHook<T> &a, Out &out) { out("free", a.x); }
+template<typename T, typename Out> void debugView(const FreeHook<T> &a, Out &out) { out("free", a.x); }
 
 // The same for debugString, once as a free function that prints the vector and once as a hidden friend.
 struct Outline {
@@ -427,23 +431,23 @@ struct Outline {
 };
 string debugString(const Outline &x) { return "Outline" + Debug::to_string(x.p); }
 struct Sketch { Sketch(const vector<Outline>&) {} Sketch(const FreeHook<int>&) {} };
-template<class Out> void debugView(const Sketch&, Out &out) { out("sketch", 0); }
+template<typename Out> void debugView(const Sketch&, Out &out) { out("sketch", 0); }
 struct Slate { Slate(const vector<Outline>&) {} Slate(const FreeHook<int>&) {} };
 void debugView(const Slate&, HookView &out) { out("slate", 0); }
 template<typename T> struct FreeText { T x; };
 template<typename T> string debugString(const FreeText<T> &a) { return "F" + std::to_string(a.x); }
 struct Pair { int a, b; };
-template<class Out> void debugView(const Pair *p, Out &out) { out("pointer", p->a); }
+template<typename Out> void debugView(const Pair *p, Out &out) { out("pointer", p->a); }
 string debugString(const Pair *p) { return "P" + std::to_string(p->a); }
 enum Plain { One = 1 };
 enum LongPlain : lng { Tri = 3 };
 enum BytePlain : uint8_t { Four = 4 };
-template<class Out> void debugView(lng x, Out &out) { out("lng", x); }
+template<typename Out> void debugView(lng x, Out &out) { out("lng", x); }
 string debugString(lng x) { return "L" + std::to_string(x); }
-template<class Out> void debugView(uint8_t x, Out &out) { out("byte", x); }
+template<typename Out> void debugView(uint8_t x, Out &out) { out("byte", x); }
 string debugString(uint8_t x) { return "B" + std::to_string(x); }
 enum Marked { Two = 2 };
-template<class Out> void debugView(Marked x, Out &out) { out("marked", int(x)); }
+template<typename Out> void debugView(Marked x, Out &out) { out("marked", int(x)); }
 enum class Named : uint8_t { Five = 5 };
 string debugString(const Named &x) { return "N" + std::to_string(int(x)); }
 namespace Catch {
@@ -452,7 +456,7 @@ namespace Catch {
 } // namespace Catch
 namespace CatchView {
     enum Value { X = 7 };
-    template<typename T, class Out> void debugView(T &&x, Out &&out) { out("any", int(x)); }
+    template<typename T, typename Out> void debugView(T &&x, Out &&out) { out("any", int(x)); }
 } // namespace CatchView
 struct Text {
     int v = 0;
@@ -466,7 +470,7 @@ struct LongText : Text { using Text::Text; };
 struct OwnHook : vector<int> {
     using vector<int>::vector;
 
-    template<class Out> friend void debugView(const OwnHook &x, Out &out) { out("size", int(x.size())); }
+    template<typename Out> friend void debugView(const OwnHook &x, Out &out) { out("size", int(x.size())); }
 };
 struct Derived : OwnHook { using OwnHook::OwnHook; };
 
@@ -507,7 +511,7 @@ void testHooks() {
 struct Halves {
     int fields, nodes;
 
-    template<class Out>
+    template<typename Out>
     friend void debugView(const Halves &x, Out &out) {
         for (int i = 0; i < x.fields; i++) { out("f", i); }
         for (int i = 0; i < x.nodes; i++) { out.node(0, "n", i); }}
@@ -516,7 +520,7 @@ struct Halves {
 struct Split {
     int a, b;
 
-    template<class Out> friend void debugView(const Split &x, Out &out) {
+    template<typename Out> friend void debugView(const Split &x, Out &out) {
         for (int i = 0; i < x.a; i++) { out.node(0, "a", i); }
         out("f", 1);
         for (int i = 0; i < x.b; i++) { out.node(0, "b", i); }}
@@ -709,8 +713,28 @@ void testPrint() {
     checkPrint([&]() { debug(); return __LINE__; }, "@ []:\n", "debug without arguments");
     vector<vector<int>> a{{1, 2}, {3, 4}};
     checkPrint([&]() { debug(a); return __LINE__; }, "@ [a]:\n{{1, 2},\n {3, 4}}\n", "a tall value starts on the next line");
-    checkPrint([&]() { debug(x, a, "s"); return __LINE__; }, "@ [x, a, \"s\"]:\n7\n{{1, 2},\n {3, 4}}\n\"s\"\n",
-               "beside a tall value each argument takes a line");
+    checkPrint([&]() { debug(x, a, "s"); return __LINE__; }, "@ [x, a, \"s\"]:\nx: 7\na:\n{{1, 2},\n {3, 4}}\n\"s\"\n",
+               "beside a tall value each argument takes a line with its name, a literal none");
+    checkPrint([&]() { debug(a, a); return __LINE__; }, "@ [a, a]:\na:\n{{1, 2},\n {3, 4}}\na:\n{{1, 2},\n {3, 4}}\n", "two tall values");
+    checkPrint([&]() { debug(a, max(x, 9), ',', vector<int>{1, 2}[0], string("),\\\"(")); return __LINE__; },
+               "@ [a, max(x, 9), ',', vector<int>{1, 2}[0], string(\"),\\\\\\\"(\")]:\na:\n{{1, 2},\n {3, 4}}\nmax(x, 9): 9\n','\n"
+               "vector<int>{1, 2}[0]: 1\nstring(\"),\\\\\\\"(\"): \"),\\\"(\"\n", "commas and brackets inside brackets and literals");
+    checkPrint([&]() { debug(1'000, a, '\'', 2'0'0); return __LINE__; }, "@ [1'000, a, '\\'', 2'0'0]:\n1'000: 1000\na:\n{{1, 2},\n {3, 4}}\n'\\'': '''\n2'0'0: 200\n",
+               "digit separators and a quoted quote");
+    auto cut = [](const string &names, const vector<string> &expected) {
+        expectEq(Debug::to_string(Debug::split(names)), Debug::to_string(expected), "the expressions of an argument list");};
+    cut("a, u8',', L'(', x", {"a", "u8','", "L'('", "x"});
+    cut("0x1'AB'C, 1'0, x1, '\\'', '\\\\', f(',', 2'0)", {"0x1'AB'C", "1'0", "x1", "'\\''", "'\\\\'", "f(',', 2'0)"});
+    cut("a , \"b , \\\", c\" , \"(\", d", {"a", "\"b , \\\", c\"", "\"(\"", "d"});
+    checkPrint([&]() { debug(a , "x" + string("y"), 5, "wait..."); return __LINE__; },
+               "@ [a , \"x\" + string(\"y\"), 5, \"wait...\"]:\na:\n{{1, 2},\n {3, 4}}\n\"x\" + string(\"y\"): \"xy\"\n5\n\"wait...\"\n",
+               "a value that prints as its expression has no name, dots in a literal are no pack");
+    checkPrint([&]() { debug(a, pair<int, int>(1, 2)); return __LINE__; }, "@ [a, pair<int, int>(1, 2)]:\n{{1, 2},\n {3, 4}}\n(1, 2)\n",
+               "no names beside a comma of template arguments");
+    checkPrint([&]() { [&](const auto &...v) { debug(v...); debug(x, v...); }(a, 5); return __LINE__; },
+               "@ [v...]:\n{{1, 2},\n {3, 4}}\n5\n@ [x, v...]:\n7\n{{1, 2},\n {3, 4}}\n5\n", "no names for a pack");
+    checkPrint([&]() { [&](const auto &...v) { debug(x, v...); }(a); return __LINE__; }, "@ [x, v...]:\n7\n{{1, 2},\n {3, 4}}\n",
+               "no names for a pack of one value");
 #ifndef DEBUG_LITE
     checkPrint([&]() { debug(Debug::tree(Debug::heap(vector<int>{0, 1, 2}))); return __LINE__; },
                "@ [Debug::tree(Debug::heap(vector<int>{0, 1, 2}))]:\n1: 1\n└─ 2: 2\n", "a drawn tree");
@@ -718,7 +742,7 @@ void testPrint() {
     checkPrint([&]() {
         trace("t");
         debug(x); debug(a, x); return __LINE__;},
-               ">> t\n  @ [x]: 7\n  @ [a, x]:\n  {{1, 2},\n   {3, 4}}\n  7\n<< t\n", "every line takes the trace indentation");
+               ">> t\n  @ [x]: 7\n  @ [a, x]:\n  a:\n  {{1, 2},\n   {3, 4}}\n  x: 7\n<< t\n", "every line takes the trace indentation");
 #ifndef DEBUG_LITE
     Debug::color = true;
     checkPrint([&]() { debug(x); return __LINE__; }, "\033[1;31m@ [x]:\033[0m 7\n", "coloured prefix");

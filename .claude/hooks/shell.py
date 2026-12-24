@@ -5,8 +5,8 @@
 compares the tree after the command with that snapshot, over the listed paths and every path that differs between the
 old and new HEAD, so edits a command commits are seen too. A command that changed a file under OLD/ or edited or added a
 97-Legacy/ excerpt (their 00-index.md excepted; deleting an excerpt is the archive rule, 02-structure.md) away from its
-content at the old HEAD is blocked with the restore commands, as is a 99-Workspace/template.cpp that
-`03-workspace.py --check` rejects; a changed Markdown, plan, header or 08-Python file runs the consistency validator.
+content at the old HEAD is blocked with the restore commands, as is a template of 99-Workspace (TEMPLATES) that
+`03-workspace.py --check` does not call current; a changed Markdown, plan, header or 08-Python file runs the consistency validator.
 Results are checked, not the command text, so no spelling of a command escapes; staging changes no content and runs
 nothing. `post` also blocks when the command lifted the stop under a server-side experiment (an id newly accepted in
 .claude/harness.json or for the session, a family taken out of `experiment_stop`), unless a commit older than the command
@@ -45,7 +45,7 @@ variables compared, 2026-11-22), so the user's own push or submission inside a s
 
 `commit` is the git pre-commit hook (.claude/githooks/pre-commit), which holds every commit, by any agent or person, to the
 same rules (user decision 2026-11-16): it refuses a commit whose staged changes, against HEAD, touch a protected file, stage
-a template.cpp that differs from its working copy or fails `--check`, stage a watched file that differs from its working
+a template while one of them differs from its working copy or is not current for `--check`, stage a watched file that differs from its working
 copy (the validator reads the working tree), or touch a watched file while the validator fails. A commit to master that
 leaves other changes uncommitted (unstaged or untracked files) also passes the validator, `plan.py check` included, on a
 clean checkout of the staged tree, side by side with the run in place, since files left behind can hide what the commit
@@ -77,7 +77,7 @@ import consistency  # noqa: E402
 
 ROOT = consistency.ROOT
 STATE = ROOT / '.claude/hooks/.state'
-TEMPLATE = '99-Workspace/template.cpp'
+TEMPLATES = ('99-Workspace/template.cpp', '99-Workspace/template_lite.cpp')
 SUBMIT = '04-submit.py'
 PLAN = '00-Guidelines/13-Plan/packages.json'
 CONF = '.claude/harness.json'
@@ -795,9 +795,7 @@ def post(data):
         except Exception:  # the journal never stops the checks below
             pass
     bad = [p for p in changed if now[p] != base.get(p) and protected(p, now[p])]
-    if TEMPLATE in changed and subprocess.run([sys.executable, '97-Online Testing/03-workspace.py', '--check'], cwd=ROOT,
-                                              capture_output=True, timeout=60).returncode:
-        bad.append(TEMPLATE)
+    bad += outdated([p for p in TEMPLATES if p in changed], ROOT)
     out = {}
     if bad:
         fresh = [p for p in bad if after.get(p, ['  '])[0] == '??']
@@ -806,7 +804,7 @@ def post(data):
         fix += [f'rm -- {" ".join(map(shlex.quote, fresh))}'] * bool(fresh)
         out = {'decision': 'block', 'reason': (
             'This command changed protected files: ' + ', '.join(bad) + '. OLD/ and 97-Legacy/ excerpts are immutable '
-            '(01-principles.md, Scope Discipline) and template.cpp is generated (97-Online Testing/03-workspace.py). Restore: '
+            '(01-principles.md, Scope Discipline) and the templates of 99-Workspace are generated (97-Online Testing/03-workspace.py). Restore: '
             + '; '.join(fix) + ('; then amend or revert the commit that holds them' if new != old else '') + '.')}
     if len(rest) > 5 and (found := lifted(rest[3:6], data.get('session_id') or '', old)):
         out = {'decision': 'block', 'reason': ' '.join(filter(None, [out.get('reason'), (
@@ -914,6 +912,15 @@ def clean_errors(root, head, tree):
         run('worktree', 'prune', check=False)
 
 
+def outdated(paths, root):
+    """Those of the generated templates `paths` that `03-workspace.py --check` does not call current in the checkout `root`."""
+    if not paths:
+        return []
+    out = subprocess.run([sys.executable, '97-Online Testing/03-workspace.py', '--check'], cwd=root, capture_output=True, timeout=60).stdout
+    current = [line for line in out.decode('utf-8', 'replace').splitlines() if line.startswith('Current: ')]
+    return [p for p in paths if not any(line.endswith('/' + p) for line in current)]
+
+
 def commit():
     """Exit code of the pre-commit check of the checkout in the working directory; reasons go to stderr."""
     root = Path.cwd()
@@ -927,9 +934,12 @@ def commit():
     if bad := offending(staged):
         errors.append('Protected files: ' + ', '.join(bad) + '. OLD/ and 97-Legacy/ excerpts are immutable (01-principles.md, '
                       'Scope discipline). Unstage them: git restore --staged -- ' + ' '.join(map(shlex.quote, bad)))
-    if TEMPLATE in staged and not untrusted and (staged[TEMPLATE] == 'D' or run('diff', '--name-only', '--', TEMPLATE) or subprocess.run(
-            [sys.executable, '97-Online Testing/03-workspace.py', '--check'], cwd=root, capture_output=True, timeout=60).returncode):
-        errors.append(f"{TEMPLATE} is generated: run python3 '97-Online Testing/03-workspace.py', then stage the whole file.")
+    if not untrusted and any(p in staged for p in TEMPLATES):  # all of them, since one generator run writes them
+        index = {p: run('ls-files', '--', p) for p in TEMPLATES}
+        ours = [p for p in TEMPLATES if p in staged or index[p] or (root / p).exists()]  # a worktree may be older than one
+        old = set(outdated(ours, root))
+        if bad := [p for p in ours if p in old or not index[p] or run('diff', '--name-only', '--', p)]:
+            errors.append(f"Generated: {', '.join(bad)}: run python3 '97-Online Testing/03-workspace.py', then stage the whole file.")
     stale, watched = [], [] if untrusted else [p for p in staged if consistency.watched(p)]
     if watched:
         dirty = set(run('diff', '--name-only', '-z').decode('utf-8', 'surrogateescape').split('\0'))

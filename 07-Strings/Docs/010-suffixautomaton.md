@@ -28,7 +28,7 @@ Correctness: the construction is the standard online algorithm (Blumer et al.). 
 
 ### Printing
 
-`<<` of an automaton writes one line per state in id order, the text of the state's `Node`: `len link end`, then `symbol state` for each transition in byte order. The `debugView` hook records `nodes`, `last` and `built`, and once built `cnt` and `last_end`; that of a `Node` records `len`, `link`, `end` and `next`.
+`<<` of an automaton writes one line per state in id order, the text of the state's `Node`: `len link end`, then `symbol state` for each transition in byte order. The `debugView` hook records `nodes`, `last` and `built`, and once built `cnt` and `last_end`; that of a `Node` records `len`, `link`, `end` and `next`, the transitions it has as `{byte: state}`, bytes as characters, in both layouts. `Debug::dot` draws the states (`3 len: 4`), each transition with its byte and each suffix link dashed (user decision 2026-12-24). The Lite form's hooks do the same with its own fields.
 
 ### Lite Forms
 
@@ -76,7 +76,7 @@ Runner: [010-suffixautomaton_tester.py](<../../96-Local Testing/07-Strings/010-s
 | Alphabets and variants | Dense `S = 2 ('a')`, `S = 3 ('a', 'x')`, `S = 26`; map with NUL, 0x01, 0x7f, 0x80, 0xff. |
 | Preconditions | Thirteen checked subprocesses require an assertion `SIGABRT`: a byte outside the dense alphabet, and each `build()`-dependent query on an unbuilt or extended-after-build automaton; the Lite form a byte outside the alphabet, and `occurrenceCount` and `kthSubstringDistinct` after an `extend`. The build without assertions also runs `violated()`: `occurrences` and both kth queries on a stale automaton, and dense symbols outside the alphabet, then the valid answers, on the full type and the Lite form. |
 | Large and adversarial | Unary, random binary, random 26-letter and Fibonacci texts of 3,000/200,000/700,000 bytes (quick/full/stress) against `SuffixArray`, map and dense. |
-| `<<` and `debugView` of BasicSuffixAutomaton and Node | `printing()`: literal text of `<<` and of the hook for the map and the dense layout: the empty automaton, `abb` (with a clone) before and after `build` |
+| `<<` and `debugView` of BasicSuffixAutomaton and Node | `printing()`: literal text of `<<` and of the hook for the map and the dense layout: the empty automaton, `abb` (with a clone) before and after `build`, the states and edges it reports to `Debug::dot`, a byte above 127 |
 | Lite forms: BasicSuffixAutomatonLite (SuffixAutomatonLite, SuffixAutomatonDenseLite), distinctSubstringsOnlineLite | The full type's checks (`verify`) of states, `extend`, `step`, `findNode`, occurrences and first starts, distinct counts and `kthSubstringDistinct`, map and dense, on the same texts; the large texts against the full type; the hooks against literal text |
 
 ## Commands and Results
@@ -87,32 +87,34 @@ Review (2026-12-22): one `@reviewer` pass over the folder's conversion found one
 
 Second audit (2026-12-23, `/finish SUP35`): three `@reviewer` passes over the headers of 06-Miscellaneous and 07-Strings, their Lite forms, testers and evidence, then a review of the fixes and one of the fixes it led to. In this row: the guard of `occurrences` on a stale automaton, which read out of bounds and could push without end with assertions off; the tester asks for a symbol below the alphabet.
 
-The final checks, `07-checks.py` on the headers the second audit changed, ran on 2026-12-23 on the final files (logs `~/.cache/cp-checks/SUP35-fin07a`, the shared stages `SUP35-fin07c`):
+Graph drawing (2026-12-24, follow-up 3 of ST04): the hooks of both forms report the states, the transitions and the suffix links to `Debug::dot`; no operation changed. The second `@reviewer` pass of that day over the debug headers ([02-debug.md](<../../01-Core/Docs/02-debug.md#commands-and-results>)) read the full type and found that the hooks of the Lite form did not follow it; they now do, and the third pass found nothing wrong in either: 27,000 suffix automata and palindromic trees, full and Lite, map and dense, drew the graph of a brute-force search.
+
+The final checks, stages of `07-checks.py C01`, ran on 2026-12-25 on the final files (logs `~/.cache/cp-checks/C01`). The full runs built the tester anew; the stress run took its builds from the cache:
 
 | Stage | Result |
 |---|---|
 | `010-suffixautomaton full g++` | PASS, 3 configurations, each with 16,164 cases and 7,757,927 checks at most; 13 assertion probes; `MEMORY peak=1607MB` |
-| `010-suffixautomaton full g++-14` | PASS, 3 configurations, each with 16,164 cases and 7,757,927 checks at most; 13 assertion probes; `MEMORY peak=1609MB` |
-| `010-suffixautomaton stress` | PASS, 3 configurations, each with 54,408 cases and 31,049,045 checks at most; 13 assertion probes; `MEMORY peak=1322MB` |
+| `010-suffixautomaton full g++-14` | PASS, 3 configurations, each with 16,164 cases and 7,757,927 checks at most; 13 assertion probes; `MEMORY peak=1610MB` |
+| `010-suffixautomaton stress` | PASS, 3 configurations, each with 54,408 cases and 31,049,045 checks at most; 13 assertion probes; `MEMORY peak=1351MB` |
 | `010-suffixautomaton coverage` | PASS, record below |
 | extraction `ops`, `testers` and `lite` | PASS on g++ and g++-14, the tester's quick run on the extracted build, 28 names measured, 27 over 88 lines, each with its Lite form |
 | quick runs of the testers that include the header, `integration`, the tool testers, `workspace`, `consistency`, `braces`, `migration` | PASS |
 
-Coverage run (2026-12-23, header blob `3370f256ada1`; `05-testing.md`, Coverage), the stage `010-suffixautomaton coverage` of the run above:
+Coverage run (2026-12-25, header blob `d40ed33e7e41`; `05-testing.md`, Coverage), the stage `010-suffixautomaton coverage` of the run above:
 
 ```bash
 # lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
 CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covg++> GCOV_PREFIX=<counts> python3 '96-Local Testing/07-Strings/010-suffixautomaton_tester.py' --mode full --seed 1
-gcov -b -c --json-format --stdout <counts of each build>   # header: 203 lines with a counter in 2 builds, none never executed; Lite form: 62 lines with a counter in 2 builds, none never executed; no function body without a counter
+gcov -b -c --json-format --stdout <counts of each build>   # header: 212 lines with a counter in 2 builds, none never executed; Lite form: 70 lines with a counter in 2 builds, none never executed; no function body without a counter
 # branches: clang++ 23.1.5 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 23.1.5
 CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covclang++> LLVM_PROFILE_FILE=<profiles> python3 '96-Local Testing/07-Strings/010-suffixautomaton_tester.py' --mode full --seed 1
-llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 94 branches, 10 with an outcome never taken; Lite form: 36 branches, 2 with an outcome never taken
+llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 101 branches, 10 with an outcome never taken; Lite form: 45 branches, 2 with an outcome never taken
 ```
 
-Coverage run (2026-12-23, lite blob `f20fb25967f0`), the same stage, for `010-suffixautomaton_lite.hpp`.
+Coverage run (2026-12-25, lite blob `552f4e0d7dcd`), the same stage, for `010-suffixautomaton_lite.hpp`.
 
-- Header, lines never run and branch outcomes never taken: the failure paths of the assertions on lines 57, 110, 124, 128, 132, 146, 199, 219, 263; line 267, the exit of the loop over the transitions in `kth`: `k` is below the count of the state, the sum over its transitions, so one of them takes it.
-- Lite form, lines never run and branch outcomes never taken: the failure paths of the assertions on lines 66, 72.
+- Header, lines never run and branch outcomes never taken: the failure paths of the assertions on lines 60, 113, 127, 131, 135, 149, 202, 222, 274; line 278, the exit of the loop over the transitions in `kth`: `k` is below the count of the state, the sum over its transitions, so one of them takes it.
+- Lite form, lines never run and branch outcomes never taken: the failure paths of the assertions on lines 69, 75.
 
 Earlier runs:
 
@@ -173,3 +175,4 @@ Search aliases (SUP24, grab --find): SAM (suffix automaton, 后缀自动机); �
 - 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; every library-wide run above passed.
 - 2026-12-22: SUP35 conversion (comments, layout, `<<` and hooks, Contracts) and the Lite form; independent review, its findings fixed; full suite passed on g++ and g++-14, stress passed, with the coverage run.
 - 2026-12-23: second independent audit and its fixes (`/finish SUP35`); full suite passed on g++ and g++-14, stress passed, with the coverage run.
+- 2026-12-24: follow-up 3: `Debug::dot` draws the states, transitions and suffix links of both forms; two independent reviews, their finding fixed; full suite passed on g++ and g++-14, stress passed, with the coverage run.

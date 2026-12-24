@@ -10,7 +10,7 @@
 struct ViewRecorder {
     std::ostringstream text;
 
-    template<class T> static void show(std::ostream &os, const T &v) {
+    template<typename T> static void show(std::ostream &os, const T &v) {
         if constexpr (requires { os << v; }) {
             os << v;
         } else if constexpr (requires { v.begin(); }) {
@@ -31,13 +31,20 @@ struct ViewRecorder {
             os << ')';
         }
     }
-    template<class T> void operator()(const T &v) { show(text, v); text << '\n'; }
-    template<class T> void operator()(const char *name, const T &v) { text << name << ": "; show(text, v); text << '\n'; }
-    template<class T> void node(int depth, const std::string &label, const T &v) {
+    template<typename T> void operator()(const T &v) { show(text, v); text << '\n'; }
+    template<typename T> void operator()(const char *name, const T &v) { text << name << ": "; show(text, v); text << '\n'; }
+    template<typename T> void node(int depth, const std::string &label, const T &v) {
         text << std::string(2 * depth, ' ') << label << ": "; show(text, v); text << '\n';
     }
 };
 
+// What a hook sees where nodes are drawn: Debug::tree and Debug::dot take edges, which dot alone draws.
+struct GraphRecorder : ViewRecorder {
+    template<typename ...T> requires (sizeof...(T) <= 1) void edge(int u, int v, const T &...label) {
+        text << u << " -> " << v; ((text << ' ', show(text, label)), ...); text << '\n';
+    }
+};
+
 // What `os << x` writes, and the lines x's debugView hook records.
-template<class T> std::string printOf(const T &x) { std::ostringstream os; os << x; return os.str(); }
-template<class T> std::string viewOf(const T &x) { ViewRecorder r; debugView(x, r); return r.text.str(); }
+template<typename T> std::string printOf(const T &x) { std::ostringstream os; os << x; return os.str(); }
+template<typename R = ViewRecorder, typename T> std::string viewOf(const T &x) { R r; debugView(x, r); return r.text.str(); }

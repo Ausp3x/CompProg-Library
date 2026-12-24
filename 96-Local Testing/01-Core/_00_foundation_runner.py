@@ -17,13 +17,13 @@ _00_memory_cap.ensure()
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-NEED = {"02-debug_tester.cpp": (800, 1500), "02-debug_tools_tester.cpp": (700, 1150),
-        "02-debug_lite_tester.cpp": (800, 1500), "02-debug_lite_shared_tester.cpp": (600, 1150), "other": (500, 800)}  # a compile's peak MB, plain and sanitized
+NEED = {"02-debug_tester.cpp": (800, 1500), "02-debug_tools_tester.cpp": (700, 1150), "02-debug_dot_tester.cpp": (950, 1400),
+        "02-debug_dot_random_tester.cpp": (1400, 1480), "02-debug_lite_tester.cpp": (800, 1500), "02-debug_lite_shared_tester.cpp": (600, 1150), "other": (500, 800)}  # a compile's peak MB, plain and sanitized
 COMPILE_SECONDS = 360  # 02-debug_tester.cpp sanitized took 76 s alone; beside other sessions 155 s, and its plain coverage build 174 s (2026-12-22)
-# The violated preconditions 02-debug_tools_tester.cpp takes as its argument, each an assertion failure in the checked build.
-DEBUG_PRECONDITIONS = ("slice-negative-start", "slice-inverted-range", "tracer-depth", "tree-empty-zoom", "tree-no-levels", "heap-root",
-                       "heap-root-low", "rooted-root-low", "rooted-root-high", "rooted-neighbor", "tree-depth-jump", "dot-scalar",
-                       "dot-unwritable")
+# The violated preconditions a tester takes as its argument, each an assertion failure in the checked build.
+PRECONDITIONS = {"02-debug_tools_tester.cpp": ("slice-negative-start", "slice-inverted-range", "tracer-depth", "tree-empty-zoom", "tree-no-levels", "heap-root",
+                                               "heap-root-low", "rooted-root-low", "rooted-root-high", "rooted-neighbor", "rooted-short-data", "tree-depth-jump"),
+                 "02-debug_dot_tester.cpp": ("dot-scalar", "dot-depth-jump", "dot-edge-high", "dot-edge-low", "dot-unwritable")}
 
 
 def run_suite(name, sources, compile_check=None):
@@ -42,7 +42,7 @@ def run_suite(name, sources, compile_check=None):
                ASAN_OPTIONS="detect_leaks=1:halt_on_error=1", UBSAN_OPTIONS="halt_on_error=1:print_stacktrace=1")
     command = []
     done = 0
-    total = 2 * len(configs) * len(sources) + (len(DEBUG_PRECONDITIONS) if len(configs) > 1 and "02-debug_tools_tester.cpp" in sources else 0) + bool(compile_check)
+    total = 2 * len(configs) * len(sources) + (sum(len(PRECONDITIONS.get(x, ())) for x in sources) if len(configs) > 1 else 0) + bool(compile_check)
     terminal = sys.stdout.isatty()
     color = terminal and "NO_COLOR" not in os.environ
 
@@ -77,8 +77,8 @@ def run_suite(name, sources, compile_check=None):
                 for source in sources:
                     binary, mark = Path(temp) / f"{Path(source).stem}-{config}", builder.stopwatch()
                     execute([binary], f"{config} run {source}", seconds=360)  # the ASan stress run of 02-debug_lite_tester.cpp took 109 s at load 25 on 16 CPUs (2026-12-23)
-                    if source == "02-debug_tools_tester.cpp" and config == "checked":
-                        for case in DEBUG_PRECONDITIONS:
+                    if config == "checked":
+                        for case in PRECONDITIONS.get(source, ()):
                             execute([binary, case], f"{config} precondition {case}", expected=-signal.SIGABRT)
                     builder.report(mark, f"{Path(source).stem} {config}", args.mode, compiled[config, source])
             if compile_check:

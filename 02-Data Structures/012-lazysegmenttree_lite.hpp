@@ -77,7 +77,17 @@ struct LazySegmentTreeLite {
             acc = op(acc, d[l++]);} while ((l & -l) != l);
         return n;}
 
-    template<class Out> friend void debugView(const LazySegmentTreeLite &a, Out &out) { out(a.values()); }
+    template<typename Out> friend void debugView(const LazySegmentTreeLite &a, Out &out) {
+        if constexpr (requires { out.edge(0, 0); }) {
+            for (int l = 0; l < a.n; ++l) {
+                for (int w = l ? l & -l : a.base; w; w /= 2) {
+                    int k = (a.base + l) / w, dep = std::countr_zero(uint(a.base / w));
+                    out.node(dep, "[" + std::to_string(l) + ", " + std::to_string(min(l + w, a.n)) + ")", a.d[k]);
+                    if (k >= a.base) { continue; }
+                    if constexpr (std::equality_comparable<U>) {
+                        if (a.lz[k] == a.id) { continue; }}
+                    out.node(dep + 1, "tag", a.lz[k]);}}}
+        else { out(a.values()); }}
 
 protected:
     void pull(int k) { d[k] = op(d[2 * k], d[2 * k + 1]); }
@@ -162,7 +172,17 @@ struct RollbackLazySegmentTreeLite {
             if (r & 1) { right = op(d[--r], right); }}
         return op(left, right);}
 
-    template<class Out> friend void debugView(const RollbackLazySegmentTreeLite &a, Out &out) { out(a.values()); }
+    template<typename Out> friend void debugView(const RollbackLazySegmentTreeLite &a, Out &out) {
+        if constexpr (requires { out.edge(0, 0); }) {
+            for (int l = 0; l < a.n; ++l) {
+                for (int w = l ? l & -l : a.base; w; w /= 2) {
+                    int k = (a.base + l) / w, dep = std::countr_zero(uint(a.base / w));
+                    out.node(dep, "[" + std::to_string(l) + ", " + std::to_string(min(l + w, a.n)) + ")", a.d[k]);
+                    if (k >= a.base) { continue; }
+                    if constexpr (std::equality_comparable<U>) {
+                        if (a.lz[k] == a.id) { continue; }}
+                    out.node(dep + 1, "tag", a.lz[k]);}}}
+        else { out(a.values()); }}
 
 protected:
     void pull(int k) { d[k] = op(d[2 * k], d[2 * k + 1]); }
@@ -245,7 +265,13 @@ struct StarrySkyTreeLite {
             if (!pads(k) && pred(t[k] + up)) { ++k; }}
         return k - base;}
 
-    template<class Out> friend void debugView(const StarrySkyTreeLite &a, Out &out) { out(a.values()); }
+    template<typename Out> friend void debugView(const StarrySkyTreeLite &a, Out &out) {
+        if constexpr (requires { out.edge(0, 0); }) {
+            for (int l = 0; l < a.n; ++l) {
+                for (int w = l ? l & -l : a.base; w; w /= 2) {
+                    out.node(std::countr_zero(uint(a.base / w)), "[" + std::to_string(l) + ", " + std::to_string(min(l + w, a.n)) + ")",
+                             a.prod(l, min(l + w, a.n)));}}}
+        else { out(a.values()); }}
 
 protected:
     void pull(int k) { T x = min(t[2 * k], t[2 * k + 1]); t[2 * k] -= x; t[2 * k + 1] -= x; t[k] += x; }

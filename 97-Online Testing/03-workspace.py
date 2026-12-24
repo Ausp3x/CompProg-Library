@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Explicitly regenerate or check 99-Workspace/template.cpp."""
+"""Explicitly regenerate or check the templates of 99-Workspace: template.cpp with debug, template_lite.cpp with Debug Lite."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from pathlib import Path
 
 
 LIBRARY = Path(__file__).resolve().parent.parent
-TARGET = LIBRARY / "99-Workspace" / "template.cpp"
+TARGETS = {LIBRARY / "99-Workspace" / name: debug for name, debug in (("template.cpp", "02-debug.hpp"), ("template_lite.cpp", "02-debug_lite.hpp"))}
 TAIL = r"\s*(?://.*|/\*.*\*/\s*)?"
 LOCAL_INCLUDE = re.compile(r'^\s*#\s*include\s*"([^"]+)"' + TAIL + "$")
 PRAGMA_ONCE = re.compile(r"^\s*#\s*pragma\s+once" + TAIL + "$")
@@ -48,7 +48,7 @@ def header(name: str) -> str:
             continue
         match = LOCAL_INCLUDE.fullmatch(line)
         if match:
-            if name == "02-debug.hpp" and match.group(1) in ("01-template.hpp", "../01-Core/01-template.hpp"):
+            if name in TARGETS.values() and match.group(1) in ("01-template.hpp", "../01-Core/01-template.hpp"):
                 continue
             raise ValueError(f"unexpanded local include in {path}: {line}")
         if line.strip().startswith("//") and line.strip() != MOTTO:
@@ -57,42 +57,50 @@ def header(name: str) -> str:
     return "\n".join(lines).strip() + "\n"
 
 
-def generate() -> str:
-    text = header("01-template.hpp") + "\n" + header("02-debug.hpp") + "\n" + DRIVER
+def generate(debug: str) -> str:
+    text = header("01-template.hpp") + "\n" + header(debug) + "\n" + DRIVER
     if not text.startswith(MOTTO + "\n"):
         raise ValueError("01-template.hpp must start with the motto line")
     return text
 
 
+def write(target: Path, text: str) -> None:
+    """Replaces the file in one step, in the mode a new file gets."""
+    target.parent.mkdir(parents=True, exist_ok=True)
+    fd, temp = tempfile.mkstemp(prefix=".template-", dir=target.parent)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as file:
+            file.write(text)
+        umask = os.umask(0)
+        os.umask(umask)
+        os.chmod(temp, 0o666 & ~umask)
+        os.replace(temp, target)
+    finally:
+        if os.path.exists(temp):
+            os.unlink(temp)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--check", action="store_true", help="show a diff and exit nonzero if the snapshot is stale")
+    parser.add_argument("--check", action="store_true", help="show a diff and exit nonzero if a template is stale")
     args = parser.parse_args()
     try:
-        expected = generate()
-        actual = TARGET.read_text(encoding="utf-8") if TARGET.exists() else ""
-        if args.check:
+        texts = {target: generate(debug) for target, debug in TARGETS.items()}
+        stale = False
+        for target, expected in texts.items():
+            if not args.check:
+                write(target, expected)
+                print(f"Generated: {target}")
+                continue
+            actual = target.read_text(encoding="utf-8") if target.exists() else ""
             if actual == expected:
-                print(f"Current: {TARGET}")
-                return 0
+                print(f"Current: {target}")
+                continue
+            stale = True
             sys.stdout.writelines(difflib.unified_diff(
                 actual.splitlines(keepends=True), expected.splitlines(keepends=True),
-                fromfile=str(TARGET), tofile="regenerated template.cpp"))
-            return 1
-        TARGET.parent.mkdir(parents=True, exist_ok=True)
-        fd, temp = tempfile.mkstemp(prefix=".template-", dir=TARGET.parent)
-        try:
-            with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as file:
-                file.write(expected)
-            umask = os.umask(0)
-            os.umask(umask)
-            os.chmod(temp, 0o666 & ~umask)
-            os.replace(temp, TARGET)
-        finally:
-            if os.path.exists(temp):
-                os.unlink(temp)
-        print(f"Generated: {TARGET}")
-        return 0
+                fromfile=str(target), tofile=f"regenerated {target.name}"))
+        return int(stale)
     except (OSError, ValueError) as exc:
         print(f"Workspace generation failed: {exc}", file=sys.stderr)
         return 1

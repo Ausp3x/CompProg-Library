@@ -905,6 +905,20 @@ The user reviewed the first converted documents, `000-monoids.md` in detail (SUP
 - **Title and Link.** A document with an Overview has the name of its header as its title, without `— Evidence`, and its inventory row links it as `guide`.
 - **Files the Rules Reached.** The two decisions of 2026-12-23 and 2026-12-24 also changed the steps that apply them in `.claude/agents/reviewer.md`, `.claude/skills/setup-check/setup_check.py`, `.claude/skills/tidy/SKILL.md`, `00-Guidelines/07-notebook.md`, `00-Guidelines/08-contest-tools.md`, and `CLAUDE.md`.
 
+## 2026-12-24 Debug Review
+
+The user asked whether debug lacks anything. Two independent agents answered, one using both headers as a contestant does, one comparing them with other debug tools; the user approved the follow-ups they led to (user decision 2026-12-24) and left the session to carry them out. Contracts: [02-debug.md](../01-Core/Docs/02-debug.md).
+
+- **Wrong Pictures.** `Debug::dot` read what every hook reported as targets by vertex, so a trie, the string automata and an edge list gave a wrong graph and `wrote`. It now draws nodes as trees, takes an edge list through `Debug::edges`, and names what is no graph instead of writing a file. The types of a map tell where its targets are; reading that from the printed keys, as the first form did, drew wrong graphs for keys whose text varies.
+- **Names Beside Values.** A call of several values that prints on several lines names each, as most contest debug macros do.
+- **Values and Masks.** `Debug::rooted` prints values of the caller at each vertex, and `Debug::masks` a table by bitmask.
+- **One Hook, Two Views.** A type can print as its plain value and still be drawn: `out.edge` exists only where nodes are drawn, in `Debug::tree` and `Debug::dot`, so a hook asks for it with `requires`, reports nodes there and its values elsewhere ([03-cpp.md](03-cpp.md), Printing). A first form let nodes after a lone value be left out of the text. It needed a rule in both debug headers, and a plain `debug` still built every node to drop it: 480 to 640 ms for a segment tree of a million elements, where the values alone take 1 to 10 ms. A second hook would have changed the testers' recorder and every tool that knows `debugView` by name.
+- **Edges From a Hook.** `SuffixAutomaton` and `PalindromicTree` draw their transitions and suffix links. `Debug::dot` alone draws what they give to `out.edge`; `Debug::tree` lists the states, and no other reader of a hook changed. A type of edges both headers know, or a field name with a meaning, would have put drawing into every plain print.
+- **Debug Lite at 200 Lines.** The names take 14 lines, and the file stood at its cap of 188. Read line by line for room, it gave up 2; every other line is a supported type, the layout, a contract or a form the brace rule asks for. The cap rose by the 12 missing, as the user had approved in principle, the number decided by the session while the user was away: the alternatives drop a feature the user had chosen to keep on 2026-12-22 or let the two headers print different text.
+- **Trees Draw Their Nodes.** The segment trees of rows 3 and 12 report their nodes to `Debug::tree` and `Debug::dot`. An end past `n` is cut to `n`, as the Li Chao trees do; a lazy tree shows what it stores, the waiting action on a line `tag`, since a wrong push shows only there; a starry sky tree shows the true extremes, its stored differences meaning nothing alone.
+- **A Second Template.** `99-Workspace/template_lite.cpp` is `template.cpp` with Debug Lite in place of debug (user decision 2026-12-24). One script generates both.
+- **An Optional Viewer.** `/setup-check` lists `xdot`, which opens the files of `Debug::dot`; it is optional, since no script runs it.
+
 ## 2026-12-24 Reflect
 
 The process batch's `/reflect` read the sessions of 2026-12-22 to 2026-12-24 and the five open lines of `process.md`. The user decided each row (user decisions 2026-12-24):

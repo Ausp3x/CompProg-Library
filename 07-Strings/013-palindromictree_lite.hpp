@@ -13,8 +13,11 @@ template<int S = 0, int BASE = 0> struct BasicPalindromicTreeLite {
         // next[c - BASE] = the palindrome with c at both ends, 0 or no entry without one
         std::conditional_t<S == 0, map<int, int>, array<int, S>> next{};
 
-        template<class Out> friend void debugView(const Node &u, Out &out) {
-            out("len", u.len); out("link", u.link); out("diff", u.diff); out("series", u.series); out("pos", u.pos); out("next", u.next);}
+        template<typename Out> friend void debugView(const Node &u, Out &out) {
+            map<int, int> next;
+            if constexpr (S == 0) { next = u.next; }
+            else { for (int x = 0; x < S; ++x) { if (u.next[x]) { next[x + BASE] = u.next[x]; } } }
+            out("len", u.len); out("link", u.link); out("diff", u.diff); out("series", u.series); out("pos", u.pos); out("next", next);}
     };
     // nodes[0] = the root of length -1; nodes[1] = the empty palindrome
     vector<Node> nodes{{-1, 0, 0, 0, -1}, {0, 0, 0, 0, -1}};
@@ -62,7 +65,7 @@ template<int S = 0, int BASE = 0> struct BasicPalindromicTreeLite {
 
     // T: O(n * log(n + 1)); M: O(n)
     // D: piece distributes over plus; R: res[i] = the plus of piece(res[l]) over the palindromes s[l, i)
-    template<class T, class Plus, class Piece>
+    template<typename T, typename Plus, typename Piece>
     vector<T> palindromicFactorization(T zero, T one, Plus plus, Piece piece, bool even = false) const {
         int n = int(s.size());
         vector<T> res(n + 1, zero), series(size(), zero);
@@ -81,11 +84,21 @@ template<int S = 0, int BASE = 0> struct BasicPalindromicTreeLite {
         return palindromicFactorization(INT_MAX, 0, [](int a, int b) { return min(a, b); }, [](int a) { return a + 1; });}
     // T: O(n * log(n + 1)); M: O(n)
     // R: res[i] = the partitions of s[0, i) into palindromes of even length
-    template<class T> vector<T> evenPalindromePartition() const {
+    template<typename T> vector<T> evenPalindromePartition() const {
         return palindromicFactorization(T(0), T(1), [](const T &a, const T &b) { return a + b; }, [](const T &a) { return a; }, true);}
 
-    template<class Out> friend void debugView(const BasicPalindromicTreeLite &t, Out &out) {
-        out("nodes", t.nodes); out("s", t.s); out("suffix", t.suffix);}
+    template<typename Out> friend void debugView(const BasicPalindromicTreeLite &t, Out &out) {
+        int n = int(t.nodes.size());
+        if constexpr (requires { out.edge(0, 0); }) {
+            for (int v = 0; v < n; ++v) { out.node(0, std::to_string(v) + " len", t.nodes[v].len); }
+            for (int v = 0; v < n; ++v) {
+                if (v) { out.edge(v, t.nodes[v].link); }
+                if constexpr (S == 0) {
+                    for (auto [c, u] : t.nodes[v].next) { out.edge(v, u, c); }}
+                else {
+                    for (int x = 0; x < S; ++x) {
+                        if (int u = t.nodes[v].next[x]) { out.edge(v, u, x + BASE); }}}}}
+        else { out("nodes", t.nodes); out("s", t.s); out("suffix", t.suffix); }}
 };
 using PalindromicTreeLite = BasicPalindromicTreeLite<>;
 template<int S = 26, int BASE = 'a'> using PalindromicTreeDenseLite = BasicPalindromicTreeLite<S, BASE>;

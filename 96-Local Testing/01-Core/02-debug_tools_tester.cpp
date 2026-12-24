@@ -4,6 +4,7 @@
 #pragma GCC diagnostic ignored "-Wshadow"
 #include "../../02-Data Structures/000-monoids.hpp"
 #include "../../02-Data Structures/003-segmenttree.hpp"
+#include "../../02-Data Structures/012-lazysegmenttree.hpp"
 #include "../../02-Data Structures/018-persistentsegmenttree.hpp"
 #include "../../02-Data Structures/021-lichao.hpp"
 #pragma GCC diagnostic pop
@@ -62,6 +63,17 @@ void testViews() {
     check(Debug::indexed(Fields<vector<int>>{{{"", {4, 5}}}}), "[0: 4, 1: 5]", "indexed library sequence");
     check(Debug::indexed(Debug::hex(vector<int>{10})), "{0: 0xa}", "indexed hex");
     check(Debug::indexed(Debug::all(vector<int>{INF32})), "{0: 1061109567}", "indexed all");
+
+    check(Debug::masks(vector<int>{0, INF32, 3, 12}), "{00: 0, 01: INF, 10: 3, 11: 12}", "masks keeps the values");
+    check(Debug::masks(vector<int>{7}), "{0: 7}", "one mask has one digit");
+    check(Debug::masks(vector<int>{}), "{}", "no masks");
+    check(Debug::masks(vector<int>{1, 2, 3, 4, 5}), "{000: 1, 001: 2, 010: 3, 011: 4, 100: 5}", "as many digits as the last mask");
+    check(Debug::masks(vector<vector<int>>{{1, 20}, {3, 4}}), "{0: { 1, 20},\n 1: { 3,  4}}", "mask rows, the values padded apart from the masks");
+    check(Debug::masks(iotaVector(2048)), "{00000000000: 0, 00000000001: 1, 00000000010: 2, ... 2042 more ..., 11111111101: 2045, 11111111110: 2046, "
+          "11111111111: 2047}", "masks over the limit");
+    check(Debug::masks(Debug::all(vector<int>{INF32})), "{0: 1061109567}", "masks of all");
+    check(Debug::masks(Debug::hex(vector<int>{10, 11, 12})), "{00: 0xa, 01: 0xb, 10: 0xc}", "masks of hex values");
+    check(Debug::masks(map<int, int>{{7, 8}}), "{7: 8}", "a map keeps its keys under masks");
 
     vector<int> v{1};
     auto full = Debug::all(v);
@@ -209,55 +221,37 @@ void testHeapAndRooted() {
     vector<vector<pair<int, lng>>> w{{{1, 5}, {2, INF64}}, {{0, 5}}, {{0, INF64}}};
     check(Debug::tree(Debug::rooted(w)), "0\n├─ 1: 5\n└─ 2: INF", "labels of a weighted tree");
     struct Edge { int to; lng w; };
-    check(Debug::tree(Debug::rooted(vector<vector<Edge>>{{{1, 5}, {2, 7}}, {}, {}})), "0\n├─ 1: 5\n└─ 2: 7", "edges as structs");}
+    check(Debug::tree(Debug::rooted(vector<vector<Edge>>{{{1, 5}, {2, 7}}, {}, {}})), "0\n├─ 1: 5\n└─ 2: 7", "edges as structs");
 
-string dotOf(const auto &g, bool directed = true) {
-    string file = (std::filesystem::temp_directory_path() / ("02-debug-" + std::to_string(getpid()) + ".dot")).string();
-    expectEq(Debug::to_string(Debug::dot(g, file, directed)), "wrote " + file, "dot names its file");
-    std::ifstream in(file);
-    string res{std::istreambuf_iterator<char>(in), {}};
-    in.close();
-    std::filesystem::remove(file);
-    return res;}
-
-void testDot() {
-    const string TWO = "  \"0\";\n  \"1\";\n", THREE = TWO + "  \"2\";\n";
-    expectEq(dotOf(vector<vector<int>>{{1}, {0, 2}, {1}}, false), "graph {\n" + THREE + "  \"0\" -- \"1\";\n  \"1\" -- \"2\";\n}\n", "undirected edges once");
-    expectEq(dotOf(vector<vector<int>>{{1}, {0}}), "digraph {\n" + TWO + "  \"0\" -> \"1\";\n  \"1\" -> \"0\";\n}\n", "a symmetric directed graph keeps both arrows");
-    expectEq(dotOf(vector<vector<int>>{{1}, {2}, {}}, false), "graph {\n" + THREE + "  \"0\" -- \"1\";\n  \"1\" -- \"2\";\n}\n", "undirected edges listed from one end");
-    expectEq(dotOf(vector<vector<int>>{{}, {0, 1, 1}, {2}}, false), "graph {\n" + THREE + "  \"1\" -- \"0\";\n  \"1\" -- \"1\";\n  \"2\" -- \"2\";\n}\n",
-             "an undirected loop listed twice or once");
-    expectEq(dotOf(vector<vector<int>>{{1}, {2}, {1}}), "digraph {\n" + THREE + "  \"0\" -> \"1\";\n  \"1\" -> \"2\";\n  \"2\" -> \"1\";\n}\n",
-             "directed edges");
-    expectEq(dotOf(vector<vector<int>>{{1, 1}, {0, 0}}, false), "graph {\n" + TWO + "  \"0\" -- \"1\";\n  \"0\" -- \"1\";\n}\n", "parallel edges");
-    expectEq(dotOf(vector<vector<int>>{{1, 1}, {0}}, false), "graph {\n" + TWO + "  \"0\" -- \"1\";\n  \"0\" -- \"1\";\n}\n",
-             "parallel edges, one listed from one end");
-    expectEq(dotOf(vector<vector<int>>{}), "digraph {\n}\n", "empty graph");
-    expectEq(dotOf(vector<vector<int>>{{}, {}}, false), "graph {\n" + TWO + "}\n", "vertices without edges");
-    using Weighted = vector<vector<pair<int, int>>>;
-    expectEq(dotOf(Weighted{{{1, 5}}, {{0, 5}}}, false), "graph {\n" + TWO + "  \"0\" -- \"1\" [label=\"5\"];\n}\n", "undirected weights");
-    expectEq(dotOf(Weighted{{{1, 5}}, {{0, 6}}}, false), "graph {\n" + TWO + "  \"0\" -- \"1\" [label=\"5\"];\n  \"1\" -- \"0\" [label=\"6\"];\n}\n",
-             "different labels are different edges");
-    expectEq(dotOf(vector<vector<tuple<int, int, int>>>{{{1, INF32, 7}}, {}}), "digraph {\n" + TWO + "  \"0\" -> \"1\" [label=\"1061109567, 7\"];\n}\n",
-             "several labels, exact");
-    expectEq(dotOf(vector<map<char, int>>{{{'a', 1}, {'b', -1}}, {{'b', 0}}}),
-             "digraph {\n" + TWO + "  \"0\" -> \"1\" [label=\"'a'\"];\n  \"1\" -> \"0\" [label=\"'b'\"];\n}\n", "automaton without its absent transitions");
-    expectEq(dotOf(vector<int>{1, 2, -1}), "digraph {\n" + THREE + "  \"0\" -> \"1\";\n  \"1\" -> \"2\";\n}\n", "one target per vertex");
-    expectEq(dotOf(map<int, int>{{3, 4}, {4, -1}}), "digraph {\n  \"3\";\n  \"4\";\n  \"3\" -> \"4\";\n}\n", "one target per named vertex, no label");
-    expectEq(dotOf(map<string, vector<string>>{{"a\\", {"b"}}, {"b", {}}}), "digraph {\n  \"\\\"a\\\\\\\"\";\n  \"\\\"b\\\"\";\n  \"\\\"a\\\\\\\"\" -> \"\\\"b\\\"\";\n}\n",
-             "names with quotes and backslashes");
-    expectEq(dotOf(Forest<vector<int>>{{{0, "0", {1}}, {0, "1", {}}}, 2}), "digraph {\n" + TWO + "  \"0\" -> \"1\";\n}\n", "library nodes, fields left out");
-    expectEq(dotOf(Fields<vector<int>>{{{"0", {1}}, {"1", {}}}}), "digraph {\n" + TWO + "  \"0\" -> \"1\";\n}\n", "library fields as vertices");
-    vector<vector<int>> star(1002);
-    for (int i = 1; i < 1002; ++i) { star[0].push_back(i); }
-    string text = dotOf(star);
-    require(std::count(text.begin(), text.end(), '\n') == 1002 + 1001 + 2 && text.find("more") == string::npos, "dot has no limit");}
+    vector<int> dist{0, 1, INF32, 2, 9};
+    vector<bool> seen{true, false, true, false, true};
+    int raw_size[] = {4, 2, 1, 1, 1};
+    check(Debug::tree(Debug::rooted(g, 0, dist)), "0: 0\n├─ 1: 1\n│  └─ 3: 2\n└─ 2: INF", "one value at each vertex");
+    check(Debug::tree(Debug::rooted(g, 1, dist, seen, raw_size)), "1: (1, false, 2)\n├─ 0: (0, true, 4)\n│  └─ 2: (INF, true, 1)\n└─ 3: (2, false, 1)",
+          "several values at each vertex");
+    check(Debug::tree(Debug::rooted(w, 0, [](int v) { return v * 10; })), "0: 0\n├─ 1: (5, 10)\n└─ 2: (INF, 20)", "a function after the edge's label");
+    check(Debug::tree(Debug::rooted(w, 0, vector<string>{"r", "a", "b"}), 8, 2), "2: (INF, \"b\")", "zoom keeps the values");
+    check(Debug::rooted(g, 4, dist), "[4: 9]", "values in plain debug");}
 
 void testLibraryHooks() {
     check(SegmentTree<Sum<int>>{4, 5, 6}, "[4, 5, 6]", "segment tree");
     check(SegmentTree<Sum<int>>(0), "[]", "empty segment tree");
-    check(Debug::tree(SegmentTree<Sum<int>>{4, 5}), "<no nodes>", "a hook without nodes has no tree");
+    check(Debug::tree(SegmentTree<Sum<int>>{4, 5, 6}), "[0, 3): 15\n├─ [0, 2): 9\n│  ├─ [0, 1): 4\n│  └─ [1, 2): 5\n└─ [2, 3): 6\n   └─ [2, 3): 6",
+          "segment tree drawn");
+    check(Debug::tree(SegmentTree<Sum<int>>(0)), "<no nodes>", "empty segment tree drawn");
     check(vector<SegmentTree<Sum<int>>>{{4, 5}, {60}}, "{[ 4,  5],\n [60]}", "vector of segment trees");
+
+    // the first add stops at [0, 4) and at the last leaf; the second pushes it down to [0, 2) and the leaves below [2, 4)
+    LazySegmentTree<RangeAddRangeMin<int>> lazy(vector<int>{3, -1, 4, 0, 2});
+    lazy.apply(0, 5, 5);
+    check(lazy, "[8, 4, 9, 5, 7]", "lazy segment tree");
+    check(Debug::tree(lazy, 3), "[0, 5): 4\n├─ [0, 4): 4\n│  ├─ tag: 5\n│  ├─ [0, 2): -1 ... 2 more ...\n│  └─ [2, 4): 0 ... 2 more ...\n"
+          "└─ [4, 5): 7\n   └─ [4, 5): 7 ... 1 more ...", "lazy segment tree drawn to three levels");
+    lazy.apply(0, 3, 1);
+    check(Debug::tree(lazy, 8, 0, 4), "[0, 4): 5\n├─ [0, 2): 5\n│  ├─ tag: 6\n│  ├─ [0, 1): 3\n│  └─ [1, 2): -1\n└─ [2, 4): 5\n"
+          "   ├─ [2, 3): 10\n   └─ [3, 4): 5", "lazy segment tree zoomed");
+    LazySegmentTree<RangeAssignRangeSum<int>> assign(vector<RangeAssignRangeSum<int>::S>{{1, 1}, {2, 1}});
+    check(Debug::tree(assign), "[0, 2): (3, 2)\n├─ tag: (false, 0)\n├─ [0, 1): (1, 1)\n└─ [1, 2): (2, 1)", "tags without == always shown");
 
     PersistentSegmentTree<Sum<lng>> per(vector<lng>{1, 2, 3});
     per.set(0, 1, 50);
@@ -289,7 +283,7 @@ void testLibraryHooks() {
     check(Bitset(1001), string(30, '0') + "... 941 more ..." + string(30, '0'), "Bitset of 1001 bits");}
 
 int main(int argc, char **argv) {
-    if (argc > 1) {
+    if (argc == 2) {
         string which = argv[1];
         vector<vector<int>> g(2);
         if (which == "slice-negative-start") { Debug::slice(vector<int>{}, -1, 0); }
@@ -299,18 +293,16 @@ int main(int argc, char **argv) {
         if (which == "tree-no-levels") { Debug::tree(Forest<>{}, 0); }
         if (which == "heap-root") { Debug::heap(g, 2); }
         if (which == "tree-depth-jump") { Debug::tree(Forest<>{{{0, "a", 0}, {2, "b", 0}}}); }
-        if (which == "dot-scalar") { Debug::dot(7, "/dev/null"); }
         if (which == "heap-root-low") { Debug::heap(g, -1); }
         if (which == "rooted-neighbor") { Debug::tree(Debug::rooted(vector<vector<int>>{{1}})); }
         if (which == "rooted-root-low") { Debug::rooted(g, -1); }
         if (which == "rooted-root-high") { Debug::rooted(g, 2); }
-        if (which == "dot-unwritable") { Debug::dot(g, "/nonexistent/debug.dot"); }
+        if (which == "rooted-short-data") { Debug::tree(Debug::rooted(vector<vector<int>>{{1}, {0}}, 0, vector<int>{1})); }
         return 0;}
     testViews();
     testSlice();
     testTree();
     testZoom();
     testHeapAndRooted();
-    testDot();
     testLibraryHooks();
     pass();}

@@ -152,7 +152,17 @@ struct LazySegmentTree {
         int i = 0;
         for (const auto &x : a.values()) { os << (i++ ? " " : "") << x; }
         return os;}
-    template<class Out> friend void debugView(const LazySegmentTree &a, Out &out) { out(a.values()); }
+    template<typename Out> friend void debugView(const LazySegmentTree &a, Out &out) {
+        if constexpr (requires { out.edge(0, 0); }) {
+            for (int l = 0; l < a.n; ++l) {
+                for (int w = l ? l & -l : a.base; w; w /= 2) {
+                    int k = (a.base + l) / w, dep = std::countr_zero(uint(a.base / w));
+                    out.node(dep, "[" + std::to_string(l) + ", " + std::to_string(min(l + w, a.n)) + ")", a.d[k]);
+                    if (k >= a.base) { continue; }
+                    if constexpr (std::equality_comparable<F>) {
+                        if (a.lz[k] == a.m.id()) { continue; }}
+                    out.node(dep + 1, "tag", a.lz[k]);}}}
+        else { out(a.values()); }}
 
 protected:
     static int checkedSize(size_t n) { assert(n <= MAX_SIZE); return int(n); }
@@ -231,7 +241,13 @@ struct DualSegmentTree {
         int i = 0;
         for (const auto &x : a.values()) { os << (i++ ? " " : "") << x; }
         return os;}
-    template<class Out> friend void debugView(const DualSegmentTree &a, Out &out) { out(a.values()); }
+    template<typename Out> friend void debugView(const DualSegmentTree &a, Out &out) {
+        if constexpr (requires { out.edge(0, 0); }) {
+            for (int l = 0; l < a.n; ++l) {
+                for (int w = l ? l & -l : a.base; w; w /= 2) {
+                    out.node(std::countr_zero(uint(a.base / w)), "[" + std::to_string(l) + ", " + std::to_string(min(l + w, a.n)) + ")",
+                             a.lz[(a.base + l) / w]);}}}
+        else { out(a.values()); }}
 
 protected:
     static int checkedSize(size_t n) { assert(n <= MAX_SIZE); return int(n); }
@@ -296,7 +312,17 @@ struct CommutativeDualSegmentTree {
         int i = 0;
         for (const auto &x : a.values()) { os << (i++ ? " " : "") << x; }
         return os;}
-    template<class Out> friend void debugView(const CommutativeDualSegmentTree &a, Out &out) { out(a.values()); }
+    template<typename Out> friend void debugView(const CommutativeDualSegmentTree &a, Out &out) {
+        if constexpr (requires { out.edge(0, 0); }) {
+            vector<int> ends;
+            for (int l = 0; l < a.n; ++l) {
+                while (!ends.empty() && ends.back() == l) { ends.pop_back(); }
+                int w = 1;
+                while ((a.n + l) % (2 * w) == 0 && l + 2 * w <= a.n) { w *= 2; }
+                for (; w; w /= 2) {
+                    out.node(int(ends.size()), "[" + std::to_string(l) + ", " + std::to_string(l + w) + ")", a.lz[(a.n + l) / w]);
+                    ends.push_back(l + w);}}}
+        else { out(a.values()); }}
 
 protected:
     static int checkedSize(size_t n) { assert(n <= MAX_SIZE); return int(n); }
@@ -394,7 +420,13 @@ struct StarrySkyTree {
         int i = 0;
         for (const auto &x : a.values()) { os << (i++ ? " " : "") << x; }
         return os;}
-    template<class Out> friend void debugView(const StarrySkyTree &a, Out &out) { out(a.values()); }
+    template<typename Out> friend void debugView(const StarrySkyTree &a, Out &out) {
+        if constexpr (requires { out.edge(0, 0); }) {
+            for (int l = 0; l < a.n; ++l) {
+                for (int w = l ? l & -l : a.base; w; w /= 2) {
+                    out.node(std::countr_zero(uint(a.base / w)), "[" + std::to_string(l) + ", " + std::to_string(min(l + w, a.n)) + ")",
+                             a.prod(l, min(l + w, a.n)));}}}
+        else { out(a.values()); }}
 
 protected:
     static int checkedSize(lng n) { assert(0 <= n && n <= MAX_SIZE); return int(std::clamp<lng>(n, 0, MAX_SIZE)); } // guard

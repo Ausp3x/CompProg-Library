@@ -6,15 +6,15 @@ ulng test_seed = 0;
 lng checks = 0, cases = 0;
 string context;
 // A label is a text or a function that builds it, called only on a failure.
-template<class Op> string label(const Op &op) {
+template<typename Op> string label(const Op &op) {
     if constexpr (std::is_invocable_v<Op>) { return op(); }
     else { return string(op); }}
-template<class Op> void check(bool ok, const Op &op) {
+template<typename Op> void check(bool ok, const Op &op) {
     ++checks;
     if (ok) { return; }
     cerr << "FAIL seed=" << test_seed << " smallest known reproducer=" << context << " operation=" << label(op) << " expected=true actual=false\n";
     std::exit(1);}
-template<class Op> void expectEqual(lng actual, lng expected, const Op &op) {
+template<typename Op> void expectEqual(lng actual, lng expected, const Op &op) {
     ++checks;
     if (actual == expected) { return; }
     cerr << "FAIL seed=" << test_seed << " smallest known reproducer=" << context << " operation=" << label(op) << " expected=" << expected << " actual=" << actual << '\n';
@@ -46,9 +46,9 @@ vector<ulng> brutePartitions(const Sym &s, bool even, bool minimum) {
             dp[i] = minimum ? min(dp[i], dp[j] + 1) : dp[i] + dp[j];}}
     return dp;}
 // Whether Tree is the full type: the Lite form holds one string and lacks the operations checked under it.
-template<class Tree> constexpr bool whole = requires(Tree t) { t.newString(); };
+template<typename Tree> constexpr bool whole = requires(Tree t) { t.newString(); };
 // Tree checks against brute force on the symbols of string `which` occupying [l, r) of the joint storage.
-template<class Tree> void verifyTree(const Tree &t, const vector<Sym> &strings) {
+template<typename Tree> void verifyTree(const Tree &t, const vector<Sym> &strings) {
     Sym all;
     for (const Sym &x : strings) { all.insert(all.end(), x.begin(), x.end()); }
     vector<int> begin;
@@ -128,7 +128,7 @@ template<class Tree> void verifyTree(const Tree &t, const vector<Sym> &strings) 
             for (int e = max(l, len - 1); e < r; ++e) { count += e - len + 1 >= own[e] && Sym(all.begin() + (e - len + 1), all.begin() + (e + 1)) == p; }
             expectEqual(occ[v], count, [&] { return "occurrenceCounts [" + std::to_string(l) + "," + std::to_string(r) + ") v=" + std::to_string(v); });}}}
 // Partition DPs on the current (last) string.
-template<class Tree> void verifyPartitions(const Tree &t, const Sym &s) {
+template<typename Tree> void verifyPartitions(const Tree &t, const Sym &s) {
     int n = int(s.size());
     vector<ulng> mins = brutePartitions(s, false, true), counts = brutePartitions(s, false, false), evens = brutePartitions(s, true, false), even_mins = brutePartitions(s, true, true);
     vector<int> len = t.palindromicLength();
@@ -264,7 +264,8 @@ void large(const string &mode) {
 void printing() {
     auto same = [](const string &what, const string &actual, const string &expected) {
         if (actual != expected) { cerr << "FAIL printing " << what << " expected=\n" << expected << "\nactual=\n" << actual << '\n'; std::exit(1); }};
-    auto run = [&]<class Tree>(Tree t, const string &name, const string &next) {
+    auto run = [&]<typename Tree>(Tree t, const string &name) {
+        same(name + " empty graph", viewOf<GraphRecorder>(t), "0 len: -1\n1 len: 0\n1 -> 0\n");
         same(name + " empty <<", printOf(t), "-1 0 0 0 0 -1\n0 0 0 0 0 -1");
         same(name + " empty hook", viewOf(t), "nodes: {-1 0 0 0 0 -1, 0 0 0 0 0 -1}\ns: {}\nsuffix: {}\nlast: 1\nstart: 0\n");
         t.build(vector<int>{5, 6, 5}); t.newString(); t.append(6);
@@ -274,17 +275,23 @@ void printing() {
         same(name + " <<", printOf(t), rows);
         same(name + " hook", viewOf(t), "nodes: {" + list + "}\ns: {5, 6, 5, 6}\nsuffix: {2, 3, 4, 3}\nlast: 3\nstart: 3\n");
         same(name + " Node <<", printOf(t.nodes[3]), lines[3]);
-        same(name + " Node hook", viewOf(t.nodes[3]), "len: 1\nlink: 1\ndiff: 1\nseries: 1\nparent: 0\npos: 1\nnext: " + next + "\n");};
+        same(name + " Node hook", viewOf(t.nodes[3]), "len: 1\nlink: 1\ndiff: 1\nseries: 1\nparent: 0\npos: 1\nnext: {(5, 4)}\n");
+        // Each node's suffix link, then its children.
+        same(name + " graph", viewOf<GraphRecorder>(t), "0 len: -1\n1 len: 0\n2 len: 1\n3 len: 1\n4 len: 3\n0 -> 2 5\n0 -> 3 6\n1 -> 0\n"
+             "2 -> 1\n3 -> 1\n3 -> 4 5\n4 -> 2\n");};
     string roots = "nodes: {{len: -1, link: 0, diff: 0, series: 0, pos: -1, next: ";
     same("Lite empty hook", viewOf(PalindromicTreeLite()), roots + "{}}, {len: 0, link: 0, diff: 0, series: 0, pos: -1, next: {}}}\ns: {}\nsuffix: {}\n");
-    same("Lite hook", viewOf(PalindromicTreeDenseLite<2, 5>(vector<int>{6})), roots + "{0, 2}}, {len: 0, link: 0, diff: 0, series: 0, pos: -1, next: {0, 0}}, "
-         "{len: 1, link: 1, diff: 1, series: 1, pos: 0, next: {0, 0}}}\ns: {6}\nsuffix: {2}\n");
-    run(PalindromicTree(), "PalindromicTree", "{(5, 4)}"); run(PalindromicTreeDense<2, 5>(), "PalindromicTreeDense", "{4, 0}");}
+    auto lite = [&](const auto &t, const string &name) {
+        same(name + " hook", viewOf(t), roots + "{(6, 2)}}, {len: 0, link: 0, diff: 0, series: 0, pos: -1, next: {}}, "
+             "{len: 1, link: 1, diff: 1, series: 1, pos: 0, next: {}}}\ns: {6}\nsuffix: {2}\n");
+        same(name + " graph", viewOf<GraphRecorder>(t), "0 len: -1\n1 len: 0\n2 len: 1\n0 -> 2 6\n1 -> 0\n2 -> 1\n");};
+    lite(PalindromicTreeLite(vector<int>{6}), "Lite"); lite(PalindromicTreeDenseLite<2, 5>(vector<int>{6}), "dense Lite");
+    run(PalindromicTree(), "PalindromicTree"); run(PalindromicTreeDense<2, 5>(), "PalindromicTreeDense");}
 
 #ifdef NDEBUG
 // Symbols outside a dense alphabet get no transition, and the later valid calls keep their answers.
 void violated() {
-    auto run = [&]<class Tree>(Tree t, const string &name) {
+    auto run = [&]<typename Tree>(Tree t, const string &name) {
         for (int c : {'a', 'A', 'a', '~', 'a', 'a'}) { t.append(c); }
         auto counts = t.occurrenceCounts();
         check(t.step(0, 'A') == -1 && t.step(0, '~') == -1 && counts[t.step(0, 'a')] == 4 && counts[t.step(1, 'a')] == 1, [&] { return name + " NDEBUG foreign symbols"; });};
@@ -325,7 +332,7 @@ int main(int argc, char **argv) {
     PalindromicTree own("abacaba"), copy("abacaba");
     own.build(own.s);
     check(own.s == copy.s && own.suffix == copy.suffix && own.occurrenceCounts() == copy.occurrenceCounts(), [] { return string("build from its own s"); });
-    auto far = [&]<class Tree>(Tree t, const string &name) {
+    auto far = [&]<typename Tree>(Tree t, const string &name) {
         for (int c : {INT_MIN, -2, 2, INT_MAX}) { check(t.step(0, c) == -1 && t.step(1, c) == -1, [&] { return name + " step by a symbol outside the alphabet"; }); }
         check(t.distinctPalindromes() == 4 && t.step(0, -1) > 1 && t.step(t.step(0, 0), -1) > 1, [&] { return name + " with a negative BASE"; });};
     far(BasicPalindromicTree<3, -1>(vector<int>{-1, 0, -1, 1}), "dense"); far(BasicPalindromicTreeLite<3, -1>(vector<int>{-1, 0, -1, 1}), "Lite dense");

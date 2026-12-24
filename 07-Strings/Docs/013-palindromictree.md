@@ -49,7 +49,7 @@ Partition DPs work on the current string `s[start, n)` with local prefix lengths
 
 ### Printing
 
-`<<` of a tree writes one line per node in id order, the text of its `Node`: `len link diff series parent pos`, then `symbol child` for each child by ascending symbol. The `debugView` hook records `nodes`, `s`, `suffix`, `last` and `start`; that of a `Node` its seven fields by name.
+`<<` of a tree writes one line per node in id order, the text of its `Node`: `len link diff series parent pos`, then `symbol child` for each child by ascending symbol. The `debugView` hook records `nodes`, `s`, `suffix`, `last` and `start`; that of a `Node` its seven fields by name, `next` as `{symbol: child}` with the children it has, in both layouts. `Debug::dot` draws the nodes (`4 len: 3`), each child's edge with its symbol, a number, and each suffix link but the root's to itself dashed (user decision 2026-12-24). The Lite form's hooks do the same with its own fields.
 
 ### Lite Forms
 
@@ -84,7 +84,7 @@ Runner: [`013-palindromictree_tester.py`](<../../96-Local Testing/07-Strings/013
 | occurrenceCounts, occurrencesAt | Whole storage, each string of a joint tree and an arbitrary range, against brute occurrence scans; unary closed forms `n - len + 1` and `i + 1`; total palindromic substrings on medium strings. |
 | palindromicFactorization | Count of all partitions (`ulng`, mod 2^64) and a saturating even minimum against the table DP. |
 | palindromicLength, minPalindromePartition, evenPalindromePartition | Table DP on every case and on medium random binary and Thue–Morse strings of length 400/2000/4000 (`ulng` counts); exact witness cuts with the longest-last-piece convention; unary even partitions `2^(i/2 - 1)` mod 10^9 + 7 through a minimal modular type at lengths up to 10^6; the dense tree compared field for field with the map tree. |
-| `<<` and `debugView` of BasicPalindromicTree and Node | `printing()`: literal text of `<<` and of the hook for the map and the dense layout: the empty tree and a joint tree of two strings |
+| `<<` and `debugView` of BasicPalindromicTree and Node | `printing()`: literal text of `<<` and of the hook for the map and the dense layout: the empty tree and a joint tree of two strings, with the nodes and edges it reports to `Debug::dot` |
 | Lite form: BasicPalindromicTreeLite (PalindromicTreeLite, PalindromicTreeDenseLite) | The full type's `verifyTree` and `verifyPartitions` on every single string, map and dense; the Fibonacci words against the full type; the hooks against literal text |
 
 Checked builds run thirteen precondition probes, three of them on the Lite form (`palindrome` on a root, dense `append` below and above the alphabet): `palindrome` on a root and past the end, `longestSuffixPalindrome` below and above range, `substringSuffixPalindrome` reversed and past the end, `occurrenceCounts` past the end and reversed, dense `append` below and above the alphabet.
@@ -99,32 +99,34 @@ Review (2026-12-22): one `@reviewer` pass over the folder's conversion found one
 
 Second audit (2026-12-23, `/finish SUP35`): three `@reviewer` passes over the headers of 06-Miscellaneous and 07-Strings, their Lite forms, testers and evidence, then a review of the fixes and one of the fixes it led to. In this row: for `BASE < 0`, `c - BASE` overflowed on a far symbol in `step` and `append` of both forms, now computed in 64 bits and tested; the contract of `longestSuffixPalindrome`; `build` copies its vector, so that `t.build(t.s)` works, which had cleared its own input; the dense bounds of the Contracts.
 
-The final checks, `07-checks.py` on the headers the second audit changed, ran on 2026-12-23 on the final files (logs `~/.cache/cp-checks/SUP35-fin07b`, the shared stages `SUP35-fin07c`):
+Graph drawing (2026-12-24, follow-up 3 of ST07): the hooks of both forms report the nodes, the children and the suffix links to `Debug::dot`; no operation changed. The second `@reviewer` pass of that day over the debug headers ([02-debug.md](<../../01-Core/Docs/02-debug.md#commands-and-results>)) read the full type and found that the hooks of the Lite form did not follow it; they now do, and the third pass found nothing wrong in either: 27,000 suffix automata and palindromic trees, full and Lite, map and dense, drew the graph of a brute-force search.
+
+The final checks, stages of `07-checks.py C01`, ran on 2026-12-25 on the final files (logs `~/.cache/cp-checks/C01`). The full runs built the tester anew; the stress run took its builds from the cache:
 
 | Stage | Result |
 |---|---|
-| `013-palindromictree full g++` | PASS, 3 configurations, each with 10,641 cases and 12,176,462 checks at most; 13 assertion probes; `MEMORY peak=1197MB` |
-| `013-palindromictree full g++-14` | PASS, 3 configurations, each with 10,641 cases and 12,176,462 checks at most; 13 assertion probes; `MEMORY peak=1153MB` |
-| `013-palindromictree stress` | PASS, 3 configurations, each with 34,524 cases and 41,425,506 checks at most; 13 assertion probes; `MEMORY peak=277MB` |
+| `013-palindromictree full g++` | PASS, 3 configurations, each with 10,641 cases and 12,176,462 checks at most; 13 assertion probes; `MEMORY peak=1213MB` |
+| `013-palindromictree full g++-14` | PASS, 3 configurations, each with 10,641 cases and 12,176,462 checks at most; 13 assertion probes; `MEMORY peak=1175MB` |
+| `013-palindromictree stress` | PASS, 3 configurations, each with 34,524 cases and 41,425,506 checks at most; 13 assertion probes; `MEMORY peak=1082MB` |
 | `013-palindromictree coverage` | PASS, record below |
 | extraction `ops`, `testers` and `lite` | PASS on g++ and g++-14, the tester's quick run on the extracted build, 21 names measured, 5 over 88 lines, each with its Lite form |
 | quick runs of the testers that include the header, `integration`, the tool testers, `workspace`, `consistency`, `braces`, `migration` | PASS |
 
-Coverage run (2026-12-23, header blob `3fed2cd130d4`; `05-testing.md`, Coverage), the stage `013-palindromictree coverage` of the run above:
+Coverage run (2026-12-25, header blob `f09ca416369a`; `05-testing.md`, Coverage), the stage `013-palindromictree coverage` of the run above:
 
 ```bash
 # lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
 CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covg++> GCOV_PREFIX=<counts> python3 '96-Local Testing/07-Strings/013-palindromictree_tester.py' --mode full --seed 1
-gcov -b -c --json-format --stdout <counts of each build>   # header: 100 lines with a counter in 2 builds, none never executed; Lite form: 52 lines with a counter in 2 builds, none never executed; no function body without a counter
+gcov -b -c --json-format --stdout <counts of each build>   # header: 110 lines with a counter in 2 builds, none never executed; Lite form: 62 lines with a counter in 2 builds, none never executed; no function body without a counter
 # branches: clang++ 23.1.5 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 23.1.5
 CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covclang++> LLVM_PROFILE_FILE=<profiles> python3 '96-Local Testing/07-Strings/013-palindromictree_tester.py' --mode full --seed 1
-llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 43 branches, 4 with an outcome never taken; Lite form: 25 branches, 1 with an outcome never taken
+llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 51 branches, 4 with an outcome never taken; Lite form: 33 branches, 1 with an outcome never taken
 ```
 
-Coverage run (2026-12-23, lite blob `5cc8bf42230c`), the same stage, for `013-palindromictree_lite.hpp`.
+Coverage run (2026-12-25, lite blob `34f1789a265e`), the same stage, for `013-palindromictree_lite.hpp`.
 
-- Header, lines never run and branch outcomes never taken: the failure paths of the assertions on lines 54, 56, 59, 93.
-- Lite form, lines never run and branch outcomes never taken: the failure path of the assertion on line 36.
+- Header, lines never run and branch outcomes never taken: the failure paths of the assertions on lines 59, 61, 64, 98.
+- Lite form, lines never run and branch outcomes never taken: the failure path of the assertion on line 39.
 
 Earlier runs:
 
@@ -185,3 +187,4 @@ Search aliases (SUP24, grab --find): PAM (palindromic automaton), eertree, palin
 - 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` (`-Wall -Wextra -Wconversion -Werror`, 10 s quick bound), inputs and checks unchanged; the library-wide runs above passed.
 - 2026-12-22: SUP35 conversion (comments, layout, `<<` and hooks, Contracts) and the Lite form; independent review, its findings fixed; full suite passed on g++ and g++-14, stress passed, with the coverage run.
 - 2026-12-23: second independent audit and its fixes (`/finish SUP35`); full suite passed on g++ and g++-14, stress passed, with the coverage run.
+- 2026-12-24: follow-up 3: `Debug::dot` draws the nodes, children and suffix links of both forms; two independent reviews, their finding fixed; full suite passed on g++ and g++-14, stress passed, with the coverage run.

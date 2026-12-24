@@ -84,8 +84,8 @@ def main():
     if tool in ('Edit', 'Write', 'NotebookEdit'):
         if (rel.startswith('OLD/') and rel != 'OLD/00-index.md') or ('/97-Legacy/' in rel and not rel.endswith('/97-Legacy/00-index.md')):
             return deny('Archived material under OLD/ and 97-Legacy/ is immutable; account for its features in the inventory and notes instead.')
-        if rel == '99-Workspace/template.cpp':
-            return deny("template.cpp is generated: edit 01-Core/01-template.hpp or 02-debug.hpp, then run python3 '97-Online Testing/03-workspace.py'.")
+        if rel in ('99-Workspace/template.cpp', '99-Workspace/template_lite.cpp'):
+            return deny(f"{path.name} is generated: edit 01-Core/01-template.hpp, 02-debug.hpp or 02-debug_lite.hpp, then run python3 '97-Online Testing/03-workspace.py'.")
         if rel == PLAN and tool in ('Edit', 'Write'):
             record(data.get('session_id') or '', inp, path)
         return
