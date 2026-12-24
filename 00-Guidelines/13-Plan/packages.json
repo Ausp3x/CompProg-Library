@@ -12371,7 +12371,7 @@
     },
     {
       "id": "SUP52",
-      "label": "`typename` for every template type parameter",
+      "label": "`typename` for every template parameter, never `class`",
       "folder": "support",
       "targets": [],
       "support_targets": [],
@@ -12380,7 +12380,7 @@
       "status": "planned",
       "tiers": [],
       "prerequisites": [],
-      "focus": "Every `class` that names a template type parameter in 01–07 (Lite forms and the template and debug headers included) and in the shared test headers becomes `typename`, in one pass (user decision 2026-12-24; 03-cpp.md, Style). A template template parameter keeps its `class` (`template<template<typename> class W>` in 02-debug.hpp). On 2026-12-24 the headers held about 797 lines with `class`: 04-Graphs 363, 07-Strings 257, 02-Data Structures 88, 06-Miscellaneous 75, 01-Core 14 (02-debug, 02-debug_lite, 07-modint, 08-modintmini). The pass also covers signatures quoted in documents (07-Strings/Docs 012, 016, 017, 021 and 029, 01-Core/Docs/07-modint.md), the examples in 10-grab.py (inputs), 09-overview.py (HARNESS) and 00-readability.md, and the generated 99-Workspace/template.cpp; dated History lines stay. 07-modint.hpp is a Core full header: its lines are the follow-up on SUP36. A line that passes 135 characters is wrapped by the rules of Style. Prove each header unchanged with 06-compare.py same against its commit before the change (the same tokens but for this keyword, the same machine code), so that no coverage run is needed, and run the quick modes and grab --check. A validator check in 03-consistency.py then rejects the old form. Leave a header that a live session is editing to that session and tell it.",
+      "focus": "Every `class` that declares a template type or template template parameter in 01–07 (Lite forms and the template and debug headers included) and in the test headers and testers of 96-Local Testing becomes `typename`, in one pass (user decision 2026-12-24; 03-cpp.md, Style). Template template parameters are included: one line in 02-debug.hpp (`template<template<typename> class W, typename T>`) and about 25 in the testers. On 2026-12-24 the headers held about 797 lines with `class`: 04-Graphs 363, 07-Strings 257, 02-Data Structures 88, 06-Miscellaneous 75, 01-Core 14 (02-debug, 02-debug_lite, 07-modint, 08-modintmini). The pass also covers signatures quoted in documents (07-Strings/Docs 012, 016, 017, 021 and 029, 01-Core/Docs/07-modint.md), the examples in 10-grab.py (inputs), 09-overview.py (HARNESS) and 00-readability.md, and the generated 99-Workspace/template.cpp; dated History lines stay. 07-modint.hpp is a Core full header: its lines are the follow-up on SUP36. A line that passes 135 characters is wrapped by the rules of Style. Prove each header unchanged with 06-compare.py same against its commit before the change (the same tokens but for this keyword, the same machine code), so that no coverage run is needed, and run the quick modes and grab --check. A validator check in 03-consistency.py then rejects the old form. Leave a header that a live session is editing to that session and tell it.",
       "evidence": [],
       "note": ""
     }
