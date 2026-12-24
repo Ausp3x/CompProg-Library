@@ -6,6 +6,7 @@ Completeness gaps that `/omission-sweep` found. `/omission-sweep apply` moves de
 
 The user decided each item unless its line names the maintainer or a contributor, who may record a slower-algorithm exception (`01-principles.md`, Priority). The items are binding, and only the user changes them.
 
+- 2026-12-25, Library Checker profile scan (user decisions): what an AI-assisted library held before its first AI sign counts as a source if it had been public for a year, any single sign is enough, and a contributor's own library is no source (`09-sources.md`, Scope Matching). Of the scan's rows, 12 are adopted on such an older version, 46 go to the backlog for want of one, and 5 because only a contributor's library has them.
 - 2026-12-22, RE05 index re-read (user decisions): `ImplicitRedBlackTree::maxRight` (Data Structures row 020, leaving the backlog) and `PiecewiseConstantSlide::min`, `max` over a range (row 071) are adopted as exceptions, since no contest source has them in that form. OI Wiki's bubble, selection, shell and heap sort and `Fenwick::maxRight` with the end index in its predicate stay out. The rest of what RE05 decided alone is confirmed ([00-index-reread.md](Docs/00-index-reread.md), User Decisions).
 - 2026-12-21, DS11 (user decisions; the SUP26 open question on the rollback convex hull trick, and the package's completeness sweep): `RollbackCHT` joins row 22, faster than `LiChaoTree` and `LiChaoTreeCompressed` with `UNDO` on the Harbingers tree DP by 1.5 to 6.6 and 3.6 to 13 times and leaner (`02-Data Structures/Docs/022-convexhulltrick.md`, Benchmarks); `PerMonotoneCHT`, `MonotoneCHT::merge` (back from the backlog), the parabola wrappers and the smallest-id tie rule of `LiChaoTreeCompressed` join rows 21 and 22; `StaticSegmentCHT` joins row 22 on its measured crossover (decided alone under the user's instruction to keep it only on a measured win); the k-th best line at a point becomes planned Esoteric row 080 (package DS67).
 - 2026-12-20, Omission Sweep 05 apply, Mathematics (user decisions; rows, plan notes and follow-ups applied the same day, `05-Mathematics/Docs/00-notes.md`, Omission Sweep 2026-12-20): no named Tonelli–Shanks, since `kthRootModPrime(a, 2, p)` answers sqrt_mod; row 034 adopts `eisensteinNormCount` on OI Wiki; `prevPrime` joins row 007 for 3 <= n <= 2^64 and `prevPrime128` row 036 for n <= 2^128, on SPOJ PAGAIN, PAGAIN2 and PAGAIN3 (the last two placed by the user); split-FFT `convolutionArbitraryModSplitFft` reopens as a follow-up on MA06, kept only on a measured crossover; row 052 keeps its fast composition beside Core Poly `compose`; no `fpsPowBinary`, since `polyPowMod(a, k, x^n)` answers it; row 032 keeps Zhou's `dirichletConvolutionPrefixFft` beside the n^(2/3) method with their crossover recorded; `necklaceCount` joins row 040 as a composition; `schurCohnTest` joins row 029 (open unit disc, real coefficients, SPOJ KMSL4B); `connectedComponentsBySubset` leaves row 066 for Graphs 053; `toeplitzSolve` stays in Core Matrix and joins row 044 too, while `hankelSolve` stays in the backlog; `implicitMidpoint` (wider), `piHexDigit` (leaner), `beattySum` (cp-algorithms), `entropy` with `conditionalEntropy` (ITMO), `symmetricGroupConvolution` (to-omer) and `minMaxInclusionExclusion` join their rows; `gaussNewton` and `ReedSolomon::decodeFft` are planned and kept only if lighter or on a measured crossover; Mathematics gets its own `leastSquares` in row 016 (`02-structure.md`, Tiers and Core Order) with `linearRegression` in row 026 calling it; row 064 keeps `Permutation` as a wrapper calling Miscellaneous row 07; the user asked to review the identities left out as identities: `vandermondeConvolution` joins row 012, and `orderOfPower` and `quadraticNonResidue` join row 011, which empties those omissions; `floorProduct` stays in row 055, defined as LOJ 6440's sum of A^x B^floor((P x + R) / Q).
@@ -48,3 +49,1114 @@ Left by the SUP26 re-review (2026-11-10) for the owning packages, which put them
 - **GE03/GE24/GE25** row 11: keep the decomposition Minkowski sum beside `minkowskiSumReducedConvolution` only with a measured crossover (CGAL: faster with many reflex vertices)?
 - **GR07/GR10/GR11** row 18 `TwoSat::answerLexicographic`: is HDU 1814's loose "minimum sequence" wording enough of a source? It is not in the row until settled.
 - **GE04** row 12 `firstSelfIntersection`: a composition over `anyIntersection` with collinear overlaps, or a standalone one-problem algorithm in Esoteric?
+
+Left by the Library Checker profile scan (2026-12-25, [00-profile-libraries.md](Docs/00-profile-libraries.md)); each names its row below by Id.
+
+- **ds:36** `EvalLinkForest` (DS25, `029-weighteddsu.hpp`): Exists here only inside dominator trees; does it deserve a public type?
+- **ds:60** `lowerLargestElements` (MI03, `008-sequence_algorithms.hpp`): Named reusable greedy, or a short exercise that needs no row?
+- **graphs:15** matroidPartition with lower and upper class sizes (GR15, `048-matroidintersection.hpp`): Is a size-bounded partition its own operation, or an option of matroidPartition?
+- **graphs:50** truncated and restricted matroid wrappers (DS21, `046-matroid_oracle.hpp`): Are these oracle combinators operations, or caller code over the MatroidOracle concept?
+- **graphs:54** OfflineDynamicConnectivity with group potentials (GR12, `026-dynamic_connectivity.hpp`): `04-Graphs/Docs/00-notes.md` leaves out XOR-path presets as callbacks over a weighted DSU. A library now names the form with differences in any abelian group: does it join?
+- **graphs:60** shortest Hamiltonian cycle and path, lexicographically smallest (GR54, `073-hamiltonian.hpp`): Should travelingSalesman and minimumHamiltonianPath promise the lexicographically smallest optimum, which costs one backward DP?
+- **math:44** quadraticMinOnInterval, linearInverseMinOnInterval (MA09, `017-numerical_methods.hpp`): Short formulas, but only a named-contest-source rule excludes them: adopt or leave out?
+- **misc:54** `streetGridDistance` (MI32, `051-grid_utilities.hpp`): One-problem formula or a grid utility?
+- **misc:55** blockAndWholeCyclicShifts (MI03, `008-sequence_algorithms.hpp`): Named in one library only and close to one problem: does it join?
+- **misc:57** `scheduleMaximumTasks` (MI28, `039-scheduling.hpp`): mooreHodgson with a wider domain: extend its domain, or its own operation? It also orders bracket strings.
+- **strings:42** damerauLevenshtein, optimalStringAlignment with insert, delete, substitute and transpose costs (ST33, `018-editdistance.hpp`): weightedEditDistance has three costs, the transposition forms are unit-cost. Its only source; costs may need 2 tra >= ins + del, which the file does not state.
+- **weak:1** `orbitFold` (MI17, `014-cyclefinding.hpp`): The evidence of row 014 leaves out orbit monoid folds as a composition of `CycleResult` and a fold. A judge problem now asks the sum over an orbit: does that form join?
+
+## Library Checker Profiles 2026-12-25
+
+338 candidates from the libraries linked on the profiles of the top Library Checker solvers: 188 `adopt`, 12 `ask`, 138 `omit`. 29 of them are asked only in part, and the rest of each is a row of its own, whose Id ends in `-rest`. A problem in Sources was read. A problem that Purpose or Reason mentions without such a link was not opened and is no evidence. Library links name the commit that was read.
+
+## DS01 — 02-Data Structures — dsu, fenwick, segmenttree, sparsetable (verified)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| ds:8 | DualSparseTable: apply (range, idempotent commutative), values | `004-sparsetable.hpp` | offline range chmin or another idempotent operation, O(1) per update, then all values in O(n log n) by pushing levels down | https://github.com/SSRS-cp/cp_library/blob/16e89ee/data_structure/sequence/dual_sparse_table.hpp https://github.com/MatsuTaku/matsutaku-library/blob/6693cd7/include/mtl/dual_sparse_table.hpp | adopt | SSRS-cp/cp_library, MATSUTAKU (file read) has it. Dual segment trees need O(log n) per update; the push-down sparse table is not named. |
+
+## DS02 — 02-Data Structures — prefix sum, sqrt decomposition, ordered set, monotone stack (verified)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| ds:2 | RangeAddTotalVariation: add (range), totalVariation | `005-prefix_sum.hpp` | array; range add, sum of abs(a[i]-a[i+1]) over the whole array; O(1) update and read | https://atcoder.jp/contests/typical90/tasks/typical90_bl https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/DataStructure/Range_Add_Total_Variation.cpp | adopt | ATCODER typical90_bl (read) asks exactly this. No row maintains the total variation under range add. |
+| ds:7 | UnitStepOrderedMultiset: increment, decrement, kth, countLess, countRange | `007-ordered_set.hpp` | n elements with values 0..m changed by one; sorted array with bucket borders and boundary swaps; every operation O(1), O(n + m) memory | https://github.com/soryuusi0219/compro/blob/697b255/library/data_structure/increment_decrement_ordered_multi_set.hpp | omit | backlog: only in soryuusi0219, and no version from before a first AI sign had been public for a year (`09-sources.md`, Scope Matching). No row has the O(1) order statistics that unit steps allow. |
+| ds:10 | OnlineDifferenceArray2D: add (rectangle), get, set | `005-prefix_sum.hpp` | n x m grid; rectangle adds that miss the cells already read, reads in any staircase order; O(nm + q) amortized | https://github.com/miscalculation53/library/blob/01a8b18/ds/cumulative_sum/imos_dynamic_2d.hpp | omit | backlog: only in miscalculation53, whose files are leads (`09-sources.md`, Scope Matching). Row 5 has only the one-dimensional OnlineDifferenceArray. |
+| ds:11 | ConsecutivePairs (pair function): insert, erase, fold | `007-ordered_set.hpp` | dynamic sorted multiset; monoid product of op(x, next(x)) over neighbours, such as the minimum XOR of any pair (ABC308 G); O(log n) | https://github.com/zawa-tin/cp-documentation/blob/6c8f2d7/Src/DataStructure/Other/SortedAdjacentProduct.hpp | adopt | ZAWATIN (file read) had it before its first AI sign. Extends the row's `ConsecutivePairs`, which has only minGap and maxGap, by a fold over neighbours such as the least XOR of a pair. |
+| ds:14 | SortedVector::kthNearest (distance to the k-th closest value) | `007-ordered_set.hpp` | static sorted values; k-th closest value to a centre (ties to the smaller) and number within a radius; O(log n) | https://atcoder.jp/contests/abc364/tasks/abc364_d https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/DataStructure/Nearest_Value_Index.cpp | adopt | ATCODER abc364_d (read) asks this part of what the library file does; row `ds:14-rest` has the rest. Only nearest-neighbour rows of geometry come close; the sorted one-dimensional query is absent. |
+| ds:38 | RangeAddThresholdMin: add (range), min (positions with fixed key >= t) | `006-sqrt_decomposition.hpp` | range add; minimum over the positions of a range whose fixed key is at least t; sqrt decomposition | https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/DataStructure/Range_Add_Threshold_Min.cpp | omit | backlog: only in reinsirk, whose files are leads (`09-sources.md`, Scope Matching). Reusable operation, or one problem's solution? |
+| ds:40 | OnlinePrefixSum2D: set, add (point), sum (prefix rectangle) | `005-prefix_sum.hpp` | commutative group grid; point updates outside the union of the prefix rectangles already read, reads in any order; O(nm + q) amortized | https://github.com/miscalculation53/library/blob/01a8b18/ds/cumulative_sum/cumulative_sum_dynamic_2d.hpp | omit | backlog: only in miscalculation53, whose files are leads (`09-sources.md`, Scope Matching). PrefixSum2D is static; this serves pull-style grid DP while the grid is being filled. |
+| ds:42 | SortedBlocks::sumLeq (range, separate weights) | `006-sqrt_decomposition.hpp` | elements carry a key and a weight; range add to keys, sum of weights over a range with key <= x; O(sqrt(n log n)) per call | https://github.com/wery0/CP-library/blob/9f81524/Data%20structures/Sqrt%20decomposition/%5Badd%2C%20sumleq%5D.cpp | adopt | WERY (file read) has it. SortedBlocks counts elements under a threshold but never sums weights. |
+| misc:10 | subarrayExtremumSumsByLength (sum of minima or maxima for each length) | `008-monotone_stack.hpp` | array; for every length k the sum of the minima (or maxima) of all subarrays of length k; O(n) | https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Algorithm/Subarray_Extrema.cpp https://github.com/toyuzuko/cplib/blob/aa3f183/cplib/sequence/stack.py | omit | backlog: only in reinsirk, toyuzuko, and no version from before a first AI sign had been public for a year (`09-sources.md`, Scope Matching). No row sums extrema per length; the recorded omission covers weighted counts from one range only. |
+| misc:20 | kthGreaterToRight | `008-monotone_stack.hpp` | array, k; for each index the position of the k-th greater element to its right; O(n log n) | https://github.com/wery0/CP-library/blob/9f81524/Algorithms/Kth%20greater%20from%20right.cpp | adopt | WERY (file read) has it. nextGreater is k = 1 only; LeetCode 2454 asks k = 2. |
+| misc:33 | SuffixMinimumSum: push (value, weight), sum | `008-monotone_stack.hpp` | online appends; weighted sum of the minima (or maxima) of all suffixes after each append; amortized O(1) | https://github.com/toyuzuko/cplib/blob/aa3f183/cplib/sequence/stack.py | omit | backlog: only in toyuzuko, and no version from before a first AI sign had been public for a year (`09-sources.md`, Scope Matching). No row keeps the running sum of suffix extrema. |
+| geometry:28 | DifferenceArray: addGeometric (one fixed ratio) | `005-prefix_sum.hpp` | length n and ratio r over a ring; add v, vr, vr^2, ... over [l, r) in O(1), all values in O(n) | https://github.com/Haar-you/kyopro-lib-rust/blob/131a10e/src/algo/imos_geo.rs | adopt | HAAR (file read) has it. Row 5 has constant, arithmetic and polynomial terms, no geometric ones. |
+| ds:14-rest | SortedVector::countWithin (values within a radius) | `007-ordered_set.hpp` | The part of `ds:14` that its problem does not ask. | https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/DataStructure/Nearest_Value_Index.cpp | omit | backlog: only in reinsirk, whose files are leads (`09-sources.md`, Scope Matching). |
+
+## DS03 — 02-Data Structures — rollbackdsu, persistentdsu (in-progress)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| graphs:61 | RollbackDSU with component actions | `009-rollbackdsu.hpp` | merge, set a vertex value, apply an action to a component, component aggregate, undo of merges; aggregates form a commutative group and actions a group (its documentation read, code in part) | https://github.com/toyuzuko/cplib/blob/aa3f183/cplib/graph/connectivity.py | omit | backlog: only in toyuzuko, and no version from before a first AI sign had been public for a year (`09-sources.md`, Scope Matching). RollbackDSUAggregate has addValue only and row 065's LazyDSU has no undo. |
+
+## DS05 — 02-Data Structures — monoids, lazysegmenttree (verified)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| ds:56 | RollbackDualSegmentTree: get, set, apply (point), apply (range), snapshot, rollback | `012-lazysegmenttree.hpp` | lazy segment tree with apply, set, get, prod, snapshot and rollback | https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/DataStructure/Rollback_Lazy_Segment_Tree.cpp | omit | backlog: stays. Superset: it also keeps products, which RollbackLazySegmentTree of row 12 owns. |
+
+## DS08 — 02-Data Structures — segment tree 2d, mergesorttree (in-progress)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| ds:55 | DynamicKdTree (logarithmic method, commutative monoid): insert (online), prod (rectangle), allProd | `015-segment_tree_2d.hpp` | push_back of a point online, prod over a box for a monoid parameter, by static kd-trees of sizes 2^k; also set and rectangle action | https://github.com/robinyqc/yosupo-sol/blob/24cd22f/solutions/ds/dynamic_point_set_rectangle_affine_rectangle_sum/sol0.cpp https://github.com/husqqq/hushuqi-algorithm-template/blob/6d37cc7/hushuqi%E7%AE%97%E6%B3%95%E7%AB%9E%E8%B5%9B%E6%A8%A1%E6%9D%BF/include/full/3_7_005.hpp | omit | backlog: stays. Superset: the forest also takes an action over a rectangle (the judge problem is range affine, range sum); the generic monoid form alone is asked by no source. |
+
+## DS09 — 02-Data Structures — waveletmatrix (in-progress)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| ds:41 | WaveletMatrix::absoluteDeviation (range, x), distanceToInterval (range, value interval) | `017-waveletmatrix.hpp` | static nonnegative array; sum of abs(a_i - x) over an index range, and sum of distances to a value interval; O(log sigma) | https://github.com/sakikuroe/algorithms-and-data-structures-rs/blob/c6400e1/src/ds/wavelet_matrix_with_sum.rs | adopt | SAKIKUROE (file read) has it. A composition of countLess and sumLess that a source names; no row lists it. |
+| ds:49 | WaveletMatrix::rangeList | `017-waveletmatrix.hpp` | range_list(l, r, x, y): every distinct value in [x, y) inside [l, r) with its frequency, ascending; O(k log sigma) | https://github.com/MatsuTaku/matsutaku-library/blob/6693cd7/include/mtl/succinct/wavelet_matrix.hpp https://github.com/strangerxxxx/kyopro/blob/17c6ccb/python/%E3%81%9D%E3%81%AE%E4%BB%96/Wavelet%20Matrix.py | adopt | MATSUTAKU, strangerxxxx/kyopro (file read) has it. Returns from the backlog. Backlog says no contest source; this contest library has exactly the operation. |
+| ds:50 | WaveletMatrix::rangeMinK | `017-waveletmatrix.hpp` | range_min_k(l, r, k): the k smallest distinct values of [l, r) with their frequencies | https://github.com/MatsuTaku/matsutaku-library/blob/6693cd7/include/mtl/succinct/wavelet_matrix.hpp | adopt | MATSUTAKU (file read) has it. Returns from the backlog. Same file; level-by-level queue, so its real cost may exceed the claimed O(k log sigma). |
+| ds:51 | WaveletMatrix::rangeMaxK | `017-waveletmatrix.hpp` | range_max_k(l, r, k): the k largest distinct values of [l, r) with their frequencies | https://github.com/MatsuTaku/matsutaku-library/blob/6693cd7/include/mtl/succinct/wavelet_matrix.hpp | adopt | MATSUTAKU (file read) has it. Returns from the backlog. Same file and method in descending order. |
+| ds:52 | WaveletMatrix::intersect | `017-waveletmatrix.hpp` | two index ranges; every value in both, with its frequency in each; descends both ranges together | https://github.com/MatsuTaku/matsutaku-library/blob/6693cd7/include/mtl/succinct/wavelet_matrix.hpp https://github.com/Kazun1998/library_for_python/blob/e57f66b/Wavelet_Matrix.py | adopt | MATSUTAKU, KAZUN (file read) has it. Returns from the backlog. The backlog's only lead was an article; two contest libraries now implement it. |
+
+## DS10 — 02-Data Structures — treap (in-progress)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| ds:39 | ImplicitTreap::indexOf (element handle) | `019-treap.hpp` | current position of an element from its stable handle by parent pointers, and the handle at a position; O(log n) | https://www.luogu.com.cn/problem/P2596 https://github.com/miscalculation53/library/blob/01a8b18/ds/bbst/sequence.hpp | adopt | LUOGU P2596 (read) asks exactly this. The problem asks at which position a numbered element of an edited sequence stands. No sequence row returns the position of an element. |
+
+## DS13 — 02-Data Structures — trie, cartesiantree, disjointsparsetable (in-progress)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| ds:9 | DualDisjointSparseTable: apply (range, commutative monoid), values | `028-disjointsparsetable.hpp` | offline range apply of any commutative monoid (no inverse), O(1) per update, all values in O(n log n) | https://github.com/SSRS-cp/cp_library/blob/16e89ee/data_structure/sequence/dual_disjoint_sparse_table.hpp https://github.com/MatsuTaku/matsutaku-library/blob/6693cd7/include/mtl/dual_disjoint_sparse_table.hpp | adopt | SSRS-cp/cp_library, MATSUTAKU (file read) has it. The difference array needs a group; no row has the O(1) form for a monoid. |
+| ds:34 | staticRangeProducts returning two factors | `028-disjointsparsetable.hpp` | the halves x and y of a range product, so that a query needing only part of x*y skips a costly multiplication | https://github.com/miscalculation53/library/blob/01a8b18/ds/static_range/dc_range_prod.hpp | adopt | MISCALC (file read) had it before its first AI sign. The row returns finished products only. The owning package decides between an operation of its own and a form of `staticRangeProducts`. |
+| ds:35 | BinaryTrie::prod (key range after xor, commutative monoid, 63-bit keys) | `026-trie.hpp` | sparse keys up to 2^63 with monoid values; product over keys k with l <= k xor x < r; O(B) | https://github.com/miscalculation53/library/blob/01a8b18/ds/binary_trie.hpp | adopt | MISCALC (file read) had it before its first AI sign. `XorSegmentTree` of row 72 is dense, and this takes sparse keys. |
+
+## DS14 — 02-Data Structures — lct (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| ds:19+graphs:12 | PersistentLinkCutTree: link, cut, set, prod (path), same, root | `037-lct.hpp` | fully persistent forest with vertex values; every operation returns a new version; link-cut nodes kept in a persistent array | https://github.com/qandori/cp-library/blob/8c2a0e6/tree/persistent_link_cut_tree.hpp | omit | backlog: only in qandori, whose files are leads (`09-sources.md`, Scope Matching). No row has a persistent dynamic forest. |
+
+## DS19 — 02-Data Structures — retroactivequeue (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| ds:15 | PartiallyRetroactivePriorityQueue::fold (monoid over the surviving elements in time order) | `044-retroactivequeue.hpp` | insert or delete a push or pop at any time; monoid product over the elements left at the end, ordered by push time; O(log n) | https://github.com/kemuniku/cplib/blob/fc8f17f/src/cplib/collections/dynamic_retroactive_priority_queue_monoid.nim | omit | backlog: only in kemuniku, whose files are leads (`09-sources.md`, Scope Matching). Row 44 returns contents and sums, not an ordered fold. |
+| ds:16 | IndexedRetroactivePriorityQueue: insert (operation at index), set, erase, poppedSum | `044-retroactivequeue.hpp` | the operation list is a sequence addressed by position and need not be known offline; sum of popped values; O(log n) | https://github.com/kemuniku/cplib/blob/fc8f17f/src/cplib/collections/indexed_retroactive_priority_queue.nim | omit | backlog: only in kemuniku, whose files are leads (`09-sources.md`, Scope Matching). Row 44 takes fixed time stamps; here inserting an operation shifts later ones. |
+
+## DS21 — 02-Data Structures — matroid oracle (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| graphs:48 | LaminarMatroid | `046-matroid_oracle.hpp` | forest of groups with capacities, elements in groups; build from an independent set, fundamental circuit | https://github.com/miscalculation53/library/blob/01a8b18/matroid/laminar_matroid.hpp | omit | backlog: only in miscalculation53, whose files are leads (`09-sources.md`, Scope Matching). Generalises PartitionMatroid; row 046 lists six matroids without it. |
+| graphs:49 | BicircularMatroid | `046-matroid_oracle.hpp` | graph edges; independent when every component has at most one cycle; DSU check, circuit | https://github.com/miscalculation53/library/blob/01a8b18/matroid/bicircular_matroid.hpp https://github.com/brunodccarvalho/competitive/blob/98617c1/code/linear/matroids/matroids.hpp | adopt | BRUNOVSKY (file read) has it. Row 046 has graphic and cographic only; needed for pseudoforest intersections. |
+| graphs:50 | truncated and restricted matroid wrappers | `046-matroid_oracle.hpp` | any oracle plus a rank cap k, or an allowed subset | https://github.com/brunodccarvalho/competitive/blob/98617c1/code/linear/matroids/matroids.hpp | ask | BRUNOVSKY (file read) has it; see Open Questions. Are these oracle combinators operations, or caller code over the MatroidOracle concept? |
+
+## DS25 — 02-Data Structures — weighteddsu (in-progress)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| ds:33 | PersistentWeightedDSU | `029-weighteddsu.hpp` | every version keeps parent, size and delta in a persistent array; unite and difference on any version, any group; O(log^2 n) | https://atcoder.jp/contests/awc0100/tasks/awc0100_m https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/DataStructure/Persistent_Weighted_Union_Find.cpp | adopt | ATCODER awc0100_m (read) asks exactly this. Notes omit it as "Persistent weighted DSU: no catalog has one."; this library has one. |
+| ds:36 | EvalLinkForest: link, set, eval (minimum on the path to the root) | `029-weighteddsu.hpp` | DSU whose path compression keeps the vertex of smallest key up to the root; amortized O(log n) | https://github.com/hotman78/cpplib/blob/d866ba3/dsu/uf_min.hpp | ask | HOTMAN (file read) has it; see Open Questions. Exists here only inside dominator trees; does it deserve a public type? |
+| weak:12 | SumRelationDSU: uniteSets (x + y = s), value (or undetermined), sum (x, y) | `029-weighteddsu.hpp` | Integer unknowns and relations x + y = s; false on a contradiction or odd parity; the value of a variable once an odd cycle fixes its component, and the sum of two when it is determined; near O(log n) | https://github.com/dr0gsk0l/library/blob/967769a/datastructure/unionfind/IntegerSumRuleUnionFind.cpp | adopt | DROGSKOL (file read) has it. WeightedDSU over the group x -> ±x + b stores the relation but calls an odd cycle a contradiction instead of solving it. |
+
+## DS26 — 02-Data Structures — aggregation queue (verified)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| ds:37 | RunLengthQueue: push (value, count), pop (count) | `030-aggregation_queue.hpp` | queue of runs; removes the first k elements and visits the removed runs; amortized O(1) per run | https://atcoder.jp/contests/abc413/tasks/abc413_c https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/DataStructure/Run_Length_Queue.cpp | adopt | ATCODER abc413_c (read) asks exactly this. Named structure without a row, but only a few lines over std::deque (ABC413 C). |
+
+## DS27 — 02-Data Structures — radixheap (in-progress)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| ds:54 | RadixHeap (floating keys by order-preserving bits) | `031-radixheap.hpp` | float and double keys mapped to unsigned integers that keep their order (sign flip), monotone pops | https://github.com/hotman78/cpplib/blob/d866ba3/data_structure/radix_heap.hpp | adopt | HOTMAN (file read) has it. Returns from the backlog. The backlog names no source; this library specialises its encoder for float and double. |
+
+## DS28 — 02-Data Structures — static range queries (verified)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| weak:13 | DynamicRangeDistinct: set (point), countDistinct (range, online) | `032-static_range_queries.hpp` | Array of any ordered type; point assignment and number of distinct values in a range; previous-occurrence points in a 2D structure, O(log n) update and O(log n sqrt(n + u)) query; second file knows the updates beforehand | https://github.com/wesley-a-leung/Resources/blob/dfb32dd/Content/C++/queries/CountDistinctUpdates.h https://github.com/wesley-a-leung/Resources/blob/dfb32dd/Content/C++/queries/CountDistinctOfflineUpdates.h | adopt | WLEUNG (file read) has it. staticRangeCountDistinct and PersistentDistinctCount are static; MoUpdates is a frame, offline and O(n^(5/3)). |
+
+## DS29 — 02-Data Structures — offline rectangle queries (in-progress)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| weak:10 | rectangleIntersectionCounts (for each rectangle, how many others it meets) | `033-offline_rectangle_queries.hpp` | n axis-parallel rectangles; for each, the number of others sharing positive area; compression, two sweeps and Fenwick trees, O(n log n) | https://github.com/wery0/CP-library/blob/9f81524/Other/Rectangle%20intersections.cpp | adopt | WERY (file read) has it. rectangleCoverageArea and maxRectangleOverlap give global values; the segment intersection rows count pairs of segments. |
+
+## DS32 — 02-Data Structures — fastset (in-progress)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| math:33 | SparseSet (integers in [0, N) with O(1) insert, erase, contains and clear) | `036-fastset.hpp` | Fixed N; dense and index arrays: get, set, reset, flip, clear in O(1), listing in O(size) | https://github.com/jaaguptamme/data-structures/blob/9f2a059/Integer/Hulk2.cpp | adopt | JAAGUP (file read) has it. Core notes say sparse set representations "have no owner"; FastSet clears in more than O(1) and is ordered. Source: Codeforces blog 127472. |
+
+## DS33 — 02-Data Structures — persistentqueue (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| ds:53 | PersistentJumpQueue (binary lifting): at (index) | `047-persistentqueue.hpp` | k-th element from the front or the back of any version, by jump pointers of the node chain; O(log n) | https://github.com/brunodccarvalho/competitive/blob/98617c1/code/struct/persistent_queue.hpp | adopt | BRUNOVSKY (file read) has it. Returns from the backlog. The backlog names no source; the operation and structure match exactly. |
+
+## DS45 — 02-Data Structures — range sequence queries (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| ds:58 | staticRangeLIS (unit-Monge seaweed): nonstrict | `059-range_sequence_queries.hpp` | strict LIS of any range, repeated values allowed (reinsirk), or permutations only (mackerel38); O(log n) per query | https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Algorithm/Static_Range_LIS.cpp https://github.com/mackerel38/competitive-library/blob/f5d230c/structure/offline_static_range_lis_query.hpp | omit | backlog: stays. Strict increase only, so equal values are never chained. |
+
+## DS47 — 02-Data Structures — interval set (in-progress)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| ds:12 | IntervalCrossing: insert, erase, findCrossing, canInsert | `024-interval_set.hpp` | intervals registered offline; finds an active interval with a < c < b < d; two segment trees, O(log n) | https://github.com/miscalculation53/library/blob/01a8b18/ds/interval_crossing.hpp https://github.com/wery0/CP-library/blob/9f81524/Other/Ngon%20disjoint%20diagonals.cpp | adopt | WERY (file read) has it. IntervalTree finds overlaps; crossing without nesting is a different query. |
+
+## DS48 — 02-Data Structures — heap deque (in-progress)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| ds:4 | WeightedMedianMultiset: insert, erase, kth, minimizerInterval, absoluteDeviation (any point) | `025-heap_deque.hpp` | offline coordinates, weighted points added and removed; weighted k-th, interval of weighted medians, sum of w*abs(x-t) at any t; O(log D) | https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/DataStructure/Weighted_L1_Statistics.cpp | omit | backlog: only in reinsirk, whose files are leads (`09-sources.md`, Scope Matching). RunningMedian::absoluteDeviationSum is unweighted and answers at the median only. |
+
+## DS52 — 02-Data Structures — dsu extensions (in-progress)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| ds:5 | ComponentOrderDSU: unite, kth (component) | `065-dsu_extensions.hpp` | fixed vertex labels, unions only; k-th smallest label in a component and rank; merged sparse count trees, O((n + q) log n) total | https://atcoder.jp/contests/abc372/tasks/abc372_e https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/DataStructure/Union_Find_Order_Statistics.cpp | adopt | ATCODER abc372_e (read) asks this part of what the library file does; row `ds:5-rest` has the rest. DSU rows aggregate commutative values; none answers order statistics of a component. |
+| ds:5-rest | ComponentOrderDSU: count, countLess (component) | `065-dsu_extensions.hpp` | The part of `ds:5` that its problem does not ask. | https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/DataStructure/Union_Find_Order_Statistics.cpp | omit | backlog: only in reinsirk, whose files are leads (`09-sources.md`, Scope Matching). |
+
+## DS55 — 02-Data Structures — intervaltree (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| ds:32 | IntervalTree::stabMax (highest-priority interval containing a point) | `068-intervaltree.hpp` | push_update(l, r, x), erase_update(l, r, x), get(i) = largest x of the active intervals over i; erasable heaps on segment-tree nodes, O(log^2 n); indices [0, n) | https://github.com/amiast/cpp-utility/blob/d4e5091/kotone/retroactive_segtree.hpp | adopt | AMIAST (file read) has it. Returns from the backlog. Amiast returns the highest priority for coordinates in [0, n), and the entry adds the interval as its witness. |
+
+## DS57 — 02-Data Structures — problem monoids (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| ds:3 | SubsetXorSquareRange: set, sum (range) | `070-problem_monoids.hpp` | B-bit words; point set, sum over all subsets of a range of (xor)^2 mod p; monoid of B words with column classes, O(B log n) | https://yukicoder.me/problems/no/3792 https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/DataStructure/Subset_Xor_Square_Range.cpp | adopt | YUKI 3792 (read) asks exactly this. No row has a sum over subset xors of a range; yukicoder 3792. |
+| strings:24 | SortedSubstringIndex: set, isSortedSlice (range occurs in the sorted text) | `070-problem_monoids.hpp` | byte string with point changes; descent counts and ordered positions per symbol; O(A + log n) | https://atcoder.jp/contests/abc285/tasks/abc285_f https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/String/Sorted_Substring_Index/components/body.inc | adopt | ATCODER abc285_f (read) asks this part of what the library file does; row `strings:24-rest` has the rest. No row tests a slice of the sorted text; ABC 285 F. |
+| weak:8 | RangeNondecreasingSubsequence (small alphabet): set, longest (range) | `070-problem_monoids.hpp` | Symbols in [0, A), A <= 256; point update and longest nondecreasing subsequence of a range, also restricted to values in [low, high]; O(A^3 log n) per operation (yukicoder 2992) | https://yukicoder.me/problems/no/2992 https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/DataStructure/Range_Nondecreasing_Subsequence.cpp | adopt | YUKI 2992 (read) asks this part of what the library file does; row `weak:8-rest` has the rest. staticRangeLIS and staticRangeLISWeighted are static; no row takes updates. |
+| strings:24-rest | SortedSubstringIndex: isNondecreasing (range) | `070-problem_monoids.hpp` | The part of `strings:24` that its problem does not ask. | https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/String/Sorted_Substring_Index/components/body.inc | omit | backlog: only in reinsirk, whose files are leads (`09-sources.md`, Scope Matching). |
+| weak:8-rest | RangeNondecreasingSubsequence (small alphabet): longest (range, value range) | `070-problem_monoids.hpp` | The part of `weak:8` that its problem does not ask. | https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/DataStructure/Range_Nondecreasing_Subsequence.cpp | omit | backlog: only in reinsirk, whose files are leads (`09-sources.md`, Scope Matching). |
+
+## DS58 — 02-Data Structures — problem segment trees (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| ds:1 | RangeAddRangeGcd: add (range), gcd (range) | `071-problem_segment_trees.hpp` | signed array; range add, range gcd through a segment tree of adjacent differences plus point values; O(log n (1 + log M)) per call | https://atcoder.jp/contests/arc017/tasks/arc017_4 https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/DataStructure/Range_Add_Range_Gcd.cpp | adopt | ATCODER arc017_4 (read) asks exactly this. Rows have only gcd or lcm assignment and beats; the difference-gcd structure is absent. |
+| ds:13 | KeyedSegmentTree: set, prod (range, key) | `071-problem_segment_trees.hpp` | each position has a fixed key; product over the positions of [l, r) with one key, point set; O(log n), O(n) memory | https://github.com/kuhaku-space/algo/blob/c74e8aa/lib/data_structure/filtered_segment_tree.hpp | omit | backlog: only in kuhaku-space, whose files are leads (`09-sources.md`, Scope Matching). Range frequency rows count only; no row folds the values of one key in a range. |
+
+## DS64 — 02-Data Structures — problem structures (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| ds:6 | RangeAddStateIds: add (range), id (of the current array) | `077-problem_structures.hpp` | n up to 64 bits, adds modulo 2^64; equal ids exactly when arrays are equal, by a hash-consed tree over differences; O(log n) expected | https://yukicoder.me/problems/no/469 https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/DataStructure/Range_Add_State_Ids.cpp | adopt | YUKI 469 (read) asks exactly this. Row 78 hash-conses sets only; no row names array states deterministically. |
+| ds:17 | DynamicLis: insert (at position), erase, set, length | `077-problem_structures.hpp` | sequence of any ordered type, online; strict LIS length after each edit; O(sqrt N log^2 N) per edit, O(N log N) memory | https://github.com/qandori/cp-library/blob/8c2a0e6/data_structure/dynamic_lis.hpp | omit | backlog: only in qandori, whose files are leads (`09-sources.md`, Scope Matching). No row maintains the LIS of an edited sequence; only static and range LIS are listed. |
+
+## GE01 — 03-Geometry — point, line segment, polygon, convexhull (verified)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| geometry:29 | directionInPolygon (vertex and direction, locally inside) | `003-polygon.hpp` | CCW simple polygon, vertex index, direction; whether a short step from the vertex stays in the closed polygon; O(1), convex and reflex vertices | https://github.com/OmeletWithoutEgg/ckiseki/blob/fe9bac8/codes/Geometry/DirInPoly.cpp | adopt | CKISEKI (file read) has it. The cone test under diagonal and visibility checks; no row offers it. |
+| geometry:30 | rectangleKind (four unordered points: none, rectangle, square) | `003-polygon.hpp` | four points in any order; 0, 1 or 2 from the six sorted squared distances; O(1) | https://github.com/husqqq/hushuqi-algorithm-template/blob/6d37cc7/hushuqi%E7%AE%97%E6%B3%95%E7%AB%9E%E8%B5%9B%E6%A8%A1%E6%9D%BF/include/full/11_1_011.hpp | omit | backlog: only in husqqq, and no version from before a first AI sign had been public for a year (`09-sources.md`, Scope Matching). No row tests four unordered points. |
+| geometry:47 | sectionPoint (point dividing ab in ratio m:n) | `001-point.hpp` | two points and two weights whose sum (internal) or difference (external) is nonzero; the dividing point; O(1) | https://github.com/Kazun1998/library_for_python/blob/e57f66b/Geometric/Point.py | adopt | KAZUN (file read) has it. Returns from the backlog. Named and implemented; the backlog had only a formula on OI Wiki. |
+
+## GE02 — 03-Geometry — closestpair, circle, rotatingcalipers, coordinate transform (verified)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| geometry:25 | Affine2: fromPointPairs (three pairs), rigidFromPointPairs (two pairs) | `008-coordinate_transform.hpp` | three non-collinear points and their images give the affine map; two points and images at equal distance give rotation plus translation; O(1) | https://github.com/Kazun1998/library_for_python/blob/e57f66b/Geometric/Affine.py | adopt | KAZUN (file read) has it. The factories of row 8 take coefficients, never correspondences. |
+| geometry:31 | arcCentroidApprox (uniform circular arc) | `006-circle.hpp` | circle and directed angle range; centroid of the uniform arc; O(1) | https://github.com/husqqq/hushuqi-algorithm-template/blob/6d37cc7/hushuqi%E7%AE%97%E6%B3%95%E7%AB%9E%E8%B5%9B%E6%A8%A1%E6%9D%BF/include/full/11_4_011.hpp | omit | backlog: only in husqqq, and no version from before a first AI sign had been public for a year (`09-sources.md`, Scope Matching). Row 6 has arc length and areas, no centroid. |
+| geometry:32 | circleGapApprox (distance between two circles as curves) | `006-circle.hpp` | two circles, radius 0 allowed; max(0, d - r1 - r2, \|r1 - r2\| - d); O(1) | https://github.com/husqqq/hushuqi-algorithm-template/blob/6d37cc7/hushuqi%E7%AE%97%E6%B3%95%E7%AB%9E%E8%B5%9B%E6%A8%A1%E6%9D%BF/include/full/11_4_010.hpp | omit | backlog: only in husqqq, and no version from before a first AI sign had been public for a year (`09-sources.md`, Scope Matching). circleRelation classifies the pair; no row returns the distance. |
+| geometry:58 | closestCirclePair (n circles) | `006-circle.hpp` | n circles; the pair with the least gap; all pairs, O(n^2) | https://github.com/husqqq/hushuqi-algorithm-template/blob/6d37cc7/hushuqi%E7%AE%97%E6%B3%95%E7%AB%9E%E8%B5%9B%E6%A8%A1%E6%9D%BF/include/full/11_4_010.hpp | omit | backlog: only in husqqq, and no version from before a first AI sign had been public for a year (`09-sources.md`, Scope Matching). A named chapter topic, but only a scan over circleGapApprox: keep it, or leave it out as a loop? |
+
+## GE03 — 03-Geometry — halfplaneintersection, minkowskisum (in-progress)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| geometry:53 | HalfplaneSet: insert, empty, contains, maximize, result | `010-halfplaneintersection.hpp` | halfplanes added online with no bounding box; emptiness, dimension, boundedness, location, exact linear optimum, vertices and recession directions; exact for integers and rationals | https://github.com/miscalculation53/library/blob/01a8b18/geometry/convex_polyhedron_2d.hpp | omit | backlog: stays; only in miscalculation53, whose files are leads (`09-sources.md`, Scope Matching). I/O match only: a cut rewrites the vertex list in O(V), not amortised O(log n); areaApprox has no source. |
+
+## GE05 — 03-Geometry — segment union, minimumenclosingcircle, convex polygon query (in-progress)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| geometry:5 | orthogonalPolygonCoverage (offline, how many polygons contain each query cell) | `013-segment_union.hpp` | simple axis-parallel polygons in either orientation, may overlap each other, and Q cells; polygons covering each cell centre; O((V+Q) log(V+Q)) sweep of vertical edges | https://atcoder.jp/contests/abc211/tasks/abc211_f https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Geometry/Orthogonal_Polygon_Coverage/components/body.inc | adopt | ATCODER abc211_f (read) asks exactly this. Rows 13 and 58 cover rectangles, row 34 disjoint faces only; AtCoder ABC 211 F. |
+| geometry:6+weak:14 | ConvexPolygonQuery: chordMoments (area and centroid of the part cut off by a chord between two vertices) | `015-convex_polygon_query.hpp` | convex polygon, \|x\| <= 1e9; vertices i and j, exact doubled area and the centroid of the piece walked from i to j; O(n) build, O(1) query by prefix moments | https://atcoder.jp/contests/abc472/tasks/abc472_f https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Geometry/Polygon_Chord_Moments.cpp https://github.com/firiexp/library/blob/c2ed521/geometry/polygon/polygon_integral.cpp | adopt | ATCODER abc472_f (read) asks exactly this. prefixArea2 gives the area only; AtCoder ABC 472 F asks the centroid. |
+| geometry:7+weak:9 | maxWeightRectanglePlacement (fixed width and height, weighted points) | `013-segment_union.hpp` | points with signed weights, integer width and height; best sum in [l, l+w) x [b, b+h) with its lower-left corner, the empty choice allowed; O(n log n) sweep and lazy tree | https://yukicoder.me/problems/no/3214 https://atcoder.jp/contests/abc327/tasks/abc327_f https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Geometry/Maximum_Weight_Window/components/body.inc | adopt | YUKI 3214 (read) asks the weighted square and ATCODER abc327_f (read) the unweighted rectangle; scaling one axis turns a rectangle into a square, so both are this operation. maxRectangleOverlap is unweighted and takes rectangles. |
+| geometry:12 | commonTangentsConvexPolygonCircle (ConvexPolygonQuery: circleTangents; inner, outer) | `015-convex_polygon_query.hpp` | CCW convex polygon and a circle strictly outside; the two tangent vertices for inner or outer tangents; O(log n) | https://github.com/wesley-a-leung/Resources/blob/dfb32dd/Content/C++/geometry/2d/Polygon.h | adopt | WLEUNG (file read) has it. Row 15 has tangents from a point only. |
+| geometry:13 | ConvexPolygonQuery: closestPoint (external point) | `015-convex_polygon_query.hpp` | strictly convex CCW polygon and a point; the nearest boundary point (hushuqi: with the distance, the point itself when inside); O(log n) through the tangents | https://github.com/wesley-a-leung/Resources/blob/dfb32dd/Content/C++/geometry/2d/Polygon.h https://github.com/husqqq/hushuqi-algorithm-template/blob/6d37cc7/hushuqi%E7%AE%97%E6%B3%95%E7%AB%9E%E8%B5%9B%E6%A8%A1%E6%9D%BF/include/full/11_3_004.hpp | adopt | WLEUNG (file read) has it. pointDistanceApprox and pointDistance2 return the distance without its witness point. |
+
+## GE06 — 03-Geometry — polygon boolean (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| geometry:16 | polygonCoverageArea (area covered at least k times, simple polygons) | `030-polygon_boolean.hpp` | simple CCW polygons, integer (exact event order) or floating, equal copies weighted; vector of areas covered at least 1, 2, ... times; events on every edge against every other | https://github.com/husqqq/hushuqi-algorithm-template/blob/6d37cc7/hushuqi%E7%AE%97%E6%B3%95%E7%AB%9E%E8%B5%9B%E6%A8%A1%E6%9D%BF/include/full/11_2_011.hpp | omit | backlog: only in husqqq, and no version from before a first AI sign had been public for a year (`09-sources.md`, Scope Matching). Rows 13 and 23 have coverage levels for rectangles and disks; polygonUnionAreaApprox has level 1 only. |
+| geometry:48 | segmentInPolygon (simple polygon, interior and exterior contact) | `030-polygon_boolean.hpp` | simple polygon and a closed segment; whether all of it lies in the closed polygon, touching and running along edges allowed; O(n log n) by testing midpoints between contacts | https://github.com/husqqq/hushuqi-algorithm-template/blob/6d37cc7/hushuqi%E7%AE%97%E6%B3%95%E7%AB%9E%E8%B5%9B%E6%A8%A1%E6%9D%BF/include/full/11_2_003.hpp | omit | backlog: stays; only in husqqq, and no version from before a first AI sign had been public for a year (`09-sources.md`, Scope Matching). Exact match. zawa-tin PolygonAndSegment tests boundary contact only and is no witness. |
+
+## GE07 — 03-Geometry — delaunay (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| geometry:54 | triangulatePoints (point set, non-Delaunay) | `031-delaunay.hpp` | distinct integer points, not all collinear; half-edge mesh of a triangulation of the hull; O(n) after sorting by x | https://github.com/brunodccarvalho/competitive/blob/98617c1/code/geometry/triangulation.hpp | adopt | BRUNOVSKY (file read) has it. Returns from the backlog. Exact match; the backlog source was CGAL only. |
+
+## GE09 — 03-Geometry — manhattan geometry, geometricmst (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| geometry:4 | manhattanAllNearestNeighbours (one point set, each point excluded from its own answer) | `021-manhattan_geometry.hpp` | int32 points; for each the nearest other point in L1 (distance and smallest index), 0 for a repeated point, none for a single point; O(n log n), four sweeps | https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Geometry/Manhattan_Nearest_Neighbors.cpp | omit | backlog: only in reinsirk, whose files are leads (`09-sources.md`, Scope Matching). Row 29 is the two-set form; duplicates.md mentions a one-set sweep of row 21 that its row does not list. AtCoder ABC 283 F. |
+| geometry:46 | toManhattan | `021-manhattan_geometry.hpp` | Chebyshev point back to the original, exact for integers of equal parity (asserted) and for reals; O(1) | https://github.com/husqqq/hushuqi-algorithm-template/blob/6d37cc7/hushuqi%E7%AE%97%E6%B3%95%E7%AB%9E%E8%B5%9B%E6%A8%A1%E6%9D%BF/include/full/11_5_003.hpp | omit | backlog: stays; only in husqqq, and no version from before a first AI sign had been public for a year (`09-sources.md`, Scope Matching). The backlog note said the forward map only was asked; this is the inverse map. |
+
+## GE10 — 03-Geometry — circleunion (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| geometry:15 | polygonCircleUnionArea (union of simple polygons and disks together) | `023-circleunion.hpp` | n CCW simple polygons and m circles; area of the union of all; edge and arc coverage sweep over all pairs, about O(E^2 log E) | https://github.com/wesley-a-leung/Resources/blob/dfb32dd/Content/C++/geometry/2d/Polygon.h | adopt | WLEUNG (file read) has it. Rows 23 and 30 take disks alone or polygons alone. |
+
+## GE15 — 03-Geometry — randomizedlp (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| geometry:20+weak:15 | linearSeparator (two point sets, separating line or none) | `042-randomizedlp.hpp` | n red and m blue integer points, no red equal to a blue; whether a strict separator exists and the red and blue point of the critical tangent; expected O(n+m), randomized incremental, exact | https://github.com/brunodccarvalho/competitive/blob/98617c1/code/geometry/cuts.hpp | adopt | BRUNOVSKY (file read) has it. convexSeparated needs two hulls first; the perceptron of Miscellaneous is iterative. |
+
+## GE16 — 03-Geometry — linearrangement (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| geometry:17 | CircleArrangement (faces, face adjacency graph, face of a point) | `033-linearrangement.hpp` | floating circles; vertical slabs at every critical x, cells joined by DSU; graph of the faces sharing an arc and the face index of a query point; about O(n^3 log n) | https://github.com/noya2ruler/noya2_Library/blob/91736c7/geometry/partition_by_circle.hpp | adopt | NOYA (file read) has it. Row 33 builds line and segment arrangements only; yields the number of regions and shortest crossing counts. |
+
+## GE17 — 03-Geometry — spatial index (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| geometry:10 | KdTree: takeBox, takeDisk (report and remove every point in a rectangle or disk) | `028-spatial_index.hpp` | static int32 points; append the ids of the remaining points in a closed disk or box and delete them; each point is returned once; O(n) worst per call, O(n log n) build | https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Geometry/Kd_Tree_Point_Extractor.cpp | omit | backlog: only in reinsirk, whose files are leads (`09-sources.md`, Scope Matching). For a BFS over near unvisited points (AtCoder AWC 163 E); the row has erase of one point and box only. |
+| geometry:11 | KdTree: boxCount, diskCount | `028-spatial_index.hpp` | static points in D dimensions; how many lie in a closed box (any D) or in a disk (the pruning test asserts D = 2); whole subtrees counted by their bounding box | https://github.com/wery0/CP-library/blob/9f81524/Data%20structures/KD-tree.cpp | adopt | WERY (file read) has it. The row reports a box; counting without listing is absent, and the disk count is in no exact online row. |
+| geometry:52 | BoundingBox: contains | `028-spatial_index.hpp` | closed axis-parallel box and a point (hushuqi, 3D); any dimension and a second box in wery0, as members of its tree; O(D) | https://github.com/husqqq/hushuqi-algorithm-template/blob/6d37cc7/hushuqi%E7%AE%97%E6%B3%95%E7%AB%9E%E8%B5%9B%E6%A8%A1%E6%9D%BF/include/full/11_6_011.hpp | omit | backlog: stays; only in husqqq, and no version from before a first AI sign had been public for a year (`09-sources.md`, Scope Matching). Public in hushuqi. |
+| geometry:55 | KdTree: radius | `028-spatial_index.hpp` | ids of the points in a disk, each removed when returned; or their count | https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Geometry/Kd_Tree_Point_Extractor.cpp https://github.com/wery0/CP-library/blob/9f81524/Data%20structures/KD-tree.cpp | adopt | WERY (file read) has it. Returns from the backlog. wery0 counts the points in the ball, and the entry reports them. |
+| geometry:56 | BoundingBox: intersects | `028-spatial_index.hpp` | two boxes in D dimensions; closed overlap test | https://github.com/wery0/CP-library/blob/9f81524/Data%20structures/KD-tree.cpp | omit | backlog: stays. Closed as the backlog asks, but a private helper of the tree, not an offered operation. |
+
+## GE23 — 03-Geometry — triangle (verified)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| geometry:22 | TriangleApprox: symmedianPoint, brocardPoint, fromTrilinear | `009-triangle.hpp` | triangle vertices (and three trilinear weights); the point as a barycentric combination; O(1) | https://github.com/mattblferrer/competitive-programming/blob/6a4256b/cpp_templates/geometry/geometry.cpp | omit | backlog: only in a project contributor's own library (`09-sources.md`, Scope Matching). Row 9 has the other centres and fromBarycentric, not these. |
+| geometry:23 | cyclicQuadrilateralArea (four side lengths, Brahmagupta) | `009-triangle.hpp` | four sides of a quadrilateral inscribed in a circle; its area; O(1) | https://github.com/mattblferrer/competitive-programming/blob/6a4256b/cpp_templates/geometry/geometry.cpp | omit | backlog: only in a project contributor's own library (`09-sources.md`, Scope Matching). heronAreaApprox takes three sides; no row has the four-side form. |
+| geometry:24 | TriangleApprox: fromSides, fromSas, fromAsa, fromAas (solve a triangle) | `009-triangle.hpp` | three sides, or sides and angles; vertices of such a triangle with one side on the x axis; O(1) | https://github.com/Kazun1998/library_for_python/blob/e57f66b/Geometric/Triangle.py | adopt | KAZUN (file read) has it. Row 9 starts from vertices; no constructor from sides and angles. |
+
+## GE25 — 03-Geometry — polygon distance (in-progress)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| geometry:44 | commonTangents (two convex polygons, outer and inner) | `017-polygon_distance.hpp` | two disjoint CCW convex polygons and a flag; the two inner or the two outer tangents as vertex pairs; O(log n log m). ckiseki walks to one of the outer tangents | https://github.com/wesley-a-leung/Resources/blob/dfb32dd/Content/C++/geometry/2d/Polygon.h https://github.com/OmeletWithoutEgg/ckiseki/blob/fe9bac8/codes/Geometry/oldfiles/convex_hulls_tangent.cpp | adopt | WLEUNG, CKISEKI (file read) has it. Returns from the backlog. Exact match in wesley-a-leung; the backlog line had no contest source. |
+
+## GE27 — 03-Geometry — lattice geometry (in-progress)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| geometry:27 | findLatticePoint (one lattice point of a rational convex polygon or halfplane region) | `019-lattice_geometry.hpp` | convex polygon with rational vertices, or a possibly unbounded region with rational coefficients; a point or none; O(n log G + log G log W), floor sums and bisection | https://github.com/miscalculation53/library/blob/01a8b18/geometry/lattice_points.hpp | omit | backlog: only in miscalculation53, whose files are leads (`09-sources.md`, Scope Matching). Row 19 counts; the witness is only in the backlog as fixed-dimension integerPointLenstra. |
+
+## GE28 — 03-Geometry — convex hull updates (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| geometry:14 | IncrementalHull: pointTangents, circleTangents, hullTangents, closestPoint, lineIntersection, cut (halfplane) | `020-convex_hull_updates.hpp` | hull under online insertion in an ordered set; tangents from a point, circle or second hull, nearest boundary point, chord of a line, in O(log n) (two hulls O(log n log m)); cut amortised | https://github.com/wesley-a-leung/Resources/blob/dfb32dd/Content/C++/geometry/2d/IncrementalConvexHull.h | adopt | WLEUNG (file read) has it. The row answers contains, vertices and area2 only; the static queries of row 15 are not offered on the growing hull. |
+| geometry:45 | IncrementalHull: extreme | `020-convex_hull_updates.hpp` | points inserted online; the hull vertex farthest in a direction, O(log n); miscalculation53 is the same query as linear forms a x + b y with any sign of y | https://github.com/wesley-a-leung/Resources/blob/dfb32dd/Content/C++/geometry/2d/IncrementalConvexHull.h https://github.com/qandori/cp-library/blob/8c2a0e6/geometry/dynamic_convex_hull.hpp https://github.com/miscalculation53/library/blob/01a8b18/convex/convex_hull_trick_dot_product.hpp | adopt | WLEUNG (file read) has it. Returns from the backlog. Exact match; the backlog line had no contest source. |
+
+## GE30 — 03-Geometry — geometric median (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| geometry:2 | l1OriginLineFit (line through the origin, least sum of L1 distances) | `025-geometric_median.hpp` | n int32 points, repeats counted; exact rational slope in [-1, 1] with an axis-swap flag and the exact cost; worst-case O(n) by weighted-median selection in both charts | https://atcoder.jp/contests/abc479/tasks/abc479_g https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Geometry/L1_Origin_Line_Fit/components/body.inc | adopt | ATCODER abc479_g (read) asks exactly this. No row fits a line in L1; AtCoder ABC 479 G. |
+
+## GE31 — 03-Geometry — geometry3d (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| geometry:26 | Affine3Approx: apply, compose, inverse, translation, scaling, rotation (axis), reflection, projection | `026-geometry3d.hpp` | 3 x 3 matrix and a vector; composition and inverse in O(1), factories for each map | https://github.com/wesley-a-leung/Resources/blob/dfb32dd/Content/C++/geometry/3d/AffineTransform3D.h | adopt | WLEUNG (file read) has it. Row 26 has rotations and frames; scaling and general composition are absent. acm.sgu.ru 265. |
+| geometry:34 | tetrahedron insphere (centre and radius) | `026-geometry3d.hpp` | four points of a nondegenerate tetrahedron; incentre weighted by face areas and 3V / S; O(1) | https://github.com/husqqq/hushuqi-algorithm-template/blob/6d37cc7/hushuqi%E7%AE%97%E6%B3%95%E7%AB%9E%E8%B5%9B%E6%A8%A1%E6%9D%BF/include/full/11_6_008.hpp | omit | backlog: only in husqqq, and no version from before a first AI sign had been public for a year (`09-sources.md`, Scope Matching). Row 26 has circumsphere3 only. |
+| geometry:35 | ballVolumeApprox (n dimensions) | `026-geometry3d.hpp` | radius and dimension n >= 0; volume through lgamma; O(1) | https://github.com/husqqq/hushuqi-algorithm-template/blob/6d37cc7/hushuqi%E7%AE%97%E6%B3%95%E7%AB%9E%E8%B5%9B%E6%A8%A1%E6%9D%BF/include/full/11_6_009.hpp | omit | backlog: only in husqqq, and no version from before a first AI sign had been public for a year (`09-sources.md`, Scope Matching). No row has the n-ball volume. |
+| geometry:36 | sphereZoneAreaApprox, sphereZoneVolumeApprox (between two parallel planes) | `026-geometry3d.hpp` | radius and two signed heights from the centre; area of the band and volume of the slab; O(1) | https://github.com/husqqq/hushuqi-algorithm-template/blob/6d37cc7/hushuqi%E7%AE%97%E6%B3%95%E7%AB%9E%E8%B5%9B%E6%A8%A1%E6%9D%BF/include/full/11_6_013.hpp | omit | backlog: only in husqqq, and no version from before a first AI sign had been public for a year (`09-sources.md`, Scope Matching). Row 26 has caps only. |
+| geometry:37 | lineCircleIntersection3Approx (line and a circle in space) | `026-geometry3d.hpp` | line, circle given by centre, normal and radius; 0 to 2 points ordered along the line, in or across the plane; O(1) | https://github.com/husqqq/hushuqi-algorithm-template/blob/6d37cc7/hushuqi%E7%AE%97%E6%B3%95%E7%AB%9E%E8%B5%9B%E6%A8%A1%E6%9D%BF/include/full/11_6_013.hpp | omit | backlog: only in husqqq, and no version from before a first AI sign had been public for a year (`09-sources.md`, Scope Matching). The row intersects a line with a sphere, not with a circle in space. |
+| geometry:38 | Sphere3: inverse, projection onto the sphere, contains (sphere), disjoint | `026-geometry3d.hpp` | a sphere and a point or second sphere; inversion image, radial projection, and strict, touching or no containment and disjointness; O(1) | https://github.com/wesley-a-leung/Resources/blob/dfb32dd/Content/C++/geometry/3d/Sphere3D.h https://github.com/husqqq/hushuqi-algorithm-template/blob/6d37cc7/hushuqi%E7%AE%97%E6%B3%95%E7%AB%9E%E8%B5%9B%E6%A8%A1%E6%9D%BF/include/full/11_6_013.hpp | adopt | WLEUNG (file read) has it. Row 26 and its backlog test points only; circles have inversion and relation in 2D. |
+| geometry:39 | dihedralAngleApprox (signed, unsigned; about an edge) | `026-geometry3d.hpp` | edge direction and two face normals; signed angle in [-pi, pi] around the edge, or its absolute value; O(1) | https://github.com/husqqq/hushuqi-algorithm-template/blob/6d37cc7/hushuqi%E7%AE%97%E6%B3%95%E7%AB%9E%E8%B5%9B%E6%A8%A1%E6%9D%BF/include/full/11_6_015.hpp | omit | backlog: only in husqqq, and no version from before a first AI sign had been public for a year (`09-sources.md`, Scope Matching). angleApprox of two planes gives the acute angle and loses the side. |
+| geometry:40 | boxLineIntersection3 (line, ray, segment; entry and exit) | `026-geometry3d.hpp` | closed axis-parallel box and a parametric line with a parameter range; the clipped range with both points, or none; O(1) slab method | https://github.com/husqqq/hushuqi-algorithm-template/blob/6d37cc7/hushuqi%E7%AE%97%E6%B3%95%E7%AB%9E%E8%B5%9B%E6%A8%A1%E6%9D%BF/include/full/11_6_011.hpp | omit | backlog: only in husqqq, and no version from before a first AI sign had been public for a year (`09-sources.md`, Scope Matching). AabbTree tests this inside its walk; no operation returns the range. |
+| geometry:41 | sphereIntersectsBox3 | `026-geometry3d.hpp` | closed ball and closed axis-parallel box; whether they meet; O(1) by clamping the centre | https://github.com/husqqq/hushuqi-algorithm-template/blob/6d37cc7/hushuqi%E7%AE%97%E6%B3%95%E7%AB%9E%E8%B5%9B%E6%A8%A1%E6%9D%BF/include/full/11_6_011.hpp | omit | backlog: only in husqqq, and no version from before a first AI sign had been public for a year (`09-sources.md`, Scope Matching). No row tests a ball against a box. |
+| geometry:42 | clipPolygonByPlane3, intersectTrianglePlane | `026-geometry3d.hpp` | planar convex polygon and plane: the part on the normal side, O(n); triangle and plane: empty, point, segment or whole triangle with its vertices, O(1) | https://github.com/husqqq/hushuqi-algorithm-template/blob/6d37cc7/hushuqi%E7%AE%97%E6%B3%95%E7%AB%9E%E8%B5%9B%E6%A8%A1%E6%9D%BF/include/full/11_6_012.hpp | omit | backlog: only in husqqq, and no version from before a first AI sign had been public for a year (`09-sources.md`, Scope Matching). The backlog clipPolyhedronByPlane takes a solid; row 26 stops at two and three planes. |
+| geometry:49 | planeSphereIntersectionApprox | `026-geometry3d.hpp` | sphere and plane; circle of intersection (centre, radius, plane normal), radius 0 when tangent, none when apart; O(1) | https://github.com/wesley-a-leung/Resources/blob/dfb32dd/Content/C++/geometry/3d/Sphere3D.h https://github.com/husqqq/hushuqi-algorithm-template/blob/6d37cc7/hushuqi%E7%AE%97%E6%B3%95%E7%AB%9E%E8%B5%9B%E6%A8%A1%E6%9D%BF/include/full/11_6_013.hpp | adopt | WLEUNG (file read) has it. Returns from the backlog. Exact match in two libraries. |
+| geometry:50 | sphereSphereIntersectionApprox | `026-geometry3d.hpp` | two spheres; circle of intersection with its plane, plus apart, contained, tangent and identical; O(1) | https://github.com/wesley-a-leung/Resources/blob/dfb32dd/Content/C++/geometry/3d/Sphere3D.h https://github.com/husqqq/hushuqi-algorithm-template/blob/6d37cc7/hushuqi%E7%AE%97%E6%B3%95%E7%AB%9E%E8%B5%9B%E6%A8%A1%E6%9D%BF/include/full/11_6_013.hpp | adopt | WLEUNG (file read) has it. Returns from the backlog. Exact match in two libraries. |
+| geometry:51 | Sphere3: contains (point), locate | `026-geometry3d.hpp` | sphere and point; 1 inside, 0 on, -1 outside (wesley), closed membership (hushuqi); O(1) | https://github.com/wesley-a-leung/Resources/blob/dfb32dd/Content/C++/geometry/3d/Sphere3D.h https://github.com/husqqq/hushuqi-algorithm-template/blob/6d37cc7/hushuqi%E7%AE%97%E6%B3%95%E7%AB%9E%E8%B5%9B%E6%A8%A1%E6%9D%BF/include/full/11_6_007.hpp | adopt | WLEUNG (file read) has it. Returns from the backlog. Exact match. |
+| geometry:57 | triangularPrismLocate (point above, on or beside a triangle in space) | `026-geometry3d.hpp` | integer triangle and point, \|x\| <= 1e9; side of the point projected along the normal: inside, boundary, outside, or degenerate; exact, O(1) | https://yukicoder.me/problems/no/622 https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Geometry/Integer_Geometry_3D/components/body.inc | adopt | YUKI 622 (read) asks exactly this. A named composition of project and triangleContains3. |
+
+## GE32 — 03-Geometry — point set queries (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| geometry:1 | chordCrossingCounts (offline, chords of a circle by endpoint order) | `029-point_set_queries.hpp` | M chords and Q query chords as label pairs in circle order; for each query the chords crossing it strictly inside, shared endpoints excluded, duplicates counted; O((M+Q) log(M+Q)) by sort and Fenwick | https://atcoder.jp/contests/abc405/tasks/abc405_f https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Geometry/Chord_Crossing_Queries/components/body.inc | adopt | ATCODER abc405_f (read) asks exactly this. No row counts interleaving chords per query; AtCoder ABC 405 F. |
+| geometry:8 | countTrapezoids (among n points) | `029-point_set_queries.hpp` | distinct int32 points, collinear ones allowed; number of 4-subsets forming a nondegenerate trapezoid and a parallelogram; O(n^2 log n) by direction, line and midpoint groups | https://atcoder.jp/contests/abc418/tasks/abc418_e https://leetcode.com/problems/count-number-of-trapezoids-ii/ https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Geometry/Trapezoid_Count.cpp | adopt | ATCODER abc418_e, LEETCODE count-number-of-trapezoids-ii (read) ask this part of what the library file does; row `geometry:8-rest` has the rest. No row counts quadrilaterals of a point set; AtCoder ABC 418 E. |
+| geometry:21+weak:22 | minimumAreaTriangle (three points of a set) | `029-point_set_queries.hpp` | n points; the least doubled area over all triples, with the triple in wesley; collinear triples give 0; O(n^2 log n) by the rotating order of the points | https://github.com/wesley-a-leung/Resources/blob/dfb32dd/Content/C++/geometry/2d/MinTriangleArea.h https://github.com/brunodccarvalho/competitive/blob/98617c1/code/geometry/all_point_pairs.hpp https://github.com/husqqq/hushuqi-algorithm-template/blob/6d37cc7/hushuqi%E7%AE%97%E6%B3%95%E7%AB%9E%E8%B5%9B%E6%A8%A1%E6%9D%BF/include/full/11_3_014.hpp | adopt | WLEUNG, BRUNOVSKY (file read) has it. rotatingSwaps gives the order, no row the answer; the greatest area is an instance of maxAreaInscribedTriangle. |
+| geometry:8-rest | countParallelograms (among n points) | `029-point_set_queries.hpp` | The part of `geometry:8` that its problem does not ask. | https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Geometry/Trapezoid_Count.cpp | omit | backlog: only in reinsirk, whose files are leads (`09-sources.md`, Scope Matching). |
+
+## GE33 — 03-Geometry — pointlocation (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| geometry:18 | polygonNestingForest (disjoint simple polygons, parent of each) | `034-pointlocation.hpp` | vertex list, edges and start offsets of non-touching polygons; the smallest polygon around each, from the edge above and below each vertex; O(V log V) | https://github.com/brunodccarvalho/competitive/blob/98617c1/code/geometry/point_location.hpp | adopt | BRUNOVSKY (file read) has it. No row returns the containment tree. The author's loop bound mixes vertices and polygons, so take the idea, not the code. |
+
+## GE35 — 03-Geometry — constraineddelaunay (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| geometry:19 | constrainedTriangulation (points with fixed non-crossing segments, not Delaunay) | `045-constraineddelaunay.hpp` | distinct integer points and segments that may share endpoints; a triangulation keeping every segment, or only the inside of polygons with holes; O(n log n) sweep, half-edge output | https://github.com/brunodccarvalho/competitive/blob/98617c1/code/geometry/triangulation.hpp | adopt | BRUNOVSKY (file read) has it. Row 45 lists refine; the backlog holds the Delaunay form, which needs more work than any valid triangulation. |
+
+## GE56 — 03-Geometry — point set symmetry (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| geometry:3 | latticeOrientations (quarter turns matching two lattice point sets up to translation) | `065-point_set_symmetry.hpp` | two int64 point lists; every one of the 4 rotations (8 with reflection) that maps source to target after a translation; O(n log n) | https://atcoder.jp/contests/abc218/tasks/abc218_c https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Geometry/Lattice_Shape_Transforms.cpp | adopt | ATCODER abc218_c (read) asks this part of what the library file does; row `geometry:3-rest` has the rest. Row 65 congruent answers yes or no for any angle, without reflections or the list of orientations; AtCoder ABC 218 C. |
+| geometry:3-rest | latticeOrientations (with reflections) | `065-point_set_symmetry.hpp` | The part of `geometry:3` that its problem does not ask. | https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Geometry/Lattice_Shape_Transforms.cpp | omit | backlog: only in reinsirk, whose files are leads (`09-sources.md`, Scope Matching). |
+
+## GE65 — 03-Geometry — polygon mesh processing (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| geometry:43 | meshPlaneSection (closed triangle mesh, loops with area and perimeter) | `074-polygon_mesh_processing.hpp` | vertices, consistently oriented triangles and a plane through no vertex; directed section loops with signed area and perimeter, none when degenerate; O(F log F) | https://github.com/husqqq/hushuqi-algorithm-template/blob/6d37cc7/hushuqi%E7%AE%97%E6%B3%95%E7%AB%9E%E8%B5%9B%E6%A8%A1%E6%9D%BF/include/full/11_6_014.hpp | omit | backlog: only in husqqq, and no version from before a first AI sign had been public for a year (`09-sources.md`, Scope Matching). No row cuts a mesh by a plane. |
+
+## GE71 — 03-Geometry — geometry problems (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| geometry:59 | kochCurveApprox | `080-geometry_problems.hpp` | two endpoints and a depth; the 4^depth + 1 points of the curve; O(4^depth) | https://judge.u-aizu.ac.jp/onlinejudge/description.jsp?id=ALDS1_5_C https://github.com/toyuzuko/cplib/blob/aa3f183/cplib/geometry/floating.py | adopt | AOJ ALDS1_5_C (read) asks exactly this. A one-problem algorithm; no row draws the curve. |
+
+## GR02 — 04-Graphs — shortest path, mst (verified)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| graphs:4 | the vertex of a DAG whose deletion leaves the shortest longest path, with that length | `005-shortest_path.hpp` | DAG; for every vertex the longest path avoiding it, O((n+m) log m) | https://www.luogu.com.cn/problem/P3573 https://github.com/husqqq/hushuqi-algorithm-template/blob/6d37cc7/hushuqi%E7%AE%97%E6%B3%95%E7%AB%9E%E8%B5%9B%E6%A8%A1%E6%9D%BF/include/print/5_1_006.hpp | adopt | LUOGU P3573 (read) asks this part of what the library file does; row `graphs:4-rest` has the rest. POI Rally, a named contest operation; no row has per-vertex deletion for DAG longest paths. |
+| graphs:4-rest | longest path of a DAG after deleting each vertex | `005-shortest_path.hpp` | The part of `graphs:4` that its problem does not ask. | https://github.com/husqqq/hushuqi-algorithm-template/blob/6d37cc7/hushuqi%E7%AE%97%E6%B3%95%E7%AB%9E%E8%B5%9B%E6%A8%A1%E6%9D%BF/include/print/5_1_006.hpp | omit | backlog: only in husqqq, and no version from before a first AI sign had been public for a year (`09-sources.md`, Scope Matching). |
+
+## GR03 — 04-Graphs — lca, scc, bridges articulation, euleriantrail (verified)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| graphs:9 | minimumTrailDecomposition (directed) | `010-euleriantrail.hpp` | digraph; fewest edge-disjoint trails covering each edge exactly once, O(n+m) | https://github.com/miscalculation53/library/blob/01a8b18/flow/path_cover.hpp https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Graph/Eulerian_Trail_Decomposition.cpp | omit | backlog: only in miscalculation53, reinsirk, whose files are leads (`09-sources.md`, Scope Matching). Mirror form of the undirected operation in row 010. |
+| graphs:26 | outdegreeParityOrientation (prescribed parity per vertex) | `009-bridges_articulation.hpp` | undirected multigraph with loops, required parity per vertex; an orientation or nullopt, O(n+m) | https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Graph/Parity_Orientation.cpp | omit | backlog: only in reinsirk, whose files are leads (`09-sources.md`, Scope Matching). The row has the all-even form (`evenOutdegreeOrientation`), which is all AGC035 B asks. |
+| graphs:29 | weighted digraph period (gcd of closed-walk weights, offset class of u to v) | `008-scc.hpp` | digraph with signed weights; per SCC the gcd of closed-walk weights, for u, v in one SCC the residue class of walk weights and a test for a residue mod m | https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Graph/Walk_Weight_Congruence/components/body.inc | omit | backlog: only in reinsirk, whose files are leads (`09-sources.md`, Scope Matching). digraphPeriod counts arcs only; CF 1515G, ABC306G. |
+| graphs:30 | walk weight ranges (least and greatest walk weight, unbounded flag) | `008-scc.hpp` | digraph with signed weights, source; per vertex reachable, unbounded, minimum and maximum walk weight, O(n+m) by SCC potentials | https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Graph/Walk_Weight_Ranges/components/body.inc | omit | backlog: only in reinsirk, whose files are leads (`09-sources.md`, Scope Matching). Unboundedness is one flag for both ends, so a nonzero cycle hides the finite side; bellmanFord costs O(nm). |
+| graphs:39 | implicit complete k-ary tree (heap numbering) | `007-lca.hpp` | 64-bit n; O(1) lca, distance, ancestor and descendant range, O(log n) count of vertices at distance k | https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Graph/Complete_Binary_Tree.cpp https://github.com/wery0/CP-library/blob/9f81524/Algorithms/Distance%20between%20nodes%20in%20full%20binary%20tree.cpp https://github.com/wery0/CP-library/blob/9f81524/Other/Full%20k-ary%20tree%20navigation.cpp | adopt | WERY (file read) has it. Row 007 needs an explicit tree; ABC321E. |
+| graphs:42 | minimumVertexBase (fewest vertices reaching all) | `008-scc.hpp` | digraph; one vertex (smallest index) from each source component, O(n+m) | https://www.luogu.com.cn/problem/P2746 https://github.com/husqqq/hushuqi-algorithm-template/blob/6d37cc7/hushuqi%E7%AE%97%E6%B3%95%E7%AB%9E%E8%B5%9B%E6%A8%A1%E6%9D%BF/include/print/5_10_009.hpp | adopt | LUOGU P2746 (read) asks exactly this. Mirror of attractingComponents (sinks), which joins without a further source. |
+
+## GR04 — 04-Graphs — all pairs shortest path, shortest path advanced (in-progress)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| graphs:16 | minimumOrPath; maximumAndPath | `013-shortest_path_advanced.hpp` | graph, 64-bit edge labels, s, t, directed flag; path of least OR or greatest AND with vertices and edge IDs, O((B+1)(n+m)) by greedy bits from the top | https://atcoder.jp/contests/abc408/tasks/abc408_e https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Graph/Bitwise_Path.cpp | adopt | ATCODER abc408_e (read) asks this: minimumOrPath; maximumAndPath joins as its mirror form. A path objective no shortest-path row has; ABC408E. |
+| graphs:18 | fixed-length walk fold over any semiring | `012-all_pairs_shortest_path.hpp` | digraph, source, k, zero/one/add/multiply; fold over all walks of exactly k arcs to each vertex, O((n+m)k) for k <= n, else O(n^3 log k) | https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Graph/Exact_Length_Walk_Fold.cpp | omit | backlog: only in reinsirk, whose files are leads (`09-sources.md`, Scope Matching). fixedLengthShortestPath and countWalks are its two instances: generalize one to a semiring with a single-source mode, or keep both? |
+| graphs:21 | minimumMetricGraph (least-weight undirected graph with given distances; total weight and edges) | `012-all_pairs_shortest_path.hpp` | n x n distance matrix, unreachable pairs allowed, directed flag; edges and total weight of the unique minimal graph, nullopt when inconsistent, O(n^3) | https://atcoder.jp/contests/arc083/tasks/arc083_b https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Graph/Graph_Metric_Realization.cpp | adopt | ATCODER arc083_b (read) asks this part of what the library file does; row `graphs:21-rest` has the rest. additiveTree and ultrametricTree cover trees only; ARC083B. |
+| graphs:22 | isMetric (triangle-inequality check of a distance matrix, violating triple) | `012-all_pairs_shortest_path.hpp` | as above; nullopt is the failed check | https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Graph/Graph_Metric_Realization.cpp | omit | backlog: stays. Superset without the violating triple, the same gap the backlog already notes for ARC083B. |
+| graphs:25 | palindromic shortest walks (all pairs) | `013-shortest_path_advanced.hpp` | directed or undirected graph with character labels; for every pair the shortest walk spelling a palindrome, with vertices and edge IDs, O((s+1)n^2 + sum m_c^2) | https://atcoder.jp/contests/abc394/tasks/abc394_e https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Graph/Palindromic_Shortest_Paths.cpp | adopt | ATCODER abc394_e (read) asks exactly this. Pair BFS from both ends; no label-constrained shortest path does it; ABC394E, ABC197F. |
+| graphs:31 | constrainedShortestPath with refuelling (resource gained and capped) | `013-shortest_path_advanced.hpp` | arcs spend and gain a resource capped at C, positive time; Pareto labels per vertex and least time arriving with at least r, O(mC log(mC)) | https://atcoder.jp/contests/abc164/tasks/abc164_e https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Graph/Resource_Constrained_Paths.cpp | adopt | ATCODER abc164_e (read) asks exactly this. Row 013 has one budget that only falls; ABC164E, full-tank problems. |
+| graphs:34 | distances in a graph that is a tree plus k edges | `012-all_pairs_shortest_path.hpp` | unweighted undirected graph; distance query in O(k + log n) after O((k+1)(n+m)) | https://atcoder.jp/contests/past202104-open/tasks/past202104_o https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Graph/Near_Tree_Distances/components/body.inc | adopt | ATCODER past202104_o (read) asks exactly this. Known operation (CF 1051F, weighted); no row answers pair queries on sparse near-trees. |
+| weak:11 | gridDistanceQueries (offline point pairs on a weighted grid) | `013-shortest_path_advanced.hpp` | n x m grid with a weight per cell and direction, q pairs; every distance by divide and conquer on the longer side with one shortest path run per separator cell; about nm sqrt(nm) log(nm) + q sqrt(nm) with Dijkstra (the file runs SPFA) | https://github.com/wery0/CP-library/blob/9f81524/Graphs/Offline%20shortest%20path%20queries%20on%20grid.cpp | adopt | WERY (file read) has it. No row answers many distance pairs on a grid (Luogu P3350); gridBfs has one source. |
+| graphs:21-rest | minimumMetricGraph (directed) | `012-all_pairs_shortest_path.hpp` | The part of `graphs:21` that its problem does not ask. | https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Graph/Graph_Metric_Realization.cpp | omit | backlog: only in reinsirk, whose files are leads (`09-sources.md`, Scope Matching). |
+
+## GR05 — 04-Graphs — tree algorithms, hld (in-progress)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| graphs:28 | partition of a forest into trees of diameter at most r (fewest cuts) | `014-tree_algorithms.hpp` | unweighted forest, r; fewest components and the cut edges, greedy from the leaves, O(n) | https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Graph/Tree_Diameter_Partition.cpp | omit | backlog: only in reinsirk, whose files are leads (`09-sources.md`, Scope Matching). No bounded-diameter partition in any row; ARC116E is its search dual. |
+| graphs:36 | maximum-distance permutation of an unweighted tree (value, witness, count) | `014-tree_algorithms.hpp` | weighted tree; maximum of sum dist(v, p(v)), one permutation in O(n), number of optimal permutations in O(n^2) | https://atcoder.jp/contests/arc087/tasks/arc087_d https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Graph/Tree_Permutation_Distance.cpp | adopt | ATCODER arc087_d (read) asks this part of what the library file does; row `graphs:36-rest` has the rest. Centroid argument, no row names it; ARC087F. |
+| graphs:38 | vertexAtDistance (a vertex at distance k from v) | `014-tree_algorithms.hpp` | unweighted forest; any vertex at distance k from v or -1, O(log n), by walking toward the farther diameter end | https://atcoder.jp/contests/abc267/tasks/abc267_f https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Graph/Tree_Distance_Layers/components/body.inc | adopt | ATCODER abc267_f (read) asks exactly this. One call over TreeEccentricities and pathKth, but a contest catalog asks it by name; ABC267F. |
+| graphs:40 | bitwise AND, OR and XOR over all tree paths (sum over all pairs) | `014-tree_algorithms.hpp` | forest with 64-bit edge labels; per bit the number of pairs whose path AND, OR or XOR has it, O((B+1)(n+m)) | https://yukicoder.me/problems/no/1843 https://atcoder.jp/contests/abc201/tasks/abc201_e https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Graph/Tree_Path_Bitwise_Counts.cpp | adopt | YUKI 1843, ATCODER abc201_e (read) ask this: the sum over all pairs of the path AND and of the path XOR; OR joins as the mirror form of AND. pathMinimumSumAllPairs covers min and max only. |
+| graphs:47 | caterpillar decomposition (path neighbourhood as ranges) | `015-hld.hpp` | rooted tree; an order in which a path together with all its neighbours is O(log n) ranges | https://github.com/SSerxhs/SSerxhs-ICPC-library/blob/4ef733e/code/%E5%9B%BE%E8%AE%BA/%E6%A0%91%E4%B8%8A%E9%97%AE%E9%A2%98/%E6%AF%9B%E6%AF%9B%E8%99%AB%E5%89%96%E5%88%86.cpp | adopt | SSERXHS (file read) had it before its first AI sign. 毛毛虫剖分; HLD orders do not make path neighbourhoods contiguous, and no row names it. |
+| graphs:57 | distinct colours per subtree with vertex updates | `014-tree_algorithms.hpp` | rooted forest, one value per vertex; number of distinct values in a subtree, recolour, O(log V) | https://github.com/wesley-a-leung/Resources/blob/dfb32dd/Content/C++/graph/queries/CountDistinctSubtreeUpdates.h | adopt | WLEUNG (file read) has it. LCA cancellation over the Euler order; CSES Distinct Colors, DMOJ dmopc20c1p5. |
+| weak:2 | forestEqualPathPartition (vertex-disjoint paths of exactly k vertices, or none) | `014-tree_algorithms.hpp` | A forest and k >= 1; the vertex sequence of every path, or none; bottom-up remainders, O(n + m) (ABC397 E) | https://atcoder.jp/contests/abc397/tasks/abc397_e https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Graph/Equal_Tree_Path_Partition.cpp | adopt | ATCODER abc397_e (read) asks exactly this. Neither the path covers nor treeBlockPartition fix the path size. |
+| weak:5 | treeSubsetMedianCount (sum over k-subsets of the number of median vertices) | `014-tree_algorithms.hpp` | Tree with an optional mask of selectable vertices; for given k, the number of vertices minimising the distance sum, added over all k-subsets, in a ring with a binomial callback; O(n) build, O(e - k) per even k, O(1) per odd k | https://yukicoder.me/problems/no/3834 https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Graph/Tree_Subset_Medians.cpp | adopt | YUKI 3834 (read) asks exactly this. No row counts medians over subsets (yukicoder 3834). |
+| graphs:36-rest | maximum-distance permutation of a weighted tree | `014-tree_algorithms.hpp` | The part of `graphs:36` that its problem does not ask. | https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Graph/Tree_Permutation_Distance.cpp | omit | backlog: only in reinsirk, whose files are leads (`09-sources.md`, Scope Matching). |
+
+## GR06 — 04-Graphs — centroiddecomposition, treeisomorphism (in-progress)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| graphs:10 | shallowest tree decomposition (optimal vertex ranking) | `016-centroiddecomposition.hpp` | forest; decomposition tree of minimum height with parent, depth and label, O(n) | https://github.com/brunodccarvalho/competitive/blob/98617c1/code/graphs/shallow_decomposition.hpp https://github.com/imsuck/library/blob/86a494a/graph/shallowest_decomposition.hpp https://github.com/jaaguptamme/data-structures/blob/9f2a059/Tree/MadalaimK%C3%B5dundamine.cpp | adopt | BRUNOVSKY, imsuck/library, JAAGUP (file read) has it. Optimal height, which the centroid tree does not guarantee; no row names it. |
+| graphs:46 | unicyclic graph isomorphism (canonical form) | `017-treeisomorphism.hpp` | connected graph with n vertices and n edges; canonical vector, equal exactly for isomorphic graphs: AHU ids of the hanging trees, least rotation over both directions | https://github.com/SSerxhs/SSerxhs-ICPC-library/blob/4ef733e/code/%E5%9B%BE%E8%AE%BA/%E6%A0%91%E4%B8%8A%E9%97%AE%E9%A2%98/%28%E5%9F%BA%E7%8E%AF%29%E6%A0%91%E5%93%88%E5%B8%8C.cpp https://github.com/husqqq/hushuqi-algorithm-template/blob/6d37cc7/hushuqi%E7%AE%97%E6%B3%95%E7%AB%9E%E8%B5%9B%E6%A8%A1%E6%9D%BF/include/print/6_1_008.hpp | adopt | SSERXHS (file read) had it before its first AI sign. Row 017 covers trees only. |
+
+## GR07 — 04-Graphs — twosat (in-progress)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| graphs:44 | TwoSat::answerLexicographic | `018-twosat.hpp` | n variables, two-literal clauses; lexicographically smallest assignment or none, O(n(n+m)) | https://github.com/husqqq/hushuqi-algorithm-template/blob/6d37cc7/hushuqi%E7%AE%97%E6%B3%95%E7%AB%9E%E8%B5%9B%E6%A8%A1%E6%9D%BF/include/print/5_4_003.hpp | omit | backlog: stays; only in husqqq, and no version from before a first AI sign had been public for a year (`09-sources.md`, Scope Matching). Omission reason: "no catalog provides it"; this catalog does. Also answers the Open Question on HDU 1814. |
+
+## GR09 — 04-Graphs — min cost flow (in-progress)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| graphs:13 | addConvexEdge with a callable marginal cost | `020-min_cost_flow.hpp` | arc (u, v, cap, F) with F the nondecreasing marginal cost of each unit; augments unit by unit | https://github.com/dr0gsk0l/library/blob/967769a/flow/NondecreasingMCF.cpp | omit | Another form of an operation the row has. Pieces of one unit passed to `addConvexEdge` give the same edge, and `04-Graphs/Docs/00-notes.md` already leaves out convex costs given by a callable. |
+
+## GR10 — 04-Graphs — matching bipartite, assignment (in-progress)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| graphs:3 | minimumWeightBipartiteVertexCover / maximumWeightBipartiteIndependentSet | `021-matching_bipartite.hpp` | bipartite graph with nonnegative vertex weights; total weight and the chosen vertices of both sides, by one min cut | https://github.com/soryuusi0219/compro/blob/697b255/library/graph/bipartite_weighted_matching.hpp | omit | backlog: only in soryuusi0219, whose files are leads (`09-sources.md`, Scope Matching). Row 021 covers the unweighted cover and independent set only; vertex weights are a wider domain. |
+
+## GR12 — 04-Graphs — dynamic connectivity, blockcuttree (in-progress)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| graphs:51 | IncrementalBridgeConnectivity with undo | `026-dynamic_connectivity.hpp` | addEdge, undo of the last edge, bridge count, twoEdgeConnected, O(log V) amortized by link-cut tree | https://github.com/wesley-a-leung/Resources/blob/dfb32dd/Content/C++/graph/components/IncrementalBridgesUndo.h | adopt | WLEUNG (file read) has it. Row 026's structure only adds; undo enables offline deletion (CF gym 100551D). |
+| graphs:52 | partially persistent two-edge connectivity | `026-dynamic_connectivity.hpp` | edge list in order; for any prefix: same component, its size, bridge count; first prefix joining u and v, O(log V log E) | https://github.com/wesley-a-leung/Resources/blob/dfb32dd/Content/C++/graph/components/PartiallyPersistentIncrementalBridges.h | adopt | WLEUNG (file read) has it. rangeEdgeComponentCount and IncrementalBridgeConnectivity answer no past versions. |
+| graphs:54 | OfflineDynamicConnectivity with group potentials | `026-dynamic_connectivity.hpp` | toggled edges carrying a difference in an abelian group; callback with the potential DSU at each snapshot, O(m log m log n) | https://github.com/HyunjaeLee/Algorithms/blob/e8238f1/graph/potentialized_offline_dynamic_connectivity.hpp | ask | HYUNJAE (file read) has it; see Open Questions. `04-Graphs/Docs/00-notes.md` leaves out XOR-path presets as callbacks over a weighted DSU. A library now names the form with differences in any abelian group: does it join? |
+
+## GR14 — 04-Graphs — gomoryhutree, stoerwagner (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| graphs:2 | haoOrlin (directed global min cut) | `047-stoerwagner.hpp` | n >= 2, arcs with nonnegative capacities; value and source side of the directed global minimum cut, by 2(n-1) max flows | https://github.com/husqqq/hushuqi-algorithm-template/blob/6d37cc7/hushuqi%E7%AE%97%E6%B3%95%E7%AB%9E%E8%B5%9B%E6%A8%A1%E6%9D%BF/include/print/5_8_014.hpp | omit | backlog: stays; only in husqqq, whose files are leads (`09-sources.md`, Scope Matching). Backlog operation with the same input and output; the library's algorithm is the slower repeated max flow, Hao-Orlin stays the better implementation. |
+
+## GR15 — 04-Graphs — matroidintersection (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| graphs:15 | matroidPartition with lower and upper class sizes | `048-matroidintersection.hpp` | one matroid and size bounds per class; partition into independent classes meeting the bounds | https://github.com/brunodccarvalho/competitive/blob/98617c1/code/linear/matroids/matroid_partitioning.hpp | ask | BRUNOVSKY (file read) has it; see Open Questions. Is a size-bounded partition its own operation, or an option of matroidPartition? |
+| math:38 | XorTwoIndependentSets (largest union of two XOR-independent sets, online) | `048-matroidintersection.hpp` | Stream of 64-bit vectors; insert reports whether the maximum grew, groups() gives the two index sets; n inserts in O(n W + W^3) | https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Math/Xor_Two_Independent_Sets.cpp | omit | backlog: only in reinsirk, whose files are leads (`09-sources.md`, Scope Matching). matroidUnion already answers it, slower and offline; does the fast incremental GF(2) form earn a row in 02/062? |
+
+## GR17 — 04-Graphs — treedecomposition (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| misc:28 | variableElimination (sum of finite-domain tables) | `050-treedecomposition.hpp` | variables with finite domains and cost tables over small scopes; minimum or maximum of the total with an assignment; exponential in the elimination width | https://github.com/toyuzuko/cplib/blob/aa3f183/cplib/optimization/elimination.py | omit | backlog: only in toyuzuko, whose files are leads (`09-sources.md`, Scope Matching). TreeDecompositionDp gives callbacks on bags; this takes the tables and does the join, forget and witness. |
+
+## GR18 — 04-Graphs — lct, sensitivity analysis (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| graphs:17 | replacementPaths (unweighted, directed or undirected, every edge) | `052-sensitivity_analysis.hpp` | unweighted graph, s, t; s-t distance after deleting each edge, -1 when cut; BFS reruns only for the b edges alone on their distance layer, O((b+1)(n+m)) | https://atcoder.jp/contests/abc218/tasks/abc218_f https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Graph/Edge_Removal_Distances.cpp | adopt | ATCODER abc218_f (read) asks exactly this. Row 052 takes undirected graphs with positive weights only; directed graphs are a wider domain. |
+
+## GR19 — 04-Graphs — graph counting (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| graphs:19 | forest vertex subsets by number of induced components | `053-graph_counting.hpp` | forest, optional take/omit weight per vertex, ring T; for each k the weighted count of subsets inducing k components, O(n^2) | https://atcoder.jp/contests/abc287/tasks/abc287_f https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Graph/Forest_Subset_Components.cpp | adopt | ATCODER abc287_f (read) asks this part of what the library file does; row `graphs:19-rest` has the rest. countConnectedSubgraphs and countIndependentSets do not give this distribution; ABC287F. |
+| graphs:19-rest | forest vertex subsets by number of induced components (take and omit weights per vertex) | `053-graph_counting.hpp` | The part of `graphs:19` that its problem does not ask. | https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Graph/Forest_Subset_Components.cpp | omit | backlog: only in reinsirk, whose files are leads (`09-sources.md`, Scope Matching). |
+
+## GR21 — 04-Graphs — temporal graph (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| weak:3 | subsequenceShortestPaths (edges used as a subsequence of a given schedule) | `055-temporal_graph.hpp` | Directed weighted edges (negative allowed), a sequence of edge ids and a source; all distances and the path with schedule positions; one pass, O(n + m + q) (ABC271 E) | https://atcoder.jp/contests/abc271/tasks/abc271_e https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Graph/Subsequence_Shortest_Paths.cpp | adopt | ATCODER abc271_e (read) asks exactly this. earliestArrival minimises arrival time; this minimises total weight under an order constraint. |
+
+## GR26 — 04-Graphs — functionalgraph (verified)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| graphs:55 | FunctionalGraphFold with updates | `011-functionalgraph.hpp` | fixed functional graph with vertex values; point set, action on every visit of a k-step walk, fold of k steps, first failing step, O(log^2 n + log k) | https://github.com/kemuniku/cplib/blob/fc8f17f/src/cplib/graph/functional_graph_with_lazy_op.nim https://github.com/kemuniku/cplib/blob/fc8f17f/src/cplib/graph/functional_graph_with_op.nim | omit | backlog: only in kemuniku, whose files are leads (`09-sources.md`, Scope Matching). Row 011's fold is static: no point set, no action on the visited vertices. |
+
+## GR28 — 04-Graphs — path cover (in-progress)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| graphs:8 | dagMinimumEdgePathCover | `031-path_cover.hpp` | DAG; fewest paths covering every edge at least once, with the paths; the walk version for any digraph gives the size only | https://www.luogu.com.cn/problem/P4843 https://github.com/miscalculation53/library/blob/01a8b18/flow/path_cover.hpp | adopt | LUOGU P4843 (read) asks the number of paths, and the operation adds the paths themselves. The row covers vertices only. |
+
+## GR39 — 04-Graphs — graph decomposition (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| weak:4 | weightedCoreNumbers (least possible greatest deletion cost, with the order) | `042-graph_decomposition.hpp` | Undirected graph with nonnegative vertex weights; core value of each vertex, deletion order and the minimised maximum deletion cost; O((n + m) log n) (ABC267 E) | https://atcoder.jp/contests/abc267/tasks/abc267_e https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Graph/Core_Decomposition.cpp | adopt | ATCODER abc267_e (read) asks this part of what the library file does; row `weak:4-rest` has the rest. coreNumbers and degeneracyOrdering count neighbours only. |
+| weak:4-rest | weightedCoreNumbers (core value of every vertex) | `042-graph_decomposition.hpp` | The part of `weak:4` that its problem does not ask. | https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Graph/Core_Decomposition.cpp | omit | backlog: only in reinsirk, whose files are leads (`09-sources.md`, Scope Matching). |
+
+## GR43 — 04-Graphs — planarity (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| graphs:43 | planarity of a Hamiltonian cycle plus chords (chord sides) | `062-planarity.hpp` | cycle 0..n-1 and m chords; inside or outside for each chord, or none, O(m^2) by 2-SAT or bipartite test | http://poj.org/problem?id=3207 https://www.luogu.com.cn/problem/P3209 https://github.com/husqqq/hushuqi-algorithm-template/blob/6d37cc7/hushuqi%E7%AE%97%E6%B3%95%E7%AB%9E%E8%B5%9B%E6%A8%A1%E6%9D%BF/include/print/5_10_016.hpp | adopt | POJ 3207, LUOGU P3209 (read) ask exactly this. lighter: about 30 lines over row 018 against a full planarity test; POJ 3207, HNOI2010. |
+| weak:20 | schnyderWoods (maximal planar graph: three-tree realizer and the (n − 2) × (n − 2) grid drawing) | `062-planarity.hpp` | Maximal planar graph given with a straight-line drawing (vertex coordinates), edges; a label 0, 1 or 2 per edge, the three trees; canonical removal order, O(n log n) from the angular sort | https://github.com/soryuusi0219/compro/blob/697b255/misc/experiments/Schnyder.cpp | omit | backlog: stays. Realizer only, from a given drawing instead of the graph, and no grid coordinates; the file lies under misc/experiments. |
+
+## GR48 — 04-Graphs — coloring exact (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| graphs:45 | chromaticNumber (branch and bound, DSATUR) | `067-coloring_exact.hpp` | graph with n <= 64 as bitsets; least number of colours and a colouring, exponential worst case | https://github.com/husqqq/hushuqi-algorithm-template/blob/6d37cc7/hushuqi%E7%AE%97%E6%B3%95%E7%AB%9E%E8%B5%9B%E6%A8%A1%E6%9D%BF/include/print/5_10_008.hpp | omit | backlog: only in husqqq, and no version from before a first AI sign had been public for a year (`09-sources.md`, Scope Matching). wider: row 067's subset DP needs 2^n memory, so it stops near n = 25; also gives the witness. |
+
+## GR49 — 04-Graphs — cycle enumeration (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| graphs:37 | shortest odd cycle (undirected) | `068-cycle_enumeration.hpp` | undirected multigraph; vertices of a shortest odd simple cycle or empty, O(n(n+m)) by parity BFS | https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Graph/Shortest_Odd_Cycle.cpp | omit | backlog: only in reinsirk, whose files are leads (`09-sources.md`, Scope Matching). Row 068 has girth, findEvenCycle and a directed odd cycle without minimality. |
+
+## GR50 — 04-Graphs — tjoin (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| graphs:1 | directedChinesePostman (imbalance min-cost flow) | `069-tjoin.hpp` | digraph with nonnegative weights; cost and edge multiplicities (nullopt when the edges do not lie in one SCC), solve_tour(start) gives the closed walk; min-cost flow over degree imbalances | https://github.com/qandori/cp-library/blob/8c2a0e6/graph/directed_chinese_postman.hpp https://github.com/brunodccarvalho/competitive/blob/98617c1/code/flow/classical.hpp | adopt | BRUNOVSKY (file read) has it. Returns from the backlog. Backlog operation, same input, output and domain; reconstruction included. |
+
+## GR52 — 04-Graphs — dynamicmst (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| graphs:53 | incrementalMinimumSpanningForest with undo | `071-dynamicmst.hpp` | addEdge, undo of the last edge, current weight and edges, O(log V) amortized by link-cut tree | https://github.com/wesley-a-leung/Resources/blob/dfb32dd/Content/C++/graph/minimumspanningtree/IncrementalMSTUndo.h | adopt | WLEUNG (file read) has it. Row 071's incremental forest has no rollback; DMOJ ccoprep4p3. |
+
+## GR54 — 04-Graphs — hamiltonian (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| graphs:58 | hamiltonianPathPosa (randomized path in large sparse graphs, undirected or directed) | `073-hamiltonian.hpp` | n and edges, step budget; a Hamiltonian path or empty after random link-cut exchanges, no guarantee | https://github.com/wery0/CP-library/blob/9f81524/Graphs/Fast%20hamiltonian%20path%20%26%20cycle%20%28directed%29.cpp | adopt | WERY (file read) has it. Returns from the backlog. Same task as the entry, with link-cut exchanges instead of rotations and a directed form; no guarantee. The row has exponential DP, degree conditions and grids only. |
+| graphs:60 | shortest Hamiltonian cycle and path, lexicographically smallest | `073-hamiltonian.hpp` | matrix with missing edges; least length and the smallest optimal order, O(2^n n^2) | https://github.com/wery0/CP-library/blob/9f81524/Graphs/Shortest%20lex%20min%20hamiltonian%20cycle.cpp | ask | WERY (file read) has it; see Open Questions. Should travelingSalesman and minimumHamiltonianPath promise the lexicographically smallest optimum, which costs one backward DP? |
+
+## GR58 — 04-Graphs — implicit graph (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| graphs:23 | gridBfs with unlimited straight moves (rook or bishop slides) | `043-implicit_graph.hpp` | grid with walls, start, orthogonal or diagonal axes; fewest slides to every cell, O(HW) by BFS over maximal segments | https://atcoder.jp/contests/abc246/tasks/abc246_e https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Graph/Grid_Slide_Distances/components/body.inc | adopt | ATCODER abc246_e (read) asks this: diagonal slides; orthogonal ones join as their mirror form. gridBfs with any move set costs O(HW(H+W)) here; segment BFS is linear. |
+| graphs:24 | gridBfs with moves of at most K cells in a line | `043-implicit_graph.hpp` | grid with walls, start, K; fewest moves to every cell, O(HW alpha) by deleting visited cells from row and column successor DSUs | https://atcoder.jp/contests/abc170/tasks/abc170_f https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Graph/Grid_Stride_Distances.cpp | adopt | ATCODER abc170_f (read) asks exactly this. gridBfs would cost O(HW K); CF 877D, ABC170F. |
+| graphs:32 | lcm minimum spanning tree | `043-implicit_graph.hpp` | positive labels; MST of the complete graph with lcm weights, O(A log^2 A), candidates joined to the least multiple of each divisor | https://yukicoder.me/problems/no/3827 https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Graph/LCM_Spanning_Tree/components/body.inc | adopt | YUKI 3827 (read) asks exactly this. Row 043's implicitBoruvka has no lcm oracle; sibling of the filed XOR minimum spanning tree. |
+| weak:7 | complementShortestPathCounts (number of shortest paths in the complement graph, modular) | `043-implicit_graph.hpp` | Undirected graph given by its non-edges, a source and any modulus; distance, parent and number of shortest paths; layer totals minus the invalid predecessors, O(n + m) (ABC319 G) | https://atcoder.jp/contests/abc319/tasks/abc319_g https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Graph/Complement_Shortest_Paths.cpp | adopt | ATCODER abc319_g (read) asks exactly this. complementBfs and complementShortestPath return no counts, and countShortestPaths needs the edges listed. |
+
+## GR65 — 04-Graphs — graph connectivity (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| graphs:14 | minimumCutLattice (all minimum s-t cuts as a DAG) | `045-graph_connectivity.hpp` | flow network after max flow; component per vertex, closure DAG, sides forced to s, t or free, minimal and maximal source side | https://github.com/soryuusi0219/compro/blob/697b255/library/graph/minimum_cut_lattice.hpp | omit | backlog: only in soryuusi0219, whose files are leads (`09-sources.md`, Scope Matching). Should the Picard-Queyranne DAG be a public result beside allMinimumEdgeCuts, or stay its internal step? |
+
+## GR66 — 04-Graphs — skew symmetric flow (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| graphs:27 | generalBMatchingWeighted (maximum weight, edge capacities) | `082-skew_symmetric_flow.hpp` | tree, degree bound per vertex, signed weights; maximum weight and chosen edges, O(n) | https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Graph/Tree_B_Matching.cpp | omit | backlog: stays. Trees and unit edge capacity only; could be its own tree operation in row 014 (ABC259F). |
+
+## GR68 — 04-Graphs — dynamictreedp (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| graphs:41 | dynamic monochromatic component on a two-coloured tree | `084-dynamictreedp.hpp` | static tree with vertex colours 0/1 and weights; recolour, reweight, sum of the monochromatic component of v, O(log n) | https://atcoder.jp/contests/abc460/tasks/abc460_g https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Graph/Dynamic_Color_Component_Sum/components/header.inc | adopt | ATCODER abc460_g (read) asks exactly this. SPOJ QTREE6 and QTREE7; neither row 051 nor row 084 names recolouring. |
+
+## GR71 — 04-Graphs — feedback set (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| graphs:59 | minimumFeedbackVertexSet (subset DP) | `086-feedback_set.hpp` | digraph on N vertices; the size only, by enumerating subsets in order of size with a Kahn check, O(2^N N^2) | https://github.com/brunodccarvalho/competitive/blob/98617c1/code/algo/dynamic_programming.hpp | adopt | BRUNOVSKY (file read) has it. Returns from the backlog. It returns the size, and the entry adds the removed set as its witness. |
+
+## GR81 — 04-Graphs — graph problems (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| graphs:20 | distance-two colouring of a forest (number of colourings with k colours) | `095-graph_problems.hpp` | forest; colouring with max degree + 1 colours where vertices at distance 1 or 2 differ, and the number of such colourings with k colours, O(n) | https://atcoder.jp/contests/abc133/tasks/abc133_e https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Graph/Forest_Coloring.cpp | adopt | ATCODER abc133_e (read) asks this part of what the library file does; row `graphs:20-rest` has the rest. L(1,1) colouring; no row has it. The class's edge colouring is owned by bipartite edge colouring; ABC133E. |
+| graphs:33 | neighbourhood assignment and active-neighbour sums (degree threshold) | `095-graph_problems.hpp` | undirected graph; assign a value to all neighbours of v in O(1+B), point get in O(1+m/B) | https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Graph/Neighborhood_Assignment.cpp https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Graph/Dynamic_Edge_Products.cpp | omit | backlog: only in reinsirk, whose files are leads (`09-sources.md`, Scope Matching). The sqrt(m) heavy-vertex technique on graph neighbourhoods has no row. |
+| weak:6 | orientTreeWalks (directions maximising the used edge directions, witness) | `095-graph_problems.hpp` | Tree and m vertex pairs; directs each path so that the sum over edges of the number of used directions (0 to 2) is maximum, sum of min(2, load), with the flips; O(n + m) (AGC025 E) | https://atcoder.jp/contests/agc025/tasks/agc025_e https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Graph/Tree_Walk_Orientation.cpp | adopt | ATCODER agc025_e (read) asks exactly this. No row orients tree paths; the row 009 orientations act on edges of a graph. |
+| graphs:20-rest | distance-two colouring of a forest (one colouring with maximum degree + 1 colours) | `095-graph_problems.hpp` | The part of `graphs:20` that its problem does not ask. | https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Graph/Forest_Coloring.cpp | omit | backlog: only in reinsirk, whose files are leads (`09-sources.md`, Scope Matching). |
+
+## GR82 — 04-Graphs — flow problems (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| graphs:5 | baseball elimination | `096-flow_problems.hpp` | wins, remaining games (u,v,count), team k, strict flag; the eliminating set or a win assignment, by max flow | https://github.com/brunodccarvalho/competitive/blob/98617c1/code/flow/classical.hpp | adopt | BRUNOVSKY (file read) has it. Textbook flow application (Princeton, Kattis); not named in any row. |
+| graphs:6 | matrix rounding (entries, row and column sums) | `096-flow_problems.hpp` | real matrix; integer matrix with every entry, row sum and column sum rounded down or up, by feasible circulation | https://github.com/brunodccarvalho/competitive/blob/98617c1/code/flow/classical.hpp | adopt | BRUNOVSKY (file read) has it. Named flow application; not named in any row. |
+| graphs:7 | min-cost LP with consecutive-ones columns | `096-flow_problems.hpp` | LP whose columns have consecutive ones, >=/<= rows, variable bounds; optimum by min-cost circulation | https://github.com/brunodccarvalho/competitive/blob/98617c1/code/flow/classical.hpp | adopt | BRUNOVSKY (file read) has it. shift-scheduling family (employment_scheduling is a special case); not named in any row. |
+
+## MA01 — 05-Mathematics — mod arithmetic, search algorithms, equation solvers (verified)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| ds:48 | constantRuns (function whose equal values are contiguous) | `002-search_algorithms.hpp` | oracle f on [L, R] whose equal values are contiguous, not necessarily monotone; every maximal run by halving; at most sum of log run length calls | https://github.com/wery0/CP-library/blob/9f81524/Algorithms/Segments%20of%20equal%20elements%20when%20equal%20elements%20connected.cpp | adopt | WERY (file read) has it. Notes give row 2 search for monotone ConstantIntervals; the contiguous nonmonotone case needs this recursion. |
+| math:13 | solveDioMinAbsSum (a, b > 0 and c = gcd(a, b); a x + b y = c minimizing \|x\| + \|y\|) | `003-equation_solvers.hpp` | Any integers a, b, c, zeros included; (True, x, y) of least \|x\| + \|y\|, ties prefer x <= y, or no solution; O(log min(\|a\|, \|b\|)) | https://judge.u-aizu.ac.jp/onlinejudge/description.jsp?id=NTL_1_E https://github.com/toyuzuko/cplib/blob/aa3f183/cplib/mathematics/arithmetic.py | adopt | AOJ NTL_1_E (read) asks this part of what the library file does; row `math:13-rest` has the rest. solveDioMinLinear minimizes a linear p x + q y; the absolute sum (UVa 10104 style) is not linear. |
+| misc:18 | minimizePeriodicFunction (cyclic unimodal function) | `002-search_algorithms.hpp` | f of period n that falls then rises once per period; position of the minimum in O(log n) evaluations (sirkit: some local minimum and maximum of any cyclic sequence) | https://github.com/sotanishy/cp-library-cpp/blob/1175ff8/misc/min_periodic_function.hpp https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Algorithm/Extremum_Search.cpp https://github.com/OmeletWithoutEgg/ckiseki/blob/fe9bac8/codes/Geometry/CyclicTS.cpp | adopt | sotanishy/cp-library-cpp, CKISEKI (file read) has it. fibSearch and ternSearch need a unimodal interval; findPeak is not cyclic. |
+| math:13-rest | solveDioMinAbsSum (any a, b, c) | `003-equation_solvers.hpp` | The part of `math:13` that its problem does not ask. | https://github.com/toyuzuko/cplib/blob/aa3f183/cplib/mathematics/arithmetic.py | omit | backlog: only in toyuzuko, and no version from before a first AI sign had been public for a year (`09-sources.md`, Scope Matching). |
+
+## MA03 — 05-Mathematics — primality factorization (in-progress)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| math:4 | randomPrime (uniform in a range or of a given bit length) | `007-primality_factorization.hpp` | Inclusive integer range; uniform prime by rejection sampling with a primality test; asserts that a short range (<= 1500 values) holds a prime | https://github.com/kemuniku/cplib/blob/fc8f17f/src/cplib/utils/random_helper.nim | adopt | KEMUNIKU (file read) had it before its first AI sign. Returns from the backlog. Range form exact; a bit length is the range [2^(b-1), 2^b). Also backlog 08-Python/027-randomized.py. |
+| math:12 | highlyCompositeNumbers (every one up to N) | `007-primality_factorization.hpp` | N; every highly composite number <= N with its divisor count and exponent vector, in increasing order; heap over products with non-increasing exponents, pruned | https://github.com/Kazun1998/library_for_python/blob/e57f66b/Integer/Divisors.py | adopt | KAZUN (file read) has it. maxDivisorCount answers one N. Misuki743 enumerates only the candidates (non-increasing exponents). |
+
+## MA06 — 05-Mathematics — convolution (verified)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| math:8 | orderedConvolution (c_k = sum of a_i b_j over i < j, i + j = k) | `013-convolution.hpp` | Two sequences over any type its convolution accepts; result of length n+m-1; divide and conquer on the index, O(n log^2 n) | https://github.com/qandori/cp-library/blob/8c2a0e6/convolution/ordered_convolution.hpp https://github.com/qandori/cp-library/blob/8c2a0e6/convolution/ordered_convolution_light.hpp | omit | backlog: only in qandori, and no version from before a first AI sign had been public for a year (`09-sources.md`, Scope Matching). No row restricts the index order; for a != b the symmetric formula does not apply. |
+
+## MA07 — 05-Mathematics — polynomial algorithms, linear recurrence (in-progress)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| math:18 | weightedTaylorShifts (sum of w_i f(x - i), i = 0..m) | `014-polynomial_algorithms.hpp` | Polynomial f with n coefficients, m pairs (shift, weight); the coefficients of the sum; weighted power sums and one product; modulus 998244353, O((n+m) log^2) | https://yukicoder.me/problems/no/3793 https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Math/Weighted_Taylor_Shifts/components/body.inc | adopt | YUKI 3793 (read) asks this part of what the library file does; row `math:18-rest` has the rest. taylorShift per term is O(m n log n); no row sums shifts (yukicoder 3793). |
+| math:19 | fpsApplyDerivativeOperator (F(d/dx) p for a series F) | `014-polynomial_algorithms.hpp` | Series F (ordinary or exponential coefficients) and polynomial p of n coefficients over a prime field; coefficients of F(d/dx) p; factorial scaling and one product, O(n log n) | https://github.com/hly1204/library/blob/254db8f/fps_as_operator.hpp | adopt | HLY (file read) has it. taylorShift is F = e^(ct) only; fpsDifferentialOperatorApply is F of eta(x) d/dx with eta(0) = eta'(0) = 0, a disjoint domain. |
+| math:27 | findLinearRecurrenceInteger (integer coefficients from exact terms) | `015-linear_recurrence.hpp` | Exact signed 64-bit terms, 2L or more; the shortest recurrence with 64-bit integer coefficients, by Berlekamp-Massey modulo three primes and CRT, checked modulo a fourth; nothing if none; O(n^2) | https://github.com/mattblferrer/competitive-programming/blob/6a4256b/cpp_templates/math/polynomial.cpp | omit | backlog: only in a project contributor's own library (`09-sources.md`, Scope Matching). Usable modulo any composite afterwards; berlekampMassey is over one prime field and reedsSloane over Z/m. |
+| math:42 | findQuasipolynomial (shortest period with a polynomial per residue class) | `015-linear_recurrence.hpp` | Terms, period and degree bounds, exact integers or a prime; Newton coefficients per residue and evaluation at any k | https://github.com/toyuzuko/cplib/blob/aa3f183/cplib/mathematics/guessing.py | omit | backlog: only in toyuzuko, and no version from before a first AI sign had been public for a year (`09-sources.md`, Scope Matching). findLinearRecurrence also fits it but needs about twice the terms and a field: keep as another algorithm? |
+| math:43 | sumPolynomialPowers (sum of c times prod B_j^(e_j) over many exponent vectors) | `014-polynomial_algorithms.hpp` | Few base polynomials, many (c, e) terms ordered so that neighbours differ little; the summed polynomial, optional truncation; divide and conquer on common factors | https://github.com/toyuzuko/cplib/blob/aa3f183/cplib/mathematics/power_sum.py | omit | backlog: only in toyuzuko, whose files are leads (`09-sources.md`, Scope Matching). General tool behind sums of order statistics; no judge problem is named: does it need one first? |
+| weak:16 | fpsSparsePowerProduct (f^n g^m for sparse f and g, integer exponents) | `014-polynomial_algorithms.hpp` | Sparse series f, g, signed 64-bit exponents with a nonnegative total order; the first N coefficients by a differential recurrence without forming f^n; O(N (\|f\| + \|g\|)), 1..N-1 invertible | https://github.com/zawa-tin/cp-documentation/blob/6c8f2d7/Src/SparseFPS/PowerProduct.hpp | omit | backlog: only in zawa-tin, whose files are leads (`09-sources.md`, Scope Matching). fpsPowSparse has one base; two calls and a product need an NTT. |
+| math:18-rest | weightedTaylorShifts (any shifts s_i) | `014-polynomial_algorithms.hpp` | The part of `math:18` that its problem does not ask. | https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Math/Weighted_Taylor_Shifts/components/body.inc | omit | backlog: only in reinsirk, whose files are leads (`09-sources.md`, Scope Matching). |
+
+## MA08 — 05-Mathematics — linear algebra (in-progress)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| math:5 | Kronecker product (dense matrices) | `016-linear_algebra.hpp` | Two (Kazun: any number of) matrices; the block matrix a_ij B of size r1 r2 x c1 c2, O(output); Kazun also the Kronecker sum A (x) I + I (x) B | https://github.com/Kazun1998/library_for_python/blob/e57f66b/Modulo_Matrix/Modulo_Matrix.py https://github.com/DivineJK/MyCppLib4Cp/blob/b12c5f2/Libraries/math/ring/matrix/Matrix.hpp https://github.com/DivineJK/MyCppLib4Cp/blob/b12c5f2/Libraries/math/ring/matrix/ModintMatrix.hpp | adopt | KAZUN, DivineJK/MyCppLib4Cp (file read) has it. Notes: "No contest source found (an independent check of about 30 contest libraries, 2026-12-22), so Core alone has them: Kronecker product". Two contest libraries have it. |
+| math:6 | ldl (symmetric LDL^T) | `016-linear_algebra.hpp` | Symmetric real matrix, tolerance; unit lower L and diagonal D without pivoting, valid flag false at a near-zero pivot, solve(b); O(n^3), then O(n^2) | https://github.com/husqqq/hushuqi-algorithm-template/blob/6d37cc7/hushuqi%E7%AE%97%E6%B3%95%E7%AB%9E%E8%B5%9B%E6%A8%A1%E6%9D%BF/include/full/9_2_009.hpp | omit | backlog: stays; only in husqqq, and no version from before a first AI sign had been public for a year (`09-sources.md`, Scope Matching). Notes: "No contest source found (...) so Core alone has them: ... `ldl`". A contest notebook has it, unpivoted (Core's is pivoted). |
+| math:23 | intervalRankEnds (least r with rank of rows [l, r) >= k, for every l) | `016-linear_algebra.hpp` | H rows of width W over a prime field and k; for each l the least r or none; basis tagged with row positions, O(H W (W + log p)) | https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Math/Interval_Matrix_Rank.cpp | omit | backlog: only in reinsirk, whose files are leads (`09-sources.md`, Scope Matching). PrefixXorBasis is GF(2) only and FieldBasis has no positions (ABC399 editorial). |
+| math:40 | linear system decomposition (rectangular, any rank, exact field, reusable for later right-hand sides) | `016-linear_algebra.hpp` | One elimination of an n x m matrix over a field; then a solution or none for each right-hand side given online, plus rank and kernel | https://github.com/firiexp/library/blob/c2ed521/math/linear_algebra/linear_system_decomposition.cpp | omit | backlog: only in firiexp, whose files are leads (`09-sources.md`, Scope Matching). solveLinearMultiRhs needs every side at once and luSolve a square factorization: new form, or widen luDecompose? |
+
+## MA09 — 05-Mathematics — numerical methods, integer roots (in-progress)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| math:3 | isPolygonal (s-gonal, with index) | `021-integer_roots.hpp` | s >= 3 and integer x; the n >= 1 with polygonal(s, n) = x, or None; exact integer square root of the discriminant, O(1) big-integer operations | https://github.com/mattblferrer/competitive-programming/blob/6a4256b/py_templates/figurate.py | omit | backlog: stays; only in a project contributor's own library (`09-sources.md`, Scope Matching). Same input, test and index as the backlog entry. |
+| math:11 | solveQuadraticInteger (integer roots of a x^2 + b x + c = 0) | `017-numerical_methods.hpp` | Integer a, b, c, a = 0 allowed; number of integer roots (-1 for the identity) and the roots; exact discriminant and square root, O(1) wide operations | https://github.com/miscalculation53/library/blob/01a8b18/math/quadratic_equation_integer.hpp | adopt | MISCALC (file read) had it before its first AI sign. solveQuadratic is floating point; exact integer roots with degenerate cases are a separate contract. |
+| math:44 | quadraticMinOnInterval, linearInverseMinOnInterval (real or integer x) | `017-numerical_methods.hpp` | Coefficients and an interval; the minimum of a x^2 + b x + c, or of a x + b / x + c, over real or integer x; O(1) vertex formula | https://github.com/Kazun1998/library_for_python/blob/e57f66b/Function_Minimizer.py | ask | KAZUN (file read) has it; see Open Questions. Short formulas, but only a named-contest-source rule excludes them: adopt or leave out? |
+
+## MA10 — 05-Mathematics — floorsum, josephus, continued fraction (in-progress)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| math:9 | linearModProgressions (split i -> (A i + B) mod M into O(sqrt M) arithmetic progressions) | `018-floorsum.hpp` | A, B, M, N <= M (zawa-tin needs gcd(A, M) = 1; qandori any N and M, O(sqrt N) steps); O(sqrt M) pieces (slope, value, count, first index, index step), each a progression with no wrap; O(sqrt M) | https://github.com/zawa-tin/cp-documentation/blob/6c8f2d7/Src/Number/SqrtHeuristicArithmetic.hpp https://github.com/Misuki743/competitive-programming-templates/blob/d96e320/numtheory/AP_sqrt_heuristic.cpp https://github.com/qandori/cp-library/blob/8c2a0e6/math/partition_mod_of_linear.hpp https://github.com/kemuniku/cplib/blob/fc8f17f/src/cplib/math/sqrt_heuristic_for_floor_sum.nim | adopt | MISUKI (file read) has it. Four libraries; Codeforces blog 141889, ABC429. Row 018 only has minOfModOfLinearSegments and sums. |
+| math:34 | sumMinimumModularShifts (sum over k < n of min over i of (a_i + k d) mod m) | `018-floorsum.hpp` | n, m below 2^32, step, start, offsets a_i; exact sum; sort and one floor sum per offset, O(k (log k + log m)) | https://atcoder.jp/contests/arc182/tasks/arc182_e https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Math/Modular_Shift_Minimum/components/body.inc | adopt | ATCODER arc182_e (read) asks exactly this. A one-problem algorithm; floorSum gives a single offset only. |
+| math:35 | ModularShiftMex (sum over k < n of the mex of a cyclically shifted dynamic set) | `018-floorsum.hpp` | Universe [0, m); insert, erase, sum of mex(S + start + k step) for k < n; free runs in a map with a floor sum per change, O(log) | https://atcoder.jp/contests/abc465/tasks/abc465_g https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Math/Modular_Shift_Mex/components/body.inc | adopt | ATCODER abc465_g (read) asks exactly this. A one-problem structure; no row sums a mex over shifts. |
+| math:36 | modularShiftSums (sum of (x + a_i) mod m_i for every x <= X) | `018-floorsum.hpp` | X and pairs (offset, modulus); the sum for every x from 0 to X; grouped difference array, near-linear for distinct pairs | https://atcoder.jp/contests/abc483/tasks/abc483_f https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Math/Modular_Shift_Sums.cpp | adopt | ATCODER abc483_f (read) asks exactly this. A one-problem algorithm; no row sums shifted remainders for every x. |
+
+## MA11 — 05-Mathematics — interpolation, matrixtree (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| math:1 | newtonToMonomial | `022-interpolation.hpp` | Newton coefficients and arbitrary nodes (as many as coefficients) to monomial coefficients, by a subproduct tree; O(n log^2 n), modulus 998244353 (sirkit) or template prime | https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Math/Newton_Basis/components/body.inc https://github.com/hly1204/library/blob/254db8f/subproduct_tree.hpp | adopt | HLY (file read) has it. Returns from the backlog. Backlog kept it because its source had nodes 0..n-1 only; these take arbitrary nodes. |
+| weak:19 | sparseInterpolate (Ben-Or–Tiwari over a prime field; Prony over floating point) | `022-interpolation.hpp` | Black-box polynomial in several variables over a prime field, degree box of size at most p - 1 and term bound t; exponents and coefficients from 2t calls; roots by factoring, exponents by baby steps | https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Auto/include/sirkit/synthesis/sparse_interpolation.hpp | omit | backlog: stays. Covers the prime-field half exactly; there is no floating-point Prony form. |
+
+## MA13 — 05-Mathematics — game theory, probability (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| graphs:11 | single-player retrograde analysis | `025-game_theory.hpp` | digraph with terminal states and one mover; per vertex: win with fewest steps, endless play, or forced loss with most steps, O(V+E) | https://github.com/wery0/CP-library/blob/9f81524/Graphs/Retroanalysis%20single%20player.cpp | adopt | WERY (file read) has it. retrogradeAnalysis is the two-player version; CF 48E asks for this one. |
+| math:22 | poissonBinomialAtLeast | `026-probability.hpp` | n independent success probabilities; probability of each success count, O(n^2), or of at least k, O(n min(k, n-k+1)); floating point | https://atcoder.jp/contests/dp/tasks/dp_i https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Math/Poisson_Binomial.cpp | adopt | ATCODER dp_i (read) asks this part of what the library file does; row `math:22-rest` has the rest. binomialPmf has one common probability; unequal coins are EDPC I. |
+| math:30 | takeFromEndsGame (coins from either end of one or more rows) | `025-game_theory.hpp` | Rows of coin values, each optionally with a fixed right end; first player's total minus second's under optimal play; collapses local maxima with a stack; O(N) for one row, O(N log N) for several | https://github.com/wesley-a-leung/Resources/blob/dfb32dd/Content/C++/greedy/Termity.h | adopt | WLEUNG (file read) has it. The interval DP is O(n^2) and one row only; EDPC L and DMOJ ahardergame are its tests; no row has the game. |
+| misc:47 | RunningStatistics (Welford): count, mean, merge (Chan) | `026-probability.hpp` | weighted observations; running weight, mean and second moment, and the merge of two summaries; O(1) | https://github.com/husqqq/hushuqi-algorithm-template/blob/6d37cc7/hushuqi%E7%AE%97%E6%B3%95%E7%AB%9E%E8%B5%9B%E6%A8%A1%E6%9D%BF/include/full/13_2_008.hpp | omit | backlog: stays; only in husqqq, whose files are leads (`09-sources.md`, Scope Matching). Unit weights give the backlog operation. |
+| math:22-rest | poissonBinomialPmf (every success count) | `026-probability.hpp` | The part of `math:22` that its problem does not ask. | https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Math/Poisson_Binomial.cpp | omit | backlog: only in reinsirk, whose files are leads (`09-sources.md`, Scope Matching). |
+
+## MA20 — 05-Mathematics — padic arithmetic, rationalreconstruction (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| math:24 | padeApproximant2d (bivariate rational function from a coefficient table) | `043-rationalreconstruction.hpp` | Table of coefficients and degree bounds in x and y (guess: tries bounds); P and Q with Q[0][0] = 1 and P/Q matching the table, or none; dense linear solve over a field | https://github.com/miscalculation53/library/blob/01a8b18/math/fps/rational_gf_2d.hpp | omit | backlog: only in miscalculation53, whose files are leads (`09-sources.md`, Scope Matching). padeApproximant is univariate; bivariateRationalCoefficient reads coefficients of a known P/Q. |
+
+## MA22 — 05-Mathematics — determinant advanced (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| math:17 | tridiagonalPowerFirstColumn (T^k e_0) | `044-determinant_advanced.hpp` | Three diagonals of an n x n matrix, 64-bit k; column 0 of T^k; continuant tree with a transposed descent; modulus 998244353, O(n + s log s (log s + log k)), s = min(n, k+1) | https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Math/Tridiagonal_Matrix_Power/components/body.inc | omit | backlog: only in reinsirk, whose files are leads (`09-sources.md`, Scope Matching). matrixPowerVector costs O(n^2) here; counts of weighted walks on a path (ARC228 E). |
+
+## MA26 — 05-Mathematics — combinatorics advanced (in-progress)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| math:2 | eulerianColumn | `012-combinatorics_advanced.hpp` | k and m; returns A(0,k), ..., A(m-1,k) modulo a prime by composing with x e^(-x) and multiplying by an exponential; quasi-linear in k+m | https://github.com/hly1204/library/blob/254db8f/famous_sequence.hpp | adopt | HLY (file read) has it. Returns from the backlog. Fixed k, every n below m: exactly the column. |
+| math:20 | descentSetCountFast (< and > signature, quasi-linear) | `012-combinatorics_advanced.hpp` | String over <, >, ? of length n-1; permutations of n matching it modulo a prime > n; inclusion-exclusion by online convolution, splitting at ?; O(n log^2 n) | https://atcoder.jp/contests/dp/tasks/dp_t https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Math/Permutation_Comparison_Count/components/body.inc | adopt | ATCODER dp_t (read) asks this part of what the library file does; row `math:20-rest` has the rest. descentSetCount is an O(n^2) DP over any ring without the wildcard; this one is faster and wider. |
+| math:20-rest | descentSetCountFast (with ? in the signature) | `012-combinatorics_advanced.hpp` | The part of `math:20` that its problem does not ask. | https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Math/Permutation_Comparison_Count/components/body.inc | omit | backlog: only in reinsirk, whose files are leads (`09-sources.md`, Scope Matching). |
+
+## MA27 — 05-Mathematics — simplex (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| math:10 | integerProgram2d (x, y >= 0 and a x + b y <= n, least p x + q y) | `028-simplex.hpp` | Constraints a x + b y + c <= 0 with integer coefficients, unbounded regions allowed; is_feasible, feasible_point, is_unbounded(p, q), minimize(p, q) with a witness; half-plane cuts, search on the value and lattice-point tests | https://atcoder.jp/contests/arc139/tasks/arc139_b https://yukicoder.me/problems/no/2099 https://github.com/miscalculation53/library/blob/01a8b18/convex/integer_linear_programming_2d.hpp | adopt | ATCODER arc139_b, YUKI 2099 (read) ask this part of what the library file does; row `math:10-rest` has the rest. `solveDioMinLinear` minimizes over an equation, and `integerProgram` branches on bounded variables. |
+| math:10-rest | integerProgram2d (any half-planes: feasible point, least p x + q y, unboundedness) | `028-simplex.hpp` | The part of `math:10` that its problem does not ask. | https://github.com/miscalculation53/library/blob/01a8b18/convex/integer_linear_programming_2d.hpp | omit | backlog: only in miscalculation53, whose files are leads (`09-sources.md`, Scope Matching). |
+
+## MA28 — 05-Mathematics — generating functions (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| math:14 | ferrersRookCounts, ferrersHitCounts | `040-generating_functions.hpp` | Column heights of a Ferrers board, any order; ways to place k non-attacking rooks for every k, and permutations with exactly k cells on the board (heights <= n); modulus 998244353, O(n log^2 n) | https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Math/Ferrers_Rook/components/body.inc | omit | backlog: only in reinsirk, whose files are leads (`09-sources.md`, Scope Matching). rookPolynomial takes a general board, which is exponential; the Ferrers case is quasi-linear (ABC272 Ex). |
+| math:15 | fpsExponentialCoefficients ([x^i] of f(x) e^(c i x) for every i, with its inverse) | `040-generating_functions.hpp` | Series f, integer step c, precision n; one coefficient of n different products, through the tree function, and the inverse map; modulus 998244353, cost of one composition, O(n log^2 n) | https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Math/Exponential_Coefficient_Transform/components/body.inc | omit | backlog: only in reinsirk, whose files are leads (`09-sources.md`, Scope Matching). A named composition (AGC076 D) no row states; fpsComposeExp and lagrangeInversion are different maps. |
+| math:16 | fpsFirstOrderOperatorPower (t-fold g -> p g' + a g, p(0) != 0) | `040-generating_functions.hpp` | Series g, p, a, step count t, precision n, p(0) != 0, t + n bounded; the operator applied t times, by the flow of x' = p(x); modulus 998244353, O((n+t) log^2 (n+t)) | https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Math/Polynomial_Differential_Operator/components/body.inc | omit | backlog: only in reinsirk, whose files are leads (`09-sources.md`, Scope Matching). fpsDifferentialOperatorApply needs eta(0) = eta'(0) = 0, a disjoint domain (yukicoder 2583). |
+| math:37 | labeledTreePerfectMatchingCounts, labeledTreeExposableRootCounts | `040-generating_functions.hpp` | Limit n; for every size the labelled trees with a perfect matching (closed form, O(n log n)) and the rooted ones whose root some maximum matching misses (Newton on an EGF, O(n log n)) | https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Math/Labeled_Tree_Matching_Counts/components/body.inc | omit | backlog: only in reinsirk, whose files are leads (`09-sources.md`, Scope Matching). Further qualifiers of countLabeledGraphs, or too narrow? |
+| weak:17 | fpsIteratedComposition (F(0) = 0, F'(0) != 0, 1 included; the k-fold composition and its last coefficient for n consecutive k) | `040-generating_functions.hpp` | F modulo x^n with F(0) = 0 and any linear coefficient, 0 and 1 included, k any 64-bit count; the k-fold composition, and [x^(n-1)] of folds k to k+n-1; O(n log^2 n) as its document claims (yukicoder 3885) | https://yukicoder.me/problems/no/3885 https://github.com/qandori/cp-library/blob/8c2a0e6/fps/compositional_power.hpp | adopt | YUKI 3885 (read) asks this part of what the library file does; row `weak:17-rest` has the rest. The planned row has only the Schroder domain F'(0)^i != F'(0), which excludes F'(0) = 0 and 1, such as x + x^2. |
+| weak:17-rest | fpsIteratedComposition (F'(0) = 0) | `040-generating_functions.hpp` | The part of `weak:17` that its problem does not ask. | https://github.com/qandori/cp-library/blob/8c2a0e6/fps/compositional_power.hpp | omit | backlog: only in qandori, whose files are leads (`09-sources.md`, Scope Matching). |
+
+## MA33 — 05-Mathematics — integer linear algebra (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| math:7 | integerSolve (two equations in two unknowns) | `049-integer_linear_algebra.hpp` | Two integer equations in two unknowns, any rank; one integer solution and a basis of the solution lattice, or none; O(log) | https://github.com/miscalculation53/library/blob/01a8b18/math/linear_equations_integer.hpp | adopt | MISCALC (file read) had it before its first AI sign. The entry for any system stays in the backlog. |
+
+## MA35 — 05-Mathematics — polynomial matrix (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| math:25 | findAlgebraicEquation (guess P(x, F(x)) = 0 from the first terms) | `051-polynomial_matrix.hpp` | Terms modulo a prime, bounds on the degree in F and in x; P_0..P_d with sum P_i(x) F^i = 0, or None; needs (d+1)(h+1) terms; linear algebra | https://github.com/toyuzuko/cplib/blob/aa3f183/cplib/mathematics/guessing.py | omit | backlog: only in toyuzuko, and no version from before a first AI sign had been public for a year (`09-sources.md`, Scope Matching). findPRecursive is the recurrence analogue; no row guesses an algebraic equation. |
+| math:26 | algebraicToPRecursive (recurrence of an algebraic series) | `051-polynomial_matrix.hpp` | P(x, y) and a simple root at x = 0; a polynomial-coefficient recurrence of the branch, proved by a resultant degree bound, or None within the order and degree bounds | https://github.com/toyuzuko/cplib/blob/aa3f183/cplib/mathematics/algebraic.py | omit | backlog: only in toyuzuko, whose files are leads (`09-sources.md`, Scope Matching). Gives the nth term of an algebraic series through pRecursiveNthTerm; no row derives the recurrence. |
+| math:41 | findSequenceRelation (sum of P_j(n) s_j[n] = 0 over several sequences) | `051-polynomial_matrix.hpp` | Equal-length sequences modulo a prime and a degree bound; polynomials P_j of least degree, last one monic, or None | https://github.com/toyuzuko/cplib/blob/aa3f183/cplib/mathematics/guessing.py | omit | backlog: only in toyuzuko, and no version from before a first AI sign had been public for a year (`09-sources.md`, Scope Matching). A superset of findPRecursive (its shifts are the sequences): separate operation, or its internal step? |
+
+## MA37 — 05-Mathematics — semiring convolution (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| math:39 | minPlusConvolution witnesses (argmin for the convex forms) | `053-semiring_convolution.hpp` | Arbitrary/convex, convex/arbitrary and convex/convex inputs; values and the index i attaining each c_k | https://github.com/firiexp/library/blob/c2ed521/math/convolution/min_plus_convolution_argmin.cpp | adopt | FIRIEXP (file read) had it before its first AI sign. The plain forms return values only, and row 053 restores only MinPlusConvolutionOfTriples. |
+
+## MA49 — 05-Mathematics — group algorithms (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| math:21 | monoidToddCoxeter (finite monoid presentation) | `064-group_algorithms.hpp` | Generator count and pairs of equal words; right Cayley graph of the finite monoid (state 0 the identity), nothing past a state limit in sirkit; union-find merging, near-linear in provisional states x relation length | https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Math/Todd_Coxeter.cpp https://github.com/amiast/cpp-utility/blob/d4e5091/kotone/todd_coxeter.hpp | adopt | AMIAST (file read) has it. toddCoxeter enumerates cosets of groups; AtCoder's algorithm lecture and two libraries take monoids, where generators have no inverse. |
+
+## MA52 — 05-Mathematics — lattice paths (in-progress)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| weak:18 | walksAboveBoundary (initial distribution, step polynomial, nondecreasing lower bounds) | `067-lattice_paths.hpp` | Series f of start counts, step series g with nonnegative steps, and a nondecreasing bound per time; final counts of the walks that stay at or above the bound; divide and conquer, O(n (D + \|g\|) log^2) | https://github.com/Misuki743/competitive-programming-templates/blob/d96e320/combi/path_counting.cpp | adopt | MISUKI (file read) has it. increasingSequencesBetweenBounds and pathsBelowLine fix the step set; no row takes an arbitrary step polynomial with a varying bound. |
+
+## MA62 — 05-Mathematics — number theory problems (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| math:29 | lastNonzeroDigitsFactorial (last k digits) | `086-large_number_digits.hpp` | 64-bit n, k <= 9; n! / 10^v modulo 10^k, v the trailing zeros; p-free factorials modulo 5^k and 2^k and CRT; O(5^k + log n) | https://github.com/mattblferrer/competitive-programming/blob/6a4256b/cpp_templates/math/combinatorics_advanced.cpp https://github.com/mattblferrer/competitive-programming/blob/6a4256b/py_templates/combinatorics.py | omit | backlog: only in a project contributor's own library (`09-sources.md`, Scope Matching). lastNonzeroDigitFactorial gives one digit only (Project Euler 160 style). |
+
+## MA64 — 05-Mathematics — combinatorial designs (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| ds:20 | costasArray (n = p-1 or p-2, Welch) | `077-combinatorial_designs.hpp` | permutation whose difference vectors are all distinct, for n = p-1 or p-2, O(n) | https://github.com/qandori/cp-library/blob/8c2a0e6/construction/costas_array.hpp | omit | backlog: only in qandori, whose files are leads (`09-sources.md`, Scope Matching). Row 77 has no Costas array. |
+| ds:21 | orthogonalLatinSquares (n mod 4 != 2) | `077-combinatorial_designs.hpp` | two n x n Latin squares whose cell pairs are all distinct; O(n^2) | https://github.com/qandori/cp-library/blob/8c2a0e6/construction/orthogonal_latin_squares.hpp | omit | backlog: only in qandori, whose files are leads (`09-sources.md`, Scope Matching). Row 77 counts and completes Latin squares but builds no orthogonal pair. |
+| ds:22 | skolemSequence (n mod 4 in {0, 1}) | `077-combinatorial_designs.hpp` | sequence of length 2n where the copies of k are k apart; O(n) construction | https://github.com/qandori/cp-library/blob/8c2a0e6/construction/skolem_sequence.hpp | omit | backlog: only in qandori, whose files are leads (`09-sources.md`, Scope Matching). Langford operations of row 77 put k numbers between copies and use a search. |
+| ds:23 | steinerTripleSystem (n mod 6 in {1, 3}) | `077-combinatorial_designs.hpp` | triples on n points covering each pair exactly once; O(n^2) | https://github.com/qandori/cp-library/blob/8c2a0e6/construction/steiner_triple_system.hpp | omit | backlog: only in qandori, whose files are leads (`09-sources.md`, Scope Matching). Row 77 has no Steiner triple system. |
+| ds:24 | xorCompleteMapping (n a power of two, n != 2) | `077-combinatorial_designs.hpp` | permutation p with i xor p[i] also a permutation; O(n) | https://github.com/qandori/cp-library/blob/8c2a0e6/construction/xor_complete_mapping.hpp | omit | backlog: only in qandori, whose files are leads (`09-sources.md`, Scope Matching). No row builds a complete mapping. |
+| ds:25 | roundRobinTournament | `077-combinatorial_designs.hpp` | n teams; rounds of disjoint matches in which each pair meets once, circle method with a bye for odd n; O(n^2) | https://github.com/qandori/cp-library/blob/8c2a0e6/construction/round_robin_tournament.hpp https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Graph/Round_Robin_Schedule.cpp | omit | backlog: only in qandori, reinsirk, whose files are leads (`09-sources.md`, Scope Matching). No row names the circle method. |
+| ds:26 | binaryMatrixWithKOnes (balanced) | `077-combinatorial_designs.hpp` | h x w zero-one matrix with exactly k ones, row sums and column sums each differing by at most one; O(hw) | https://github.com/qandori/cp-library/blob/8c2a0e6/construction/binary_matrix_with_k_ones.hpp | omit | backlog: only in qandori, whose files are leads (`09-sources.md`, Scope Matching). Bipartite degree realisation needs given sums; this balanced construction has no row. |
+| ds:45 | langfordPairing (1..n, direct, O(n)) | `077-combinatorial_designs.hpp` | sequence of length 2n with exactly x elements between the two copies of x, when n mod 4 is 0 or 3; Davies' construction, O(n) | https://github.com/qandori/cp-library/blob/8c2a0e6/construction/langford_pairing.hpp | omit | backlog: only in qandori, whose files are leads (`09-sources.md`, Scope Matching). langfordFirst searches for the lexicographically first one; large n needs the direct construction. |
+| ds:57 | hadamardPaley (Paley I and II, quadratic residues of a prime power) | `077-combinatorial_designs.hpp` | order n = 2^k (p + 1) for a prime p = 3 mod 4, by Paley I and Sylvester doubling; O(n^2) | https://github.com/qandori/cp-library/blob/8c2a0e6/construction/hadamard_matrix.hpp | omit | backlog: stays. Special case: Paley I over primes only, without Paley II or prime powers. |
+| misc:26 | separatingFamily (completely separating sets) | `077-combinatorial_designs.hpp` | n; fewest sets d with C(d, d/2) >= n so that each ordered pair (i, j) has a set with i and without j; middle-layer masks | https://github.com/zawa-tin/cp-documentation/blob/6c8f2d7/Src/Utility/SeparatedFamilySet.hpp | adopt | ZAWATIN (file read) had it before its first AI sign. No design row has a separating family. |
+| misc:52 | extendOneFactorization (partial edge colouring of K_n to K_(m+1)) | `077-combinatorial_designs.hpp` | properly m-coloured K_n, m odd; extends to a one-factorization by matchings, or returns empty when its strategy fails | https://github.com/husqqq/hushuqi-algorithm-template/blob/6d37cc7/hushuqi%E7%AE%97%E6%B3%95%E7%AB%9E%E8%B5%9B%E6%A8%A1%E6%9D%BF/include/full/14_1_015.hpp | omit | backlog: only in husqqq, and no version from before a first AI sign had been public for a year (`09-sources.md`, Scope Matching). Its failure is not a proof of impossibility: is a complete form wanted? |
+
+## MA71 — linear automaton (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| math:28+strings:13 | WeightedAutomaton (linear representation of a word function): minimize, equivalent, counterexample, sum, product; recover (minimal automaton from a word-function oracle, Hankel basis) | `085-linear_automaton.hpp` | Initial and final vectors and one matrix per letter over a prime field; minimize O(b d^3), equality or a shortest distinguishing word O(b D^3), sum, product, reverse; also learned from an oracle through a Hankel matrix | https://github.com/toyuzuko/cplib/blob/aa3f183/cplib/mathematics/weighted_automaton.py https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Auto/include/sirkit/synthesis/weighted_automaton.hpp | omit | backlog: only in toyuzuko, reinsirk, whose files are leads (`09-sources.md`, Scope Matching). Row 085 has only EcotteaMatrixDp build and solve (probably the learning step, its source not opened here); row 07/024 has Boolean automata. |
+
+## MI02 — 06-Miscellaneous — compression, bit operations, permutation, permutation orders, permutation problems (verified)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| ds:27 | permutationWithLisLds (n, a, b) | `060-permutation_problems.hpp` | permutation of n with longest increasing length a and longest decreasing length b, or none; needs a + b <= n + 1 and n <= ab; O(n) | https://github.com/qandori/cp-library/blob/8c2a0e6/construction/lis_lds_permutation.hpp | omit | backlog: only in qandori, whose files are leads (`09-sources.md`, Scope Matching). The row has permutationWithInversions but no LIS and LDS construction. |
+
+## MI03 — 06-Miscellaneous — sequence algorithms, interval algorithms, offline queries (in-progress)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| ds:18 | DynamicIntervalScheduling: insert, erase, maximumSize | `009-interval_algorithms.hpp` | half-open unweighted intervals with 64-bit ends, online; exact maximum number of disjoint intervals; amortized O(log n) | https://github.com/qandori/cp-library/blob/8c2a0e6/data_structure/dynamic_interval_scheduling.hpp | omit | backlog: only in qandori, whose files are leads (`09-sources.md`, Scope Matching). IntervalSchedule is a static result record and maximumIntervalScheduleInRange takes static intervals. |
+| ds:28 | countSubarraysMedianAtMost (x) | `008-sequence_algorithms.hpp` | array and threshold; number of subarrays whose median is at most x, by +-1 prefix walk; O(n) | https://github.com/wery0/CP-library/blob/9f81524/Algorithms/Count%20subsegs%20with%20median%20leq.cpp https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Algorithm/Subarray_Median_Order.cpp | adopt | WERY (file read) has it. No operation concerns subarray medians. |
+| ds:29 | kthSubarrayMedian (the median of all subarray medians) | `008-sequence_algorithms.hpp` | k-th smallest median over all subarrays by binary search over the count; O(n log n) | https://atcoder.jp/contests/arc101/tasks/arc101_b https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Algorithm/Subarray_Median_Order.cpp | adopt | ATCODER arc101_b (read) asks this part of what the library file does; row `ds:29-rest` has the rest. No operation concerns subarray medians. |
+| ds:30 | rearrangeWithoutFixedValues | `008-sequence_algorithms.hpp` | two multisets a and m of length n; order a so that a[i] != m[i] for every i, or report none; O(n) after grouping | https://github.com/wery0/CP-library/blob/9f81524/Algorithms/Derangement%20solver.cpp | adopt | WERY (file read) has it. rearrangeNoEqualAdjacent is a different constraint. |
+| ds:31 | maxUnionOfKIntervals | `009-interval_algorithms.hpp` | n intervals; largest union length of exactly k of them; DP O(kn log n) | https://github.com/wery0/CP-library/blob/9f81524/Dynamic%20programming/Max%20union%20of%20k%20contiguous%20segments.cpp | adopt | WERY (file read) has it. Row 9 covers a target or schedules disjoint intervals, never maximises a union. |
+| ds:43 | subarrayMexHistogram | `008-sequence_algorithms.hpp` | integer array; for every k, the number of nonempty subarrays whose mex is k; O(n log n), O(n) memory | https://yukicoder.me/problems/no/3466 https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Algorithm/Range_Mex.cpp | adopt | YUKI 3466 (read) asks exactly this. Only the mex of one array or of query ranges is listed. |
+| ds:46 | RollbackLis: pushBack, popBack, rollback, length | `008-sequence_algorithms.hpp` | sequence grown at its end; strict or nonstrict LIS length, undo in O(1); serves the LIS of every root-to-vertex path; O(log L) amortized push | https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Algorithm/Rollback_LIS.cpp | omit | backlog: only in reinsirk, whose files are leads (`09-sources.md`, Scope Matching). No row undoes an LIS or gives LIS lengths along tree paths. |
+| ds:60 | lowerLargestElements (total k, minimise the maximum) | `008-sequence_algorithms.hpp` | lowers elements by k units in total so that the maximum is smallest, and returns the array; O(n log n) | https://github.com/wery0/CP-library/blob/9f81524/Algorithms/Decreasing%20elements%20of%20sorted%20array.cpp | ask | WERY (file read) has it; see Open Questions. Named reusable greedy, or a short exercise that needs no row? |
+| math:32 | longestArithmeticProgression (largest subset in arithmetic progression, with positions) | `008-sequence_algorithms.hpp` | n values; positions of a longest progression with positive difference, order ignored (Timus 1395); sort, hash and pruning, O(n^3) worst case | https://github.com/wery0/CP-library/blob/9f81524/Algorithms/Longest%20increasing%20arithmetic%20progression.cpp | adopt | WERY (file read) has it. No row of any folder has it; the standard O(n^2) DP would be our form. |
+| misc:1 | adjacentSwapDistanceByParity (least even and least odd number of swaps) | `008-sequence_algorithms.hpp` | two sequences; least even and least odd number of adjacent swaps turning one into the other, or none; O(n log n) with a Fenwick tree | https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Algorithm/Adjacent_Swap_Parity.cpp | omit | backlog: only in reinsirk, whose files are leads (`09-sources.md`, Scope Matching). adjacentSwapDistance gives only the overall least; the other parity needs a separate argument on equal values. |
+| misc:2 | exactExtremaSubarrays (count) | `008-sequence_algorithms.hpp` | array, a <= b; number of subarrays with minimum exactly a and maximum exactly b, and the longest one; O(n) | https://atcoder.jp/contests/abc247/tasks/abc247_e https://leetcode.com/problems/count-subarrays-with-fixed-bounds/ https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Algorithm/Exact_Subarray_Extrema.cpp | adopt | ATCODER abc247_e, LEETCODE count-subarrays-with-fixed-bounds (read) ask this part of what the library file does; row `misc:2-rest` has the rest. No row or omission names it; LeetCode 2444 form. |
+| misc:3 | countPartitionsAvoidingSums (one forbidden part sum) | `008-sequence_algorithms.hpp` | signed array, set of k forbidden sums; number of splits into contiguous parts with no part sum forbidden, in any ring; expected O(n k) | https://atcoder.jp/contests/abc370/tasks/abc370_e https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Algorithm/Forbidden_Sum_Partitions.cpp | adopt | ATCODER abc370_e (read) asks this part of what the library file does; row `misc:3-rest` has the rest. distinctSegmentSplitCount restricts distinctness, not sums. |
+| misc:4 | countInversionLimitedPartitions (each part at most K inversions) | `008-sequence_algorithms.hpp` | array, K; number of splits into parts with at most K inversions each, and the leftmost valid start per right end; O(n log n) | https://atcoder.jp/contests/typical90/tasks/typical90_ck https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Algorithm/Inversion_Limited_Partitions.cpp | adopt | ATCODER typical90_ck (read) asks exactly this. No row has an inversion window or this split count. |
+| misc:6 | lisMembership (each index in no, some or every LIS) | `008-sequence_algorithms.hpp` | array, strict or not; per index none, some or all longest increasing subsequences (toyuzuko: only whether in some); O(n log n) | https://atcoder.jp/contests/abc354/tasks/abc354_f https://yukicoder.me/problems/no/1804 https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Algorithm/LIS_Statistics.cpp https://github.com/toyuzuko/cplib/blob/aa3f183/cplib/sequence/subseq.py https://github.com/firiexp/library/blob/c2ed521/dp/lis.cpp | adopt | ATCODER abc354_f (read) asks which elements are in some longest increasing subsequence, YUKI 1804 (read) which are in every one. The row has no per-index result. |
+| misc:7 | longestBitonicSubsequence (strict and non-strict, witness) | `008-sequence_algorithms.hpp` | array; longest subsequence that rises then falls, with indices and peak (toyuzuko: length); O(n log n) | https://atcoder.jp/contests/typical90/tasks/typical90_bh https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Algorithm/Longest_Bitonic_Subsequence.cpp https://github.com/toyuzuko/cplib/blob/aa3f183/cplib/sequence/subseq.py | adopt | ATCODER typical90_bh (read) asks the strict form; strictness is already an option of `longestIncreasingSubsequence`. The row has increasing and alternating subsequences only. |
+| misc:11 | subrectangleSumCount (sum equal to a target) | `008-sequence_algorithms.hpp` | signed matrix, target; number of non-empty subrectangles with that sum; expected O(min(h,w)^2 max(h,w)) | https://leetcode.com/problems/number-of-submatrices-that-sum-to-target/ https://atcoder.jp/contests/abc410/tasks/abc410_f https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Algorithm/Target_Sum_Subrectangles.cpp | adopt | LEETCODE number-of-submatrices-that-sum-to-target (read) asks exactly this, and ATCODER abc410_f (read) its case of sum 0. subarraySumCount is one-dimensional; maximumSubrectangle only maximizes. |
+| misc:12 | boundedZigzagSubsequence (step sizes in [lo, hi], weighted) | `008-sequence_algorithms.hpp` | values, weights, step bounds; maximum-weight alternating subsequence whose neighbours differ by lo to hi, with witness; O(n log n) | https://atcoder.jp/contests/awc0207/tasks/awc0207_e https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Algorithm/Bounded_Zigzag_Subsequence.cpp | adopt | ATCODER awc0207_e (read) asks exactly this. longestAlternatingSubsequence has no weights or step bounds. |
+| misc:13 | countIntervalCoverSubsets (weighted) | `009-interval_algorithms.hpp` | target [l, r), m intervals each with an omit and a take weight in a commutative ring; total weight of subsets covering the target; O(m log m) | https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Algorithm/Interval_Cover_Subsets.cpp | omit | backlog: only in reinsirk, whose files are leads (`09-sources.md`, Scope Matching). intervalCover minimizes; no row counts covers. |
+| misc:14 | intervalLis (each element chosen from its own range) | `008-sequence_algorithms.hpp` | n integer ranges [l_i, r_i]; least tail for each length of a strictly increasing subsequence with free choice in each range; O(n log n) with a treap | https://yukicoder.me/problems/no/686 https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Algorithm/Interval_LIS.cpp | adopt | YUKI 686 (read) asks exactly this. Every LIS operation has fixed values; CF 809D form. |
+| misc:16 | maximumWeightStabbing (any number of points) | `009-interval_algorithms.hpp` | weighted intervals (negative weights in the free form); points maximizing the total weight of intervals hit, witness; O((n+m) log n), at most K points with a further log W by Lagrangian search | https://atcoder.jp/contests/dp/tasks/dp_w https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Algorithm/Weighted_Interval_Stabbing.cpp | adopt | ATCODER dp_w (read) asks this part of what the library file does; row `misc:16-rest` has the rest. IntervalStabbing only stabs all intervals with fewest points. |
+| misc:22 | maximumProductOfK (signed) | `008-sequence_algorithms.hpp` | signed array, k; largest product of exactly k elements, exact or by magnitude with the result mod p; O(n log n) | https://github.com/wery0/CP-library/blob/9f81524/Other/Max%20product%20of%20k.cpp | adopt | WERY (file read) has it. No row chooses elements by product with signs; ABC 173 E. |
+| misc:30 | shortestCoveringWindow (required multiset) | `008-sequence_algorithms.hpp` | sequence and required multiset; shortest subarray holding it, or 0; expected O(n) | https://leetcode.com/problems/minimum-window-substring/ https://github.com/toyuzuko/cplib/blob/aa3f183/cplib/sequence/window.py | adopt | LEETCODE minimum-window-substring (read) asks exactly this. monotoneWindowEnds leaves the counting to the caller; LeetCode 76. |
+| misc:31 | shortestSubarraySumAtLeast (negative values allowed) | `008-sequence_algorithms.hpp` | signed array, bound; least length of a non-empty subarray with sum at least the bound, or 0; O(n) with a monotone deque of prefix sums | https://leetcode.com/problems/shortest-subarray-with-sum-at-least-k/ https://github.com/toyuzuko/cplib/blob/aa3f183/cplib/sequence/window.py | adopt | LEETCODE shortest-subarray-with-sum-at-least-k (read) asks exactly this. nonnegativeSumWindowEnds needs nonnegative values; LeetCode 862. |
+| misc:32 | subarraySumRangeCount (sum in [lo, hi]; for positive values also with a greatest length) | `008-sequence_algorithms.hpp` | signed array, optional sum bounds, length bounds; number of matching subarrays; O(n log n), O(n) when nonnegative (toyuzuko: nonnegative, upper bound only) | https://leetcode.com/problems/count-of-range-sum/ https://atcoder.jp/contests/awc0198/tasks/awc0198_d https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Algorithm/Subarray_Sum_Counts.cpp https://github.com/toyuzuko/cplib/blob/aa3f183/cplib/sequence/window.py | adopt | LEETCODE count-of-range-sum, ATCODER awc0198_d (read) ask this part of what the library file does; row `misc:32-rest` has the rest. subarraySumCount asks one exact sum; LeetCode 327. |
+| misc:34 | prefixLisQueries (prefix, values at most x) | `008-sequence_algorithms.hpp` | offline queries (r, x); LIS length of a[0, r) using values at most x; O((n + q) log n) | https://atcoder.jp/contests/abc393/tasks/abc393_f https://github.com/toyuzuko/cplib/blob/aa3f183/cplib/sequence/subseq.py | adopt | ATCODER abc393_f (read) asks exactly this. staticRangeLIS answers index ranges at far higher cost and without a value cap; ABC 360 G family. |
+| misc:50 | maximumWeightMonotoneMatching (weighted 2D chain) | `008-sequence_algorithms.hpp` | edges (left, right, weight); heaviest set strictly increasing in both ends, witness; O(m log m) | https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Algorithm/Weighted_Monotone_Matching.cpp https://github.com/husqqq/hushuqi-algorithm-template/blob/6d37cc7/hushuqi%E7%AE%97%E6%B3%95%E7%AB%9E%E8%B5%9B%E6%A8%A1%E6%9D%BF/include/full/2_2_011.hpp | omit | backlog: only in reinsirk, husqqq, and no version from before a first AI sign had been public for a year (`09-sources.md`, Scope Matching). Is sorting by left then weightedIncreasingSubsequence the same operation, or its own? |
+| misc:55 | blockAndWholeCyclicShifts | `008-sequence_algorithms.hpp` | array of n, block size k dividing n; offline rotations of every block or of the whole array; final array in O(n + q) | https://github.com/wery0/CP-library/blob/9f81524/Other/Periodic%20cyclic%20shifts%20simulation.cpp | ask | WERY (file read) has it; see Open Questions. Named in one library only and close to one problem: does it join? |
+| misc:58 | CyclicInversionStatistics: swapAdjacent, inversions, rotationInversionSum | `008-sequence_algorithms.hpp` | array; inversion count and the sum of inversion counts over all rotations, both O(1) under swaps of neighbours; build O(n log n) | https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Algorithm/Cyclic_Inversion_Statistics.cpp | omit | backlog: only in reinsirk, whose files are leads (`09-sources.md`, Scope Matching). inversionCountRotations is the static list: does the swap-maintained form join? |
+| strings:19 | subarrayTripleBalance (substrings where three symbols have distinct frequencies) | `008-sequence_algorithms.hpp` | text and three distinct symbols; number of substrings by equality of the three counts; prefix differences in a hash map, O(n) expected | https://atcoder.jp/contests/abc455/tasks/abc455_e https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/String/Three_Symbol_Frequency_Counts/components/body.inc | adopt | ATCODER abc455_e (read) asks this part of what the library file does; row `strings:19-rest` has the rest. subarraySumCount fixes one difference; the two-difference key and the all-distinct count are absent; ABC 455 E. |
+| ds:29-rest | kthSubarrayMedian (any k) | `008-sequence_algorithms.hpp` | The part of `ds:29` that its problem does not ask. | https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Algorithm/Subarray_Median_Order.cpp | omit | backlog: only in reinsirk, whose files are leads (`09-sources.md`, Scope Matching). |
+| misc:2-rest | exactExtremaSubarrays (longest) | `008-sequence_algorithms.hpp` | The part of `misc:2` that its problem does not ask. | https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Algorithm/Exact_Subarray_Extrema.cpp | omit | backlog: only in reinsirk, whose files are leads (`09-sources.md`, Scope Matching). |
+| misc:3-rest | countPartitionsAvoidingSums (a set of forbidden part sums) | `008-sequence_algorithms.hpp` | The part of `misc:3` that its problem does not ask. | https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Algorithm/Forbidden_Sum_Partitions.cpp | omit | backlog: only in reinsirk, whose files are leads (`09-sources.md`, Scope Matching). |
+| misc:16-rest | maximumWeightStabbing (at most K points) | `009-interval_algorithms.hpp` | The part of `misc:16` that its problem does not ask. | https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Algorithm/Weighted_Interval_Stabbing.cpp | omit | backlog: only in reinsirk, whose files are leads (`09-sources.md`, Scope Matching). |
+| misc:32-rest | subarraySumRangeCount (signed values with length bounds) | `008-sequence_algorithms.hpp` | The part of `misc:32` that its problem does not ask. | https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Algorithm/Subarray_Sum_Counts.cpp https://github.com/toyuzuko/cplib/blob/aa3f183/cplib/sequence/window.py | omit | backlog: only in reinsirk, toyuzuko, whose files are leads (`09-sources.md`, Scope Matching). |
+| strings:19-rest | subarrayTripleBalance (equal or pairwise equal frequencies) | `008-sequence_algorithms.hpp` | The part of `strings:19` that its problem does not ask. | https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/String/Three_Symbol_Frequency_Counts/components/body.inc | omit | backlog: only in reinsirk, whose files are leads (`09-sources.md`, Scope Matching). |
+
+## MI04 — 06-Miscellaneous — smalltolarge, hilbertorder (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| misc:37 | sierpinskiIndex2D | `016-hilbertorder.hpp` | point in a 2^k square; position on the Sierpinski curve; O(k) | https://github.com/wery0/CP-library/blob/9f81524/Algorithms/MO/Space-filling%20curves/Sierpinski%20curve.cpp | adopt | WERY (file read) has it. The row has Hilbert and Peano orders only. |
+| misc:45 | peanoPoint2D (base-3 Peano curve) | `016-hilbertorder.hpp` | distance along the curve, dimension K, order; coordinates; K = 2 gives the operation | https://github.com/wery0/CP-library/blob/9f81524/Algorithms/MO/Space-filling%20curves/Peano%20curve.cpp | adopt | WERY (file read) has it. Returns from the backlog. Backlog had a claim without a contest source with code; read. |
+
+## MI05 — 06-Miscellaneous — randomized algorithms, hash families (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| misc:38 | sobolSequence (given irreducible polynomial) | `018-randomized_algorithms.hpp` | polynomial over GF(2), bit count; i-th term of a one-dimensional Sobol sequence, scaled to an interval; O(bits) | https://github.com/noya2ruler/noya2_Library/blob/91736c7/misc/QMC.hpp | adopt | NOYA (file read) has it. haltonSequence is the only low-discrepancy operation. |
+
+## MI06 — 06-Miscellaneous — parallelbinarysearch, cdq (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| geometry:9 | offlineBoxSum3D (static weighted points, linear memory) | `021-cdq.hpp` | N weighted points and Q half-open boxes with 64-bit coordinates; each box sum modulo 2^64; O((N+Q) log^2(N+Q)) time and O(N+Q) memory by CDQ over a 2D sweep | https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Geometry/Static_Cuboid_Sum/components/body.inc | omit | backlog: only in reinsirk, whose files are leads (`09-sources.md`, Scope Matching). Row 21 counts dominating points; RangeTreeK::sum answers online with O(n log^2 n) memory. AtCoder ABC 309 F. |
+
+## MI09 — 06-Miscellaneous — satsolver (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| misc:46 | maxSat (weighted, exact branch and bound) | `026-satsolver.hpp` | hard clauses and soft clauses with positive integer weights; greatest satisfied weight and assignment by branch and bound | https://github.com/toyuzuko/cplib/blob/aa3f183/cplib/optimization/sat.py | omit | backlog: stays; only in toyuzuko, and no version from before a first AI sign had been public for a year (`09-sources.md`, Scope Matching). All-soft input is exactly the backlog operation. |
+
+## MI10 — 06-Miscellaneous — calendar time, encoding (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| misc:23 | romanEncode, romanDecode (1 to 3999) | `028-encoding.hpp` | integer 1..3999 to and from Roman numerals; O(1) | https://github.com/wery0/CP-library/blob/9f81524/Other/Roman%20numeral%20system.cpp | adopt | WERY (file read) has it. No row has numerals; LeetCode 12 and 13. |
+| misc:24 | numberToWords (English) | `028-encoding.hpp` | integer with absolute value below 10^45; English words; linear in the digits | https://github.com/wery0/CP-library/blob/9f81524/Other/Number%20to%20text%20%28eng%29.cpp | adopt | WERY (file read) has it. No row; LeetCode 273. |
+
+## MI11 — 06-Miscellaneous — rollback framework, persistentallocator (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| misc:48 | UndoLog: record, checkpoint, rollback, rollbackTo, size; ScopedCheckpoint | `042-rollback_framework.hpp` | writes to arbitrary memory locations of plain types; snapshot, rollback to a position, and nested scopes restored on exit | https://github.com/kemuniku/cplib/blob/fc8f17f/src/cplib/utils/auto_rollback.nim https://github.com/kemuniku/cplib/blob/fc8f17f/src/cplib/utils/private/temporary_rollback_log.nim | omit | backlog: stays; only in kemuniku, whose files are leads (`09-sources.md`, Scope Matching). Backlog reason: other logs live inside one structure; this one records any location. |
+
+## MI12 — 06-Miscellaneous — probabilistic sketches, streaming algorithms (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| graphs:35 | colorCoding (k-path, repetitions) | `047-derandomization.hpp` | digraph, k <= 8, start and end sets; a simple path on exactly k vertices or none, deterministic exterior algebra | https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Graph/Short_Simple_Path.cpp | omit | backlog: stays. Its header is only in the backlog. Same question, but k at most 8 and another algorithm (representative families instead of colour coding). |
+
+## MI15 — 06-Miscellaneous — enumeration (verified)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| misc:56 | forEachSimpleGraph, forEachIntegerVectorL1 | `012-enumeration.hpp` | every labeled graph on n vertices (m edges); every integer vector with L1 norm s | https://github.com/kemuniku/cplib/blob/fc8f17f/src/cplib/utils/itertools.nim | omit | backlog: only in kemuniku, whose files are leads (`09-sources.md`, Scope Matching). Exhaustive test generators: row 012 or 09-Contest Testing? |
+
+## MI16 — 06-Miscellaneous — knapsack (verified)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| misc:41 | fractionalKnapsack | `013-knapsack.hpp` | items (value, positive weight), capacity; best value when items may be split; O(n log n) | https://judge.u-aizu.ac.jp/onlinejudge/description.jsp?id=ALDS1_15_B https://github.com/toyuzuko/cplib/blob/aa3f183/cplib/optimization/knapsack.py | adopt | AOJ ALDS1_15_B (read) asks exactly this. Only used inside knapsackBranchAndBound as a bound. |
+
+## MI17 — 06-Miscellaneous — cyclefinding (verified)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| weak:1 | orbitFold (monoid fold over the first k states of x, f(x), ...) | `014-cyclefinding.hpp` | Start state, 64-bit count, next, projection and an associative operation; the fold in order, noncommutative allowed; Brent detection and binary power of one cycle, O(tail + cycle + log k) and O(1) states of memory | https://atcoder.jp/contests/abc179/tasks/abc179_e https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Algorithm/State_Cycle.cpp https://github.com/miscalculation53/library/blob/01a8b18/algo/orbit_cycle.hpp | ask | ATCODER abc179_e (read) asks the sum of the first k states only; see Open Questions. The evidence of row 014 leaves out orbit monoid folds as a composition of `CycleResult` and a fold. A judge problem now asks the sum over an orbit: does that form join? |
+
+## MI18 — 06-Miscellaneous — knapsack advanced (in-progress)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| misc:17 | paretoKnapsack (whole weight-value frontier, large weights and values) | `029-knapsack_advanced.hpp` | 0/1 items with 64-bit weights and values, capacity; every non-dominated (weight, value), so the best for each budget; O(sum of frontier sizes) | https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Algorithm/Sparse_Knapsack.cpp | omit | backlog: only in reinsirk, whose files are leads (`09-sources.md`, Scope Matching). knapsackMitm prunes halves only; Priority wider: neither weight nor value table is needed. |
+
+## MI20 — 06-Miscellaneous — digitdp (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| math:31 | MixedRadix (digits in arbitrary radices to a big integer and back) | `031-digitdp.hpp` | Positive radices, most significant first; capacity, encode(digits), decode(value) with a product tree over big integers, O(D log^2 D log n); wery0 packs several sequences of different bases into base-b digits in O(output x input) | https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Math/Mixed_Radix.cpp https://github.com/wery0/CP-library/blob/9f81524/Math%20%26%20number%20theory/Base%20change%20universal.cpp | adopt | WERY (file read) has it. Row 031 has one base only; also gives the exact rank of a long permutation (yukicoder 696). |
+| misc:19 | minimizeShiftedDigitSum (one shift added to every number) | `031-digitdp.hpp` | N numbers, base D; least sum of digit sums of A_i + x over x >= 0; O(N D log_D max) by carry order | https://github.com/potato167/po167_library/blob/b16641a/no_test/minimize_digit_sum.hpp | adopt | POTATO (file read) has it. Digit rows count or sum numbers; none optimizes a common shift. |
+
+## MI21 — 06-Miscellaneous — subset dp (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| misc:29 | minimumWeightSetCover (exact, subset DP) | `032-subset_dp.hpp` | m sets with costs over n small elements; least total cost cover with the chosen sets, or none; O(m 2^n) | https://atcoder.jp/contests/abc142/tasks/abc142_e https://github.com/toyuzuko/cplib/blob/aa3f183/cplib/optimization/cover.py | adopt | ATCODER abc142_e (read) asks exactly this. Only 08-Python has setCoverBitmask; the backlog greedy is an approximation. |
+
+## MI22 — 06-Miscellaneous — profile dp (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| misc:9 | maximalDominoPackingCount (inclusion-maximal, height 3) | `033-profile_dp.hpp` | h <= 5, width up to 2^64, modulus; number of domino placements that are perfect, arbitrary or maximal (no further domino fits); transfer-matrix power | https://yukicoder.me/problems/no/621 https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Algorithm/Narrow_Grid_Domino_Packings.cpp | adopt | YUKI 621 (read) asks this part of what the library file does; row `misc:9-rest` has the rest. brokenProfileTiling counts full tilings only; the maximal condition needs its own states. |
+| misc:9-rest | maximalDominoPackingCount (inclusion-maximal, height up to 5) | `033-profile_dp.hpp` | The part of `misc:9` that its problem does not ask. | https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Algorithm/Narrow_Grid_Domino_Packings.cpp | omit | backlog: only in reinsirk, whose files are leads (`09-sources.md`, Scope Matching). |
+
+## MI23 — 06-Miscellaneous — slope trick (in-progress)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| misc:27 | isotonicRegression (weighted least squares, online append) | `034-slope_trick.hpp` | values with positive weights, increasing or decreasing; exact rational least-squares monotone fit by pool-adjacent-violators, amortized O(1) per append | https://github.com/toyuzuko/cplib/blob/aa3f183/cplib/optimization/convex.py | omit | backlog: only in toyuzuko, and no version from before a first AI sign had been public for a year (`09-sources.md`, Scope Matching). Slope trick solves the absolute-value cost; nondecreasingIncrementCost only raises. No squared-cost row. |
+
+## MI24 — 06-Miscellaneous — state space search (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| misc:42 | nQueensConstruct (any n) | `035-state_space_search.hpp` | n >= 1; one placement for every n except 2 and 3, closed form; O(n) | https://github.com/husqqq/hushuqi-algorithm-template/blob/6d37cc7/hushuqi%E7%AE%97%E6%B3%95%E7%AB%9E%E8%B5%9B%E6%A8%A1%E6%9D%BF/include/full/14_1_018.hpp | omit | backlog: only in husqqq, and no version from before a first AI sign had been public for a year (`09-sources.md`, Scope Matching). The row counts and enumerates by bitmask, feasible for small n only. |
+| misc:51 | reduceBinaryQuadratic (eliminate variables of degree at most 2) | `035-state_space_search.hpp` | binary quadratic minimization; smaller equivalent instance with a restore function | https://github.com/toyuzuko/cplib/blob/aa3f183/cplib/optimization/quadratic.py | omit | backlog: only in toyuzuko, whose files are leads (`09-sources.md`, Scope Matching). A preprocessing step or an operation? No contest problem is named. |
+
+## MI27 — 06-Miscellaneous — heuristic optimization (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| misc:39 | chokudaiSearch | `038-heuristic_optimization.hpp` | expand and score callbacks, depth, sweep width, optional key and queue limit; repeated sweeps over one priority queue per depth until the time limit | https://github.com/toyuzuko/cplib/blob/aa3f183/cplib/heuristic/chokudai_search.py | omit | backlog: only in toyuzuko, whose files are leads (`09-sources.md`, Scope Matching). beamSearch fixes a width once; this is anytime and keeps unexpanded states. |
+| misc:40 | reversibleBeamSearch (one mutable state, apply and revert) | `038-heuristic_optimization.hpp` | one state with reversible moves, width, depth; beam search that walks the path tree by undo and redo and returns the moves; memory O(width * depth) nodes | https://github.com/toyuzuko/cplib/blob/aa3f183/cplib/heuristic/incremental_beam_search.py | omit | backlog: only in toyuzuko, whose files are leads (`09-sources.md`, Scope Matching). beamSearch copies states; Priority leaner: memory holds one state. |
+
+## MI28 — 06-Miscellaneous — scheduling (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| graphs:56 | minimum weighted completion time under a DAG (subset DP) | `039-scheduling.hpp` | n jobs, processing times, weights, DAG; least sum w_j C_j and an order, O(2^n n) | https://github.com/toyuzuko/cplib/blob/aa3f183/cplib/graph/scheduling.py | omit | backlog: only in toyuzuko, and no version from before a first AI sign had been public for a year (`09-sources.md`, Scope Matching). 1\|prec\|sum wC; row 039 has smithOrder without precedence, row 079 only trees. |
+| misc:21 | meetingRoomSimulation (fixed number of rooms, waiting meetings) | `039-scheduling.hpp` | n rooms, meetings with start and length; smallest free room, delayed meetings keep their length; actual start and room of each; O(m log) | https://github.com/wery0/CP-library/blob/9f81524/Other/Meeting%20simulator.cpp | adopt | WERY (file read) has it. intervalPartitionAssignment never delays a meeting; LeetCode 2402. |
+| misc:57 | scheduleMaximumTasks (durations of any sign) | `039-scheduling.hpp` | tasks with duration (zero and negative allowed) and latest finish, start time 0; largest number of schedulable tasks and an order; O(n log n) | https://github.com/wery0/CP-library/blob/9f81524/Algorithms/Task%20scheduler.cpp | ask | WERY (file read) has it; see Open Questions. mooreHodgson with a wider domain: extend its domain, or its own operation? It also orders bracket strings. |
+
+## MI32 — 06-Miscellaneous — timer, interactive, grid utilities (in-progress)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| misc:36 | hexSpiralIndex, hexSpiralPoint | `051-grid_utilities.hpp` | index on a hexagonal spiral to and from axial coordinates; O(sqrt n) as written, closed form possible | https://github.com/dnx04/algo/blob/114e91e/misc/HexGrid.h | adopt | DNX (file read) had it before its first AI sign. numberSpiralValue is the square spiral in one direction. |
+| misc:44 | WallGrid: insert, erase, nearest (four directions) | `051-grid_utilities.hpp` | sparse set of walls on an unbounded grid; nearest wall up, down, left or right of a cell, and the cell before it; O(log n) | https://atcoder.jp/contests/abc370/tasks/abc370_d https://atcoder.jp/contests/abc241/tasks/abc241_f https://github.com/kemuniku/cplib/blob/fc8f17f/src/cplib/utils/grid_searcher.nim | adopt | ATCODER abc370_d and ATCODER abc241_f (read) ask erase and nearest, and KEMUNIKU (file read) had insert before its first AI sign. No row has a changing wall set with directional search. |
+| misc:54 | streetGridDistance (streets at multiples of b) | `051-grid_utilities.hpp` | two points on lines x = bZ or y = bZ; shortest distance along streets; O(1) | https://github.com/wery0/CP-library/blob/9f81524/Other/Distance%20between%20points%20on%20lattice%20grid.cpp | ask | WERY (file read) has it; see Open Questions. One-problem formula or a grid utility? |
+| geometry:33 | hexGrid: hexDistance, hexToPoint (axial coordinates) | `051-grid_utilities.hpp` | axial coordinates of hexagonal cells; steps between two cells and the planar centre for a cell size; O(1) | https://github.com/husqqq/hushuqi-algorithm-template/blob/6d37cc7/hushuqi%E7%AE%97%E6%B3%95%E7%AB%9E%E8%B5%9B%E6%A8%A1%E6%9D%BF/include/full/11_5_005.hpp | omit | backlog: only in husqqq, and no version from before a first AI sign had been public for a year (`09-sources.md`, Scope Matching). The grid row handles square cells only. |
+
+## MI33 — 06-Miscellaneous — interval dp, bracket sequences (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| misc:25 | expressionValues (every parenthesization) | `052-interval_dp.hpp` | expression without precedence and user operators that may refuse; set of values over every evaluation order; interval DP over value sets | https://leetcode.com/problems/different-ways-to-add-parentheses/ https://judge.u-aizu.ac.jp/onlinejudge/description.jsp?id=2255 https://github.com/kuhaku-space/algo/blob/c74e8aa/lib/parser/ambiguous_expr.hpp | adopt | LEETCODE different-ways-to-add-parentheses, AOJ 2255 (read) ask exactly this. matrixChainOrder optimizes one cost and evaluateExpression fixes the order; LeetCode 241. |
+| misc:35 | guillotineBoardPartition (k rectangles, least sum of squared sums) | `052-interval_dp.hpp` | small weighted grid, k; least sum of squared part sums over full straight cuts, one side kept whole; memoized rectangle DP | https://github.com/husqqq/hushuqi-algorithm-template/blob/6d37cc7/hushuqi%E7%AE%97%E6%B3%95%E7%AB%9E%E8%B5%9B%E6%A8%A1%E6%9D%BF/include/full/12_2_003.hpp | omit | backlog: only in husqqq, and no version from before a first AI sign had been public for a year (`09-sources.md`, Scope Matching). No rectangle-cut DP row beyond minimumSquareCuts; NOI 1999 board cutting. |
+
+## MI34 — 06-Miscellaneous — kbest enumeration, fractional programming (in-progress)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| misc:8 | ModularPairSums: countAtMost, kth ((a_i + b_j) mod m) | `054-kbest_enumeration.hpp` | two arrays reduced mod m (64-bit); pairs with (a+b) mod m <= x in O(n+m') and the k-th smallest in O((n+m') log m) after sorting | https://yukicoder.me/problems/no/1597 https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Algorithm/Modular_Pair_Sum_Order.cpp | adopt | YUKI 1597 (read) asks exactly this. kSmallestPairSums and kthSmallestPairProduct have no modular order. |
+| misc:15 | maximumAllowedPair (largest a_i + b_j outside forbidden pairs) | `054-kbest_enumeration.hpp` | two arrays, p forbidden index pairs; best allowed sum with its pair, or none; O(n + m + p + min(n,m) log k) | https://atcoder.jp/contests/abc331/tasks/abc331_e https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Algorithm/Maximum_Allowed_Pair.cpp | adopt | ATCODER abc331_e (read) asks exactly this. kSmallestPairSums has no forbidden pairs. |
+| misc:43 | heapSelect (k smallest of a heap-ordered tree) | `054-kbest_enumeration.hpp` | root and children callback (or a binary heap array), k; the k smallest nodes unordered in O(k) | https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Algorithm/Heap_Selection.cpp | omit | backlog: only in reinsirk, whose files are leads (`09-sources.md`, Scope Matching). Frontier rows spend O(k log k); no heap selection row. |
+
+## MI37 — 06-Miscellaneous — misc problems (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| ds:44 | magicSquare (every n except 2) | `057-misc_problems.hpp` | n x n magic square for odd, doubly even and singly even n (LUX-like block swaps), none for n = 2; O(n^2) | https://github.com/qandori/cp-library/blob/8c2a0e6/construction/magic_square.hpp | omit | backlog: only in qandori, whose files are leads (`09-sources.md`, Scope Matching). The row is qualified as odd n only; the even cases are other constructions. |
+| ds:47 | palindromicNumbers: next, prev, index (decimal) | `057-misc_problems.hpp` | walks the decimal palindromes from a given palindrome and tracks its index; O(1) amortized per step | https://github.com/wery0/CP-library/blob/9f81524/Data%20structures/Palindrome%20numbers%20enumerator.cpp | adopt | WERY (file read) has it. No row concerns numbers whose digits are a palindrome. |
+| misc:5 | lineChipFiring (final positions and number of moves) | `057-misc_problems.hpp` | up to 2^20 chip positions on a line, two chips on one cell move apart by one; final positions and total moves; O(n log n) by merging clusters | https://yukicoder.me/problems/no/3801 https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/Algorithm/Line_Chip_Firing.cpp | adopt | YUKI 3801 (read) asks exactly this. No chip-firing row anywhere. |
+| misc:53 | hanoiMove (k-th move in closed form) | `057-misc_problems.hpp` | n disks, k; disk and pegs of the k-th optimal move; O(1) or O(n) | https://github.com/husqqq/hushuqi-algorithm-template/blob/6d37cc7/hushuqi%E7%AE%97%E6%B3%95%E7%AB%9E%E8%B5%9B%E6%A8%A1%E6%9D%BF/include/supplement_dp_game.hpp | omit | backlog: only in husqqq, and no version from before a first AI sign had been public for a year (`09-sources.md`, Scope Matching). Is it another form of hanoiMoves and hanoiState, or its own operation? |
+
+## ST01 — 07-Strings — prefixfunction, z (verified)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| strings:3 | PatternCountMonoid: leaf (text piece), op (concatenate), count (KMP state map with match count) | `001-prefixfunction.hpp` | one pattern of length m, text pieces; per start state the end state and matches mod p; O(m) per concatenation, counts overlapping matches across borders | https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/String/Concatenated_Pattern_Count.cpp | omit | backlog: only in reinsirk, whose files are leads (`09-sources.md`, Scope Matching). Slp::matchPattern (row 037) covers a fixed grammar only; the composable summary is absent (yukicoder 2172). |
+| strings:14 | erasePattern (repeated leftmost deletion, count of deletions) | `001-prefixfunction.hpp` | text and nonempty pattern; result after deleting the leftmost occurrence until none is left, and the number of deletions; stack of KMP states, O(n + m) | https://www.luogu.com.cn/problem/P4824 https://atcoder.jp/contests/abc328/tasks/abc328_d https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/String/Pattern_Erasure/components/body.inc | adopt | LUOGU P4824, ATCODER abc328_d (read) ask exactly this. No row has it; ABC 328 D, USACO Censoring. |
+| strings:22 | longestPeriodicRun (most consecutive copies of t in the infinite s, start, or unbounded) | `001-prefixfunction.hpp` | nonempty s and t; maximum r with t^r a substring of s repeated for ever, least start, or infinite; O(n + m) | https://atcoder.jp/contests/abc135/tasks/abc135_f https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/String/Periodic_Pattern_Runs/components/body.inc | adopt | ATCODER abc135_f (read) asks exactly this. No row matches in a periodic text; ABC 135 F. |
+| strings:23 | RunLengthZ::sumPrefixLengths (mod p) | `002-z.hpp` | n runs with counts to 2^64 - 1; Z value of any expanded position in O(log n), sum of all Z values in O(n) | https://yukicoder.me/problems/no/1848 https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/String/Run_Length_Z/components/body.inc | adopt | YUKI 1848 (read) asks this part of what the library file does; row `strings:23-rest` has the rest. zFunction takes only an expanded text; yukicoder 1848. |
+| strings:23-rest | RunLengthZ::prefixAt (expanded position) | `002-z.hpp` | The part of `strings:23` that its problem does not ask. | https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/String/Run_Length_Z/components/body.inc | omit | backlog: only in reinsirk, whose files are leads (`09-sources.md`, Scope Matching). |
+
+## ST02 — 07-Strings — stringhash, trie, manacher (verified)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| strings:7 | PrefixBlockTrie: insert, block (prefix), allowedCount | `004-trie.hpp` | multiset of strings and a set of forbidden prefixes, both changed online; number of stored words with no forbidden prefix; O(L) node updates | https://atcoder.jp/contests/abc403/tasks/abc403_e https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/String/Dynamic_Prefix_Filter.cpp | adopt | ATCODER abc403_e (read) asks this part of what the library file does; row `strings:7-rest` has the rest. No row keeps counts under blocked subtrees; ABC 403 E. |
+| strings:20 | prefixLcpSums (offline appends to k strings; sum over j of LCP(s_i, s_j)) | `004-trie.hpp` | k strings, operations append (i, c) and query i; final trie, Euler tour and Fenwick; O(total + Q log V) | https://yukicoder.me/problems/no/2020 https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/String/Offline_Prefix_Lcp_Sum/components/body.inc | adopt | YUKI 2020 (read) asks exactly this. lcpSums (row 022) is over suffixes of one text; yukicoder 2020. |
+| strings:21 | BasicTrie::lcpSum (word against every stored copy) | `004-trie.hpp` | dictionary with multiplicities and a word; sum of LCP lengths, the sum of prefix counts on its path; O(L) | https://atcoder.jp/contests/abc353/tasks/abc353_e https://github.com/toyuzuko/cplib/blob/aa3f183/cplib/string/trie.py https://github.com/miscalculation53/library/blob/01a8b18/string/internal_trie_query.hpp | adopt | ATCODER abc353_e (read) asks the total of this query over all the words, which counts (`09-sources.md`, Instances count). No trie row returns it. |
+| strings:39 | BasicTrie: rank, kth, minGeq, maxLeq (lexicographic, with multiplicity) | `004-trie.hpp` | stored strings with counts; copies below a word, k-th copy, neighbours of a word; O(sigma L) | https://github.com/toyuzuko/cplib/blob/aa3f183/cplib/string/trie.py https://github.com/miscalculation53/library/blob/01a8b18/string/internal_trie_query.hpp https://github.com/kemuniku/cplib/blob/fc8f17f/src/cplib/str/trie.nim | omit | backlog: stays; only in toyuzuko, miscalculation53, kemuniku, and no version from before a first AI sign had been public for a year (`09-sources.md`, Scope Matching). Notes, row 04: "Kth key and rank by multiplicity have no catalog source". Three libraries now have them. |
+| strings:7-rest | PrefixBlockTrie: erase, unblock (prefix), isBlocked | `004-trie.hpp` | The part of `strings:7` that its problem does not ask. | https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/String/Dynamic_Prefix_Filter.cpp | omit | backlog: only in reinsirk, whose files are leads (`09-sources.md`, Scope Matching). |
+
+## ST03 — 07-Strings — aho, suffixarray, palindrome queries (in-progress)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| strings:6 | wordSegmentation (whether a text is a sequence of dictionary words, witness word ids) | `006-aho.hpp` | dictionary and text; minimum number of words whose concatenation is the text, or none; Aho-Corasick DP, O(n + matches) | https://leetcode.com/problems/word-break/ https://atcoder.jp/contests/arc065/tasks/arc065_a https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/String/Dictionary_Segmenter/components/body.inc | adopt | LEETCODE word-break, ATCODER arc065_a (read) ask this part of what the library file does; row `strings:6-rest` has the rest. No row or omission names word break; ARC 065 A and the LeetCode word-break family. |
+| strings:6-rest | wordSegmentation (fewest words) | `006-aho.hpp` | The part of `strings:6` that its problem does not ask. | https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/String/Dictionary_Segmenter/components/body.inc | omit | backlog: only in reinsirk, whose files are leads (`09-sources.md`, Scope Matching). |
+
+## ST05 — 07-Strings — suffixtree (in-progress)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| strings:29 | substringTrie (compacted trie of k substrings of one text) | `011-suffixtree.hpp` | k substrings as ranges; compacted trie with counts and subtree sums, stack over sorted order; O(k log k) with O(1) LCP, whatever their lengths | https://github.com/kemuniku/cplib/blob/fc8f17f/src/cplib/str/compressed_trie.nim | omit | backlog: only in kemuniku, whose files are leads (`09-sources.md`, Scope Matching). RadixTrie (planned) inserts letter by letter; the virtual-tree form over a suffix index is absent. |
+
+## ST07 — 07-Strings — palindromictree, lyndon, minrotation (verified)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| strings:5 | rotationXorMatches (shift k and mask x with a rotated by k, xor x, equal to b) | `015-minrotation.hpp` | two equal-length uint64 sequences; every (k, x); cyclic xor differences matched by Z; O(n) | https://atcoder.jp/contests/abc150/tasks/abc150_f https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/String/Cyclic_Xor_Matches/components/body.inc | adopt | ATCODER abc150_f (read) asks exactly this. No row has matching up to rotation and a common xor; ABC 150 F. |
+
+## ST08 — 07-Strings — string matching, bitap (in-progress)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| strings:15 | stampOrder (stamp positions that print a target, or none) | `016-string_matching.hpp` | target and stamp; order of full placements, later ones overwriting, that yields the target, at most n placements; O(n) by two sweeps and a gap search | https://leetcode.com/problems/stamping-the-sequence/ https://atcoder.jp/contests/abc329/tasks/abc329_e https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/String/Pattern_Stamping.cpp | adopt | LEETCODE stamping-the-sequence, ATCODER abc329_e (read) ask exactly this. No row has it; ABC 329 E, LeetCode 936. |
+| strings:16 | PrefixBitmapTable: replace (one symbol by another in a whole column), prefixCount | `017-bitap.hpp` | N words of equal length W; merge symbol a into b in one column, count the rows starting with a prefix; one bitset per column and symbol, O(N / 64) per symbol | https://yukicoder.me/problems/no/2761 https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/String/Prefix_Bitmap_Table.cpp | adopt | YUKI 2761 (read) asks exactly this. No row handles column replacements; yukicoder 2761. |
+
+## ST09 — 07-Strings — lexicographic queries, dynamicstringhash (in-progress)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| strings:4 | rotationPairCount (two strings; pairs (i, j) with rotation i of a at most rotation j of b) | `022-lexicographic_queries.hpp` | equal-length strings; dense ranks of all rotations of k strings through one suffix array, then a prefix count; O(n) | https://atcoder.jp/contests/abc272/tasks/abc272_f https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/String/Cyclic_Rotation_Order.cpp https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/String/Cyclic_Rotation_Order/components/body.inc | adopt | ATCODER abc272_f (read) asks exactly this. sortCyclicRotations (row 029) takes one string and returns no equal-rank classes; ABC 272 F. |
+| strings:8 | lexMinInterleave (k strings, each kept in order) | `022-lexicographic_queries.hpp` | k strings; lexicographically smallest merge keeping each string in order; suffix ranks with a high terminator and a heap, O(L log k) | https://yukicoder.me/problems/no/205 https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/String/Lexicographic_String_Shuffle/components/body.inc | adopt | YUKI 205 (read) asks exactly this. lexMinConcatenation and lexMinFromEnds are other tasks; yukicoder 205. |
+| strings:25 | secondLexMinConcatenation (k strings, second smallest over all orders) | `022-lexicographic_queries.hpp` | at least two strings; second entry of the sorted list of all k! concatenations, equal ones counted apart; O(k log k + L) | https://atcoder.jp/contests/abc434/tasks/abc434_f https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/String/Lexicographic_Concatenation/components/body.inc | adopt | ATCODER abc434_f (read) asks exactly this. lexMinConcatenation gives only the first; ABC 434 F. |
+| strings:28 | comparePeriodic (LCP and order of the infinite repetitions of two substrings, or their prefixes) | `022-lexicographic_queries.hpp` | two substrings u, v of one text; LCP of u^inf and v^inf equals LCP(uv, vu), infinite when equal; truncated forms too; O(1) with an RMQ | https://github.com/kemuniku/cplib/blob/fc8f17f/src/cplib/str/repeated_static_string.nim | omit | backlog: only in kemuniku, whose files are leads (`09-sources.md`, Scope Matching). comparePieces compares finite piece lists; the periodic form is absent. |
+| strings:41 | lcpSums (weights): for each i the sum of w_j * lce(i, j) | `022-lexicographic_queries.hpp` | weights per suffix; O(n) | https://github.com/toyuzuko/cplib/blob/aa3f183/cplib/string/suffix.py | omit | backlog: only in toyuzuko, and no version from before a first AI sign had been public for a year (`09-sources.md`, Scope Matching). Our lcpSums has no weights. Is a weight vector (one source) another operation or a parameter of the same one? |
+
+## ST11 — 07-Strings — string periodicity, multiple string (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| strings:31 | GeneralizedSuffixArray: build | `028-multiple_string.hpp` | k Unicode strings, empty ones allowed; sorted (document, offset) suffixes, adjacent LCP, rank per document, and the range of a pattern; O(N) | https://github.com/toyuzuko/cplib/blob/aa3f183/cplib/string/suffix.py | omit | backlog: stays; only in toyuzuko, and no version from before a first AI sign had been public for a year (`09-sources.md`, Scope Matching). Exactly k strings with document ids; its equal_range is not in our row either. |
+
+## ST13 — 07-Strings — dynamicaho (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| strings:1 | ToggleAhoCorasick: setWeight (pattern weight changed online), weightedMatchSum (text) | `034-dynamicaho.hpp` | fixed pattern list; assign a signed 64-bit weight to a pattern id, sum of weights over all occurrences in a text; Fenwick over the fail-tree Euler tour, O(log V) per update, O(m log V) per query | https://github.com/firiexp/library/blob/c2ed521/string/trie/active_pattern_matcher.cpp | omit | backlog: only in firiexp, whose files are leads (`09-sources.md`, Scope Matching). Row only switches patterns on and off and counts; weights are absent. |
+| strings:36 | DynamicAhoCorasick (binary buckets): erase (multiset) | `034-dynamicaho.hpp` | map from pattern to value; inserts and erases patterns by repairing inverse fail links, no rebuild | https://github.com/MatsuTaku/matsutaku-library/blob/6693cd7/include/mtl/string/dynamic_ac_machine.hpp | omit | backlog: stays. Set semantics, not multiset; insert returns without storing a pattern that is a prefix of a stored one, so do not copy it. |
+
+## ST14 — 07-Strings — compressed text index (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| strings:38 | FmIndex: build (from bwt) | `036-compressed_text_index.hpp` | builds from the text through SA-IS, keeps the full suffix array and position lists | https://github.com/husqqq/hushuqi-algorithm-template/blob/6d37cc7/hushuqi%E7%AE%97%E6%B3%95%E7%AB%9E%E8%B5%9B%E6%A8%A1%E6%9D%BF/include/full/4_3_012.hpp | omit | backlog: stays. Takes the text, not its BWT. |
+
+## ST17 — 07-Strings — stringisomorphism, debruijn (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| ds:59 | subsetUniversalCycle (k-subsets of n) | `041-debruijn.hpp` | cyclic sequence of length C(n, k) whose windows of k are every k-subset once; Euler circuit for k = 2 and k = 3, backtracking otherwise | https://github.com/qandori/cp-library/blob/8c2a0e6/construction/universal_cycle.hpp | omit | backlog: only in qandori, whose files are leads (`09-sources.md`, Scope Matching). Adopt only the linear cases k <= 3? Larger k is exponential search. |
+
+## ST20 — 07-Strings — subsequence automaton (in-progress)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| strings:2 | balancedPivotSubsequence (index; longest a^j b c^j subsequence in a range) | `020-subsequence_automaton.hpp` | byte text and three symbols; for [l, r) the largest j with j lefts, one pivot, j rights as a subsequence and the leftmost pivot; O(n) build, O(1) query by rank bits | https://atcoder.jp/contests/abc381/tasks/abc381_e https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/String/Balanced_Pivot_Subsequence.cpp | adopt | ATCODER abc381_e (read) asks exactly this. No row has it; AtCoder ABC 381 E. |
+| strings:18 | PeriodicSubsequenceIndex: contains (t with every letter repeated k times in s^N), maxRepetition | `020-subsequence_automaton.hpp` | s, copy count N to 2^64 - 1, target t; whether expanded t is a subsequence of s^N, and the largest k; O(m log n) per test | https://atcoder.jp/contests/abc346/tasks/abc346_f https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/String/Repeated_Subsequence.cpp | adopt | ATCODER abc346_f (read) asks exactly this. Row 020 embeds into the plain text only; ABC 346 F. |
+| strings:30 | BasicSubsequenceAutomaton::append (online text) | `020-subsequence_automaton.hpp` | dense next table grown one symbol at a time; appending fills the empty transitions only, O(A) amortized | https://github.com/husqqq/hushuqi-algorithm-template/blob/6d37cc7/hushuqi%E7%AE%97%E6%B3%95%E7%AB%9E%E8%B5%9B%E6%A8%A1%E6%9D%BF/include/full/4_4_004.hpp | omit | backlog: only in husqqq, and no version from before a first AI sign had been public for a year (`09-sources.md`, Scope Matching). The row builds from a whole text; no append is listed. |
+| strings:40 | distinctSubsequenceRank (rank of a word among the distinct subsequences) | `020-subsequence_automaton.hpp` | text and word; its 0-based or 1-based rank, none if not a subsequence, capped or saturated; also distinct subsequences with a given prefix; O(sigma m) | https://github.com/toyuzuko/cplib/blob/aa3f183/cplib/string/automaton.py https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/String/Distinct_Subsequence_Order.cpp | omit | backlog: stays; only in toyuzuko, reinsirk, and no version from before a first AI sign had been public for a year (`09-sources.md`, Scope Matching). Notes, row 20: "Lexicographic rank of a subsequence has no catalog source". Two libraries have it. |
+
+## ST22 — 07-Strings — radixtrie (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| strings:35 | RadixTrie: predecessor, successor | `025-radixtrie.hpp` | dictionary of strings with multiplicities; greatest key below and least key at or above a word; walk with child counts, O(sigma L) dense or O(L log sigma) sparse | https://github.com/miscalculation53/library/blob/01a8b18/string/internal_trie_query.hpp https://github.com/toyuzuko/cplib/blob/aa3f183/cplib/string/trie.py | omit | backlog: stays; only in miscalculation53, toyuzuko, and no version from before a first AI sign had been public for a year (`09-sources.md`, Scope Matching). I/O match only: string keys as asked, on a plain trie without path compression. |
+
+## ST28 — 07-Strings — dynamicpalindrome (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| strings:34 | DoubleEndedPalindromicTree: size | `045-dynamicpalindrome.hpp` | current text length, O(1) | https://github.com/kemuniku/cplib/blob/fc8f17f/src/cplib/str/double_ended_palindromic_tree.nim https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/String/Palindromes_In_Deque.cpp | omit | backlog: stays; only in kemuniku, reinsirk, whose files are leads (`09-sources.md`, Scope Matching). Trivial accessor two libraries expose. |
+
+## ST30 — 07-Strings — dynamiclce (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| strings:33 | DynamicString (locally consistent parsing): compare | `047-dynamiclce.hpp` | persistent canonical roots; order of two roots in O(log n) expected, exact; also repeat (k copies) | https://github.com/qandori/cp-library/blob/8c2a0e6/string/data_dependent_tree.hpp | omit | backlog: stays; only in qandori, whose files are leads (`09-sources.md`, Scope Matching). Same structure with concat, split, equal, lcp; compare takes and returns exactly this. |
+
+## ST33 — 07-Strings — editdistance (in-progress)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| strings:17 | regexLanguageDistance (minimum edit distance between two languages of letters with ? and *) | `018-editdistance.hpp` | two patterns of lowercase letters, each optionally followed by ? or *; minimum Levenshtein distance over a word of each; O(nm) time, O(min) memory | https://yukicoder.me/problems/no/874 https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/String/Regex_Language_Edit_Distance.cpp | adopt | YUKI 874 (read) asks exactly this. No row has a distance between pattern languages; yukicoder 874. |
+| strings:42 | damerauLevenshtein, optimalStringAlignment with insert, delete, substitute and transpose costs | `018-editdistance.hpp` | two strings and four costs; O(nm) | https://github.com/brunodccarvalho/competitive/blob/98617c1/code/strings/string_distance.hpp | ask | BRUNOVSKY (file read) has it; see Open Questions. weightedEditDistance has three costs, the transposition forms are unit-cost. Its only source; costs may need 2 tra >= ins + del, which the file does not state. |
+
+## ST35 — 07-Strings — regular language (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| strings:9 | countAvoiding (strings of length n with no listed substring, large n) | `024-regular_language.hpp` | pattern list and alphabet; reachable safe Aho-Corasick states as a Dfa, and the number of length-n strings mod p by DP or, for large n, by the linear recurrence | https://atcoder.jp/contests/abc305/tasks/abc305_g https://github.com/firiexp/library/blob/c2ed521/string/automaton/avoid_patterns.cpp https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/String/Pattern_Avoidance/components/body.inc https://github.com/toyuzuko/cplib/blob/aa3f183/cplib/string/automaton_dp.py | adopt | ATCODER abc305_g (read) asks this part of what the library file does; row `strings:9-rest` has the rest. Row 006 has avoids and safeStep, row 024 countAccepted; the composition three libraries name is absent (ABC 305 G). |
+| strings:10 | countContainingAll (length n, every required pattern occurs) | `024-regular_language.hpp` | transition table and a bit mask per state; walks of length n whose visited masks OR to full, mod p; O(2^b n (V + E)) | https://atcoder.jp/contests/abc419/tasks/abc419_f https://github.com/toyuzuko/cplib/blob/aa3f183/cplib/string/automaton_dp.py | adopt | ATCODER abc419_f (read) asks exactly this. countByState and countAccepted have no covering mask. |
+| strings:11 | Dfa::kthAccepted (length n, 0-based rank, or none; reusable table) | `024-regular_language.hpp` | Dfa with missing transitions; k-th word of length n in lexicographic order, ranks to 2^64 - 1 with overflow bits, count rows shared once they become periodic; O(D S W + n W) | https://github.com/firiexp/library/blob/c2ed521/string/automaton/kth_word.cpp | omit | backlog: only in firiexp, whose files are leads (`09-sources.md`, Scope Matching). Backlog has only Dafsa rank and unrank over a finite dictionary; row 024 only counts. |
+| strings:12 | Dfa::shortestAccepted (lexicographically least witness, or none) | `024-regular_language.hpp` | Dfa; shortest accepted word, ties to the least symbol order; BFS with parents, O(S W) | https://github.com/firiexp/library/blob/c2ed521/string/automaton/shortest_word.cpp | omit | backlog: only in firiexp, whose files are leads (`09-sources.md`, Scope Matching). isEmpty answers only yes or no. |
+| strings:9-rest | Dfa::fromForbiddenPatterns (automaton of strings with no listed substring) | `024-regular_language.hpp` | The part of `strings:9` that its problem does not ask. | https://github.com/firiexp/library/blob/c2ed521/string/automaton/avoid_patterns.cpp https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/String/Pattern_Avoidance/components/body.inc https://github.com/toyuzuko/cplib/blob/aa3f183/cplib/string/automaton_dp.py | omit | backlog: only in firiexp, reinsirk, toyuzuko, whose files are leads (`09-sources.md`, Scope Matching). |
+
+## ST37 — 07-Strings — approximate matching (planned)
+
+| Id | Operation | Row | Purpose | Sources | Decision | Reason |
+|---|---|---|---|---|---|---|
+| strings:32 | hammingDistances (convolution, all alignments) | `038-approximate_matching.hpp` | text and pattern; mismatch count at each alignment; one NTT per symbol, or position pairs where cheaper; n + m at most 2^23 | https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/String/Hamming_Distance_Matching/components/hamming_distance_matching_body.inc https://github.com/toyuzuko/cplib/blob/aa3f183/cplib/string/matching.py | omit | backlog: stays; only in reinsirk, toyuzuko, and no version from before a first AI sign had been public for a year (`09-sources.md`, Scope Matching). The row has only the extreme distance (`hammingAlignmentExtremes`), which is all ABC196 F asks. |
+| strings:37 | hammingDistances (Abrahamson, large alphabet) | `038-approximate_matching.hpp` | per symbol the cheaper of position pairs and an NTT, which is the heavy and light split | https://github.com/reinsirk/sirkit-cpp-library/blob/a97b9b7/String/Hamming_Distance_Matching/components/hamming_distance_matching_body.inc | omit | backlog: stays. Byte alphabet only (256 lists). |
+
+## New Rows
+
+| Id | Proposed header | Tier | Operations | Sources | Owner | Decision | Reason |
+|---|---|---|---|---|---|---|---|
+| strings:26 | `dynamic_pattern_search.hpp` | Esoteric | DynamicPatternSearch: insert, erase, set, move, copy (pattern edits), count, occurrences, occurrenceRange | https://github.com/qandori/cp-library/blob/8c2a0e6/string/dynamic_pattern_matching.hpp | new | omit | backlog: only in qandori, whose files are leads (`09-sources.md`, Scope Matching). DynamicString::occurrences (row 047) edits the text; no row edits the pattern against a static index. |
+| strings:27 | `append_trie.hpp` | Esoteric | AppendTrie (persistent strings): append (new version), kthAncestor, lca, lcp, compare | https://github.com/firiexp/library/blob/c2ed521/string/trie/lex_trie.cpp https://github.com/kemuniku/cplib/blob/fc8f17f/src/cplib/str/trie_string.nim | new | omit | backlog: only in firiexp, kemuniku, whose files are leads (`09-sources.md`, Scope Matching). TreePathHash (row 003) is hashed, static and needs an LCA. |

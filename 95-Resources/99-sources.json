@@ -36396,6 +36396,20 @@
       "provided_by": "session",
       "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
       "committed": false
+    },
+    {
+      "file": "14-Web Pages/087-library_checker_profiles-cited_files_and_statements.zip",
+      "title": "Library Checker profile libraries: the cited library files and judge statements, 2026-12-25",
+      "source_page": "https://judge.yosupo.jp/",
+      "downloaded": "2026-12-25",
+      "bytes": 733646,
+      "sha256": "cccb63998b0bd183251ba6d95b6ee333a847eb34f095c74b3bcce3ccc0af1904",
+      "cited_in": [
+        "00-Guidelines/23-Sweep Ledgers/Docs/00-profile-libraries.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
     }
   ]
 }

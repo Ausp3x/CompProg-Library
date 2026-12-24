@@ -10,15 +10,15 @@ For a family, compare the inventory row against each catalog below, add every pu
 |---|---|
 | All | LC, CPA, ACL, KACTL, OI, CSES, BOJ, LOJ, ITMO, EMAXX, WIKI (List of algorithms, List of data structures), DADS, TAOCP, CLRS, EOA, ALGOWIKI |
 | Judges and curricula | AOJ, ATCODER, CODECHEF, CP4, LEETCODE, NOIPH, PE, ROSETTA, USACO, VNOI, QOJ, SPOJ, YUKI, CMU750 |
-| Japanese libraries | NYA, MAS, EI, SUI, HIT, TKO, NOSHI, BEET, NACHIA, HOS, KOPRICKY, DRKEN, ANQOOQIE, TOOMER, RSK |
-| Other libraries | KOO, ECN, VERN, PYRIVAL, SHOHAG, BENQ, UFMG, TRUNG, SPAGHETTI, OLDYAN, ENDLESS, JHUI, CPAUX, DACIN, INDY, ITMOTB, TITAN, THEALGO |
+| Japanese libraries | NYA, MAS, EI, SUI, HIT, TKO, NOSHI, BEET, NACHIA, HOS, KOPRICKY, DRKEN, ANQOOQIE, TOOMER, RSK, KAZUN, MATSUTAKU, MISCALC, ZAWATIN, NOYA, KEMUNIKU, HOTMAN, AMIAST, SAKIKUROE, POTATO, FIRIEXP, DROGSKOL, HAAR |
+| Other libraries | KOO, ECN, VERN, PYRIVAL, SHOHAG, BENQ, UFMG, TRUNG, SPAGHETTI, OLDYAN, ENDLESS, JHUI, CPAUX, DACIN, INDY, ITMOTB, TITAN, THEALGO, WERY, WLEUNG, BRUNOVSKY, HLY, SSERXHS, CKISEKI, MISUKI, JAAGUP, DNX, HYUNJAE |
 | Arithmetic and algebra | GMP, FLINT, NTL, MCA, PARI, PRIMECOUNT, VZG, ARNDT, HAC, GAP, CRANDALL |
 | Geometry | CGAL, SHEWCHUK, BOOST (Geometry), GEOS, DEBERG, OROURKE, HDCG |
 | Graphs and structures | NX, OGDF, DYNAMIC, LEMON, IGRAPH, SAGE, SDSL, MIT6851, CS166, NAVARRO, MEHTASAHNI, AMO, SKIENA, SCHRIJVER |
 | Strings | LECROQ, RUNS, RINDEX, SDSL, GUSFIELD, JEWELS |
 | Performance | ALG, PYPY, HACKERS, ARNDT, saved *Optimizing C++*, *Microarchitecture*, *Instruction tables* |
 
-A source is a catalog when it names operations itself (a tag or template-problem list, a library index, a table of contents) and a sample of it held a contest operation that neither the library nor another catalog had; a book whose table of contents alone is free is swept by it, and its body is asked of the user where an operation needs it. The [2026-11-27 survey](<23-Sweep Ledgers/Docs/00-catalog-survey.md>) records every source weighed and its verdict (user decision 2026-11-27); the candidates its samples found were applied the same day, and the candidates from the sources the user placed afterwards were applied on 2026-11-28 ([omissions.md](<23-Sweep Ledgers/omissions.md>), Recorded Decisions; user decision 2026-11-28).
+A source is a catalog when it names operations itself (a tag or template-problem list, a library index, a table of contents) and a sample of it held a contest operation that neither the library nor another catalog had; a book whose table of contents alone is free is swept by it, and its body is asked of the user where an operation needs it. The [2026-11-27 survey](<23-Sweep Ledgers/Docs/00-catalog-survey.md>) records every source weighed and its verdict (user decision 2026-11-27); the candidates its samples found were applied the same day, and the candidates from the sources the user placed afterwards were applied on 2026-11-28 ([omissions.md](<23-Sweep Ledgers/omissions.md>), Recorded Decisions; user decision 2026-11-28). The [2026-12-25 scan of Library Checker profiles](<23-Sweep Ledgers/Docs/00-profile-libraries.md>) added 23 libraries.
 
 Saved PDFs are indexed in [95-Resources](../95-Resources/00-index.md); a source that cannot be opened is asked of the user (`01-principles.md`, Evidence). `OLD` and `97-Legacy` are behavioral references, never specifications. `ProgVar.pdf` and `frankenstein.pdf` are excluded (2026-09-27; `10-decisions.md`, Foundations, Excluded Notebooks).
 
@@ -32,6 +32,8 @@ Whether a contest catalog asks for an operation, judged alike by every sweep, `@
 - **Mirror forms need none.** The mirror form of an operation its header already has joins the row without a source (`01-principles.md`, Completeness; user decision 2026-12-24).
 - **Supersets do not.** A source asking a superset (more update or query kinds than the row) is no source for the row; its lead is recorded as `superset` in the backlog for the omission sweeps.
 - **Special cases.** A source asking only a special case is no source for the general operation. An operation returning what the asked one does plus a witness or reconstruction (the items of a knapsack, the path, the matching, the elements instead of their count) stays planned, also when it widens the domain too (user decision 2026-12-12). A pure generalization goes to the backlog, and the asked case joins the row where the library lacks it: any dimension, field degree or parameter range for a fixed one, a dynamic, online, persistent or weighted form of a static, offline or unweighted one, an extra update kind, the whole table or every answer where one value or one answer is asked. A row returning a witness where sources ask only the value is the capable form of that value. An operation neither kind fits stays planned and its package settles it (user decision 2026-12-15).
+- **AI-assisted libraries** (user decisions 2026-12-25). A library, notebook, wiki or blog shows that AI writes it when its text says so, a commit names an AI co-author, or it holds instruction files for coding agents, also ones only its `.gitignore` names. One such sign is enough. What its last version before the first sign held counts as a source if it had been public for at least a year by then. Everything else in it is only a lead until a contest judge's problem or a source that counts asks for exactly it, and goes to the backlog as an `unclear lead`. The date of the first sign stands in the source's row under Source Keys; libraries without a key are listed in [00-profile-libraries.md](<23-Sweep Ledgers/Docs/00-profile-libraries.md>).
+- **Contributors' own libraries.** An operation found only in the library of a contributor to this project is a lead in the same way (user decision 2026-12-25).
 - **Blogs and snippets.** A post under a contest key (QIITA, HATENA, ZHIHU, CSDN, CNBLOGS) counts when it implements the operation for contest use; a general article is an unconfirmed lead. A web-search result snippet is never a read statement: a verdict resting on one is an unconfirmed lead, and an unconfirmed lead goes to the backlog with every route tried (Judge Access, Fallback order and Copies).
 
 ## Source Keys
@@ -56,8 +58,9 @@ A review of these keys (user decision 2026-12-11) compares them against [clist.b
 | ALGOSPOT | contest | [Algospot](https://algospot.com/judge/problem/list/) Korean judge |
 | ALGOTESTER | contest | [Algotester](https://algotester.com/en/ArchiveProblem) Ukrainian problem archive (rows rendered in the browser, 2026-12-11) |
 | ALGOWIKI | reference | [MIT Algorithm Wiki](https://algorithm-wiki.org/families), problem families |
+| AMIAST | contest | [amiast cpp-utility](https://github.com/amiast/cpp-utility) |
 | AMO | reference | Ahuja, Magnanti, Orlin, *Network Flows: Theory, Algorithms, and Applications* (1993) |
-| ANQOOQIE | contest | [anqooqie proconlib](https://github.com/anqooqie/proconlib) |
+| ANQOOQIE | contest | [anqooqie proconlib](https://github.com/anqooqie/proconlib) (first AI sign 2026-02-09) |
 | ANTBOOK | contest | Akiba, Iwata, Kitagawa, *プログラミングコンテストチャレンジブック* (挑战程序设计竞赛, the Ant book) (not online: its table of contents, or a copy placed in `95-Resources/00-Inbox/`) |
 | AOJ | contest | [Aizu Online Judge](https://onlinejudge.u-aizu.ac.jp/courses/list) courses (ALDS1, DSL, GRL, CGL, NTL, DPL) |
 | ARNDT | reference | Arndt, [*Matters Computational*](https://www.jjj.de/fxt/) (fxtbook) |
@@ -74,6 +77,7 @@ A review of these keys (user decision 2026-12-11) compares them against [clist.b
 | BOJ | contest | [Baekjoon Online Judge tags](https://www.acmicpc.net/problem/tags) (the solved.ac taxonomy) |
 | BOOST | reference | [Boost C++ Libraries documentation](https://www.boost.org/doc/libs/) (Graph, Math, Geometry) |
 | BPR17 | reference | Barbay, Pérez-Lantero, Rojas-Ledesma, depth distribution in high dimensions, arXiv 1705.10022 |
+| BRUNOVSKY | contest | [brunodccarvalho (brunovsky) competitive](https://github.com/brunodccarvalho/competitive) |
 | BSU | contest | [acm.bsu.by](https://acm.bsu.by/) Belarusian State University judge (problems need a login, 2026-12-11) |
 | BZOJ | contest | The historical Chinese OI archive BZOJ, on the [Hydro mirror](https://hydro.ac/d/bzoj/) and [DarkBZOJ](https://darkbzoj.cc/) |
 | CALICO | contest | [CALICO](https://calico.cs.berkeley.edu/problems/) Berkeley contest problems with tests and solutions |
@@ -82,6 +86,7 @@ A review of these keys (user decision 2026-12-11) compares them against [clist.b
 | CEREALCODES | contest | [CerealCodes](https://cerealcodes.org/past) past contests |
 | CF | contest | [Codeforces](https://codeforces.com/) problems, Gym contests (ICPC regionals among them), editorials, [EDU courses](https://codeforces.com/edu/courses), the [acm.sgu.ru problems](https://codeforces.com/problemsets/acmsguru) and blog articles (its [catalog](https://codeforces.com/catalog)) |
 | CGAL | reference | [CGAL packages](https://doc.cgal.org/latest/Manual/packages.html) |
+| CKISEKI | contest | [ckiseki codebook (National Taiwan University)](https://github.com/OmeletWithoutEgg/ckiseki) |
 | CL86 | reference | Chazelle, Lee, On a circle placement problem, Computing 36 (1986) |
 | CLRS | reference | Cormen, Leiserson, Rivest, Stein, *Introduction to Algorithms*, 4th edition (2022) |
 | CMU295 | contest | CMU 15-295 [competition programming course](https://contest.cs.cmu.edu/295/f17/) |
@@ -95,7 +100,7 @@ A review of these keys (user decision 2026-12-11) compares them against [clist.b
 | CP10 | reference | Chan, Pătraşcu, counting inversions, offline orthogonal range counting, and related problems, SODA 2010 |
 | CP4 | contest | Halim, *Competitive Programming 4*, [Methods to Solve](https://cpbook.net/methodstosolve) |
 | CPA | contest | [cp-algorithms](https://cp-algorithms.com/) |
-| CPAUX | contest | [cp-algorithms-aux](https://github.com/cp-algorithms/cp-algorithms-aux) (lib.cp-algorithms.com) |
+| CPAUX | contest | [cp-algorithms-aux](https://github.com/cp-algorithms/cp-algorithms-aux) (lib.cp-algorithms.com) (first AI sign 2026-06-12) |
 | CPH | contest | Laaksonen, [*Competitive Programmer's Handbook*](https://cses.fi/book/index.html) |
 | CRANDALL | reference | Crandall, Pomerance, *Prime Numbers: A Computational Perspective*, 2nd edition (2005) |
 | CS166 | reference | [Stanford CS166 Data Structures](https://web.stanford.edu/class/cs166/) |
@@ -109,14 +114,16 @@ A review of these keys (user decision 2026-12-11) compares them against [clist.b
 | DADS | reference | NIST [Dictionary of Algorithms and Data Structures](https://xlinux.nist.gov/dads/) |
 | DEBERG | reference | de Berg, Cheong, van Kreveld, Overmars, *Computational Geometry: Algorithms and Applications*, 3rd edition (2008) |
 | DMOJ | contest | [DMOJ](https://dmoj.ca/) problems |
+| DNX | contest | [dnx04 algo](https://github.com/dnx04/algo) and its [documentation](https://dnx04.github.io/algo/) (first AI sign 2026-12-23) |
 | DOJ | contest | [DOJ](https://doj.kr/) Korean judge |
 | DRAGONBYTE | contest | [Wincent DragonByte](https://wincentdragonbyte.com/archive) rounds (2025–2026) |
 | DRKEN | contest | [drken1215 algorithm](https://github.com/drken1215/algorithm), [blog](https://drken1215.hatenablog.com/) and book *問題解決力を鍛える!アルゴリズムとデータ構造* ([contents](https://www.kspub.co.jp/book/detail/5128442.html)) |
+| DROGSKOL | contest | [dr0gsk0l library](https://github.com/dr0gsk0l/library) |
 | DYNAMIC | reference | [DYNAMIC](https://github.com/xxsds/DYNAMIC) |
 | DYNAMICSTRINGS | reference | Gawrychowski et al., Optimal Dynamic Strings, arXiv 1511.02612 |
-| ECN | contest | [ecnerwala](https://github.com/ecnerwala/cp-book) |
+| ECN | contest | [ecnerwala](https://github.com/ecnerwala/cp-book) (first AI sign 2026-07-24) |
 | EGOI | contest | European Girls' Olympiad in Informatics: [Kattis sources](https://open.kattis.com/problem-sources/European%20Girls'%20Olympiad%20in%20Informatics%202025) for 2023–2025, [Codeforces Gym](https://codeforces.com/gym/104229) for 2022 |
-| EI | contest | [ei1333](https://ei1333.github.io/library/) |
+| EI | contest | [ei1333](https://ei1333.github.io/library/) (first AI sign 2026-08-04) |
 | EMAXX | contest | [e-maxx](http://e-maxx.ru/algo/), the Russian original of cp-algorithms |
 | EMTHRM | contest | [emthrm cp-library](https://emthrm.github.io/cp-library/) |
 | ENDLESS | contest | [EndlessCheng copypasta](https://github.com/EndlessCheng/codeforces-go/tree/master/copypasta) |
@@ -124,6 +131,7 @@ A review of these keys (user decision 2026-12-11) compares them against [clist.b
 | EOLYMP | contest | [eolymp](https://eolymp.com/en/problems) problems, EJOI among its contests |
 | ERICKSON | reference | Erickson, [*Algorithms*](https://jeffe.cs.illinois.edu/teaching/algorithms/) and lecture notes (saved PDF) |
 | FIFTYONENOD | contest | [51Nod](https://www.51nod.com/) problems |
+| FIRIEXP | contest | [firiexp library](https://github.com/firiexp/library) and its [documentation](https://firiexp.github.io/library/) (first AI sign 2026-11-03) |
 | FLINT | reference | [FLINT](https://flintlib.org/doc/) |
 | FOREVERBELL | contest | [foreverbell acm-icpc-cheat-sheet](https://github.com/foreverbell/acm-icpc-cheat-sheet) |
 | GAP | reference | [GAP reference manual](https://docs.gap-system.org/doc/ref/chap0.html) (permutation groups) |
@@ -136,6 +144,7 @@ A review of these keys (user decision 2026-12-11) compares them against [clist.b
 | GSU | contest | [DL GSU](https://dl.gsu.by/) Belarusian olympiad archive |
 | GUSFIELD | reference | Gusfield, *Algorithms on Strings, Trees, and Sequences* (1997) |
 | GUTING84 | reference | Güting, contour sweep with a contracted segment tree, J. Algorithms (1984) |
+| HAAR | contest | [Haar kyopro-lib-rust](https://github.com/Haar-you/kyopro-lib-rust) |
 | HAC | reference | Menezes, van Oorschot, Vanstone, [*Handbook of Applied Cryptography*](https://cacr.uwaterloo.ca/hac/) |
 | HACKERCUP | contest | [Meta Hacker Cup](https://www.facebook.com/codingcompetitions/hacker-cup) rounds by year (statements load in a browser) |
 | HACKEREARTH | contest | [HackerEarth](https://www.hackerearth.com/practice/) practice problems and notes |
@@ -146,9 +155,12 @@ A review of these keys (user decision 2026-12-11) compares them against [clist.b
 | HDT | reference | [dynamic-connectivity-hdt](https://github.com/tomtseng/dynamic-connectivity-hdt) (Holm, de Lichtenberg, Thorup 2001) |
 | HDU | contest | [HDU Online Judge](https://acm.hdu.edu.cn/listproblem.php) problems |
 | HIGHNAM85 | reference | Highnam, symmetries of planar point sets, CMU report (1985) |
-| HIT | contest | [hitonanode](https://hitonanode.github.io/cplib-cpp/) |
+| HIT | contest | [hitonanode](https://hitonanode.github.io/cplib-cpp/) (first AI sign 2026-03-01) |
+| HLY | contest | [hly1204 library](https://github.com/hly1204/library) |
 | HOS | contest | [hos-lyric libra](https://github.com/hos-lyric/libra) |
+| HOTMAN | contest | [hotman78 cpplib](https://github.com/hotman78/cpplib) and its [documentation](https://hotman78.github.io/cpplib/) |
 | HPM05 | reference | Har-Peled, Mazumdar, smallest k-enclosing circle, Algorithmica 41 (2005) |
+| HYUNJAE | contest | [HyunjaeLee Algorithms](https://github.com/HyunjaeLee/Algorithms) |
 | ICPC | contest | ICPC World Finals and regional problems: the [ICPC problem archive](https://icpc.io/archive/) and the [World Finals problem index](http://seusa.vanb.org/finals_archive/) |
 | IGOR | contest | [igor's code archive](https://naverniouk.com/tools/) (24 C++ files: BigInt, bpm, mcmf, minCut, stableMarriage, suffix_array and others) |
 | IGRAPH | reference | [igraph C reference](https://igraph.org/c/doc/) |
@@ -158,11 +170,14 @@ A review of these keys (user decision 2026-12-11) compares them against [clist.b
 | IPSC | contest | [IPSC](https://ipsc.ksp.sk/archive) problems, 1999–2018 |
 | ITMO | contest | [ITMO conspect wiki](https://neerc.ifmo.ru/wiki/) |
 | ITMOTB | contest | [ITMO team notebook](https://github.com/GMKirkon/ITMO_Shuffle_Duffle_Muzzle_Muff_teambook) |
+| JAAGUP | contest | [jaaguptamme data-structures](https://github.com/jaaguptamme/data-structures) |
 | JEWELS | reference | Crochemore, Rytter, *Jewels of Stringology* (2002) |
 | JHUI | contest | justiceHui [icpc-teamnote](https://github.com/justiceHui/icpc-teamnote) and [AlgorithmImplement](https://github.com/justiceHui/AlgorithmImplement) |
 | JIANGLY | contest | jiangly's contest templates as the hh2048 collection gathers them ([GitHub](https://github.com/hh2048/XCPC/tree/main/03%20-%20jiangly%E6%A8%A1%E6%9D%BF%E6%94%B6%E9%9B%86), [cnblogs](https://www.cnblogs.com/WIDA/p/17633758.html)) |
 | KACTL | contest | [KACTL](https://github.com/kth-competitive-programming/kactl) |
 | KATTIS | contest | [Kattis](https://open.kattis.com/problem-sources) problems by source (ICPC World Finals and regionals among them) |
+| KAZUN | contest | [Kazun1998 library_for_python](https://github.com/Kazun1998/library_for_python) |
+| KEMUNIKU | contest | [kemuniku cplib](https://github.com/kemuniku/cplib) (first AI sign 2026-03-22) |
 | KEP | contest | [kep.uz](https://kep.uz/) Uzbek judge (rendered in the browser, 2026-12-11) |
 | KILONOVA | contest | [Kilonova](https://kilonova.ro/) (Romanian olympiads and IOI selection tests) |
 | KIMROTE16 | reference | Kim, Rote, arXiv 1603.07269 |
@@ -181,11 +196,14 @@ A review of these keys (user decision 2026-12-11) compares them against [clist.b
 | LUOGU | contest | [Luogu](https://www.luogu.com.cn/) problems (template problems 【模板】) and articles |
 | LYD | contest | Li Yudong, [*算法竞赛进阶指南*](https://book.douban.com/subject/30136932/) (table of contents only) |
 | MAS | contest | [maspypy](https://maspypy.github.io/library/) |
+| MATSUTAKU | contest | [MatsuTaku matsutaku-library](https://github.com/MatsuTaku/matsutaku-library) |
 | MCA | reference | Brent, Zimmermann, *Modern Computer Arithmetic* (saved PDF) |
 | MCCME | contest | [informatics.msk.ru](https://informatics.msk.ru/) Russian school courses and problem catalog |
 | MEGIDDO83 | reference | Megiddo, linear-time linear programming in R^3 and related problems, SIAM J. Comput. 12 (1983) |
 | MEHTASAHNI | reference | Mehta, Sahni, *Handbook of Data Structures and Applications*, 2nd edition (2018) |
 | MENDO | contest | [mendo.mk](https://mendo.mk/) Macedonian judge |
+| MISCALC | contest | [miscalculation53 library](https://github.com/miscalculation53/library) and its [documentation](https://miscalculation53.github.io/library/) (first AI sign 2026-08-09) |
+| MISUKI | contest | [Misuki743 competitive-programming-templates](https://github.com/Misuki743/competitive-programming-templates) and its [documentation](https://misuki743.github.io/competitive-programming-templates/) |
 | MIT6851 | reference | Demaine, [MIT 6.851 Advanced Data Structures](https://courses.csail.mit.edu/6.851/spring21/) |
 | MITIT | contest | [MIT Informatics Tournament](https://mitit.org/) (rendered in the browser, 2026-12-11) |
 | NACHIA | contest | [Nachia cp-library](https://github.com/NachiaVivias/cp-library) |
@@ -196,6 +214,7 @@ A review of these keys (user decision 2026-12-11) compares them against [clist.b
 | NOIPH | contest | NOI.PH lecture notes (saved PDFs, `95-Resources/11-NOI.PH Notes`) and [past problems](https://noi.ph/past-problems/) |
 | NOSHI | contest | [noshi91](https://noshi91.github.io/Library/) |
 | NOWCODER | contest | [NowCoder](https://ac.nowcoder.com/acm/problem/list) contest problems (牛客竞赛) |
+| NOYA | contest | [noya2 Library](https://github.com/noya2ruler/noya2_Library) and its [documentation](https://noya2ruler.github.io/noya2_Library/) |
 | NR | reference | [Numerical Recipes](https://numerical.recipes/book.html), 3rd edition |
 | NTL | reference | [NTL](https://libntl.org/doc/tour-modules.html) |
 | NTNU | contest | [演算法筆記](https://web.ntnu.edu.tw/~algo/) (Algorithm Notes) |
@@ -221,11 +240,12 @@ A review of these keys (user decision 2026-12-11) compares them against [clist.b
 | PE | contest | [Project Euler](https://projecteuler.net/archives) problems (content CC BY-NC-SA 4.0), by topic through [project-euler-categorized](https://github.com/b0o/project-euler-categorized) |
 | PEGWIKI | contest | [PEGWiki](https://wcipeg.com/wiki/Special:AllPages) archived Canadian contest wiki (raw wikitext by `index.php?title=<Page>&action=raw`; curl reads it, WebFetch is refused) |
 | POJ | contest | [POJ](http://poj.org/), Peking University Online Judge |
+| POTATO | contest | [potato167 po167_library](https://github.com/potato167/po167_library) and its [documentation](https://potato167.github.io/po167_library/) |
 | PRIMECOUNT | reference | [primecount](https://github.com/kimwalisch/primecount) and [primesieve](https://github.com/kimwalisch/primesieve) |
 | PROBCLASS | contest | [Problem Classifier](https://problemclassifier.appspot.com/) SPOJ problems by keyword |
 | PTC | contest | [programming-team-code](https://github.com/programming-team-code/programming_team_code) library |
 | PYPY | reference | [PyPy docs](https://doc.pypy.org/) |
-| PYRIVAL | contest | [PyRival](https://github.com/cheran-senthil/PyRival) |
+| PYRIVAL | contest | [PyRival](https://github.com/cheran-senthil/PyRival) (first AI sign 2026-03-10) |
 | PYTHONCODE | contest | [pythoncode.club](https://pythoncode.club/) judge |
 | QIITA | contest | Contest write-ups on [Qiita](https://qiita.com/) |
 | QOJ | contest | [QOJ](https://qoj.ac/category) problems by category, its [template problems](https://qoj.ac/problems?tag=%E6%A8%A1%E6%9D%BF%E9%A2%98) first; relia.uk, oj.qiuly.org, love.larunatre.cy, hate.larunatre.cy, jiang.ly and huang.lt are other domains of it (Judge Access) |
@@ -238,6 +258,7 @@ A review of these keys (user decision 2026-12-11) compares them against [clist.b
 | RUNS | reference | [Runs Theorem](https://arxiv.org/abs/1406.0263) |
 | SAAD | contest | Mostafa Saad, [MyCompetitiveProgramming](https://github.com/mostafa-saad/MyCompetitiveProgramming) (editorial pointers for ICPC, IOI, POI, JOI; last change 2020) |
 | SAGE | reference | [SageMath graph reference](https://doc.sagemath.org/html/en/reference/graphs/index.html) |
+| SAKIKUROE | contest | [sakikuroe algorithms-and-data-structures-rs](https://github.com/sakikuroe/algorithms-and-data-structures-rs) |
 | SAMCODING | contest | [samcoding.uz](https://samcoding.uz/) Uzbek judge |
 | SANNEMO | contest | Sannemo, [*Principles of Algorithmic Problem Solving*](https://jsannemo.se/latest.pdf) (2025 edition) |
 | SCHIEBER98 | reference | Schieber, k-link paths with the concave Monge property, J. Algorithms 29 (1998) |
@@ -250,6 +271,7 @@ A review of these keys (user decision 2026-12-11) compares them against [clist.b
 | SORTME | contest | [sort-me.org](https://sort-me.org/) judge (rendered in the browser, 2026-12-11) |
 | SPAGHETTI | contest | [spaghetti-source algorithm](https://github.com/spaghetti-source/algorithm) |
 | SPOJ | contest | [SPOJ](https://www.spoj.com/problems/) |
+| SSERXHS | contest | [SSerxhs ICPC library](https://github.com/SSerxhs/SSerxhs-ICPC-library) (first AI sign 2026-05-25) |
 | STANFORD | contest | [Stanford team notebook](https://github.com/jaehyunp/stanfordacm) (saved PDF) |
 | STDLIB | reference | [Python standard library](https://docs.python.org/3/library/) |
 | STVWE95 | reference | Schwarz, Teich, Vainshtein, Welzl, Evans, minimal enclosing parallelogram, SoCG 1995 |
@@ -273,7 +295,7 @@ A review of these keys (user decision 2026-12-11) compares them against [clist.b
 | TOURIST | contest | [tourist algo](https://github.com/the-tourist/algo) |
 | TRUNG | contest | [ngthanhtrung23 ACM_Notebook_new](https://github.com/ngthanhtrung23/ACM_Notebook_new) |
 | UCUP | contest | [Universal Cup](https://ucup.ac/) stages: the [QOJ archive](https://universal-cup-website.qoj.ac/), upsolved on QOJ |
-| UFMG | contest | UFMG [Biblioteca](https://github.com/brunomaletta/Biblioteca) (almanaque) |
+| UFMG | contest | UFMG [Biblioteca](https://github.com/brunomaletta/Biblioteca) (almanaque) (first AI sign 2026-12-20) |
 | UNLP | contest | [UNLP NaN notebook](https://github.com/juanv4/NaN) (ICPC World Finals notebook) |
 | UOI | contest | [archive.uoi.ua](https://archive.uoi.ua/oi/) olympiad links (EJOI, EGOI, CEOI, WEOI, JBOI) |
 | UOJ | contest | [UOJ](https://uoj.ac/problems/template) template problems |
@@ -285,11 +307,14 @@ A review of these keys (user decision 2026-12-11) compares them against [clist.b
 | VNOJ | contest | [VNOJ](https://oj.vnoi.info/problems/) Vietnamese judge (VOI 2005–2025) |
 | VZG | reference | von zur Gathen, Gerhard, *Modern Computer Algebra*, 3rd edition (saved PDF) |
 | WANG22 | reference | Wang, unit-disk range searching, arXiv 2204.08992 |
+| WERY | contest | [wery0 CP-library](https://github.com/wery0/CP-library) |
 | WIKI | reference | English [Wikipedia](https://en.wikipedia.org/) |
+| WLEUNG | contest | [wesley-a-leung Resources](https://github.com/wesley-a-leung/Resources) |
 | YANDEX | contest | [Yandex Cup](https://yandex.com/cup/algorithm/archive) algorithm archive (2013–2018, 2020–2025) |
 | YAO | contest | Darren Yao, [*An Introduction to the USA Computing Olympiad*](https://darrenyao.com/usacobook/cpp.pdf) |
-| YOSUPO | contest | [yosupo-library](https://github.com/yosupo06/yosupo-library) |
+| YOSUPO | contest | [yosupo-library](https://github.com/yosupo06/yosupo-library) (first AI sign 2025-06-13) |
 | YUKI | contest | [yukicoder](https://yukicoder.me/) problems |
+| ZAWATIN | contest | [zawa-tin cp-documentation](https://github.com/zawa-tin/cp-documentation) and its [documentation](https://zawa-tin.github.io/cp-documentation/) (first AI sign 2026-10-13) |
 | ZEROJUDGE | contest | [ZeroJudge](https://zerojudge.tw/) Taiwanese high-school judge |
 | ZHIHU | contest | Contest write-ups in [Zhihu columns](https://zhuanlan.zhihu.com/) |
 | ZINGARO | contest | Zingaro, [*Algorithmic Thinking*, 2nd edition](https://nostarch.com/algorithmic-thinking-2nd-edition) (contents not read, 2026-12-11) |

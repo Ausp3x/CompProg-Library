@@ -12,4 +12,5 @@ Ledgers of library-wide sweeps and the evidence of the support passes behind the
 - [Docs/00-duplicate-rereview.md](Docs/00-duplicate-rereview.md) is the evidence of the 2026-11-10 duplicate and omission re-review (SUP26).
 - [Docs/00-operation-renames.md](Docs/00-operation-renames.md) is the evidence of the 2026-11-10 operation-name renames (SUP27).
 - [Docs/00-catalog-survey.md](Docs/00-catalog-survey.md) is the 2026-11-27 survey behind the completeness-sweep catalogs and the application of the candidates its samples found.
+- [Docs/00-profile-libraries.md](Docs/00-profile-libraries.md) is the evidence of the 2026-12-25 scan of the libraries linked on Library Checker profiles, and [Docs/00-profile-library-ideas.md](Docs/00-profile-library-ideas.md) keeps the implementations worth a look.
 - [Docs/00-index-reread.md](Docs/00-index-reread.md) is the evidence of the 2026-12-22 full read of nine catalog indexes (RE05), with one verdict per entry in [index-reread.tsv](index-reread.tsv).

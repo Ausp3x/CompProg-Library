@@ -940,3 +940,11 @@ The process batch's `/reflect` read the sessions of 2026-12-22 to 2026-12-24 and
 - **Reader of `/reflect`.** `reflect.py` missed messages typed while Claude was working and cut long ones at 2,000 characters; both are fixed.
 - **From `process.md`.** The build memory of the printing check and the missing `Comparison:` line of a gate with 0 rows are follow-ups on SUP48.
 - **Declined.** A rule for two versions of one header in `/merge-pr` (it happened once, and claims prevent it), and naming agents as the first readers of a document from Contracts on (the present sentence is better, and the one-read principle already rules out ambiguity).
+
+## 2026-12-25 AI-Assisted Libraries
+
+A scan of the libraries linked on Library Checker profiles ([00-profile-libraries.md](<23-Sweep Ledgers/Docs/00-profile-libraries.md>)) found signs of AI writing in 19 of 74 new libraries and in 8 already tracked. The user asked for a rule, since operations an AI adds without a contest behind them would defeat the restriction to what contests ask, and decided its parts the same day (`09-sources.md`, Scope Matching):
+
+- **Any Single Sign.** One marked commit, one instruction file or one note is enough. Judging each file by its own commits would have kept more, but unmarked AI code would pass, and every cited file's history would have to be read.
+- **Public for a Year.** Older code counts only if the library had been public for a year before its first sign. 46 of the 58 operations this decides come only from libraries without such a year, most of them created days to months before their first marked commit, so nothing shows that the code before it was written by hand.
+- **Contributors' Libraries.** An operation only a contributor's own library has stays a lead, since anyone could otherwise justify an operation by adding it there first.
