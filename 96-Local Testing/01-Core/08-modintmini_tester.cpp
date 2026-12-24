@@ -1,5 +1,6 @@
 #include "../../01-Core/07-modint.hpp"
 #include "../../01-Core/08-modintmini.hpp"
+#include "../00-print.hpp"
 
 // Checks intentionally survive -DNDEBUG; Python supplies the independent oracle.
 [[noreturn]] void fail(string_view message) {
@@ -52,6 +53,12 @@ void oracle(char operation) {
         check(out.str() == std::to_string(a.val()), "stream output");
         if (ok) { cout << a.val() << '\n'; } else { cout << "F\n"; }
         return;}
+    if (operation == 'V') {
+        ulng a; cin >> a;
+        T x = T::raw(typename T::Word(a)); string text = viewOf(x);
+        check(text == viewOf(F::raw(typename F::Word(a))), "debugView/full agreement");
+        check(printOf(x) == std::to_string(a), "<< beside debugView");
+        cout << text; return;}
     if (operation != 'A') { fail("unknown oracle operation"); }
     ulng av, bv; cin >> av >> bv;
     T a = T::raw(typename T::Word(av)), b = T::raw(typename T::Word(bv));
@@ -170,6 +177,29 @@ static_assert(!std::is_constructible_v<ModInt64Mini<17>, ModIntMini<17>>);
 static_assert(!std::is_constructible_v<DynModIntMini<71>, DynModIntMini<72>>);
 static_assert(!std::is_constructible_v<DynModInt64Mini<71>, DynModIntMini<71>>);
 
+// The hook's literal text; the oracle operation V checks it under every modulus.
+template<typename T>
+void printing(std::initializer_list<const char *> texts) {
+    for (string want : texts) {
+        ulng a = std::stoull(want); // the value a text starts with
+        string got = viewOf(T::raw(typename T::Word(a)));
+        if (got != want + "\n") { fail("debugView mod=" + std::to_string(T::mod()) + " expected=" + want + " actual=" + got); }}}
+void printings() {
+    auto small = {"0", "2", "6", "8 (-1/2)", "9 (1/2)", "15 (-2)", "16 (-1)"};
+    auto prime = {"0", "1", "1000", "1001", "499122177 (1/2)", "427819008 (-3/7)", "822377481 (1000/999)", "998243353 (-1000)",
+                  "998243352", "913478349", "998244352 (-1)"}; // -1001 and 1 / 1001 lie past the bound
+    auto wide = {"0", "9223372036854775779 (1/2)", "15698179206726828375 (-7/1000)", "10725279771127831175", "18446744073709551556 (-1)"};
+    printing<ModIntMini<17>>(small); printing<ModInt64Mini<17>>(small);
+    printing<mintmini>(prime); printing<ModInt64Mini<998244353>>(prime);
+    printing<ModIntMini<4294967295U>>({"2147483648 (1/2)", "1431655766"}); // 3 * 1431655766 = 3, but 3 is no unit
+    printing<ModInt64Mini<18446744073709551557ULL>>(wide);
+    using D = DynModIntMini<77>; using W = DynModInt64Mini<77>;
+    printing<D>(prime); printing<W>(prime);
+    D::setMod(17); W::setMod(17); printing<D>(small); printing<W>(small);
+    D::setMod(4294967295U); printing<D>({"2147483648 (1/2)", "1431655766"});
+    W::setMod(18446744073709551557ULL); printing<W>(wide);
+    cout << "PASS debugView text of the four types\n";}
+
 template<typename T>
 void nativeFixture() {
     check(T().val() == 0 && T::mod() == 17, "default construction/modulus");
@@ -224,6 +254,7 @@ void inverses() {
 
 void fixtures() {
     inverses();
+    printings();
     check(DynModIntMini<70>::mod() == 998244353 && DynModInt64Mini<70>::mod() == 998244353,
           "dynamic default modulus");
     DynModIntMini<71>::setMod(17); DynModInt64Mini<71>::setMod(17);

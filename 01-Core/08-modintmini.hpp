@@ -42,6 +42,19 @@ namespace modintmini_detail {
             r = 10 * r + (s[j] - '0'); if (r >> 120) { r %= m; }}
         if (i == s.size()) { is.setstate(std::ios::failbit); return; }
         r %= m; out = W(s[0] == '-' && r ? m - r : r);}
+    // D: f() = (a, m); E: os gets a, then p / q = a mod m if p < 0 or q > 1, max(abs(p), q) <= b <= 1000, 2 * b^2 < m
+    template<typename F> requires std::is_same_v<std::invoke_result_t<F>, pair<ulng, ulng>>
+    ostream &operator<<(ostream &os, F f) {
+        auto [p, m] = f();
+        ulng b = 1000, r = m, t = 0, q = 1;
+        bool neg = false;
+        os << p;
+        while (b && 2 * b * b >= m) { --b; }
+        for (; p > b; neg = !neg) { ulng k = r / p; r = std::exchange(p, r - k * p); t = std::exchange(q, t + k * q); }
+        if (q > b || (q == 1 && !neg) || gcd(p, q) != 1) { return os; }
+        os << " (" << (neg ? "-" : "") << p;
+        if (q > 1) { os << '/' << q; }
+        return os << ')';}
 
     template<typename W, W MOD>
     struct Static {
@@ -75,6 +88,8 @@ namespace modintmini_detail {
         friend ostream &operator<<(ostream &os, Static a) { return os << a.n; }
         // E: a = the next token's residue; N: failbit and a unchanged for a token that is not a signed decimal integer
         friend istream &operator>>(istream &is, Static &a) { read(is, MOD, a.n); return is; }
+        // E: out gets val(), then the small fraction equal to it, if any
+        template<class Out> friend void debugView(Static a, Out &out) { out([a] { return pair<ulng, ulng>(a.n, MOD); }); }
 
         // T: O(log(mod())); M: O(1)
         // R: out = a^(-1); N: false when gcd(a, mod()) != 1, out unchanged
@@ -123,6 +138,8 @@ namespace modintmini_detail {
         friend ostream &operator<<(ostream &os, Dynamic a) { return os << a.n; }
         // E: a = the next token's residue; N: failbit and a unchanged for a token that is not a signed decimal integer
         friend istream &operator>>(istream &is, Dynamic &a) { read(is, modulus, a.n); return is; }
+        // E: out gets val(), then the small fraction equal to it, if any
+        template<class Out> friend void debugView(Dynamic a, Out &out) { out([a] { return pair<ulng, ulng>(a.n, modulus); }); }
 
         // T: O(log(mod())); M: O(1)
         // R: out = a^(-1); N: false when gcd(a, mod()) != 1, out unchanged

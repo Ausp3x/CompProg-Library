@@ -23,7 +23,7 @@ The tester compares both types on every case but the stream tokens and six stati
 | `pow(a, e)` | Every native integer exponent and the 128-bit types. A negative exponent requires a unit base and inverts it first; signed minima convert to their magnitude without overflow. |
 | `is >> a` | Reads one token as `is >> std::string` delimits it (the stream's `skipws`, `width()` and tie apply) and accepts an optional `+` or `-` followed by one or more decimal digits of any length, reduced modulo `mod()`. Any other token, or no token, sets `failbit` and leaves `a` unchanged; the token is consumed either way. |
 | `os << a` | Writes exactly what `os << a.val()` writes in every stream state. The full types write ungrouped digits on their plain path under a locale that groups digits ([07-modint.md](07-modint.md#streams)); the mini applies the grouping, as `os << val()` does. |
-| Dynamic `setMod(m)` | Requires `m >= 1` and asserts it; O(1). The default modulus is 998244353. |
+| Dynamic `setMod(m)` | Requires `m >= 1` and asserts it; without assertions `setMod(0)` divides by zero, which ends the program on x86. O(1). The default modulus is 998244353. |
 
 `tryInv`, `inv`, `pow` and the operators are hidden friends found by argument-dependent lookup. Every static operation but the streams supports constant evaluation, the Montgomery power being skipped there (Algorithms and Cost); the dynamic types promise none. Under modulus one the only value is zero, its inverse is zero (`gcd(0, 1) = 1`) and `pow(0, 0) == 0`, the full types' zero-ring convention.
 
@@ -31,9 +31,16 @@ Each exact width and ID of a dynamic type has its own `inline constinit` modulus
 
 Not provided until C17 brings the minis to parity with the full row ([00-notes.md](00-notes.md#reduction-and-modular-types)): the Montgomery-form types, primality flags and detection, square roots, batch inversion, integer casts, truthiness and `!`, ordering, and increment and decrement. They narrow neither the arithmetic domain nor the division semantics.
 
+### Debug View
+
+`debugView(a, out)` is the printing hook of `03-cpp.md` (Printing), a hidden friend of both structs which only debug code instantiates and which is no operation of the row (user decision 2026-12-12). Its text and its bound are those of the full types, apart from the digit grouping of `<<` above ([07-modint.md](07-modint.md#debug-view) holds the proof): `val()`, and beside it the one fraction `p/q` in lowest terms that equals the value, with `|p| <= b`, `1 <= q <= b`, `q` a unit and `b` the largest integer up to 1000 with `2 b^2 < mod()`. Under 998244353 it gives `499122177 (1/2)`, `427819008 (-3/7)` and `998244352 (-1)`; a value up to `b`, or one without such a fraction, stands alone.
+
+- The hook gives `out` a closure that returns the pair of the value and the modulus, and `modintmini_detail::operator<<(os, f)`, which both structs share, writes the text. The operator takes only a type callable without arguments whose result is exactly `pair<ulng, ulng>`, and argument-dependent lookup finds it for the closures of this namespace.
+- Cost: O(log(mod())) divisions, and up to 1000 steps to find `b` under a modulus below 2,000,001.
+
 ### `modintmini_detail`
 
-Internal helpers, no public API: the concept `Integer` (the native integers and the 128-bit types), `norm` (construction), `inverse` (extended Euclid), `powMont` (the Montgomery power), `power` (the shared `pow`) and `read` (stream input), and the protected `Dynamic::mul` (the dynamic product).
+Internal helpers, no public API: the concept `Integer` (the native integers and the 128-bit types), `norm` (construction), `inverse` (extended Euclid), `powMont` (the Montgomery power), `power` (the shared `pow`) and `read` (stream input), the stream operator of the hooks (Debug View), and the protected `Dynamic::mul` (the dynamic product).
 
 ### Extraction
 
@@ -60,6 +67,7 @@ The [test entry](<../../96-Local Testing/01-Core/08-modintmini_tester.py>) check
 | Aliasing and failure | Compound operators return the same reference, self-arithmetic, aliased inverse output, unchanged output on a non-unit, the zero ring |
 | Powers and constant evaluation | Signed and unsigned exponents through 128 bits, minima and maxima, zero, negative units, the Montgomery threshold's neighbours 7–9, the full type's thresholds' neighbours 63–65, 511–513 and 65535–65537, `m - 1`, `m`, `m + 1`, `2m + 3`, `2^64 + m`; every power computed twice and compared; static assertions, among them powers under the odd moduli `2^64 - 59` and `2^63 + 29` in constant evaluation, which takes the binary method; Python `pow` |
 | Streams | Every signed value of the corpus in plain and explicitly signed form, `-0`, `+0`, `0007`, 45 nines with either sign, 10^30, and the failing tokens `-`, `+`, `12a`, `a12`, `1-2`, `--1`, `+-1`, `0x10`, `1e3`, `1.0`: the value or failure, an unchanged value on failure, exactly one token consumed, output equal to `std::to_string(val())`; the printed text of `T(-1) << ' ' << T(5) << ' ' << T(0)` under modulus 17, for each of the four types, against the literal `16 5 0`; empty and blank input failing with the value unchanged |
+| `debugView` (printing hook, no operation) | `printings`: literal texts under 17, 998244353, `2^32 - 1` (a denominator that is no unit) and `2^64 - 59`, static and dynamic, with zero, values with and without a fraction, both signs, integers and denominators, and both sides of the bound 1000. The oracle operation `V`, under every modulus of the arithmetic row but the random dynamic ones: the text against a Python search over the denominators, for every residue of a modulus up to 128 and else for the values around the bound on both sides, the middle and 8 random residues; under those larger moduli also random fractions within the bound, expected back as written (8 in quick, 64 in full and 512 in stress mode); the dynamic types also under 127 to 129 and 1,999,999 to 2,000,001, where the bound first reaches 1000. Each text also equals the full type's, except under the six moduli Python alone checks, and `<<` of the same value stays the bare number |
 | Dynamic lifecycle | Default modulus, changed and repeated `setMod` with stale values overwritten, separate state per ID, width and tier, default and custom globals in both link orders of two translation units |
 | Preconditions and extraction | 18 assertion deaths in the checked build, both zero static moduli rejected under `NDEBUG`, the header's body compiled after the template alone with all four types run there; `05-extraction.py ops` extracts each operation with `grab` |
 | Reduced contract | Compile-time absence of floating-point construction and exponents, conversions between types, widths and IDs, integer casts, truthiness and `!`, ordering, increments and decrements, primality, roots and batch inversion; presence of `>>` and `<<`; exact word widths |
@@ -68,22 +76,26 @@ Quick keeps every fixture, with dynamic rings through 24, 64 random pairs per la
 
 ## Commands and Results
 
-Latest runs, 2026-12-19, on header blob `9137898a6b57` (Intel Core i9-11900H, GCC 16.2.1 and 14.4.1, CPython 3.14.10 and 3.10.22). The package checks ran as `python3 '96-Local Testing/07-checks.py' C16 --also "08-modintmini quick python3.10=python3.10 '96-Local Testing/01-Core/08-modintmini_tester.py' --mode quick --seed 1"` in two invocations, `--only '^08-modintmini coverage$'` alone (below) and then `--only '^(?!08-modintmini coverage$)'` for the other 32 stages:
+Latest runs, 2026-12-24, on header blob `a76d118576c0` and master `24a0e68` (Intel Core i9-11900H, GCC 16.2.1, 14.4.1 and 15.3.0, CPython 3.14.10 and 3.10.22). `python3 '96-Local Testing/07-checks.py' C16` passed 23 of 23 stages, the coverage stage skipped as printing only (below), with these runs among them; the Python 3.10 run was started by hand, and the benchmark is that of 2026-12-19:
 
 ```bash
-python3 '96-Local Testing/01-Core/08-modintmini_tester.py' --mode full --seed 1                  # PASS, 3 configurations, 240,568 cases each, 154 s, peak 599 MB
-CXX=g++-14 python3 '96-Local Testing/01-Core/08-modintmini_tester.py' --mode full --seed 1       # PASS, 240,568 cases each, 173 s, peak 597 MB
-python3 '96-Local Testing/01-Core/08-modintmini_tester.py' --mode stress --seed 1                # PASS, 3 configurations, 1,270,919 cases each, 10 s with the builds cached, peak 777 MB
-python3.10 '96-Local Testing/01-Core/08-modintmini_tester.py' --mode quick --seed 1              # PASS, 2 configurations, 67,981 cases each, 5 s
-python3 '96-Local Testing/05-extraction.py' ops --mode full --filter 08-modintmini                # PASS, 20 operations in 4 extractions on g++ and g++-14
+python3 '96-Local Testing/01-Core/08-modintmini_tester.py' --mode full --seed 1                  # PASS, 3 configurations, 248,124 cases each, peak 526 MB
+CXX=g++-14 python3 '96-Local Testing/01-Core/08-modintmini_tester.py' --mode full --seed 1       # PASS, 3 configurations, 248,124 cases each, peak 545 MB
+python3 '96-Local Testing/01-Core/08-modintmini_tester.py' --mode stress --seed 1                # PASS, 3 configurations, 1,308,548 cases each, peak 856 MB
+python3.10 '96-Local Testing/01-Core/08-modintmini_tester.py' --mode quick --seed 1              # PASS, 2 configurations, 71,423 cases each, 18 s
+python3 '96-Local Testing/06-compare.py' same 01-Core/08-modintmini.hpp --printing                # PASS, the machine code record below
+python3 '96-Local Testing/05-extraction.py' ops --mode full --filter 08-modintmini                # PASS
 python3 '96-Local Testing/05-extraction.py' testers --mode full --filter 08-modintmini            # PASS
-python3 '96-Local Testing/02-integration.py' --sanitizers                                         # PASS, 192 headers
-python3 '96-Local Testing/01-Core/20-polymini_tester.py' --mode full                              # PASS, 4 configurations, 220 s (a dependent tester changed here)
+python3 '96-Local Testing/02-integration.py' --sanitizers                                         # PASS, 236 headers
 python3 '96-Local Testing/03-consistency.py'                                                      # PASS, and --braces on the header
-python3 '96-Local Testing/01-Core/08-modintmini_benchmark.py' --seed 20261219 --repetitions 5 --milliseconds 1 --output '96-Local Testing/01-Core/08-modintmini_benchmark.jsonl'   # 10,608 measurements, all verified, 4 min
+python3 '96-Local Testing/01-Core/08-modintmini_benchmark.py' --seed 20261219 --repetitions 5 --milliseconds 1 --output '96-Local Testing/01-Core/08-modintmini_benchmark.jsonl'   # 2026-12-19: 10,608 measurements, all verified, 4 min
 ```
 
-The quick modes of the consumers 07-modint, 09-infint, 10-infintmini, 11-rational, 19-poly, 23-fastio, `06-Miscellaneous` 007-permutation and 013-knapsack passed, as did the tool testers the stages name but one: `00-Tools/10-merge_tester.py` fails `test_sync_packages_conflict` on the committed master `a2196b8` without this package's changes and passes at `839ab16`, so SUP47 owns it (follow-up on SUP47). The extraction lists `unary +` and `unary -` as names that declare nothing and `modintmini_detail::Static` as a template no candidate argument instantiates, as it does for the full type's row.
+The quick modes of the consumers 07-modint, 09-infint, 10-infintmini, 11-rational, 19-poly, 20-polymini, 23-fastio, 000-monoids, 012-lazysegmenttree, 007-permutation and 013-knapsack passed. The extraction lists `unary +` and `unary -` as names that declare nothing and `modintmini_detail::Static` as a template no candidate argument instantiates, as it does for the full type's row.
+
+The hooks added on 2026-12-24 left the machine code of every other function unchanged, so the coverage run of 2026-12-19 below still holds; its line numbers are those of its own header blob.
+
+Machine code (2026-12-24, header blob `a76d118576c0`, base blob `9137898a6b57`): identical against 24a0e68590c9, 6 builds, 15013 functions identical, 0 printing functions differ, g++-15 15.3.0 -fno-inline
 
 Memory (2026-12-19, follow-up 3 on C16, user decision 2026-12-19): the stress jobs reserve what full mode reserves, 800 MB sanitized and 600 MB otherwise, in place of the whole budget, from the peaks a stress run printed (an extracted copy's compile 375 MB, an oracle run 80 MB sanitized and 15 MB otherwise, the oracle's lines in the tester about 150 MB); all three stress jobs then ran at once with a peak of 744 MB. A compile reserves 2,200 MB sanitized, 1,800 checked and 1,400 optimized, from the peaks of GCC 14, 15 and 16 (2,032, 1,652 and 1,290 MB resident), with a 1,200 s limit, since one sanitized compile took 290 s beside eight others and 441 s in `07-checks.py`; `02-integration.py` reserves 2,624 MB for the sanitized build (scope peak 2,381 MB alone).
 
@@ -182,3 +194,4 @@ Search aliases (SUP24, grab --find): 取模类, 自动取模, 乘法逆元, 快�
 - 2026-11-21: full and quick under CPython 3.10.22 passed as a consumer in C03's `/finish C03` chain; quick passed on the committed tree on 2026-11-22.
 - 2026-12-14: C03's `/finish C03` verified the full type; this header unchanged. Full mode passed beside its final checks, and quick, full and stress mode passed under CPython 3.10.22.
 - 2026-12-19: follow-ups 1 to 3: compact rewrite (user decision 2026-12-19; the four structs became aliases under the same names, no operation renamed or removed), `<<` and `>>` added, three speed-ups kept, threshold 8, tester and benchmark extended, package checks passed but the merge tester (follow-up on SUP47), coverage recorded.
+- 2026-12-24: printing follow-up: the `debugView` hook of the full types added to the four types with its printing tests (user decision 2026-12-12), machine code of every other function unchanged; review, 2 text findings fixed; the package checks passed.

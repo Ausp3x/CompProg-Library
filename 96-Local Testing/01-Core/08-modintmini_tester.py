@@ -3,7 +3,7 @@
 
 quick: static rings 1..16, dynamic rings 1..24, full-width boundaries, 64 random
 pairs/large modulus and 40 random runtime moduli/width, plus all public API,
-precondition, standalone-copy and linkage fixtures; optimized NDEBUG and
+printing, precondition, standalone-copy and linkage fixtures; optimized NDEBUG and
 checked scalar builds. full: dynamic rings 1..48, 512 random pairs/large modulus
 and 300 random runtime moduli/width, plus ASan/UBSan. stress: dynamic rings 1..96,
 4096 random pairs/large modulus and 3000 random runtime moduli/width, the same
@@ -70,6 +70,17 @@ def execute(command: list[str], label: str, env: dict[str, str], *, data: str | 
     return result.stdout
 
 
+def shown(x: int, m: int, b: int) -> str:
+    """The debugView text of the residue x modulo m, by search over the denominators: the one fraction p/q in lowest terms
+    equal to x with q a unit and abs(p), q <= b (two of them would differ by less than m), unless it is x itself."""
+    for q in range(1, b + 1):
+        y = x * q % m
+        p = y if y <= b else y - m
+        if -p <= b and math.gcd(q, m) == 1 and math.gcd(p, q) == 1:
+            return str(x) if q == 1 and p >= 0 else f"{x} ({p}{f'/{q}' if q > 1 else ''})"
+    return str(x)
+
+
 def corpus(mode: str, seed: int) -> tuple[list[str], list[str]]:
     rng = random.Random(seed)
     boundary32 = [17, 97, 257, 65537, 998244353, 1000000007, 2147483647, 2147483648, 2147483649, 4294967291, 4294967295]
@@ -90,10 +101,28 @@ def corpus(mode: str, seed: int) -> tuple[list[str], list[str]]:
         add(kind, "A", m, f"{a} {b}", (a + b) % m, (a - b) % m, a * b % m,
             int(a == b), -a % m, int(unit), inverse, a * inverse % m if unit else m - 1)
 
+    def views(kind: int, m: int) -> None:
+        b = max(b for b in range(1001) if b == 0 or 2 * b * b < m)
+        values = set(range(m)) if m <= 128 else {0, 1, b - 1, b, b + 1, b + 2, m // 2, m // 2 + 1, m - b - 2, m - b - 1, m - b, m - 2, m - 1}
+        if m > 128:
+            values.update(rng.randrange(m) for _ in range(8))
+        for x in sorted(values):
+            requests.append(f"{kind} V {m} {x}")
+            answers.append(shown(x, m, b))
+        for _ in range(count // 8 if m > 128 else 0):  # random fractions within the bound, expected back as written
+            p, q = rng.randint(-b, b), rng.randint(1, b)
+            p, q = p // math.gcd(p, q), q // math.gcd(p, q)
+            if math.gcd(q, m) == 1:
+                x = p * pow(q, -1, m) % m
+                requests.append(f"{kind} V {m} {x}")
+                answers.append(str(x) if q == 1 and p >= 0 else f"{x} ({p}{f'/{q}' if q > 1 else ''})")
+
     for kind in range(4):
         limit = small if kind >= 2 else 16
         mods = sorted(set(range(1, limit + 1)) | set(boundary32) |
                       (set(boundary64) if kind & 1 else set()))
+        for m in mods + ([127, 128, 129, 1999999, 2000000, 2000001] if kind >= 2 else []):  # the bound first reaches 1000 at 2000001
+            views(kind, m)
         for m in mods:
             signed = [-(1 << 127), -(1 << 127) + 1, -(1 << 64), -(1 << 63),
                       -(1 << 31), -m - 1, -m, -1, 0, 1, m - 1, m, m + 1,

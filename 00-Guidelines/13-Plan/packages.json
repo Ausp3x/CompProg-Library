@@ -205,10 +205,7 @@
       "evidence": [
         "01-Core/Docs/08-modintmini.md"
       ],
-      "note": "",
-      "followups": [
-        "Printing (user decision 2026-12-12; 03-cpp.md, Printing): the minis have no debugView hook, so under debug a ModIntMini prints a bare number while the full types show a small fraction beside it, such as 499122177 (1/2); contest headers default to the minis, so that is where the view is seen. Add the hook with the text and bound of 01-Core/Docs/07-modint.md (Debug View) and its printing test (filed by /package C03 on 2026-12-22)"
-      ]
+      "note": ""
     },
     {
       "id": "SUP05",
