@@ -495,7 +495,7 @@ CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<cov
 llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # 151 branches, 15 with an outcome never taken
 ```
 
-Listed as never run or never taken: the failure paths of the assertions at lines 51, 57, 72, 142, 163, 213, 233, 280, 285 and 349, which the checked build's `--invalid` probes reach in processes the coverage run does not count; lines 9, 12: the failure outcomes of `cht_detail::inDomain`, which only those assertions call; line 264: the constant condition of `while (true)`, which the compiler decides. Not listed but never taken either: the false outcomes of the slope-order assertions at lines 144 and 216 (`sz == 0 || f.m <= h[sz - 1].m`, `v < 0 || f.m <= ns[v].f.m`), which the branch listing merges with the first operand's outcomes (open follow-up 1 of SUP48); the `--invalid` probes against the order reach them.
+Listed as never run or never taken: the failure paths of the assertions at lines 51, 57, 72, 142, 163, 213, 233, 288, 341 and 346, which the checked build's `--invalid` probes reach in processes the coverage run does not count; lines 9, 12: the failure outcomes of `cht_detail::inDomain`, which only those assertions call; line 264: the constant condition of `while (true)`, which the compiler decides. Not listed but never taken either: the false outcomes of the slope-order assertions at lines 144 and 216 (`sz == 0 || f.m <= h[sz - 1].m`, `v < 0 || f.m <= ns[v].f.m`), which the branch listing merges with the first operand's outcomes (open follow-up 1 of SUP48); the `--invalid` probes against the order reach them.
 
 Coverage run (2026-12-22, lite blob `0b54edbb068e`; `05-testing.md`, Coverage), the stage `022-convexhulltrick coverage` (its Lite forms, in the same builds):
 
@@ -543,6 +543,12 @@ Measured on 2026-12-21 under the conditions of the first question. Offline segme
 | 2 * 10^3 | 2 * 10^5 | long | 52 | 51 | 28 | 0.99 |
 
 **Conclusion:** `StaticSegmentCHT` wins 1.7 times when most segments are long and the points are about as many as the calls, the workload of its catalog problem, and loses up to 2 times with few points; it is kept as faster above that crossover (`01-principles.md`, Priority; decided alone on 2026-12-21 under the user's instruction to keep it only on a measured win). The `bad` change of 2026-12-21 keeps the operation count of every hull test, so these numbers stand.
+
+The move of 2026-12-24 (SUP51), the stage `022-convexhulltrick moved`; the line numbers above are those after it:
+
+Machine code (2026-12-24, header blob `a26590fe4174`, base blob `401880879e45`): identical against f9696e62aaf2, 3 builds, 5730 functions identical, 0 printing functions differ, g++-15 15.3.0
+
+Machine code (2026-12-24, lite blob `0b54edbb068e`, base blob `0b54edbb068e`): identical against f9696e62aaf2, 3 builds, 5730 functions identical, 0 printing functions differ, g++-15 15.3.0
 
 ## Sources
 

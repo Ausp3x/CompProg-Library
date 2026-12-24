@@ -380,7 +380,7 @@ CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<cov
 llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # 44 branches, 9 with an outcome never taken
 ```
 
-Listed as never run or never taken: the failure paths of the assertions at lines 23, 55, 103, 109, 133 and 162, which the checked build's `--invalid` probes reach in processes the coverage run does not count; line 13: a size assertion whose failing input the tester does not build: 2^31 values, 2 GB and more; line 82: a size assertion whose failing input the tester does not build: over 2^29 values of an integer type wider than a character, 1 GB and more; line 164: the outcome `t <= 0` of `RangeThresholdFrequency::frequent`, which its assertion `t >= 1` excludes before the loop.
+Listed as never run or never taken: the failure paths of the assertions at lines 23, 58, 109, 115, 142 and 171, which the checked build's `--invalid` probes reach in processes the coverage run does not count; line 13: a size assertion whose failing input the tester does not build: 2^31 values, 2 GB and more; line 88: a size assertion whose failing input the tester does not build: over 2^29 values of an integer type wider than a character, 1 GB and more; line 173: the outcome `t <= 0` of `RangeThresholdFrequency::frequent`, which its assertion `t >= 1` excludes before the loop.
 
 Coverage run (2026-12-21, lite blob `214b5ee39bd5`; `05-testing.md`, Coverage), the stage `032-static_range_queries coverage` (its Lite form, in the same builds):
 
@@ -413,6 +413,12 @@ Scratch timing only, not a gate. Conditions: 2026-11-02, AMD Ryzen AI 9 HX 370 (
 The `PersistentRangeMex` and `frequent` rows are from a rerun after the review changes (pool reserve, block jump). Peak memory was 132 MB.
 
 **Conclusion:** every operation answers in less than a second; the Library Checker limit for both problems is 5 s.
+
+The move of 2026-12-24 (SUP51), the stage `032-static_range_queries moved`; the line numbers above are those after it:
+
+Machine code (2026-12-24, header blob `0d4c4e4d0691`, base blob `f5b0e276f790`): identical against 2b2b72bd86e9, 3 builds, 2907 functions identical, 0 printing functions differ, g++-15 15.3.0
+
+Machine code (2026-12-24, lite blob `214b5ee39bd5`, base blob `214b5ee39bd5`): identical against 2b2b72bd86e9, 3 builds, 2907 functions identical, 0 printing functions differ, g++-15 15.3.0
 
 ## Sources
 

@@ -175,7 +175,7 @@ CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<cov
 llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # 18 branches, 5 with an outcome never taken
 ```
 
-Listed as never run or never taken: the failure paths of the assertions at lines 26, 31, 39 and 50, which the checked build's `--invalid` probes reach in processes the coverage run does not count; line 16: a size assertion whose failing input the tester does not build: more than INT_MAX values, 2 GB and more.
+Listed as never run or never taken: the failure paths of the assertions at lines 26, 31, 37 and 50, which the checked build's `--invalid` probes reach in processes the coverage run does not count; line 16: a size assertion whose failing input the tester does not build: more than INT_MAX values, 2 GB and more.
 
 ## Benchmarks
 
@@ -200,6 +200,10 @@ Each cell is median seconds / pool MB.
 | dsu-chain | 2 * 10^5 | 2 * 10^5 | 0.745 / 47.3 | 0.435 / 47.3 | 0.316 / 62.6 | 0.277 / 103.5 | **0.274** / 164.8 |
 
 **Conclusion:** `B = 3` is within 30% of the fastest arity on every row and stores 1.3–1.4 times the minimum; `B = 4` wins the 10^6-scale rows by up to 23% at 1.4–1.7 times `B = 3`'s memory. A caller can pass `B` explicitly.
+
+The move of 2026-12-24 (SUP51), the stage `035-persistentarray moved`; the line numbers above are those after it:
+
+Machine code (2026-12-24, header blob `700042e89b04`, base blob `e28195d330c4`): identical against 2b2b72bd86e9, 3 builds, 799 functions identical, 0 printing functions differ, g++-15 15.3.0
 
 ## Sources
 

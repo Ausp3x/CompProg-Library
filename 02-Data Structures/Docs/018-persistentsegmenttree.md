@@ -599,7 +599,7 @@ CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<cov
 llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # 125 branches, 26 with an outcome never taken
 ```
 
-Listed as never run or never taken: the failure paths of the assertions at lines 30, 55, 64, 67, 81, 85, 89, 92, 96, 102, 106, 113, 210, 218, 229, 240, 288, 290, 293, 295, 297, 302, 309, 316, 372 and 380, which the checked build's `--invalid` probes reach in processes the coverage run does not count; line 20: `Node`'s implicit special members, which `-fkeep-inline-functions` emits and no code calls, a compiler-generated body; line 140: `return k;` runs whenever `if (k)` at line 139 is false, an outcome clang counts taken; the optimized gcov builds fold that return into line 139. (Line numbers of the header after the move of 2026-12-23, `Machine code` line.)
+Listed as never run or never taken: the failure paths of the assertions at lines 30, 53, 62, 65, 81, 85, 89, 92, 96, 102, 106, 113, 210, 216, 227, 240, 288, 290, 293, 295, 297, 302, 309, 316, 372 and 380, which the checked build's `--invalid` probes reach in processes the coverage run does not count; line 20: `Node`'s implicit special members, which `-fkeep-inline-functions` emits and no code calls, a compiler-generated body; line 140: `return k;` runs whenever `if (k)` at line 139 is false, an outcome clang counts taken; the optimized gcov builds fold that return into line 139. (Line numbers of the header after the move of 2026-12-24, `Machine code` line.)
 
 Coverage run (2026-12-21, lite blob `a0df8e67e472`; `05-testing.md`, Coverage), the stage `018-persistentsegmenttree coverage` (its Lite form, in the same builds):
 
@@ -612,7 +612,7 @@ CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<cov
 llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # 82 branches, 18 with an outcome never taken
 ```
 
-Listed as never run or never taken: the failure paths of the assertions at lines 16, 27, 28, 31, 34, 37, 41, 45, 48, 53, 114, 126, 127, 130, 133, 136, 140 and 143, which the checked build's `--invalid` probes reach in processes the coverage run does not count; line 9: `Node`'s implicit special members, which `-fkeep-inline-functions` emits and no code calls, a compiler-generated body.
+Listed as never run or never taken: the failure paths of the assertions at lines 16, 25, 26, 31, 34, 37, 41, 45, 48, 53, 114, 124, 125, 130, 133, 136, 140 and 143, which the checked build's `--invalid` probes reach in processes the coverage run does not count; line 9: `Node`'s implicit special members, which `-fkeep-inline-functions` emits and no code calls, a compiler-generated body.
 
 ```bash
 python3 '96-Local Testing/07-checks.py' DS23 --only '018-persistentsegmenttree|integration|workspace|^consistency|032-static_range_queries quick'
@@ -651,6 +651,12 @@ Static trees, n = q = 2 * 10^5, values in `[0, 10^9)`: `PersistentValueTree` bui
 Memory on the `persistent_range_affine_range_sum` shape (the finish audit of 2026-10-27, a scratch probe, not a recorded suite): N = Q = 5 * 10^5 with `RangeAffineRangeSum<mint>` (24-byte nodes) made 68.8 nodes per `apply` and peaked at 1475 MB without `reserve`, 821 MB with `reserve(4e7)`; a third each of `apply`, `copyRange` and `prod` made 24.0M nodes, 743 MB.
 
 **Conclusion:** Library Checker's memory limit is 1 GiB for every problem (`95-Resources/14-Web Pages/001-library_checker-help.pdf`, "Help", https://judge.yosupo.jp/help, SHA-256 `74135cbe911ef7f1a12c8882e0af059b08a1c4109c09e4c25bdeaf46c958226e`, page 1 read 2026-12-21), so that shape needs `reserve`.
+
+The move of 2026-12-24 (SUP51), the stage `018-persistentsegmenttree moved`; the line numbers above are those after it:
+
+Machine code (2026-12-24, header blob `8db87e723831`, base blob `89132d1d0809`): identical against 2b2b72bd86e9, 3 builds, 6040 functions identical, 0 printing functions differ, g++-15 15.3.0
+
+Machine code (2026-12-24, lite blob `c29b222c5c33`, base blob `a0df8e67e472`): identical against 2b2b72bd86e9, 3 builds, 6040 functions identical, 0 printing functions differ, g++-15 15.3.0
 
 ## Sources
 

@@ -680,7 +680,7 @@ CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<cov
 llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # 57 branches, 10 with an outcome never taken
 ```
 
-Listed as never run or never taken: the failure paths of the assertions at lines 18, 67, 80, 122, 136, 146, 150, 198 and 211, which the checked build's `--invalid` probes reach in processes the coverage run does not count; line 64: the outcome `this->cmp(y, x)` of `same` in `CoordinateCompression::rebuild`: `unique` passes neighbours of the sorted vector, where y never precedes x, so the first test alone decides; the second keeps `same` an equivalence, as `unique` requires. (Line numbers of the header after the move of 2026-12-23, `Machine code` line.)
+Listed as never run or never taken: the failure paths of the assertions at lines 18, 67, 80, 120, 134, 144, 148, 198 and 211, which the checked build's `--invalid` probes reach in processes the coverage run does not count; line 64: the outcome `this->cmp(y, x)` of `same` in `CoordinateCompression::rebuild`: `unique` passes neighbours of the sorted vector, where y never precedes x, so the first test alone decides; the second keeps `same` an equivalence, as `unique` requires. (Line numbers of the header after the move of 2026-12-24, `Machine code` line.)
 
 Coverage run (2026-12-21, lite blob `f945e1748809`; `05-testing.md`, Coverage), the stage `007-ordered_set coverage` (its Lite form, in the same builds):
 
@@ -715,6 +715,12 @@ Machine code (2026-12-23, header blob `db2c43a0fe64`, base blob `05c0ab95a279`):
 | sorted, all but 0.1% moved | 0.99 ms | 12.3 ms |
 
 **Conclusion:** On shuffled trees GCC 16 is near polylogarithmic and GCC 14 linear in the moved part. After sorted insertion a midpoint split costs about 150 ns per moved element on both (medians 2.77, 14.7, 79.0 ms for n = 2^16, 2^18, 2^20 on GCC 16; 2.79, 15.7, 80.5 ms on GCC 14). `join` stayed at 0.5–2.6 µs on both.
+
+The move of 2026-12-24 (SUP51), the stage `007-ordered_set moved`; the line numbers above are those after it:
+
+Machine code (2026-12-24, header blob `35201f9ed83f`, base blob `db2c43a0fe64`): identical against 2b2b72bd86e9, 3 builds, 2812 functions identical, 0 printing functions differ, g++-15 15.3.0
+
+Machine code (2026-12-24, lite blob `5b25487def56`, base blob `f945e1748809`): identical against 2b2b72bd86e9, 3 builds, 2812 functions identical, 0 printing functions differ, g++-15 15.3.0
 
 ## Sources
 

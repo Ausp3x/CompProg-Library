@@ -271,7 +271,7 @@ CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<cov
 llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # 41 branches, 12 with an outcome never taken
 ```
 
-Listed as never run or never taken: the failure paths of the assertions at lines 12, 14, 20, 30, 35, 40, 44, 54, 93, 96, 105 and 111, which the checked build's `--invalid` probes reach in processes the coverage run does not count.
+Listed as never run or never taken: the failure paths of the assertions at lines 12, 14, 20, 31, 35, 40, 44, 54, 93, 96, 105 and 111, which the checked build's `--invalid` probes reach in processes the coverage run does not count.
 
 ## Benchmarks
 
@@ -303,6 +303,10 @@ Conditions: Intel Core i9-11900H @ 2.50GHz; GCC 16, `-std=gnu++20 -O2 -DNDEBUG`;
 | direct descent, paired rerun | 1,853 | 1,966 |
 
 **Conclusion:** the direct descent is at parity with the previous loop and was kept.
+
+The move of 2026-12-24 (SUP51), the stage `002-fenwick moved`; the line numbers above are those after it:
+
+Machine code (2026-12-24, header blob `713a716e1a9b`, base blob `57fddd83c01b`): identical against 2b2b72bd86e9, 3 builds, 569 functions identical, 0 printing functions differ, g++-15 15.3.0
 
 ## Sources
 

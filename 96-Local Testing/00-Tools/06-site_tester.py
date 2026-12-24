@@ -117,7 +117,9 @@ def readable(text: str) -> str:
 @functools.lru_cache(maxsize=2048)
 def words(text: str) -> tuple[str, ...]:
     """Per line of a document or page, its letters and digits, each link as its label: what copying must keep whatever
-    the markup is written with (a heading without any: its line). A line that defines a link is empty."""
+    the markup is written with (a heading without any: its line). A line that defines a link is empty, and `<details>` counts on
+    the line of its `<summary>`, where the page writes it."""
+    text = re.sub(r"<details>\n(?=<summary>)", "\n<details>", re.sub(r"<a\b[^>]*>", "<a>", text))
     text = re.sub(r"<input [^>]*checked>", "x", re.sub(r"<br>|<input [^>]*disabled>|<b></b>", "", readable(text)))
     while (new := LABELED.sub(r"\1", text)) != text:
         text = new
@@ -369,12 +371,15 @@ def line_links(line: str) -> list[tuple[str, str]]:
 
 
 def links(md: str) -> list[str]:
-    """URLs of the links outside fences and code spans."""
+    """URLs of the links outside fences and code spans, those of raw HTML named by the page's Markdown file, as in the others."""
     out = []
     for line in outside(md):
         for a, b in code_spans(line):
             line = line[:a] + " " * (b - a) + line[b:]
         out += [m[2] for m in LINK.finditer(line)]
+        for url in map(html.unescape, re.findall(r'<a href="([^"]*)"', line)):
+            assert "://" in url or not re.search(r"\.md(?=#|$)", url), f"no engine rewrites the raw link {url}"
+            out.append(url if "://" in url else re.sub(r"\.html(?=#|$)", ".md", url))
     return out
 
 
@@ -1736,11 +1741,11 @@ class Fixture(Base):
         self.assertEqual(h2(page), ["Overview", "Contracts", "Dependencies", "Aliases", "Source"])
         self.assertIn("\n\n## Aliases\n\n点, dot product.\n\n## Source\n", page)
         self.assertIn('<a href="001-point.html#rows-1">Rows</a>', page)
-        self.assertIn('<a href="../02-data-structures/001-dsu.html"><code>DSU</code></a>', page)
-        self.assertIn(f'<a href="{REPO}/blob/master/96-Local%20Testing/02-Data%20Structures/001-dsu_tester.py">tester</a> and gone', page)
+        self.assertIn('<a href="../02-data-structures/001-dsu.html">`DSU`</a>', page)
+        self.assertIn(f'<a href="{REPO}/blob/master/96-Local%20Testing/02-Data%20Structures/001-dsu_tester.py">tester</a> and <a>gone</a>', page)
         self.assertIn("- a\n    - b\n        - c\n\n            ```cpp\n            x;\n            ```\n\n- d\n", page)
         self.assertIn("\n1. one\n    - two\n", page)
-        self.assertIn("| Header | What It Does | Tier | Operations | Status |\n|---|---|---|---|---|\n| [`001-point.hpp`](001-point.md) | A `Point` in "
+        self.assertIn("| Header | What It Does | Tier | Operations | Status |\n| --- | --- | --- | --- | --- |\n| [`001-point.hpp`](001-point.md) | A `Point` in "
                       "the plane. | Basic | Point: dot; cross | verified |", files["docs/03-geometry/index.md"])
         self.assertNotIn("Copy a name", files["docs/01-core/01-template.md"], "grab leaves out its names")
 

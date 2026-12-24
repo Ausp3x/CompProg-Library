@@ -283,7 +283,11 @@ CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<cov
 llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # 27 branches, 7 with an outcome never taken
 ```
 
-Listed as never run or never taken: the failure paths of the assertions at lines 12, 26, 32, 36, 78, 94 and 102, which the checked build's `--invalid` probes reach in processes the coverage run does not count.
+Listed as never run or never taken: the failure paths of the assertions at lines 12, 29, 35, 39, 79, 95 and 103, which the checked build's `--invalid` probes reach in processes the coverage run does not count.
+
+The move of 2026-12-24 (SUP51), the stage `009-rollbackdsu moved`; the line numbers above are those after it:
+
+Machine code (2026-12-24, header blob `5cb8e338768e`, base blob `5a6ea97e25d1`): identical against 2b2b72bd86e9, 3 builds, 604 functions identical, 0 printing functions differ, g++-15 15.3.0
 
 ## Sources
 

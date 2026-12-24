@@ -55,7 +55,7 @@ Scope: the documentation-site generator [06-site.py](../06-site.py) for Zensical
 
 ## Feature-to-Test Map
 
-Tester: [06-site_tester.py](<../../96-Local Testing/00-Tools/06-site_tester.py>), 68 tests, 67 of them in quick mode.
+Tester: [06-site_tester.py](<../../96-Local Testing/00-Tools/06-site_tester.py>), 69 tests, 68 of them in quick mode.
 
 - quick: unit and fixture tests; 1500 random inline texts and 500 random block documents against GitHub's parser; `engine()` and the CLI on fake engine scripts, never starting a real one; 5 random fixture trees; every repository oracle on a temporary generation; the strict fixture builds once per engine executable found (every `zensical` or `mkdocs` on PATH, plus `CP_SITE_ENGINES`), and a built page opened offline in Chromium.
 - full runs 8000 inline texts, 3000 block documents and 20 random trees and adds, per engine, the strict repository build with its built heading ids.
@@ -83,7 +83,7 @@ Tests whose docstrings start with "Regression (SUP08)" reproduce the defects fix
 | `git`, `repository`, `ssh_host` (scp and `ssh://` remotes, aliases, SSH-only hosts, trailing slashes, credentials), `changed`, `tracked`, git missing | `test_repository_urls`, `test_changed_dates`, `test_header_last_commit_git_fixture`, `test_repo_last_commit`, `test_tracked_files_only`, `test_missing_git` |
 | `Site` pages and targets, `href`, `link`, `relink` (code spans, images, missing pages and anchors, no remote) | `test_site_pages_targets`, `test_href_and_link`, `test_relink_cases`, `test_overview_cell_anchor_links`, `test_repo_links_resolve`, `test_random_trees` |
 | `page_ids`, `map_ids`, `definitions`, per-source anchors (a definition repeated in a section, repeated headings, inventory topic headings beside a folder article) | `test_first_definition_counts`, `test_anchors_per_source`, `test_folder_article`, `test_inventory_anchor_beside_folder_article`, `test_repo_copied_anchor_links`, `test_random_trees` |
-| Folder overview and folder article, header and module pages, section order, dependencies, home with its topic table, chart links | `test_overview_pages`, `test_repo_chart_links`, `test_folder_article`, `test_header_page_dsu`, `test_header_page_python`, `test_header_section_order`, `test_dependencies_sections`, `test_repo_dependencies`, `test_home_page` |
+| Folder overview and folder article, header and module pages, section order, dependencies, home with its topic table, chart links | `test_overview_pages`, `test_repo_chart_links`, `test_folder_article`, `test_header_page_dsu`, `test_header_page_python`, `test_converted_page` (the Overview, its tables' links, search words, What It Does), `test_header_section_order`, `test_dependencies_sections`, `test_repo_dependencies`, `test_home_page` |
 | `files` (nav, YAML, plugins, orphan articles and assets), article assets and images, `generate` | `test_files_nav_yaml`, `test_files_orphan_articles`, `test_article_assets_and_images`, `test_generate_writes_only_out` |
 | `engine` (preference and default, fallback, forcing, missing modules, a missing `#!` interpreter, non-Python `#!`), `run` and the CLI (arguments, working directory, exit codes) | `test_engine_choice`, `test_cli_generate`, `test_cli_engine_commands`, `test_cli_interrupt`, `test_cli_missing_engines`, `test_cli_orphan_exit`, `test_cli_honours_patched_site` |
 | Generated Markdown hygiene (the `03-consistency.py` rules) | `test_fixture_markdown_rules_and_links`, `test_repo_markdown_rules` |
@@ -91,7 +91,17 @@ Tests whose docstrings start with "Regression (SUP08)" reproduce the defects fix
 
 ## Commands and Results
 
-Latest run, 2026-12-24, with Zensical 0.1.7 and two MkDocs 1.6.1: the system one (Arch: Material 9.8.2, pymdown-extensions 12.1) and one in a scratch venv (Material 9.8.3, pymdown-extensions 14.0.1, `cmarkgfm`). All use Python-Markdown 3.11.4. `ALL` names the Zensical and the venv's `mkdocs`; the system one is on PATH. The testers ran side by side, so their times are upper bounds.
+Latest run, 2026-12-24, after SUP51 put the Overview on the pages, with the system MkDocs 1.6.1 alone (Material 9.8.2, pymdown-extensions 12.1, Python-Markdown 3.11.4, `cmarkgfm`), without Zensical and Pygments:
+
+```bash
+python3 '96-Local Testing/00-Tools/06-site_tester.py' --mode quick   # PASS, 68 tests, 3 SKIP, 46.1 s, peak 294 MB
+python3 '96-Local Testing/00-Tools/06-site_tester.py' --mode full    # PASS, 69 tests, 65.1 s after its quick run, peak 394 MB
+python3 '98-Team Notebook/06-site.py' build                          # strict build passed, 15 s
+```
+
+Three built pages were also read in Chromium: the tables, their links, the theme, and the folded copy list, whose table stands inside its fold.
+
+The run before, 2026-12-24 (SUP08), with Zensical 0.1.7 and two MkDocs 1.6.1: the system one (Arch: Material 9.8.2, pymdown-extensions 12.1) and one in a scratch venv (Material 9.8.3, pymdown-extensions 14.0.1, `cmarkgfm`). All use Python-Markdown 3.11.4. `ALL` names the Zensical and the venv's `mkdocs`; the system one is on PATH. The testers ran side by side, so their times are upper bounds.
 
 ```bash
 CP_SITE_ENGINES=$ALL python3 '96-Local Testing/00-Tools/06-site_tester.py' --mode full                          # PASS, 68 tests, 3 engines, 195.4 s, peak 720 MB
@@ -160,3 +170,4 @@ None.
 - 2026-12-15: SUP39 (topics with a Tier column): folder pages, the nav and the facts line group by topic, the tables carry the Tier column, and the home page lists every topic; `06-site_tester.py` quick passed but for `test_heading_pipeline_python_markdown` and `test_emphasis_python_markdown`, which fail at HEAD too on Python-Markdown 3.11.4 (follow-up on SUP08).
 - 2026-12-24: SUP08 follow-ups: Python-Markdown's ported rules replaced by `_06_markdown.py`, which reads a document as GitHub does and rewrites it for the renderer, so that every copied document shows the same and every Markdown form of the old limits is read; ids written on the headings, repeats `-1` as on GitHub; chart nodes linked; MathJax script error, pip launchers, SSH aliases and SSH-only hosts fixed; Ctrl+C ends `serve` without a traceback; two reviews, 43 findings, among them wrong text on 8 pages and a crash, all fixed.
 - 2026-12-24: `/finish`: the full audit's 17 findings fixed, none of which showed in a document of the repository: entities without `;` in URLs, text after a raw element's end, nested tags of one name, box lines and titles, `<pre>` inside another tag, markup in titles and attributes, dotless hosts and e-mail endings, block tags GitHub knows, tabs after two markers, quadratic time on long labels and headings, links with a query or to the repository root; and an item whose first line is empty before a line of blanks, found by the extended random tests. The review of these fixes found 8 more, in no document either: addresses after an open `[` or inside `_…_`, cubic time on trimmed addresses, text after a block's end inside a link, an unclosed `(` in a URL, and rarer forms of labels, addresses, tables and items; the review of those, 6 more of the same kinds. All fixed. Quick (67), full (68) and stress passed on three engines, quick on the system MkDocs alone; 13 more seeds of the random tests found nothing on the final code.
+- 2026-12-24: SUP51: the Overview on the header pages, the sunset theme, the `10-grab.py` command, search words, line numbers of the source, and the column What It Does; in raw HTML, a link to a page names its `.html` file, and the tester follows the links of the tables too; quick and full passed.

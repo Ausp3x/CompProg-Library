@@ -771,7 +771,7 @@ CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<cov
 llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # 250 branches, 60 with an outcome never taken
 ```
 
-Listed as never run or never taken: the failure paths of the assertions at lines 6, 19, 22, 48, 87, 93, 95, 96, 114, 118, 123, 125, 144, 154, 156, 181, 184, 196, 198, 235, 243, 249, 281, 283, 287, 305, 317, 331, 362, 366, 377, 404, 411, 441, 453, 491, 537, 540, 542, 581, 599, 607, 626, 629, 645, 649, 678, 703, 713, 736, 744, 746, 749, 803, 808, 813, 851, 860, 863 and 866, which the checked build's `--invalid` probes reach in processes the coverage run does not count; line 514: the return of `values()` of `DifferenceArrayND` after named-return elision: the lines before it run, and gcov ties only the destructor of `a` on the exception path to it, a compiler-generated edge. (Line numbers of the header after the move of 2026-12-23, `Machine code` line.)
+Listed as never run or never taken: the failure paths of the assertions at lines 6, 19, 22, 48, 87, 93, 95, 96, 114, 118, 123, 125, 144, 154, 156, 181, 184, 196, 198, 241, 262, 269, 275, 304, 308, 317, 346, 356, 396, 435, 437, 442, 460, 470, 484, 518, 523, 564, 567, 569, 608, 626, 634, 653, 656, 672, 676, 703, 713, 736, 744, 746, 749, 803, 808, 813, 851, 860, 863 and 866, which the checked build's `--invalid` probes reach in processes the coverage run does not count; line 419: the return of `values()` of `DifferenceArrayND` after named-return elision: the lines before it run, and gcov ties only the destructor of `a` on the exception path to it, a compiler-generated edge. (Line numbers of the header after the move of 2026-12-24, `Machine code` line.)
 
 Coverage run (2026-12-22, lite blob `59df83be5f4c`; `05-testing.md`, Coverage), the stage `005-prefix_sum coverage` (its Lite form, in the same builds):
 
@@ -810,6 +810,12 @@ Cells are rotated / tables / per row; the driver skips the rotated grid above 2^
 The per-row form is faster than the tables below a crossover between r = 4 (2000 x 2000) and r = 16 (1000 x 1000), and at every radius on a grid of few rows (the 20 x 50000 grid), since it reads at most min(2r + 1, n) rows; it matches the rotated grid only at r <= 1, within noise.
 
 An earlier run of 2026-11-28 (the slanted tables against the per-row form, also at 3000 x 3000, GCC 15 and 16) gave the same crossover, and a scratch run of the per-row form reading its row prefixes from `su` (two reads in two rows) won only at r = 0.
+
+The move of 2026-12-24 (SUP51), the stage `005-prefix_sum moved`; the line numbers above are those after it:
+
+Machine code (2026-12-24, header blob `f46c9a909e3d`, base blob `6d9c7e792308`): identical against f9696e62aaf2, 3 builds, 3504 functions identical, 0 printing functions differ, g++-15 15.3.0
+
+Machine code (2026-12-24, lite blob `59df83be5f4c`, base blob `59df83be5f4c`): identical against f9696e62aaf2, 3 builds, 3504 functions identical, 0 printing functions differ, g++-15 15.3.0
 
 ## Sources
 

@@ -278,7 +278,11 @@ class Site:
             path, anchor = unquote(path), unquote(anchor)
             target = posixpath.normpath(posixpath.join("/" + posixpath.dirname(source), path))[1:] if path else source
             return self.href(target, page, anchor, image, query)
-        return MD.rewrite(text, MD.heading_ids(text) if ids is None else ids, self.definitions(source), moved)
+
+        def tag(url: str, image: bool) -> str | None:  # the engines turn `.md` into a page's address in Markdown links only
+            new = moved(url, image)
+            return new if not new or re.match(r"[a-zA-Z][\w+.-]*:|//", new) else re.sub(r"\.md(?=#|$)", ".html", new)
+        return MD.rewrite(text, MD.heading_ids(text) if ids is None else ids, self.definitions(source), moved, tag)
 
     def definitions(self, source: str | None) -> dict[str, tuple[str, str]]:
         """The link definitions of a repository document, which a section copied from it may use."""

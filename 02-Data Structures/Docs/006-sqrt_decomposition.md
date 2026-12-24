@@ -431,7 +431,11 @@ CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<cov
 llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # 103 branches, 21 with an outcome never taken
 ```
 
-Listed as never run or never taken: the failure paths of the assertions at lines 15, 20, 26, 30, 31, 34, 63, 65, 73, 83, 95, 98, 138, 150, 189, 229, 236, 243, 267, 276 and 305, which the checked build's `--invalid` probes reach in processes the coverage run does not count.
+Listed as never run or never taken: the failure paths of the assertions at lines 15, 20, 26, 30, 31, 34, 63, 65, 73, 82, 87, 98, 138, 150, 189, 229, 236, 243, 267, 276 and 305, which the checked build's `--invalid` probes reach in processes the coverage run does not count.
+
+The move of 2026-12-24 (SUP51), the stage `006-sqrt_decomposition moved`; the line numbers above are those after it:
+
+Machine code (2026-12-24, header blob `40e5bbdadd6a`, base blob `4ab1cee17cc9`): identical against 2b2b72bd86e9, 3 builds, 2644 functions identical, 0 printing functions differ, g++-15 15.3.0
 
 ## Sources
 

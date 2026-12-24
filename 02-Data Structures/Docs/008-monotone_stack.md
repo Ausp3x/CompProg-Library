@@ -434,11 +434,15 @@ CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<cov
 llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 103 branches, 16 with an outcome never taken
 ```
 
-Listed as never run or never taken: the failure paths of the assertions at lines 12, 24, 56, 121, 123, 127, 182, 193, 235, 241, 300, 308 and 312, which the checked build's `--invalid` probes reach in processes the coverage run does not count; line 116: the failure outcomes of `monotone_detail::isBinaryMatrix`, which only the assertions of `largestBinaryRectangle`, `maximalBinaryRectangles`, `countBinaryRectangles`, `largestBinarySquare`, `countBinarySquares`, `countBinaryRectanglesTotal`, `largestCheckerboardSquare` and `largestCheckerboardRectangle` call. (Line numbers of the header after the move of 2026-12-23, `Machine code` line.)
+Listed as never run or never taken: the failure paths of the assertions at lines 12, 24, 56, 121, 123, 127, 182, 193, 235, 241, 300, 308 and 312, which the checked build's `--invalid` probes reach in processes the coverage run does not count; line 116: the failure outcomes of `monotone_detail::isBinaryMatrix`, which only the assertions of `largestBinaryRectangle`, `maximalBinaryRectangles`, `countBinaryRectangles`, `largestBinarySquare`, `countBinarySquares`, `countBinaryRectanglesTotal`, `largestCheckerboardSquare` and `largestCheckerboardRectangle` call. (Line numbers of the header after the move of 2026-12-24, `Machine code` line.)
 
 The move of 2026-12-23 (SUP51), the stage `008-monotone_stack moved`:
 
 Machine code (2026-12-23, header blob `c306d67fde2a`, base blob `8bb3b8cc1383`): identical against 1ceac4634c98, 3 builds, 1115 functions identical, 0 printing functions differ, g++-15 15.3.0
+
+The move of 2026-12-24 (SUP51), the stage `008-monotone_stack moved`; the line numbers above are those after it:
+
+Machine code (2026-12-24, header blob `5518a6be25c8`, base blob `c306d67fde2a`): identical against 2b2b72bd86e9, 3 builds, 1115 functions identical, 0 printing functions differ, g++-15 15.3.0
 
 ## Sources
 

@@ -619,8 +619,8 @@ CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<cov
 llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 136 branches, 31 with an outcome never taken; Lite: 88 branches, 16
 ```
 
-- Line never executed: 402 (`StarrySkyTree::val`). Every operation calls it, but g++ folds it into its callers, so gcov records no count there (a code placement the compiler decides); Clang records 2.27 million calls in quick mode (seed 1). (Line numbers of the header after the move of 2026-12-23, `Machine code` line.)
-- Branch outcomes never taken: the failure paths of the assertions alone, in the header on lines 24, 36, 52, 53, 55, 57, 69, 79, 90, 102, 115, 132, 158, 194, 204, 216, 217, 219, 237, 256, 265, 278, 287, 289, 302, 322, 334, 347, 360, 377 and 400, in the Lite form on lines 20, 27, 37, 42, 53, 65, 112, 119, 132, 137, 149, 156, 192, 208, 221 and 233. (Line numbers of the header after the move of 2026-12-23, `Machine code` line.)
+- Line never executed: 402 (`StarrySkyTree::val`). Every operation calls it, but g++ folds it into its callers, so gcov records no count there (a code placement the compiler decides); Clang records 2.27 million calls in quick mode (seed 1). (Line numbers of the header after the move of 2026-12-24, `Machine code` line.)
+- Branch outcomes never taken: the failure paths of the assertions alone, in the header on lines 24, 36, 52, 54, 55, 57, 69, 79, 90, 102, 115, 132, 158, 194, 204, 216, 217, 219, 237, 256, 265, 278, 287, 289, 302, 322, 334, 347, 360, 377 and 400, in the Lite form on lines 20, 27, 37, 42, 53, 65, 112, 119, 132, 137, 149, 156, 192, 208, 221 and 233. (Line numbers of the header after the move of 2026-12-24, `Machine code` line.)
 
 The move of 2026-12-23 (SUP51), the stage `012-lazysegmenttree moved`:
 
@@ -655,6 +655,12 @@ The range minimum with its leftmost index: stored in the nodes, found by `maxRig
 | 1,000,000 | 312.3 ms | 260.0 ms | 452.8 ms |
 
 **Conclusion:** The stored index takes 69% to 72% of the lazy tree's time. The search on the plain tree, whose nodes are half as wide, takes 5% to 17% less than the stored index: `x = t.prod(l, r)`, then `t.maxRight(l, [&](lng y) { return y > x; })`, for a nonempty range whose minimum is below the numeric maximum.
+
+The move of 2026-12-24 (SUP51), the stage `012-lazysegmenttree moved`; the line numbers above are those after it:
+
+Machine code (2026-12-24, header blob `c25955c26954`, base blob `2c83fabad17d`): identical against 2b2b72bd86e9, 3 builds, 3527 functions identical, 0 printing functions differ, g++-15 15.3.0
+
+Machine code (2026-12-24, lite blob `7d9ea7ebb1b0`, base blob `7f2dd996b658`): identical against 2b2b72bd86e9, 3 builds, 3527 functions identical, 0 printing functions differ, g++-15 15.3.0
 
 ## Sources
 

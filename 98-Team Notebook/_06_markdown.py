@@ -552,9 +552,9 @@ def code(span: str, ticks: int) -> tuple[str, str]:
     return (span if text == text.strip() and not re.search(r"&#|\n(?:[^\w`(]|\d+[.)])", span) else f"<code>{literal(text)}</code>"), text
 
 
-def inline(text: str, refs: dict[str, tuple[str, str]], link=lambda url, image: url, cell: bool = False) -> tuple[str, str]:
+def inline(text: str, refs: dict[str, tuple[str, str]], link=lambda url, image: url, cell: bool = False, tag=None) -> tuple[str, str]:
     """Inline text for the renderer, and its plain text. `link` gives the URL to write for one read, or None to keep
-    the label alone."""
+    the label alone; `tag` does so for one in a raw HTML tag, `link` by default."""
     mask, edits, i, depth, last = list(text), [], 0, 0, 0  # edits: (start, end, markup, plain text); depth: open brackets
     flat = re.search(r"<pre[\s>]", text, re.I)  # written on one line, which keeps its line breaks
     autos, chars = set(), {}  # where autolinks start; where an escape or entity starts -> its end and character
@@ -598,7 +598,7 @@ def inline(text: str, refs: dict[str, tuple[str, str]], link=lambda url, image: 
         elif c == "<" and (m := HIDDEN.match(text, i)):
             i = edit(m.end(), INERT, "")  # parts what stands beside it, as the comment does
         elif c == "<" and (m := TAG.match(text, i)) and not TEXT.match(m[0]):
-            i = edit(m.end(), retarget(m[0], link), "")
+            i = edit(m.end(), retarget(m[0], tag or link), "")
         elif c == "&" and (m := ENTITY.match(text, i)) and (not m[1] or m[1] + ";" in html5):
             chars[i] = m.end(), html.unescape(m[0])
             i = edit(m.end(), m[0], html.unescape(m[0]))
@@ -667,8 +667,13 @@ def retarget(tag: str, link) -> str:
     """A raw HTML tag on one line, with the URLs of its `href` and `src` replaced."""
     def new(m: re.Match) -> str:
         value = ENTITY.sub(lambda m: entity(m[0]), m[3].strip("\"'"))
-        to = link(value, m[2].lower() == "src") if m[2].lower() in ("href", "src") else None
-        return f"{m[1]}{m[2]}={guarded(m[3])}" if to is None else f'{m[1]}{m[2]}="{guarded(html.escape(to))}"'
+        name = m[2].lower()
+        if name not in ("href", "src"):
+            return f"{m[1]}{m[2]}={guarded(m[3])}"
+        to = link(value, name == "src")
+        if to is None:  # without a target, a link shows its text alone
+            return "" if name == "href" else f"{m[1]}{m[2]}={guarded(m[3])}"
+        return f'{m[1]}{m[2]}="{guarded(html.escape(to))}"'
     return ATTRIBUTE.sub(new, re.sub(r"\s*\n\s*", " ", tag))
 
 
@@ -711,8 +716,9 @@ def heading_ids(markdown: str) -> dict[int, str]:
     return dict(zip([n for n, _ in heads], numbered([slug(t, refs) for _, t in heads])))
 
 
-def rewrite(markdown: str, ids: dict[int, str], refs: dict[str, tuple[str, str]], link=lambda url, image: url) -> str:
-    """The document for the renderer: headings with their `ids`, links with the URLs `link` gives."""
+def rewrite(markdown: str, ids: dict[int, str], refs: dict[str, tuple[str, str]], link=lambda url, image: url, tag=None) -> str:
+    """The document for the renderer: headings with their `ids`, links with the URLs `link` gives, those in raw HTML tags
+    with the URLs `tag` gives (`link` by default)."""
     refs = {**outline(markdown)[1], **refs}
-    reader = Reader(lambda text, cell=False: inline(text, refs, link, cell)[0], ids, lambda text: retarget(text, link))
+    reader = Reader(lambda text, cell=False: inline(text, refs, link, cell, tag)[0], ids, lambda text: retarget(text, tag or link))
     return "\n".join(reader.read(markdown).out)
