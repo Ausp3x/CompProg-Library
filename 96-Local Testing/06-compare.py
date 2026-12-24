@@ -461,8 +461,9 @@ def normalized(text, sanitized):
     move of 2026-12-12): every numbered data label (.LC, .Lubsan_data, .Lubsan_type, .LASANLOC, .LASAN) stands for its
     content, the line and column words of UBSan's and ASan's location records count as 0, ASan's frame descriptions lose
     each variable's line (and the length written before it) after their literals are joined, the number of a closure type
-    and of ASan's function records goes, a record's content ends before the next record's header, and ASan's table of
-    globals counts as a set of records."""
+    and of ASan's function records goes, with the padding after such a type's name and the two sizes of its record in
+    ASan's table of globals (C03, 2026-12-23: `._anon_999` became `._anon_1000`), a record's content ends before the next
+    record's header, and ASan's table of globals counts as a set of records."""
     lines = [ANON.sub(r'\1', l) for l in text.split('\n') if not re.match(r'# \d+ "[^"]*"( \d+)*$', l)]
     body, span, i = {}, {}, 0
     while i < len(lines):
@@ -489,6 +490,9 @@ def normalized(text, sanitized):
         if label not in done:
             c = [NUMBERED.sub(lambda m: name(m[0], depth + 1), l) for l in body[label]]
             if re.match(r'\.LASAN\d', label) and len(c) % 8 == 0:  # ASan's table of globals: records of eight words in emission order
+                for k in range(0, len(c), 8):  # a type's name with a closure number: the record's two sizes follow the number's length
+                    if (m := NUMBERED.search(body[label][k])) and any('._anon_' in l for l in body.get(m[0], ())):
+                        c[k + 1:k + 3] = [re.sub(r'\d+$', '0', l) for l in c[k + 1:k + 3]]
                 c = [l for r in sorted(c[k:k + 8] for k in range(0, len(c), 8)) for l in r]
             done[label] = c
         return done[label]

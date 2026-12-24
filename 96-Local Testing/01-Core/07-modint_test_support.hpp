@@ -1,6 +1,7 @@
 #pragma once
 #include <sstream>
 #include <type_traits>
+#include "../00-print.hpp"
 
 // Shared fixtures test all six public types in 07-modint.hpp, never a copied implementation.
 // REQUIRE remains live in -DNDEBUG configurations.
@@ -464,6 +465,55 @@ template<class M> void streams() {
         M a = 7; auto saved = a; std::istringstream in(token); in >> a; REQUIRE(in.fail()); REQUIRE(a == saved);}
     streamModel<M>(); streamLocales<M>(); streamEdges<M>(); streamGrouping<M>();}
 
+// The printing checks run on plain words and reach a type through two thunks, so that a static fixture compiles them once and not per type
+// (the sanitized compile of the static 64-bit fixture stands close to its memory budget).
+// p / q under m, q a unit.
+inline ulng residueOf(lng p, ulng q, ulng m) {
+    lll r0 = lll(m), r1 = lll(q % m), t0 = 0, t1 = 1;
+    while (r1 > 1) { lll k = r0 / r1; r0 -= k * r1; t0 -= k * t1; std::swap(r0, r1); std::swap(t0, t1); }
+    ulng mag = ulng(ulll((t1 % lll(m) + lll(m)) % lll(m)) * ulng(p < 0 ? -p : p) % m);
+    return p < 0 && mag ? m - mag : mag;}
+// The text debugView owes the residue x under m, by search over the denominator: the one p / q in lowest terms equal to x whose q is a unit, with
+// abs(p), q <= b for the largest b <= 1000 with 2 * b^2 < m (two such fractions differ by less than m, so they are equal), unless it is x itself.
+inline string shownOracle(ulng x, ulng m, ulng b) {
+    for (ulng q = 1; q <= b; q++) {
+        ulng y = ulng(ulll(x) * q % m), p = y <= b ? y : m - y; // x q = y, which is p or -p: both at once would need m <= 2 b
+        if (std::gcd(q, m) != 1 || p > b || std::gcd(p, q) != 1) { continue; }
+        if (y <= b && q == 1) { return std::to_string(x); }
+        return std::to_string(x) + " (" + (y <= b ? "" : "-") + std::to_string(p) + (q > 1 ? "/" + std::to_string(q) : "") + ")";}
+    return std::to_string(x);}
+// view(x) and print(x): the debugView line and the << text of the residue x in the type under test, whose modulus is m.
+inline void printingOf(ulng m, string (*view)(ulng), string (*print)(ulng)) {
+    ulng b = 0; context = "printing mod=" + std::to_string(m);
+    while (b < 1000 && 2 * (b + 1) * (b + 1) < m) { b++; }
+    auto same = [&](ulng x, const string &want) {
+        if (string got = view(x); got != want + "\n") { fail("debugView", __LINE__, "value=" + std::to_string(x) + " expected=" + want + " actual=" + got); }};
+    struct Case { ulng mod; const char *want; }; // the value is the number the text starts with
+    for (const Case &c : std::initializer_list<Case>{
+            {7, "1"}, {7, "4"}, {7, "6 (-1)"}, // b = 1: 4 = 1 / 2 is out of reach
+            {17, "2"}, {17, "6"}, {17, "8 (-1/2)"}, {17, "9 (1/2)"}, {17, "15 (-2)"}, {17, "16 (-1)"},
+            {998244353, "499122177 (1/2)"}, {998244353, "427819008 (-3/7)"}, {998244353, "822377481 (1000/999)"}, {998244353, "1000"}, {998244353, "1001"},
+            {998244353, "998243353 (-1000)"}, {998244353, "998243352"}, {998244353, "913478349"}, {998244353, "499122677"}, // -1001, 1 / 1001, 1001 / 2
+            {4294967295ULL, "2147483648 (1/2)"}, {4294967295ULL, "1431655766"}, // 3 * 1431655766 = 3: 3 is no unit
+            {18446744073709551557ULL, "9223372036854775779 (1/2)"}, {18446744073709551557ULL, "15698179206726828375 (-7/1000)"},
+            {18446744073709551557ULL, "10725279771127831175"}, {18446744073709551557ULL, "9223372036854775808 (59/2)"}, // 1 / 1001, 2^63
+            {18446744073709551557ULL, "18446744073709551556 (-1)"}}) {
+        if (c.mod == m) { same(std::stoull(c.want), c.want); }}
+    same(0, "0"); EQUAL(print(m - 1) == std::to_string(m - 1), true); EQUAL(print(0) == "0", true);
+    if (m <= 127) { for (ulng x = 0; x < m; x++) { same(x, shownOracle(x, m, b)); } return; }
+    std::mt19937_64 rng(test_seed ^ m ^ 0x707);
+    for (ulng x : {ulng(1), b - 1, b, b + 1, b + 2, m / 2, m / 2 + 1, m - b - 2, m - b - 1, m - b, m - 2, m - 1}) { same(x, shownOracle(x, m, b)); } // the bound from both sides
+    for (int i = 0; i < 300; i++) { ulng x = rng() % m; same(x, shownOracle(x, m, b)); } // any residue: most have no fraction under a large modulus
+    for (int i = 0; i < 400; i++) {
+        lng p = lng(rng() % (2 * b + 1)) - lng(b); ulng q = rng() % b + 1, d = std::gcd(ulng(p < 0 ? -p : p), q);
+        p /= lng(d); q /= d;
+        if (std::gcd(q, m) != 1) { continue; }
+        ulng x = residueOf(p, q, m);
+        same(x, std::to_string(x) + (p >= 0 && q == 1 ? "" : " (" + std::to_string(p) + (q > 1 ? "/" + std::to_string(q) : "") + ")"));}}
+template<class M> void printing() {
+    using W = decltype(M::mod());
+    printingOf(M::mod(), [](ulng x) { return viewOf(M::raw(W(x))); }, [](ulng x) { return printOf(M::raw(W(x))); });}
+
 template<class M> void roots() {
     if (!M::is_prime) { return; }
     ulng m = M::mod();
@@ -515,10 +565,10 @@ template<class M> void verifyMod() {
         for (ulng a : edges) { for (ulng b : edges) { pairCase<M>(a, b); } }
         std::mt19937_64 rng(test_seed ^ m); int count = test_mode == "quick" ? 100 : test_mode == "full" ? 3000 : 30000;
         for (int i = 0; i < count; i++) { pairCase<M>(rng() % m, rng() % m); }}
-    roots<M>(); inPlace<M>();
+    roots<M>(); inPlace<M>(); printing<M>();
     EQUAL(pow(M(0), 0).val(), 1 % m); EQUAL(pow(M(0), 1).val(), 0U);
     if (m == 1) { EQUAL(pow(M(0), std::numeric_limits<lll>::min()).val(), 0U); }
-    cout << "PASS arithmetic/constructors/batch/stream/root mod=" << m << '\n';}
+    cout << "PASS arithmetic/constructors/batch/stream/root/printing mod=" << m << '\n';}
 
 // Path sweeps: one check per internal path of the header against the oracles above. The sweeps are compiled once (cold: cheap to compile) and
 // reach each type through its table of thunks, which keep the build's optimization level; a static type instantiates only the parts its class needs.
@@ -1770,11 +1820,13 @@ int main(int argc, char **argv) {
     inPlace<TEST_TYPE<9223372036854775783ULL>>(); // a prime just below 2^63: the largest class whose difference keeps its sign in the word
 #endif
 #if TEST_DYNAMIC
+    for (int m : {128, 129, 1999999, 2000000, 2000001}) { // the bound b of debugView between 7 and 1000, and where it first reaches 1000
+        if (usable(ulng(m))) { TEST_TYPE<731>::setMod(m); printing<TEST_TYPE<731>>(); }}
     for (int m = 3; m <= (test_mode == "quick" ? 15 : test_mode == "full" ? 60 : 120); m++) {
         if (!usable(ulng(m))) { continue; }
         using M = TEST_TYPE<731>; M::setMod(m);
         for (int a = 0; a < m; a++) { for (int b = 0; b < m; b++) { pairCase<M>(a, b); } }
-        roots<M>();}
+        roots<M>(); printing<M>();}
 #endif
     sweeps();
     cout << "PASS all C++ features seed=" << test_seed << " mode=" << test_mode << '\n';}

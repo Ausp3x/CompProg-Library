@@ -54,7 +54,7 @@ the gate's third pass runs whole every binary of a build with a row over the bou
 read, one a pass -> test_measure, test_recheck, test_e2e;
 --shuffle K: each judged build linked again per seed by ld.lld with -ffunction-sections and --shuffle-sections, never judged,
 read as placement like the layout build; SKIP without ld.lld -> test_builds_of, test_summary_shuffle, test_e2e_shuffle;
-same: the sanitizers' records, frame descriptions, line markers and numbered labels normalized, an instruction or a name not
+same: the sanitizers' records, frame descriptions, line markers and numbered labels normalized, a closure number's length too, an instruction or a name not
 -> test_normalized; per-build lines IDENTICAL (a compile failing alike on both sides named) or DIFFER (functions, a build on one
 side only, a compile failing on one) ->
 test_same_lines; the cxx wrapper (assembly digests per compile, build directory masked, -g and link options dropped, stub
@@ -367,6 +367,14 @@ class Compare(unittest.TestCase):
         self.assertNotEqual(digests(self.SANITIZED.replace('"x.hpp"', '"y.hpp"'))['f'], a['f'], 'a file name in a record')
         plain = self.SANITIZED.replace('v:41 ', 'v:52 ')
         self.assertNotEqual(digests(plain, False)['f'], a['f'], 'frame descriptions are read so only in a sanitized build')
+        named = ('\t.text\nf:\n\tleaq\t.LASAN0(%rip), %rsi\n\tret\n\t.data\n.Lubsan_type4:\n\t.value\t-1\n\t.value\t0\n\t.string\t"\'struct ._anon_999\'"\n\t.zero\t38\n'
+                 '.LC6:\n\t.string\t"x"\n\t.zero\t62\n.LASAN0:\n\t.quad\t.Lubsan_type4\n\t.quad\t26\n\t.quad\t64\n\t.quad\t.LC6\n' + '\t.quad\t0\n' * 4
+                 + '\t.quad\t.LC6\n\t.quad\t2\n\t.quad\t64\n\t.quad\t.LC6\n' + '\t.quad\t0\n' * 4 + '\t.text\n')
+        b = digests(named)
+        longer = named.replace('._anon_999', '._anon_1000').replace('\t.zero\t38', '\t.zero\t37').replace('\t.quad\t26', '\t.quad\t27')
+        self.assertEqual(digests(longer), b, 'a closure number one digit longer: the padding of its type\'s name and the sizes of its record in ASan\'s table')
+        self.assertNotEqual(digests(named.replace('\t.quad\t2\n', '\t.quad\t3\n')), b, 'the size of a record that names no closure type')
+        self.assertNotEqual(digests(named.replace('struct ._anon_999', 'union ._anon_999')), b, 'a type\'s name beside the number')
 
     def test_same_lines(self):
         f = {'f': '1', 'g': '2'}

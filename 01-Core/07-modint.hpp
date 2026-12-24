@@ -619,6 +619,8 @@ namespace modint_detail {
     template<typename V, int N> struct InvTable { static constexpr auto value = V::template inverses<N>(); };
     template<typename V> struct SqrtData { static constexpr auto slots = V::sqrtSlots(), value = V::sqrtStatic(); };
     template<class F> void sqrtSame(const uint *a, uint p, uint *r, int n, F at); // guard
+    // E: f(os), the text a debugView hook passes to out
+    template<std::invocable<ostream &> F> ostream &operator<<(ostream &os, F f) { f(os); return os; }
 
     template<typename C>
     struct Value : C {
@@ -871,6 +873,18 @@ namespace modint_detail {
                 std::streambuf *sb = os.rdbuf(); char *w = (sb->*&Area::pptr)();
                 if ((sb->*&Area::epptr)() - w >= 20) { (sb->*&Area::pbump)(int(digitsTo(w, a.val()))); return os; }}
             return writeSlow(os, a.val());}
+        // E: out gets val(), then p / q when val() = p / q with p < 0 or q > 1, max(abs(p), q) <= b <= 1000, 2 * b^2 < mod()
+        template<class Out> friend void debugView(Value a, Out &out) {
+            out([a](ostream &os) {
+                ulng m = mod(), b = 1000, r = m, p = a.val(), t = 0, q = 1;
+                bool neg = false;
+                while (b && 2 * b * b >= m) { --b; }
+                for (; p > b; neg = !neg) { ulng k = r / p; r = std::exchange(p, r - k * p); t = std::exchange(q, t + k * q); }
+                os << a;
+                if (q > b || (q == 1 && !neg) || gcd(p, q) != 1) { return; }
+                os << " (" << (neg ? "-" : "") << p;
+                if (q > 1) { os << '/' << q; }
+                os << ')';});}
 
     protected:
         template<typename V, int N> friend struct InvTable;

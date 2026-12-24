@@ -2,7 +2,7 @@
 
 Rules for sources, statuses, expansion, submission and the workspace: [06-online.md](../00-Guidelines/06-online.md).
 
-`src/` holds the canonical judge solutions under `src/<Judge>/<Topic>/` (Title Case directories). The current set has **68 Yosupo C++ sources**: 11 linear algebra, 9 big integer, 46 polynomial and 2 number theory programs. The linear algebra and big integer programs were migrated from the earlier library layout; the polynomial and number theory programs were written and run locally against the regenerated judge tests ([judge sources](Docs/00-judge-sources.md)). Online acceptance is verified only where a source's Status line records it.
+`src/` holds the canonical judge solutions under `src/<Judge>/<Topic>/` (Title Case directories). The current set has **72 Yosupo C++ sources**: 11 linear algebra, 9 big integer, 46 polynomial and 6 number theory programs. The linear algebra and big integer programs were migrated from the earlier library layout; the polynomial and number theory programs were written and run locally against the regenerated judge tests ([judge sources](Docs/00-judge-sources.md); the four on `07-modint.hpp` alone, `04-Number Theory/03` to `06`, in [07-modint.md](../01-Core/Docs/07-modint.md), Judge Sources on the Type Alone). Online acceptance is verified only where a source's Status line records it.
 
 `01-expander.py` writes `expanded/` and its manifest `02-expansion.json`, both git-ignored, so neither exists until it runs:
 

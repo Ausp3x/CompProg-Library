@@ -4,14 +4,15 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 
 <!-- plan:begin -->
 
-**Next:** `/package C03` in `claude --agent core-session --effort high`: 01-Core — modint.
+**Next:** `/package C16` in `claude --agent contest-session --effort high`: 01-Core — modintmini.
 
 `[ ]` planned, `[-]` in progress, `[x]` verified, `[!]` verified with open follow-ups. Each line: **id** (model, size): label, the command of a step, open follow-ups and the open prerequisites it waits for. `plan.py show <id>` gives the brief.
 
 ### Core
 
-12 of 42 verified, 39 with work left; the first 8 in order (`plan.py status core` lists all):
+12 of 42 verified, 40 with work left; the first 8 in order (`plan.py status core` lists all):
 
+- [!] **C16** (opus, L): 01-Core — modintmini; 1 follow-up(s).
 - [!] **C03** (fable, L): 01-Core — modint; 4 follow-up(s).
 - [ ] **C17** (opus, L): 01-Core — modintmini parity.
 - [ ] **C20** (fable, L): 01-Core — short aliases to minis; 1 follow-up(s); waits for C17.
@@ -19,7 +20,6 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 - [ ] **C22** (fable, M): InfInt and fast I/O optimization check: `/optimization-check C04 01-Core/09-infint.hpp 01-Core/23-fastio.hpp`.
 - [!] **C04** (fable, XL): 01-Core — infint; 11 follow-up(s).
 - [ ] **C42** (opus, L): 01-Core — fastiomini; waits for C22.
-- [ ] **C18** (opus, XL): 01-Core — infintmini parity; 2 follow-up(s); waits for C20.
 
 ### Contest
 

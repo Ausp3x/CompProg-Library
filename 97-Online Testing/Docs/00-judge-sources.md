@@ -18,8 +18,8 @@ Problems left out because no header in scope is the bottleneck:
 
 | Problem | Why there is no source |
 |---|---|
-| `sqrt_mod`, `kth_root_mod`, `discrete_logarithm_mod`, `primitive_root`, `tetration_mod`, `binomial_coefficient` | Their Mathematics headers (`011-discrete_log_root.hpp`, `033-modular_square_roots.hpp`, `030-modular_power_towers.hpp`, `012-combinatorics_advanced.hpp`) multiply with 128-bit `%`, so no Core reducer is involved. |
-| `montmort_number_mod` | Barrett32 work only through `DynModInt` in `derangementTable`, and output-bound; not a direct reducer use. |
+| `sqrt_mod`, `kth_root_mod`, `discrete_logarithm_mod`, `primitive_root`, `tetration_mod`, `binomial_coefficient` | Their Mathematics headers (`011-discrete_log_root.hpp`, `033-modular_square_roots.hpp`, `030-modular_power_towers.hpp`, `012-combinatorics_advanced.hpp`) multiply with 128-bit `%`, so no Core reducer is involved. `sqrt_mod` has two sources on `07-modint.hpp` alone since 2026-12-22 (C03; [07-modint.md](../../01-Core/Docs/07-modint.md), Judge Sources on the Type Alone). |
+| `montmort_number_mod` | Barrett32 work only through `DynModInt` in `derangementTable`, and output-bound; not a direct reducer use. It has a source on `DynModInt` alone since 2026-12-22 (C03, the same section), as has `binomial_coefficient_prime_mod`. |
 | `factorial`, `many_factorials` | Poly-bound (`shiftSamplingPoints` doubling), but the sqrt(p) factorial algorithm belongs to the planned `05-Mathematics/037-fastfactorial.hpp`. |
 | `mul_modp_convolution` | One Poly convolution after primitive-root reindexing, which belongs to the planned `05-Mathematics/065-convolution_specialized.hpp`. |
 | `number_of_increasing_sequences_between_two_sequences` | Divide-and-conquer lattice-path algorithm with no library header yet. |
@@ -153,3 +153,4 @@ The maintainer's first live run (`factorize`, #417103 as `Ausp3x`, AC 35 ms) pro
 - 2026-11-15: `04-submit.py` (maintainer-only submission with records), its tester and the shell hook refusal; tester quick, full, stress and hooks full passed.
 - 2026-11-15: first live `04-submit.py` run (`factorize`, #417103, AC): login and submission worked; the queued status `-` was read as a verdict, fixed in `07-judge.py` (`pending`); record written; a selection now also matches source file names (the maintainer's `primalitytest` matched nothing, the problem being `primality_test`); the maintainer's rerun (`primalitytest`, #417105, AC) passed through the queue and wrote its record; a recheck then added colored verdicts (user's request), token renewal for runs past an hour and retries of network errors while waiting; both testers passed in quick, full, stress and g++-14.
 - 2026-11-23: `/finish SUP32` (SUP32) added the submit guard (`04-submit.py` refuses the shells Claude Code starts unless the user prefixes the override) to `97-Online Testing/00-index.md` (user decision 2026-11-23); `16-submit_tester.py` covers it.
+- 2026-12-22: C03 added four sources on `07-modint.hpp` alone (`04-Number Theory/03-sqrtmod.cpp` to `06-binomialcoefficientprimemod.cpp`), recorded in its evidence; the left-out table names them.

@@ -48,7 +48,7 @@ import _00_memory_cap
 from concurrent.futures import ThreadPoolExecutor
 from _00_cpp_test_runner import Builder, coverage_run, cpu_runs, timed_run, x86, x86_only
 
-# The static fixtures compile their inverse tables: one sanitized compile peaks at 4,478 MB and one checked compile of the quick pre-flight at 3,645 MB.
+# The static fixtures compile their inverse tables: one sanitized compile peaks at 6,236 MB and one checked compile of the quick pre-flight at 4,705 MB.
 # Such a compile runs in a scope of its own (Builder); these caps hold the runs, the lighter compiles and, in a mutant's test or with the memory
 # gate off, every compile: a stress run peaked at 7,086 MB on 2026-12-04, with twelve builds and up to eight sanitized runs at once.
 if "CP_TEST_PREFLIGHT_MB" not in os.environ:
@@ -293,9 +293,10 @@ def suite(entry: Path, args: argparse.Namespace, builder: Builder, env: dict[str
         requests, expected = corpus(args.mode, args.seed, wide, dynamic, form)
         return "\n".join(requests) + "\n", "\n".join(expected) + "\n", len(requests)
     cases = oracle.submit(generate)
-    # MB a compile may take, by fixture and build: the peaks of GCC 14, 15 and 16 on 2026-11-26 (static 64-bit 4,478 sanitized, 3,645
-    # checked, 2,196 optimized; static 32-bit 2,985, 2,403 and 1,761; dynamic 1,300, 1,029 and 781, the last 919 on 2026-12-04) with a margin.
-    need = dict(zip(("sanitized", "checked", "optimized"), (1450, 1150, 1050) if dynamic else (4900, 4000, 2500) if wide else (3300, 2700, 2000)))
+    # MB a compile may take, by fixture and build: the peaks of GCC 16.2.1 on 2026-12-22 (static 64-bit 6,236 sanitized, 4,705 checked,
+    # 2,953 optimized; static 32-bit 3,536, 2,779 and 1,952) and, dynamic, of GCC 14, 15 and 16 on 2026-11-26 (1,300, 1,029 and 781, the
+    # last 919 on 2026-12-04; 1,003 sanitized on 2026-12-22), each with a margin of a tenth: the Builder's scope allows a quarter more.
+    need = dict(zip(("sanitized", "checked", "optimized"), (1450, 1150, 1050) if dynamic else (6900, 5200, 3300) if wide else (3900, 3100, 2200)))
     builds += [(f"{kind}/{name}", f"compile {label}/{name} mode={args.mode} seed={args.seed}", [*flags, "-Wconversion", "-Werror", *options], [fixture], str(temp / name), LIMIT,
                 need[name.split("-")[0]]) for name, options in variants]
 
