@@ -144,7 +144,10 @@
         "96-Local Testing/Docs/00-extraction.md",
         "96-Local Testing/Docs/00-search.md"
       ],
-      "note": ""
+      "note": "",
+      "followups": [
+        "10-grab.py, counted(): a debugView hook of a struct nested in another struct is no unit of its own, so its lines count toward the 88 of a Lite form although printing is not counted (03-cpp.md, Printing): 5 lines in each of 010-suffixautomaton_lite.hpp and 013-palindromictree_lite.hpp (Node). Count such hooks as printing, with a test. (found by C01, 2026-12-25)"
+      ]
     },
     {
       "id": "SUP46",
