@@ -47,6 +47,7 @@ python3 '00-Guidelines/13-Plan/plan.py' set C04 verified --evidence '01-Core/Doc
 python3 '00-Guidelines/13-Plan/plan.py' follow-up C04 '<text>'   # work filed on a package (it stays verified); --done <n> closes one
 python3 '96-Local Testing/01-run.py' --mode quick        # all suites, quick
 python3 '96-Local Testing/_00_memory_cap.py' [--time S] -- <cmd>   # any ad-hoc binary, probe or benchmark, memory-capped; 600 s limit unless it names a tester or driver (--time 0: none)
+python3 '96-Local Testing/_00_memory_gate.py' hold       # when the user says to hold timed runs (benchmarks, comparisons): none starts in any session until `release`, which the user also asks for; without an argument: the state (05-testing.md, Memory Safety; user decision 2026-12-24)
 python3 '96-Local Testing/<folder>/<NN-name>_tester.py' --mode full --seed 1
 python3 '96-Local Testing/02-integration.py' --sanitizers
 python3 '96-Local Testing/07-checks.py' C04                # a package's final checks side by side, with each stage's seconds (--list shows them)
