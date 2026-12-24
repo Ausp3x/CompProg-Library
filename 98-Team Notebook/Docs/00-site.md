@@ -91,15 +91,15 @@ Tests whose docstrings start with "Regression (SUP08)" reproduce the defects fix
 
 ## Commands and Results
 
-Latest run, 2026-12-24, after SUP51 put the Overview on the pages, with the system MkDocs 1.6.1 alone (Material 9.8.2, pymdown-extensions 12.1, Python-Markdown 3.11.4, `cmarkgfm`, Pygments 2.21.0), without Zensical:
+Latest run, 2026-12-24, after SUP51 put the Overview on the pages, with Zensical 0.1.7 and the system MkDocs 1.6.1 (Material 9.8.2, pymdown-extensions 12.1), Python-Markdown 3.11.4, `cmarkgfm`, and Pygments 2.21.0:
 
 ```bash
-python3 '96-Local Testing/00-Tools/06-site_tester.py' --mode quick   # PASS, 68 tests, 3 SKIP, 46.1 s, peak 294 MB
-python3 '96-Local Testing/00-Tools/06-site_tester.py' --mode full    # PASS, 69 tests, 163.8 s beside other runs after its quick run, peak 473 MB
-python3 '98-Team Notebook/06-site.py' build                          # strict build passed, 15 s
+python3 '96-Local Testing/00-Tools/06-site_tester.py' --mode full    # PASS, 69 tests, none skipped, 275.6 s beside other runs after its quick run, peak 742 MB
+python3 '98-Team Notebook/06-site.py' build --engine zensical        # strict build passed, 37 s with its downloads, 4 s without
+python3 '98-Team Notebook/06-site.py' build --engine mkdocs          # strict build passed, 44 s
 ```
 
-Three built pages were also read in Chromium: the tables, their links, the theme, and the folded copy list, whose table stands inside its fold. The colours of the code were looked at on the pages of `000-monoids.hpp` (light and dark) and `009-rollbackdsu.hpp` (light).
+The Overview tables of the 19 pages of `02-Data Structures` were measured in Chromium in windows of 800, 1300, 1600, and 1920 pixels. With Zensical none is wider than its page. With MkDocs one of `005-prefix_sum.hpp` is 1 pixel wider in the two narrow windows. The tables, their links, the theme, the colours of the code, and the folded copy list were also looked at on single pages, with both engines and in both themes.
 
 The run before, 2026-12-24 (SUP08), with Zensical 0.1.7 and two MkDocs 1.6.1: the system one (Arch: Material 9.8.2, pymdown-extensions 12.1) and one in a scratch venv (Material 9.8.3, pymdown-extensions 14.0.1, `cmarkgfm`). All use Python-Markdown 3.11.4. `ALL` names the Zensical and the venv's `mkdocs`; the system one is on PATH. The testers ran side by side, so their times are upper bounds.
 
@@ -170,4 +170,4 @@ None.
 - 2026-12-15: SUP39 (topics with a Tier column): folder pages, the nav and the facts line group by topic, the tables carry the Tier column, and the home page lists every topic; `06-site_tester.py` quick passed but for `test_heading_pipeline_python_markdown` and `test_emphasis_python_markdown`, which fail at HEAD too on Python-Markdown 3.11.4 (follow-up on SUP08).
 - 2026-12-24: SUP08 follow-ups: Python-Markdown's ported rules replaced by `_06_markdown.py`, which reads a document as GitHub does and rewrites it for the renderer, so that every copied document shows the same and every Markdown form of the old limits is read; ids written on the headings, repeats `-1` as on GitHub; chart nodes linked; MathJax script error, pip launchers, SSH aliases and SSH-only hosts fixed; Ctrl+C ends `serve` without a traceback; two reviews, 43 findings, among them wrong text on 8 pages and a crash, all fixed.
 - 2026-12-24: `/finish`: the full audit's 17 findings fixed, none of which showed in a document of the repository: entities without `;` in URLs, text after a raw element's end, nested tags of one name, box lines and titles, `<pre>` inside another tag, markup in titles and attributes, dotless hosts and e-mail endings, block tags GitHub knows, tabs after two markers, quadratic time on long labels and headings, links with a query or to the repository root; and an item whose first line is empty before a line of blanks, found by the extended random tests. The review of these fixes found 8 more, in no document either: addresses after an open `[` or inside `_…_`, cubic time on trimmed addresses, text after a block's end inside a link, an unclosed `(` in a URL, and rarer forms of labels, addresses, tables and items; the review of those, 6 more of the same kinds. All fixed. Quick (67), full (68) and stress passed on three engines, quick on the system MkDocs alone; 13 more seeds of the random tests found nothing on the final code.
-- 2026-12-24: SUP51: the Overview on the header pages, the sunset theme, the `10-grab.py` command, search words, line numbers of the source, and the column What It Does; in raw HTML, a link to a page names its `.html` file, and the tester follows the links of the tables too; quick and full passed.
+- 2026-12-24: SUP51: the Overview on the header pages, the sunset theme, the `10-grab.py` command, search words, line numbers of the source, and the column What It Does; in raw HTML, a link to a page names its `.html` file, and the tester follows the links of the tables too; quick and full passed. With Zensical, code in the tables no longer breaks inside a name, every table fits its page, and the text of the top bar is white.

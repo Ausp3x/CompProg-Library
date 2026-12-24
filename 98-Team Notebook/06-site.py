@@ -76,8 +76,12 @@ THEME = """/* The sunset colours of the site; the Overview tables take theirs fr
 [data-md-color-scheme="default"] { --md-typeset-a-color: #a8325a; }
 [data-md-color-scheme="slate"] { --md-typeset-a-color: #ff9d7a; --md-accent-fg-color: #ffb27d; }
 .md-header, .md-tabs { background: linear-gradient(to right, #54264f, #a8325a 60%, #c4501f); }
+.md-header, .md-header__title, .md-header .md-search__button { color: #fff; }  /* Zensical's own is dark in the light theme */
+.md-header .md-search__button, .md-header .md-search__button::after { background-color: rgba(0, 0, 0, .25); }
+.md-header .md-search__button::before { background-color: #fff; }  /* the search icon */
 .md-grid { max-width: 72rem; }  /* an example line of 100 characters and the widest function table fit */
-@media (max-width: 1440px) { .md-typeset .overview code, .md-typeset .overview td.time { white-space: normal; } }
+.md-typeset .overview code, .md-typeset .overview td.time { white-space: normal; }
+@media (min-width: 720px) { .md-typeset .overview code { word-break: normal; overflow-wrap: normal; } }  /* breaks at spaces, never inside a name */
 """
 
 
