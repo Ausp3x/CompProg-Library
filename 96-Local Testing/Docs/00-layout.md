@@ -89,6 +89,25 @@ A final review (three `@reviewer` agents, 2026-12-24) asked what is still missin
 
 `05-extraction.py` instantiates no use of `Monoid`, `ActedMonoid`, `BlockDecomp`, `LiChaoTree`, and `LiChaoTreeCompressed` that fits, so `09-overview.py check` names them. Their copy lists were pasted in order and compiled with a real call of each on 2026-12-24: all five passed.
 
+## Commands and Results
+
+2026-12-24, Linux x86-64, Intel Core i9-11900H, GCC 16.2.1, GCC 14.4.1, and CPython 3.14.7.
+
+| Run | Result |
+|---|---|
+| `07-checks.py --headers` with the 13 changed headers | 191 of 192 stages passed. `000-monoids full g++-14` failed: its compiler needed more memory than the quick run allows, and no answer was wrong |
+| The stages of `000-monoids` after the fix ([000-monoids.md](<../../02-Data Structures/Docs/000-monoids.md>), Commands and Results), integration, and the tools that changed last | 11 of 11 stages passed |
+| Testers of the tools, whole | passed: 03 (14 tests), 04 (33), 06 (69), 08 (108), 09 (107), 10 (100), 12 (55), 13 (100), 14 (52), 18 (29), 20 (35), 21 (17), 23 (23), 24 (10), 25 (28) |
+| Examples of the 19 documents | 617 of 617 results match |
+| Quick gate, `01-run.py --mode quick` | passed: 199 suites, none run a second time |
+
+```bash
+python3 '96-Local Testing/07-checks.py' --headers <the 13 headers>
+python3 '96-Local Testing/00-Tools/20-consistency_tester.py' --mode full
+python3 '96-Local Testing/00-Tools/25-overview_tester.py' --mode full
+python3 '96-Local Testing/01-run.py' --mode quick
+```
+
 ## Limits and Handoffs
 
 None.

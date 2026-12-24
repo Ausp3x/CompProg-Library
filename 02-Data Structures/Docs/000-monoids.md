@@ -1342,42 +1342,38 @@ Every consumer tester also runs a stateful monoid (runtime modulus, key array or
 
 ## Commands and Results
 
-2026-12-23, Linux x86-64, Intel Core i9-11900H, GNU++20, CPython 3.14.7; the runner's optimized, checked and ASan/UBSan builds. The final checks of DS05 ran on the headers of this document.
+2026-12-24, Linux x86-64, Intel Core i9-11900H, GNU++20, CPython 3.14.7; the runner's optimized, checked and ASan/UBSan builds. The final checks of SUP51 ran on the header blob `7d9c4d4aa8e6`.
 
 | Run | Result |
 |---|---|
-| full, GCC 16.2.1 | PASS, 3 configurations, 21,736,050 checks in the optimized build and 21,736,045 in the others, 3 assertion probes, MEMORY peak 2294 MB |
-| full, GCC 14.4.1 (floor) | PASS, the same counts, MEMORY peak 2550 MB |
-| stress | PASS, 53,820,757 checks in the optimized build and 53,820,752 in the others, MEMORY peak 1087 MB |
-| integration | PASS, 224 standalone and aggregate headers, scalar and AVX2 multi-TU, workspace; MEMORY peak 5529 MB |
-| Quick mode of the 31 other testers that include a target | all passed |
-| Extraction of every operation and of the tester, Lite forms, migration, validator, braces, workspace | all passed |
-| `07-checks.py DS05` | all 55 stages passed |
+| full, GCC 16.2.1 | PASS, 3 configurations, 23,583,147 checks in the optimized build and 23,583,142 in the others, 3 assertion probes, MEMORY peak 1845 MB |
+| full, GCC 14.4.1 (floor) | PASS, the same counts, MEMORY peak 2102 MB |
+| stress | PASS, 58,260,409 checks in the optimized build and 58,260,404 in the others, MEMORY peak 1321 MB |
+| overview | PASS, 142 of 142 results, 77 copy lists compiled, those of `Monoid` and `ActedMonoid` compiled by hand |
+| integration | PASS, 236 standalone and aggregate headers, scalar and AVX2 multi-TU, workspace; MEMORY peak 6990 MB |
+
+The tester passes `--param=ggc-min-expand=20` to the compiler, so that GCC frees memory sooner: the checked build on `g++-14` needed 2077 MB, more than the 2048 MB of the quick run, and now needs 1604 MB. The machine code is the same.
 
 ```bash
-python3 '96-Local Testing/07-checks.py' DS05
+python3 '96-Local Testing/07-checks.py' --headers '02-Data Structures/000-monoids.hpp'
 python3 '96-Local Testing/02-Data Structures/000-monoids_tester.py' --mode full --seed 1      # CXX=g++-14 for the floor
 python3 '96-Local Testing/02-Data Structures/000-monoids_tester.py' --mode stress --seed 1
 python3 '96-Local Testing/02-integration.py'
 ```
 
-Coverage run (2026-12-23, header blob `a57e8c12ee8a`; `05-testing.md`, Coverage), the stage `000-monoids coverage` of that run:
+Coverage run (2026-12-24, header blob `7d9c4d4aa8e6`; `05-testing.md`, Coverage), the stage `000-monoids coverage` of that run:
 
 ```bash
 # lines: g++ 16.2.1 --coverage -fkeep-inline-functions, read by gcov 16.2.1
 CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covg++> GCOV_PREFIX=<counts> python3 '96-Local Testing/02-Data Structures/000-monoids_tester.py' --mode full --seed 1
-gcov -b -c --json-format --stdout <counts of each build>   # 447 lines with a counter in 2 builds, 15 never executed; no function body without a counter
+gcov -b -c --json-format --stdout <counts of each build>   # 448 lines with a counter in 2 builds, 15 never executed; no function body without a counter
 # branches: clang++ 23.1.5 -O1 -fprofile-instr-generate -fcoverage-mapping, read by llvm-cov 23.1.5
 CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<covclang++> LLVM_PROFILE_FILE=<profiles> python3 '96-Local Testing/02-Data Structures/000-monoids_tester.py' --mode full --seed 1
-llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # 154 branches, 1 with an outcome never taken
+llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # 155 branches, 1 with an outcome never taken
 ```
 
-- Lines never executed: 8, 10, 14 and 16 (`monoid_detail::highest` and `lowest`), 120 (`Xor::inv`), 568, 580, 592, 604, 617 and 644 (`add`), 730, 747 and 778 (`affine`) and 937 (`RangeFlipRangeInversion::flip`). Each runs, since the tests call it, but g++ folds its one return into the caller, so gcov records no count there (a code placement the compiler decides). Clang, which counts before inlining, records 94 to 183,000 calls of each in quick mode (seed 1). (Line numbers of the header after the move of 2026-12-23, `Machine code` line.)
-- Branch outcomes never taken: the failure path of the assertion on line 376. (Line numbers of the header after the move of 2026-12-23, `Machine code` line.)
-
-The move of 2026-12-23 (SUP51), the stage `000-monoids moved`:
-
-Machine code (2026-12-23, header blob `59fe0aec3229`, base blob `a57e8c12ee8a`): identical against 1ceac4634c98, 3 builds, 6738 functions identical, 0 printing functions differ, g++-15 15.3.0
+- Lines never executed: 70 (`Xor::inv`), 76, 78, 82 and 84 (`monoid_detail::highest` and `lowest`), 462, 491, 503, 515, 528 and 555 (`add`), 682 (`RangeFlipRangeInversion::flip`), 697, 714 and 745 (`affine`). Each runs, since the tests call it, but g++ folds its one return into the caller, so gcov records no count there (a code placement the compiler decides). Clang counts before inlining. On 2026-12-23 it recorded 94 to 183,000 calls of each of these functions in quick mode (seed 1).
+- Branch outcomes never taken: the failure path of the assertion on line 355 (`AddFloorDivComposite::floorDiv`).
 
 ## Sources
 
@@ -1414,4 +1410,4 @@ Catalog names covered by the presets above (sweeps of 2026-10-17): maspypy `mini
 - 2026-12-23: DS05: `TopK` and 7 further plain presets and adapters, 6 acted presets, `monoidPow` public; presets grouped by topic (user decision 2026-12-23); independent review of rows 00 and 12 (11 findings, 3 of them wrong answers, all fixed); full (seed 1) on g++ and g++-14, stress, coverage and the other final checks passed, MEMORY peak 2125/2372/1281 MB.
 - 2026-12-23: `/finish DS05`: second full review (11 findings over rows 00 and 12, 3 of them wrong answers at the ends of a domain) and a review of the fixes (8 findings), all fixed: infinite identities, narrow `T`, the domains of `AddChminChmax` and `MaxPlusMatrix`, `floorDiv` without assertions; full (seed 1) on g++ and g++-14, stress, coverage and the other final checks passed, MEMORY peak 2294/2550/1087 MB.
 - 2026-12-23: SUP51: group labels and blank lines in the header, the Overview, and the rest of this document in the shape of `02-structure.md` (Header Documents). The tables of the presets and adapters became one list per group, and the list of groups left this document, because the labels of the header hold it. The blocks of the header only moved, and two structs got new names: `TopKDistinctKeys` (before, `TopKDistinct`) and `RangeAssignFlipRangeProduct` (before, `RangeAssignFlip`). The Overview was rewritten on 2026-12-24 after the user's review. Its first reader read 287 items and failed 6, with all tasks right; the last read 58 later changes and failed none. It read everything that the user's review of 2026-12-24 changed. After the final review of the same day, a new reader read the 46 changed items and failed none. Readers saw all of its text ([00-layout.md](<../../96-Local Testing/Docs/00-layout.md>), One-Pass Tests).
-- 2026-12-24: SUP51: the missing minimum forms (user decision 2026-12-24): `Min2`, `MinSubarray`, `MinGain`, `MinPlusMatrix`, `RangeAddRangeHistoricMin`, `RangeAddAssignRangeMinHistoricMin`, `RangeAssignRangeMinSubarray`, and `RangeAddRangeTopKCount` with a second comparison. Each is its maximum form with `std::greater<T>`.
+- 2026-12-24: SUP51: the missing minimum forms (user decision 2026-12-24): `Min2`, `MinSubarray`, `MinGain`, `MinPlusMatrix`, `RangeAddRangeHistoricMin`, `RangeAddAssignRangeMinHistoricMin`, `RangeAssignRangeMinSubarray`, and `RangeAddRangeTopKCount` with a second comparison. Each is its maximum form with `std::greater<T>`. Full (seed 1) on g++ and g++-14, stress, coverage, and the other final checks passed, MEMORY peak 1845/2102/1321 MB.

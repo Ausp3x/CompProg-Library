@@ -91,15 +91,15 @@ Tests whose docstrings start with "Regression (SUP08)" reproduce the defects fix
 
 ## Commands and Results
 
-Latest run, 2026-12-24, after SUP51 put the Overview on the pages, with the system MkDocs 1.6.1 alone (Material 9.8.2, pymdown-extensions 12.1, Python-Markdown 3.11.4, `cmarkgfm`), without Zensical and Pygments:
+Latest run, 2026-12-24, after SUP51 put the Overview on the pages, with the system MkDocs 1.6.1 alone (Material 9.8.2, pymdown-extensions 12.1, Python-Markdown 3.11.4, `cmarkgfm`, Pygments 2.21.0), without Zensical:
 
 ```bash
 python3 '96-Local Testing/00-Tools/06-site_tester.py' --mode quick   # PASS, 68 tests, 3 SKIP, 46.1 s, peak 294 MB
-python3 '96-Local Testing/00-Tools/06-site_tester.py' --mode full    # PASS, 69 tests, 65.1 s after its quick run, peak 394 MB
+python3 '96-Local Testing/00-Tools/06-site_tester.py' --mode full    # PASS, 69 tests, 163.8 s beside other runs after its quick run, peak 473 MB
 python3 '98-Team Notebook/06-site.py' build                          # strict build passed, 15 s
 ```
 
-Three built pages were also read in Chromium: the tables, their links, the theme, and the folded copy list, whose table stands inside its fold.
+Three built pages were also read in Chromium: the tables, their links, the theme, and the folded copy list, whose table stands inside its fold. The colours of the code were looked at on the pages of `000-monoids.hpp` (light and dark) and `009-rollbackdsu.hpp` (light).
 
 The run before, 2026-12-24 (SUP08), with Zensical 0.1.7 and two MkDocs 1.6.1: the system one (Arch: Material 9.8.2, pymdown-extensions 12.1) and one in a scratch venv (Material 9.8.3, pymdown-extensions 14.0.1, `cmarkgfm`). All use Python-Markdown 3.11.4. `ALL` names the Zensical and the venv's `mkdocs`; the system one is on PATH. The testers ran side by side, so their times are upper bounds.
 
