@@ -183,7 +183,7 @@ Left out by the 2026-11-08 sweep (user decisions, `00-Guidelines/23-Sweep Ledger
 - `kShortestWalksAll` (k-pop Dijkstra, every target) (OI): the same k-pop Dijkstra as `kShortestWalksSimple`, which waits in the backlog (row 32) since SUP38 as the every-target form.
 - `optimalTopologicalOrder` (tree precedence) (TKO, LC, MAS): another name for row 79 `rootedTreeMinimumInversionOrder` (an in-tree reduces to it by reversal); removed from row 79.
 - `Unicyclic: distance` (MAS): implement through row 41 `CactusDecomposition: distance` (a unicyclic component is a cactus); row 41 says so.
-- Random graph generators `randomTree` (Prüfer), `randomBinaryTree`, `randomGraph` and the other maspypy and OGDF generators (MAS, OGDF): test generators: `09-Contest Testing` plans seeded graph generators for when a task needs them (`09-Contest Testing/00-index.md`, Coverage and Extension Inventory), so no Graphs row lists them.
+- Random graph generators `randomTree` (Prüfer), `randomBinaryTree`, `randomGraph` and the other maspypy and OGDF generators (MAS, OGDF): test generators: `09-Contest Testing` plans seeded graph generators for when a task needs them (`09-Contest Testing/00-index.md`, Planned), so no Graphs row lists them.
 
 ## GR04 Omissions
 

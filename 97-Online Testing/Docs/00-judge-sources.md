@@ -2,7 +2,7 @@
 
 ## Overview
 
-This document is about the solutions in `97-Online Testing/src` and the tool `04-submit.py`. The solutions show that library functions give right answers on a real judge, and how fast they are there. The tool submits them and writes the result into each file.
+This document is about the solutions in `97-Online Testing/src` and the tool `04-submit.py`. The solutions show that library functions give right answers on a real judge, and how fast they are there. The tool submits them, and records each accepted submission in the solution's file.
 
 Read it to find out which problem tests a library function, or why a problem has no solution here. It covers 48 solutions, on polynomials and on number theory. To bundle a solution of your own, read the [folder's page](../00-index.md).
 
@@ -54,7 +54,7 @@ This document covers the judge sources of the 2026-11-15 slice, their bundles, a
 ### Expansion
 
 - **Bundler:** `01-expander.py` bundles through `grab` by default, and no bundle keeps a quoted library include.
-- **Size:** the 48 bundles of the slice range from 37 KB (`01-primalitytest`) to 134 KB (`33-polyfactorization`), since Poly's closure is large.
+- **Size:** on 2026-11-15 the 48 bundles of the slice ranged from 37 KB (`01-primalitytest`) to 134 KB (`33-polyfactorization`), since Poly's closure is large. They have grown with the library since: on 2026-12-24 `15-sqrtfpssparse` had 230 KB.
 
 ### Submission Tool
 
@@ -162,7 +162,7 @@ No header in scope is the bottleneck of these problems:
 
 ## Feature-to-Test Map
 
-The tester of `04-submit.py` is [`16-submit_tester.py`](<../../96-Local Testing/00-Tools/16-submit_tester.py>), with 6 tests in quick mode and 13 in full. It serves the judge, Firebase, and the frontend configuration from a local HTTP server, so it needs no network. The sources are tested by the judge's own tests and checkers.
+The tester of `04-submit.py` is [`16-submit_tester.py`](<../../96-Local Testing/00-Tools/16-submit_tester.py>). It serves the judge, Firebase, and the frontend configuration from a local HTTP server, so it needs no network. The sources are tested by the judge's own tests and checkers.
 
 | Feature | Test |
 |---|---|
@@ -178,6 +178,7 @@ The tester of `04-submit.py` is [`16-submit_tester.py`](<../../96-Local Testing/
 | Green AC and red verdicts and totals on a terminal, plain when redirected; record note only after an AC | `test_colors` |
 | ID token renewed by age before a submission | `test_token_age`, `test_submit_ac` (one token while young) |
 | Network errors while waiting retried; wait limit while unreachable; unreachable judge or Firebase exits without a traceback | `test_wait_retries` |
+| Refusal to run in a shell that Claude Code started | `test_claude_shell_guard` |
 | Hook refusal of the script in every command position, reading, staging and testing allowed | `12-hooks_tester.py` `test_submit` |
 
 ## Commands and Results
@@ -220,4 +221,4 @@ With the case for a constant `g`, all 18 tests of `inv_of_polynomials` pass. Its
 - 2026-11-15: first live `04-submit.py` run (`factorize`, #417103, AC): login and submission worked; the queued status `-` was read as a verdict, fixed in `07-judge.py` (`pending`); record written; a selection now also matches source file names (the maintainer's `primalitytest` matched nothing, the problem being `primality_test`); the maintainer's rerun (`primalitytest`, #417105, AC) passed through the queue and wrote its record; a recheck then added colored verdicts (user's request), token renewal for runs past an hour and retries of network errors while waiting; both testers passed in quick, full, stress and g++-14.
 - 2026-11-23: `/finish SUP32` (SUP32) added the submit guard (`04-submit.py` refuses the shells Claude Code starts unless the user prefixes the override) to `97-Online Testing/00-index.md` (user decision 2026-11-23); `16-submit_tester.py` covers it.
 - 2026-12-22: C03 added four sources on `07-modint.hpp` alone (`04-Number Theory/03-sqrtmod.cpp` to `06-binomialcoefficientprimemod.cpp`), recorded in its evidence; the left-out table names them.
-- 2026-12-26: SUP53: rewritten in the shape of `02-structure.md` (Other Documents).
+- 2026-12-26: SUP53: rewritten in the shape of `02-structure.md` (Other Documents). An independent agent compared it with the old text and the code. The sizes of the bundles got their date, and the map a row for the refusal in a shell of Claude Code. Two readers read the Overview. The second stumbled on nothing in it.

@@ -200,7 +200,7 @@ def violations(rel, text, figures=None):
             else:
                 _columns(b, ('Command', 'What It Does'), say, h)
         limits = body.get('Limits and Handoffs', '').strip()
-        if limits != 'None.' and (not limits or any(not re.match(r'- |\s', l) for l in limits.split('\n') if l)):
+        if 'Limits and Handoffs' in body and limits != 'None.' and (not limits or any(not re.match(r'- |\s', l) for l in limits.split('\n') if l)):
             say('Limits and Handoffs is a list, or the word `None.`')
         dates = [re.match(r'- (\d{4}-\d\d-\d\d)', l) for l in body.get('History', '').split('\n') if l and not l.startswith(' ')]
         if not all(dates):

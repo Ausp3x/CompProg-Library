@@ -2,7 +2,7 @@
 
 ## Overview
 
-`06-site.py` makes a website from the library. Every library file gets a page with its guide, its exact rules, its tests, and its code. Every folder gets a page with a list of its files. The tool reads everything from the library itself, so the website never needs changes by hand.
+`06-site.py` makes a website from the library. Every library file gets a page. It shows how to use the file, what its functions accept and promise, its tests, and its code. Every folder gets a page with a list of its files. The tool reads everything from the library itself, so the website never needs changes by hand.
 
 You need this document only to change the tool or to find out why a page looks as it does. To make the website, read the [folder's page](../00-index.md).
 
@@ -46,7 +46,7 @@ These rules are user decisions of 2026-10-25.
 - **Choice:** `--engine auto`, the default, takes the first usable engine, Zensical before MkDocs.
 - **Usable:** the engine is on PATH, and the Python on its `#!` line imports what the site needs: `zensical`, or `material` and `pymdownx`. The `#!/bin/sh` launcher that pip and uv write for a long path or one with spaces is read too.
 - **Arch:** its `mkdocs-material` package does not pull in `python-pymdown-extensions` (found 2026-10-25).
-- **Pygments:** an engine whose Python lacks it builds with a `NOTE`. Code then has no colours and no line numbers (found 2026-12-23; `mkdocs-material` does not pull it in either).
+- **Pygments:** an engine whose Python lacks it builds with a `NOTE`. Code then has no colours and no line numbers (found 2026-12-23). Arch's `mkdocs-material` package does not pull it in either.
 - **No Usable Engine:** the command names each engine's problem and how to install it, and exits 1.
 
 ### Header Pages
@@ -55,7 +55,7 @@ There is one page for each inventory row (`inventories` of `plan.py`) whose head
 
 1. A `#` heading with the file name.
 2. A line of facts: folder, topic, tier, Core's Basic flag, status, number of lines, date of the last commit (`git log %cs`, omitted outside git), and links to the source and the evidence on GitHub.
-3. For a header, the `#include` line and the `10-grab.py` command for the first name of the row (user decision 2026-12-23).
+3. For a header, the `#include` line and the `10-grab.py` command for the first name of the row (user decision 2026-12-23). The template, the debug header, and a row that gives no name have no such command.
 4. The `## Overview` of the evidence document, when it has one (`02-structure.md`; user decision 2026-12-23), then the article. The Overview takes the place of the next two sections.
 5. `## Operations`, with one bullet for each `;` outside parentheses and brackets. A half-open `[l, r)` counts as a pair of brackets.
 6. `## Complexity` (user decision 2026-10-25), described below.
@@ -79,7 +79,7 @@ More on two of these sections:
 
 - **Folder Page:** `index.md` holds the Scope paragraph of the inventory, a link to the notes page when `Docs/00-notes.md` exists (copied whole), and the folder's article.
 - **Chart:** `01`–`07` also get the Mermaid flowchart of `chart`, whose nodes open the headers' pages. When every header includes only the template, a sentence stands there instead.
-- **Tables:** the inventory tables follow, one for each topic, with their Tier column and links to existing pages. Once a row's document has an Overview, the table has a column What It Does with the first sentence of each.
+- **Tables:** the inventory tables follow, one for each topic, with their Tier column (in `01-Core` the column Basic) and links to existing pages. Once a row's document has an Overview, the table has a column What It Does with the first sentence of each.
 - **Home Page:** it counts rows, pages, and verified rows for each folder. Then it lists every topic, with each folder's rows linked to its section on the folder page (`02-structure.md`, Topics).
 - **Navigation:** it lists the home page, then for each folder its overview, its notes, and its pages in inventory order, grouped by topic.
 
@@ -87,7 +87,7 @@ More on two of these sections:
 
 These rules are user decisions of 2026-10-25.
 
-- **Header Article:** `Articles/<NN-Folder>/<NN-stem>.md` is merged into that header's page after the include line, without its first `# ` line.
+- **Header Article:** `Articles/<NN-Folder>/<NN-stem>.md` is merged into that header's page after the Overview, without its first `# ` line. On a page without an Overview it follows the include line and the `10-grab.py` command.
 - **Folder Article:** `Articles/<NN-Folder>/00-index.md` is merged into the folder's page after the link to the notes, also without that line.
 - **Assets:** other files under `Articles/<NN-Folder>/`, such as images, are copied beside the folder's pages.
 - **Errors:** an article without an existing inventory header, module, or folder, or a file outside a known folder, raises `SiteError` naming it.
@@ -127,7 +127,7 @@ Links in copied Markdown (scope, cells, evidence sections, notes, articles) are 
   - links inline, and an image's alternative text without its markup;
   - a `|` in a formula of a table cell as `&#124;`;
   - each character that could act as markup as an entity (`&#42;`), in link titles and tag attributes too.
-- **Formulas:** `$…$`, `$$…$$`, `\(…\)`, `\[…\]`, and `\begin{…}…\end{…}` lie outside GitHub's rules and are read as the site shows them. They are copied character for character.
+- **Formulas:** `$…$`, `$$…$$`, `\(…\)`, `\[…\]`, and `\begin{…}…\end{…}` lie outside GitHub's rules and are read as the site shows them. Their content is copied character for character, except that `|` in a table cell becomes `&#124;`. `$$…$$` inside a text is written as `$…$`.
 - **Boxes:** `!!!` and `???` open a box whose content is indented by four, also outside GitHub's rules. A line opens one only when the renderer reads the whole line so (`!!! type "Title"`, the title's Markdown read). Any other, such as `!!! note Some title.`, is text.
 
 ### Raw HTML
@@ -136,7 +136,7 @@ Links in copied Markdown (scope, cells, evidence sections, notes, articles) are 
 - **Shown as Text:** the tags that GitHub shows as text (`<title>`, `<script>`, and seven more) are text here too.
 - **Left Out:** what a browser hides: comments, `<?…?>`, `<!X …>`, and `<![CDATA[…]]>`.
 - **`<pre>`:** each is written on one line, its line breaks as `&#10;`.
-- **Empty `<b></b>`:** it stands in three places:
+- **Empty `<b></b>`:** it stands in these places, among others:
   - before a tag that a later block closes, such as `<details>`, so that the renderer reads the blocks between as Markdown;
   - before an element with text after its end, which the renderer would scramble;
   - in place of a comment inside a text.
@@ -155,13 +155,13 @@ Links in copied Markdown (scope, cells, evidence sections, notes, articles) are 
 ### Heading Ids
 
 - **Written Out:** the generator writes each id on its heading, `## Title {#title}`, which the `attr_list` extension reads. So no version of the renderer changes them (user decision 2026-12-23, replacing the port of Python-Markdown's inline rules of 2026-10-25).
-- **Form:** an id is GitHub's: the shown text in lowercase, in which letters, marks, digits, `-`, and connectors such as `_` are kept and each space becomes a hyphen. Repeats are numbered `-1`, `-2`. A heading of which nothing stays is `section`.
-- **Differences:** underscores at a word's edge are dropped, since they could act as emphasis where the id is written. A link with them still finds its heading. The only other differences from the 78 ids in github-slugger's fixtures, recorded from GitHub, are circled letters (`ⓐ`), which GitHub keeps, and characters newer than GitHub's Unicode version.
+- **Form:** an id is GitHub's: the shown text in lowercase, in which letters, marks, digits, `-`, and connectors such as `_` are kept and each space becomes a hyphen. Repeats are numbered `-1`, `-2`.
+- **Differences:** underscores at a word's edge are dropped, since they could act as emphasis where the id is written. A link with them still finds its heading. A heading of which nothing stays gets the id `section`. The only other differences from the 78 ids in github-slugger's fixtures, recorded from GitHub, are circled letters (`ⓐ`), which GitHub keeps, and characters newer than GitHub's Unicode version.
 - **Check:** `validation.anchors: warn` with `--strict` fails the build on any anchor that the site lacks.
 
 ### Rendering
 
-- **Extensions:** those that the rewritten pages need: `attr_list`, `sane_lists`, `tables`, `admonition`, `pymdownx.details`, `pymdownx.superfences`, and `pymdownx.arithmatex`.
+- **Extensions:** those that the rewritten pages need: `attr_list`, `sane_lists`, `tables`, `admonition`, `pymdownx.details`, `pymdownx.superfences`, and `pymdownx.arithmatex`. `pymdownx.highlight` gives the code its colours and line numbers, and `toc` the links on headings.
 - **Features:** search with the `offline` plugin, a light and a dark palette, permalinks on headings, buttons that copy code, and Mermaid through a custom fence of `superfences`.
 - **Math:** `pymdownx.arithmatex` (generic) with MathJax 3 for `$…$` and `$$…$$`. It is configured as cp-algorithms does, but loads the SVG build `tex-svg-full.js`, which needs no font files and bundles every TeX extension.
 - **Self-Hosting:** the `privacy` plugin (user decision 2026-10-25) keeps every font and script that the pages load under `assets/external`: Google Fonts, MathJax, Mermaid, and the `iframe-worker` shim that search needs on `file://`. The tester checks MathJax, Mermaid, and the shim there. Both engines honour the plugin. Zensical's also stores files that its own bundle names, such as a video player that no page loads.
@@ -169,12 +169,12 @@ Links in copied Markdown (scope, cells, evidence sections, notes, articles) are 
 - **Offline:** the built pages open from `file://` with search, math, and charts. Only Material's request for the repository's star count goes unanswered.
 - **Theme:** the site has the sunset colours of the Overview tables (user decision 2026-12-23).
   - `stylesheets/theme.css` holds the colours of the site. It also widens the text column, so that an example line of 100 characters and the function tables fit.
-  - `stylesheets/overview.css` is a copy of [`07-overview.css`](../07-overview.css), the one look of all Overview tables.
-  - Below 1440 pixels the tables wrap their code at spaces.
+  - `stylesheets/overview.css` is a copy of [`07-overview.css`](../07-overview.css), the one look of all Overview tables, here and in the preview of VS Code.
+  - The tables wrap their code at spaces where they are too narrow for it, which happens in windows below about 1440 pixels. Below 720 pixels, code may also break inside a name.
 
 ## Results
 
-### Completeness Sweep (2026-10-25)
+### Completeness Sweep (2026-10-25 and 2026-10-26)
 
 `@researcher` compared the planned features with the generated sites of Nyaan, ei1333, hitonanode, suisen, and maspypy (online-judge-verify-helper), cp-algorithms, the documentation of the AtCoder Library, and KACTL. The `/finish` audit added OI Wiki, another Material site.
 
@@ -218,16 +218,16 @@ The tester is [`06-site_tester.py`](<../../96-Local Testing/00-Tools/06-site_tes
 When something is missing or fails:
 
 - A missing engine, Chromium, or `cmarkgfm` SKIPs its tests. `python-cmarkgfm` on Arch, `pipx inject mkdocs-material cmarkgfm`, or `pip install cmarkgfm` into an engine's environment provides the last, and `/setup-check` reports it.
-- A strict build lost to a network failure (name resolution, a download timing out) is tried again up to four times, then SKIPs. Any other warning fails at once.
+- A strict build lost to a network failure (name resolution, a download timing out) is built up to four times in all, then SKIPs. A dead download, such as a 404, also gets the four builds and then fails. Any other warning fails at once.
 - Module pages and a Dependencies section for Python are tested on fixtures, since the inventory holds no such module yet.
 - Tests whose docstrings start with "Regression (SUP08)" reproduce the defects fixed in SUP08.
 
-The oracles are independent of the tool:
+The oracles:
 
 - GitHub's own parser (`cmarkgfm`, in the Python of an engine or of the tester). It runs on every copied document, with `MATH` in place of its inline formulas, and on the fixed forms and random documents. Its page of the original and Python-Markdown's page of the rewritten text must show the same:
   - runs of text in the same blocks (list starts, items, quotes, cells, headings, code with its spaces);
   - emphasis, code spans, breaks, task boxes, links, titles, images and their alternative text, and table rows;
-  - ids, which must be those of the headings' shown text.
+- The headings' shown text, from which the tester computes GitHub's ids. The written ids must equal them.
 - Python-Markdown and pymdown-extensions themselves, run by an engine's `#!` Python, for formulas, boxes, and the ids of every page.
 - Fixture pages and engine messages computed by hand.
 - An independent reader of headings, ids, fences, and code spans, validated against the built HTML.
@@ -268,7 +268,7 @@ Run on 2026-12-24 in two rounds. All engines use Python-Markdown 3.11.4.
 | First round: site, stress, 3 engines | PASS, 68 tests, 214.5 s, peak 719 MB |
 | First round: dependencies, full | PASS, 33 tests, 96.9 s, peak 600 MB |
 | First round: setup, full | PASS, 107 tests, 78.4 s, peak 375 MB |
-| First round: build with each engine | 195 pages, strict build passed |
+| First round: build with Zensical, and with the system MkDocs | 195 pages, strict build passed |
 | First round: serve with Zensical | HTTP 200 on 127.0.0.1 alone after 10 s, and 404 until its first build ends |
 | First round: serve with MkDocs | HTTP 200 on 127.0.0.1 alone after 19 s |
 | First round: `plan.py check` and the validator | ok, no errors |
@@ -304,7 +304,7 @@ python3 '96-Local Testing/03-consistency.py'
 | [Zensical migration guide](https://zensical.org/docs/compatibility/mkdocs/migration/) | Reads `mkdocs.yml`; `hooks` unsupported (unused here); plugin support not listed, so it was tested (Commands) |
 | [hitonanode](https://hitonanode.github.io/cplib-cpp/), [maspypy](https://maspypy.github.io/library/), [online-judge-verify-helper](https://online-judge-tools.github.io/verification-helper/document.html) | Generated library sites: verification-file index, front-matter titles, MathJax |
 | [OI Wiki mkdocs.yml](https://raw.githubusercontent.com/OI-wiki/OI-wiki/master/mkdocs.yml) | Material with self-hosted MathJax, `uslugify` toc slugs, article markup extensions (not adopted yet) |
-| GitHub Flavored Markdown Spec 0.29 (2019-04-06), [spec.txt](https://raw.githubusercontent.com/github/cmark-gfm/7fe8904ee31fa24b772ae565c4908b1394850de6/test/spec.txt), filed as `95-Resources/14-Web Pages/085-github_cmark_gfm-spec.txt` (SHA-256 `7d8e5814befec287ac116786d81ff14e0adc9b13295b4494649e995408fd871c`) | Its 672 examples, run through `_06_markdown.py` (Commands and Results) |
+| GitHub Flavored Markdown Spec 0.29 (2019-04-06), [spec.txt](https://raw.githubusercontent.com/github/cmark-gfm/7fe8904ee31fa24b772ae565c4908b1394850de6/test/spec.txt), filed as `95-Resources/14-Web Pages/085-github_cmark_gfm-spec.txt` (SHA-256 `7d8e5814befec287ac116786d81ff14e0adc9b13295b4494649e995408fd871c`) | Its 672 examples, run through `_06_markdown.py` (Results, Comparison with GitHub's Parser) |
 | Python-Markdown 3.11.4 and pymdown-extensions 14.0.1 (installed source) | What the renderer reads otherwise; `arithmatex` and `superfences` patterns; checked by rendering |
 | [github-slugger 2.0.0, test/fixtures.json](https://raw.githubusercontent.com/Flet/github-slugger/2.0.0/test/fixtures.json), filed as `95-Resources/14-Web Pages/085-github_flet_slugger-fixtures.json` (SHA-256 `26e59aec9fb3adee7a56445049ef2d537126b28581802903b529d2556778b248`) | Headings with the ids GitHub gave them |
 | [html-pipeline 2.14.3, toc_filter.rb](https://raw.githubusercontent.com/gjtorikian/html-pipeline/v2.14.3/lib/html/pipeline/toc_filter.rb), filed as `95-Resources/14-Web Pages/085-github_html_pipeline-toc_filter.rb` (SHA-256 `5ce810ef8de1152c30aa0fa23618a13bbb5a3809664db0a604972c919f74bd01`) | The characters a heading id keeps |
@@ -324,4 +324,4 @@ None.
 - 2026-12-24: SUP08 follow-ups: Python-Markdown's ported rules replaced by `_06_markdown.py`, which reads a document as GitHub does and rewrites it for the renderer, so that every copied document shows the same and every Markdown form of the old limits is read; ids written on the headings, repeats `-1` as on GitHub; chart nodes linked; MathJax script error, pip launchers, SSH aliases and SSH-only hosts fixed; Ctrl+C ends `serve` without a traceback; two reviews, 43 findings, among them wrong text on 8 pages and a crash, all fixed.
 - 2026-12-24: `/finish`: the full audit's 17 findings fixed, none of which showed in a document of the repository: entities without `;` in URLs, text after a raw element's end, nested tags of one name, box lines and titles, `<pre>` inside another tag, markup in titles and attributes, dotless hosts and e-mail endings, block tags GitHub knows, tabs after two markers, quadratic time on long labels and headings, links with a query or to the repository root; and an item whose first line is empty before a line of blanks, found by the extended random tests. The review of these fixes found 8 more, in no document either: addresses after an open `[` or inside `_…_`, cubic time on trimmed addresses, text after a block's end inside a link, an unclosed `(` in a URL, and rarer forms of labels, addresses, tables and items; the review of those, 6 more of the same kinds. All fixed. Quick (67), full (68) and stress passed on three engines, quick on the system MkDocs alone; 13 more seeds of the random tests found nothing on the final code.
 - 2026-12-24: SUP51: the Overview on the header pages, the sunset theme, the `10-grab.py` command, search words, line numbers of the source, and the column What It Does; in raw HTML, a link to a page names its `.html` file, and the tester follows the links of the tables too; quick and full passed. With Zensical, code in the tables no longer breaks inside a name, every table fits its page, and the text of the top bar is white.
-- 2026-12-26: SUP53: rewritten in the shape of `02-structure.md` (Other Documents).
+- 2026-12-26: SUP53: rewritten in the shape of `02-structure.md` (Other Documents). An independent agent compared it with the old text and the code. Corrected: the retries of a strict build, how formulas are copied, the place of an article, the pages without a `10-grab.py` command, the Basic column of `01-Core`, where tables wrap, and two extensions that were missing. Two readers read the Overview. The second stumbled on nothing in it.

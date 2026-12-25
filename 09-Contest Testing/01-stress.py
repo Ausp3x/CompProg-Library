@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Small contest stress runner. See 00-index.md for command and hook contracts."""
+"""Small contest stress runner. See 00-index.md for the commands and Docs/00-verification.md for the hook contracts."""
 import argparse
 import base64
 import itertools

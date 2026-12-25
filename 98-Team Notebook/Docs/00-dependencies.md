@@ -4,7 +4,7 @@
 
 Library files include other library files. If you type a file by hand in a contest, you also have to type those. `05-dependencies.py` reads the `#include` lines and lists the files to type, in an order that compiles. It can also draw a chart of the includes of a folder.
 
-Three other tools use what it finds. The notebook adds the files that a chosen file needs. The website shows them on the page of each file. The plan of the project checks that work on a file comes after the work on the files it includes.
+Other tools use what it finds. The notebook adds the files that a chosen file needs. The website shows them on the page of each file. The project also keeps a list of all work to be done, its plan. If one file includes another, the plan must say that the work on the first needs the work on the second. A script checks this.
 
 To type only what one function needs, use [`grab`](<../../09-Contest Testing/00-index.md>).
 
@@ -48,7 +48,7 @@ This document covers [`05-dependencies.py`](../05-dependencies.py), the prerequi
 
 ### Chart
 
-- **Form:** a Mermaid `flowchart LR`, in which an arrow means "includes". It holds the folder's headers, and external targets grouped by folder. It has no edges to the template, and gives the number of headers that include only the template.
+- **Form:** a Mermaid `flowchart LR`, in which an arrow means "includes". It holds the folder's headers, and external targets grouped by folder. It has no edges to the template, and gives the number of the folder's other headers, which include at most the template.
 - **Links:** with `links` (header to URL, passed by [`06-site.py`](../06-site.py)), each header in it opens its page.
 
 ### Plan
@@ -74,9 +74,9 @@ The testers are [`04-dependencies_tester.py`](<../../96-Local Testing/00-Tools/0
 - Full runs both compiler oracles on every header, and 100 random DAGs.
 - Stress takes `--rounds` DAGs and adds random fixtures on disk.
 
-The oracles are independent of the tool:
+The oracles:
 
-- a scanner of its own for includes, with `os.walk`;
+- an independent scanner for includes, with `os.walk`;
 - the closures that `$CXX -std=gnu++20 -MM` prints;
 - each closure, in typing order and without its quoted includes, compiled with `-fsyntax-only` in an empty directory (every header but the aggregates);
 - iterative post-order and fixed-point reachability on random DAGs;
@@ -141,4 +141,4 @@ None.
 - 2026-12-14: restructure R2 (SUP37) merged the batches into packages: the plan-rule tests read prerequisites from `packages.json`, `rank` and its tests are gone, `move` and `set` keeping the order are tested; 10 plan-rule tests passed.
 - 2026-12-19: Limits recheck (follow-up 1): the tick handler is also tested in headless Chromium; review fixed 7 findings (four tick-test gaps, Chromium temporaries outside the test directory, a stale quick result, the reason Python has no edges); the unfollowed `.cpp` and Python sources, the late-prerequisite waiver and whole-file printing moved to Contracts; the notebook tester (13 tests) and the full dependencies run (33 tests) passed.
 - 2026-12-24: SUP08 follow-ups: `chart` takes `links`, which open a header's page from its node on the site; full (33 tests) passed.
-- 2026-12-26: SUP53: rewritten in the shape of `02-structure.md` (Other Documents).
+- 2026-12-26: SUP53: rewritten in the shape of `02-structure.md` (Other Documents). An independent agent compared it with the old text and the code. The number in a chart also counts the template itself. Two readers read the Overview. The second stumbled on the sentence about the plan, whose new wording no reader has seen.

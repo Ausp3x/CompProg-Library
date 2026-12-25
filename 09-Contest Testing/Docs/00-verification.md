@@ -12,18 +12,18 @@ This document says exactly what the tools do in every case, and how they were te
 - **Reference:** a second program whose answer is compared with the candidate's, such as a slow solution that is easy to trust.
 - **Hook:** a small program that you write for your problem and that a tool calls, such as a checker.
 - **Case:** one input together with everything that was run on it.
-- **Bundle:** the folder in which a failed case is saved.
+- **Bundle:** in this document, the folder in which a failed case is saved.
 
 ### How to Use It
 
-Run these in the folder `09-Contest Testing`.
+Run these in the folder `09-Contest Testing`, or give the full paths of the tools.
 
 | Command | What It Does |
 |---|---|
 | `python3 01-stress.py 02-gen.py optim.cpp brute.py` | Tests `optim.cpp` against `brute.py` until an answer differs. |
 | `python3 09-quick.py 02-gen.py optim.cpp brute.py` | Does the same with fewer options. |
 | `python3 01-stress.py unused solution.cpp --mode interactive --interactor 05-interactor.py --replay hidden.in` | Runs one case of an interactive problem. |
-| `python3 01-stress.py 02-gen.py heuristic.cpp baseline.cpp --mode scored --validator 06-validator.py --scorer 07-scorer.py` | Compares the scores of two solutions. |
+| `python3 01-stress.py 02-gen.py heuristic.cpp baseline.cpp --mode scored --validator 06-validator.py --scorer 07-scorer.py --objective maximize` | Compares the scores of two solutions. |
 | `python3 08-shrink.py failing.in --propose my_proposer.py --valid my_input_validator.py --probe my_failure_probe.py` | Makes a failing input smaller. |
 
 ## Contracts
@@ -71,12 +71,12 @@ This document covers the runner [`01-stress.py`](../01-stress.py), its short for
 - **Validator:** it receives the paths `input output`. Exit 0 is valid, exit 1 is invalid, and any other status is a tool error. An output is scored only after it is valid.
 - **Scorer:** it receives the same paths and prints one finite decimal number.
 - **Gap:** `--objective maximize` or `minimize` sets its sign. It is positive when the candidate is behind the reference. Without a reference, only the candidate's score is printed.
-- **Precision:** the gap keeps the order of the two scores. If their exponents are far apart, the shown size may be rounded, but not the sign. A score or gap outside the range of Python's `Decimal` is `scorer_error`, never a gap of zero.
+- **Precision:** the scores keep all their digits, and the gap keeps their order. If their exponents are far apart, the shown size may be rounded, but not the sign. A score or gap outside the range of Python's `Decimal` is `scorer_error`, never a gap of zero.
 - **Worse Scores:** they are reported and do not fail the run. No option stops at a worse score.
 
 ### Time, Memory, and Output
 
-- **Timeouts:** `--timeout` (2 seconds) holds for each process of a case. Every timeout must be finite and positive, so NaN and infinity are rejected.
+- **Timeouts:** `--timeout` (2 seconds) holds for each process of a case. In interactive mode, the candidate and the interactor have the whole and the idle timeout instead. Every timeout must be finite and positive, so NaN and infinity are rejected. Only `--total-timeout` of `08-shrink.py` accepts infinity.
 - **Output Limit:** `--output-limit` (in MiB, 256 by default) bounds each stdout and stderr stream of every program and hook, and in interactive mode also each relayed direction. Compiler runs keep 256 MiB. The process group is killed at the limit, and the first bytes up to the limit are kept.
 - **Status at the Output Limit:** the candidate or interactor reports `candidate_output_limit` or `interactor_output_limit`. Any other role reports its usual error with the status `output limit`.
 - **How Output Is Read:** `invoke` serves stdin, stdout, and stderr through one selector. It writes stdin in chunks of `PIPE_BUF`, and only when the pipe is writable. So it cannot deadlock with a child that fills its output.
@@ -129,7 +129,7 @@ This document covers the runner [`01-stress.py`](../01-stress.py), its short for
 - **Checker:** it compares tokens exactly, without converting them to floating point.
 - **Interactor:** the hidden input is one integer in `[-100,100]`. The program prints `guess`, answers up to eight queries `? y` with `<`, `=`, or `>`, which compares the hidden value with `y`, and then expects the bare integer. It rejects malformed messages, an early EOF, and a ninth query, and flushes each message. Binary search finds all 201 hidden values.
 - **Hidden Format:** it differs from the output of `02-gen.py`, so random interactive tests need a generator that fits.
-- **Validator and Scorer:** the first token of the input is a nonnegative `n`. A valid output is a permutation of `1..n`, checked by length, range, and uniqueness, and it is empty for `n = 0`. The score is the number of increasing adjacent pairs.
+- **Validator and Scorer:** the first token of the input is a nonnegative `n`. A valid output is a permutation of `1..n`, and it is empty for `n = 0`. Length, range, and uniqueness are checked, which together are necessary and sufficient. The score is the number of increasing adjacent pairs.
 - **Errors:** the examples tell malformed hidden data and failed reads apart from an invalid output of the candidate.
 
 ## Feature-to-Test Map
@@ -149,7 +149,7 @@ The tester is [`01-contest_tester.py`](<../../96-Local Testing/00-Tools/01-conte
 | `09-quick.py`: its options and the shared engine | `quick_batch_entry`, and the tests above for builds, settings, timeouts, and processes |
 | All tools: descendants ended after a timeout or interruption, the interrupted seed after a passing case, and the kept result of a shrink | `process_timeout_cleans_descendants_in_all_drivers`, `process_interrupt_cleanup_and_shrink_progress` |
 | `01-stress.py`: input validator in every mode (valid, invalid, tool error), saved answers with token, byte, and checker comparison, `--exact` with `--checker` | `input_validator_and_expected_answer_replay`, `configuration_rejects_invalid_limits_and_missing_programs` |
-| `01-stress.py`: output limit for each stream and role, a pass at exactly the limit, both interactive directions with the transcript, and both interactive stderr streams | `output_and_memory_limits` |
+| `01-stress.py`: output limit for stdout and stderr of the candidate, for the generator, the reference, and the checker, a pass at exactly the limit, both interactive directions with the transcript, and both interactive stderr streams | `output_and_memory_limits` |
 | `01-stress.py`: memory limit for candidate and reference only, none by default, invalid limits, and one above the inherited hard limit | `output_and_memory_limits` |
 | `01-stress.py`: a leader that closes its outputs, and a descendant that leaves the group with stdout, both time out within the bound | `process_timeout_cleans_descendants_in_all_drivers` |
 | `08-shrink.py`: a total timeout that keeps the progress, a hook call cut to the time left before the baseline, invalid values | `shrink_total_timeout_keeps_progress` |
@@ -193,6 +193,7 @@ More checks of the same day:
   - Over the seeds `0..2000`, both builds gave the md5 `74a27bf6…`, and the sanitizers printed nothing.
 - **Starting PyPy:** `invoke` starts a PyPy generator as fast as the older version with `communicate()` (medians of 0.077 s and 0.075 s over 10 starts).
 - **Timeouts in the Tests:** they are 0.5–1 s, and 1 and 3 s for the interactive whole and idle timeouts. PyPy needs 0.07 s to start and missed shorter ones when six suites ran at once.
+- **Benchmarks:** none applies, since no algorithm or threshold is involved.
 
 ## Sources
 
@@ -200,16 +201,16 @@ The files of this toolkit are new since the [reorganization of 2026-09-27](../..
 
 ## Limits and Handoffs
 
-- The [additions planned on the folder's page](../00-index.md#planned) are made only when a task needs them, by the package whose problem needs them (user decision 2026-11-27). They are generators and checkers for graphs, trees, multigraphs, numeric boundaries, strings, and legal histories, shrink hooks that keep a structure, other measures of size than bytes, and reducers for interactive and scored problems.
+- The [additions planned on the folder's page](../00-index.md#planned) are made only when a task needs them, by the package whose problem needs them (user decision 2026-11-27). They are generators and checkers for graphs, trees, multigraphs, numeric boundaries, strings, and legal histories, checkers with an absolute, relative, or other error bound, shrink hooks that keep a structure (graphs, trees, algebraic domains, and legal rollback or persistence histories), other measures of size than bytes, and reducers for interactive and scored problems.
 - Only Linux was tested. macOS stays among the stated platforms untested, since no macOS machine is available (user decision 2026-11-27).
 
 ## History
 
-- 2026-09-27: SUP01 completed; quick (8), full (27) and stress (29) passed on CPython 3.14.7 and GCC 16.2.1, with the sanitized C++ generator and a 201-case interactive binary-search check.
+- 2026-09-27: SUP01 completed, whose rows the [completeness audit](../../00-Guidelines/History/2026-09-27-inventory-audit.md) had added; quick (8), full (27) and stress (29) passed on CPython 3.14.7 and GCC 16.2.1, with the sanitized C++ generator and a 201-case interactive binary-search check.
 - 2026-09-27: integer and style maintenance (`ulng`/`lng` aliases, generator layout); full suite passed and generator output stayed byte-identical.
 - 2026-09-27: post-migration defaults review, no source edit; the generator and C++ fixture tests passed.
 - 2026-10-06: re-audit; generator brace and `-Wconversion` fix, `--exact`/`--checker` rejection, `--input-validator` and `--expected` added, two review findings fixed; quick, full (28) and stress (30) passed on CPython 3.14, CPython 3.10 and PyPy 3.12.
 - 2026-11-10: SUP25 whole-library runs: `01-contest_tester.py` quick (8) and full (28) passed on g++ and g++-14.
 - 2026-11-27: limits recheck: output and memory limits, the interrupted seed and the shrink total timeout added per user decisions; review: 8 findings fixed (memory-limit setup crash, lost interactive stderr tail, a contract item, transcript cut chunk, 4 test gaps); quick (8), full (30) and stress (32) passed on CPython 3.14, CPython 3.10 and PyPy 3.12, full on g++-14.
 - 2026-12-24: `process_live()` of `01-contest_tester.py` no longer counts a process being reaped (state `X`) as running, a race found by SUP16 follow-up 1; full passed on `g++` and `g++-14`.
-- 2026-12-26: SUP53: rewritten in the shape of `02-structure.md` (Other Documents), with the exact details that stood on the folder's page.
+- 2026-12-26: SUP53: rewritten in the shape of `02-structure.md` (Other Documents), with the exact details that stood on the folder's page. An independent agent compared it with the old text and the code. Two readers read the Overview. The second stumbled on nothing in it.

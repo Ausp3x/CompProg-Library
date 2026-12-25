@@ -4,12 +4,12 @@
 
 A contest solution starts from a template. The folder `99-Workspace` holds two of them, `template.cpp` and `template_lite.cpp`. Each is one file that needs nothing else from the library. It contains the library's template, code that prints values for debugging, and an empty `solve` function. `template_lite.cpp` has a shorter version of the debug code.
 
-`03-workspace.py` writes both files from the library. Never change them by hand. To find out what the template and the debug code offer, read the [document of the debug code](../../01-Core/Docs/02-debug.md).
+`03-workspace.py` writes both files from the library. Never change them by hand. To find out what they offer, read the documents of [the template](../../01-Core/Docs/01-template.md) and of [the debug code](../../01-Core/Docs/02-debug.md).
 
 **Terms:**
 
 - **Driver:** the part of a template that reads the number of test cases and calls `solve` for each.
-- **Stale:** a template is stale when the library has changed since it was written.
+- **Stale:** a template is stale when it differs from what the tool would write now. Either the library's code for it has changed, or someone edited it.
 
 ### How to Use It
 
@@ -30,8 +30,8 @@ This document covers [`03-workspace.py`](../03-workspace.py) and the two files t
 
 - **Two Files:** they differ in their debug header alone. `template.cpp` holds `02-debug.hpp`, and `template_lite.cpp` holds `02-debug_lite.hpp` (user decision 2026-12-24).
 - **Content:** each file opens with the motto line `// 知彼知己，百战不殆`, then holds the Core template, its debug header, and the driver, in that order. It needs no include path of the repository.
-- **Removed Lines:** `#pragma once`, the debug header's local include of the template, and every other line that starts with `//`.
-- **Driver:** `void solve(int t)` and `main()` with `ios::sync_with_stdio(false); cin.tie(nullptr); int t = 1; cin >> t;` and `solve(i)` for `i = 1..t`.
+- **Lines Removed from the Headers:** `#pragma once`, the debug header's local include of the template, and every other line that starts with `//`.
+- **Driver:** `void solve(int t)` and `main()` with `ios::sync_with_stdio(false); cin.tie(nullptr); int t = 1; cin >> t;` and `solve(i)` for `i = 1..t`. The body of `solve` holds the comment `// trace(to_string(t));` and `return;`.
 - **Driver Domain:** the first token of the input is a nonnegative `int`, the number of cases. An empty input fails the stream sentry, leaves `t = 1`, and calls `solve(1)` once. This is intended and tested.
 - **Compiler:** GNU C++20 on GCC 14 or newer, as for C01, which also sets the domains of the template and debug functions.
 - **Accepted Warning:** the untouched `solve` does not use `t`, so `-Wextra` gives one `-Wunused-parameter` warning. The guideline fixes the signature, and the body is the user's work. No other warning is allowed in the builds below.
@@ -44,7 +44,7 @@ This document covers [`03-workspace.py`](../03-workspace.py) and the two files t
 - **Recognized Lines:** a local include or `#pragma once` may have a comment after it.
 - **`--check`:** it compares without writing, and exits nonzero with a diff when a file is missing or stale. The hooks read its line `Current: <path>` for each file (`.claude/hooks/shell.py`, `outdated`).
 - **Commits:** a commit of one file needs the other one current and staged too. A run that failed between the two writes therefore cannot land.
-- **The Folder:** `99-Workspace` holds only these two files. Temporary contest files there are never deleted.
+- **The Folder:** `99-Workspace` has only these two permanent files. Temporary contest files there are the user's, and no tool or session deletes them.
 
 ## Feature-to-Test Map
 
@@ -72,8 +72,8 @@ Run on 2026-12-25 on both files, with GCC 16.2.1 and GCC 14.4.1, unless the tabl
 | `02-online_tester.py`, `05-runner_tester.py`, and `12-hooks_tester.py`, full | PASS |
 | `02-integration.py` | PASS |
 | Smoke script on each file and compiler | PASS, 48 builds and 168 runs |
-| `03-workspace.py` from `/tmp`, on CPython 3.14, GCC 16.2.1 (`20260810`), and Linux x86-64 (2026-10-06) | identical bytes, mode 0644 |
-| Smoke script on `template.cpp` (2026-10-06) | PASS, 12 builds and 42 runs, empty input included |
+| `03-workspace.py` from `/tmp`, on CPython 3.14 and Linux x86-64 (2026-10-06) | identical bytes, mode 0644 |
+| Smoke script on `template.cpp` from `/tmp`, on CPython 3.14, GCC 16.2.1 (`20260810`), and Linux x86-64 (2026-10-06) | PASS, 12 builds and 42 runs. The separate check of empty input passed too. |
 
 ```bash
 python3 '/path/to/library/97-Online Testing/03-workspace.py'
@@ -91,6 +91,7 @@ The smoke script was a one-time file in `/tmp`. The lasting tests are `--check`,
 - **Runs:** the untouched copies got the inputs empty, `0`, `1 -7`, and `3 -7 0 9223372036854775806`, and had to print nothing on stdout and stderr. The probes got the three nonempty inputs and had to print the exact output. The inputs are fixed, so there is no seed.
 - **Limits of a Run:** 180 s for each compile and 10 s for each run.
 - **Afterwards:** the SHA256 of the file was unchanged.
+- **Benchmarks:** none applies, since no algorithm, ISA path, or claim about speed is involved.
 
 ## Sources
 
@@ -115,4 +116,4 @@ None.
 - 2026-10-06: re-audit for the multi-case driver; stale fixture and four review findings fixed; `--check`, the fixture, a 12-build, 42-run smoke matrix, integration and consistency passed.
 - 2026-11-22: C03/C16 `/finish`: `--check` current.
 - 2026-12-24: `template_lite.cpp` added (user decision 2026-12-24), generated, checked and guarded by the hooks as `template.cpp` is. Independent review on 2026-12-25, four findings fixed: a commit could land one fresh and one stale file, one missing file and the four compiles were untested, and this document named `template.cpp` alone.
-- 2026-12-26: SUP53: rewritten in the shape of `02-structure.md` (Other Documents).
+- 2026-12-26: SUP53: rewritten in the shape of `02-structure.md` (Other Documents). An independent agent compared it with the old text and the code. The comment that stays in `solve` is now named. Two readers read the Overview. The second stumbled on nothing in it.
