@@ -237,7 +237,7 @@ SUP48 (2026-12-24, `g++` 16.2.1, the same machine): the largest peak in MB of on
 | `07-modint`, static types (6,236 undivided) | 1,514 | 1,332 | 1,361 |
 | `07-modint`, dynamic types | 1,533 | 1,084 | 975 |
 
-SUP48 (2026-12-25): each tester's full mode on `g++`, alone on the machine (`_00_memory_cap.py --alone`), with an empty ccache and `CP_TEST_CACHE=0`, the last run of each; whole on master `b0965ab`, divided on the worktree.
+SUP48 (2026-12-25): each tester's full mode on `g++`, alone on the machine (`_00_memory_cap.py --alone`), with an empty ccache and `CP_TEST_CACHE=0`, the last run of each; whole on master `b0965ab`, divided on the worktree. The divided run of `07-modint` was not quite alone: SUP40 worked outside the queue during its first 19 minutes, up to six cores at a time. That can only have slowed it, so the division still wins.
 
 | Tester | Whole: wall, CPU | Divided: wall, CPU | Kept |
 |---|---|---|---|
