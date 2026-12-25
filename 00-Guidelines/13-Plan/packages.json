@@ -12360,12 +12360,7 @@
       "evidence": [
         "00-Guidelines/13-Plan/Docs/00-landing.md"
       ],
-      "note": "Not landed: the user is away (ledger W1); landing waits for their return and their review of decisions A4-A15. To land: commit own files (land.py, 23-land_tester.py, plan.py, guard.py, shell.py, 12-hooks_tester.py, finish SKILL.md, 10-decisions.md, 00-landing.md, the Docs rows of 13-Plan/00-index.md and 96-Local Testing/00-index.md, the SUP47 line of process.md), append the finish-log line, then land.py SUP47 with --exclude for the review record's files of other sessions (01-Core, modintmini, polymini, extraction, 01-principles, 03-cpp, 05-testing, omissions). Ask the user: refuse a pure removal of an own finish-log line already on master?",
-      "followups": [
-        "96-Local Testing/00-Tools/10-merge_tester.py --mode quick --seed 42 fails test_sync_packages_conflict on clean master a2196b8 (passes at 839ab16): sync stops with 'rebase stopped on conflicts outside the generated plan block and topic index and the packages.json and 99-sources.json entries' where the test expects 'sync rebase done' (found by /package C16 on 2026-12-19)",
-        "A land.py mode for skills without a package (/reflect, /tidy, the sweeps): land the plan entries (fields) the skill edited, beside other sessions' held edits of the same entry, so that those skills stop committing packages.json whole; then their commit steps call it (process.md idea of 2026-12-19, decided by the user in the SUP44 process batch on 2026-12-19: on 2026-12-19 /reflect's SUP35 scope edit needed a whole-file commit, which land.py would have held while SUP35 was open)",
-        "worktree.py --finish (SUP19, /finish 2026-12-20) keeps a stopped landing's saved copies of the shared plan files in the git directory's worktree-finish-pending/ folder until its printed commands run; while that folder exists the main checkout's packages.json and other shared copies may hold master's text without another session's edits, so land.py and plan.py saves in the main checkout should refuse and name the folder (00-Guidelines/13-Plan/Docs/00-contribution.md, Landing beside Live Sessions)"
-      ]
+      "note": ""
     },
     {
       "id": "SUP49",

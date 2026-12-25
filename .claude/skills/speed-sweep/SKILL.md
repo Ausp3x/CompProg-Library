@@ -44,7 +44,7 @@ effort: high
    - the standing per problem and the top causes;
    - the targets the next `/package` session should take, and any candidate problems;
    - fetches that failed;
-   - `git add <evidence document> <sources document> && git commit -m "Speed sweep <scope>"`, with `00-Guidelines/13-Plan/packages.json` and `01-prompts.md` added when follow-ups were filed;
+   - `git add <evidence document> <sources document> && git commit -m "Speed sweep <scope>"`, with `00-Guidelines/13-Plan/packages.json` and `01-prompts.md` added when follow-ups were filed; in the main checkout without the shared plan files, which `land.py speed-sweep` then lands (its docstring, Without a package);
    - last the two lists `01-principles.md` (Scope Discipline) ends every report with.
 
 ## Verify

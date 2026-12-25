@@ -45,7 +45,15 @@ root 00-index.md held -> test_dry_run; nothing to land, a `retired` list kept
 -> test_nothing; the finish-log merge (own lines in their places within a changed block, a repeated line counted,
 every base line lost or changed kept and held, the own one's stopping the landing, other keys' new lines held) -> test_log_lines; refusals (staged shared file, unset and contributor role, not on master, detached HEAD, linked
 worktree, unknown id, a --since that is no commit, unreadable session record, uncommitted own file) -> test_refusals;
-a branch key lands its finish-log line, and one whose line was lost is refused with that reason -> test_branch_key; text outside a rendered block held, landed with
+a branch key lands its finish-log line, and one whose line was lost is refused with that reason -> test_branch_key;
+--fields without a package: a named field lands from an open package's entry, the entry's other fields stay held and
+filings land, --message, a named follow-up list, a field added and one removed, a check or hook failure on a named field
+stops while a filing's is held, another live session's change of the entry named in the reason, a field without a change
+refused, an ended entry whole, a key without --fields refused -> test_fields; a stopped --finish's PENDING folder and a
+running landing's lock refuse, dry run included, the lock shared with another land.py and held against --finish while
+land.py runs, and one that waited for a landing reads the plan after it -> test_pending; the guard refuses an edit of a
+plan file set back by a landing, not one waiting for a hand merge, and a landing's journal line is no session's change ->
+test_journal_writers, test_journal; text outside a rendered block held, landed with
 --with-text -> test_with_text; a hook refusal holds every filing for one more try, one on the own entry stops ->
 test_hook_holds; a SIGTERM after master moved still finishes the report -> test_stop_after_move; a hook refusal, a render
 failing on the own entry and at HEAD leave master, index and worktrees as they were -> test_failures; master moved
@@ -69,6 +77,7 @@ quick: test_land, test_refusals, test_random (20 rounds). full: everything, 200 
 (default 20) times 100 random rounds. Modes and seeds also come from CP_TEST_MODE and CP_TEST_SEED."""
 import argparse
 import copy
+import fcntl
 import hashlib
 import importlib.util
 import json
@@ -595,6 +604,7 @@ class Land(Base):
         lines = [{'session': 'self-session', 'ids': ['NORMAL']}, {'session': 'old-id', 'proc': [me['pid'], me['procStart']], 'ids': ['REL']},
                  {'session': 'ENDED-session', 'ids': ['ENDED']}, {'session': 'x', 'proc': [other['pid'], '1'], 'ids': ['ENDED']},
                  'not json', {'session': 'OTHERSESSION-session'},
+                 {'session': 'y', 'proc': [other['pid'], other['procStart']], 'ids': ['ENDED', 'REL'], 'landed': True},
                  {'session': 'old-id', 'proc': [me['pid'], me['procStart']], 'ids': ['TOOL'], 'unsure': True}]
         journal.write_text(''.join((x if isinstance(x, str) else json.dumps(x)) + '\n' for x in lines))
         rep = json.loads(self.land('OWN', '--dry-run').stdout)
@@ -658,7 +668,7 @@ class Land(Base):
         self.assertEqual(guard('Read'), '')
         self.assertEqual(read()[1:], [('S1', ['B']), ('S1', ['A']), ('S1', ['B', 'D']), ('S1', ['A', 'B']), ('S1', ['A', 'B']),
                                       ('S1', ['B', 'Q']), ('S1', ['A', 'B', 'W'])])
-        git(self.tmp, 'init', '-q')
+        git(self.tmp, 'init', '-q', '-b', 'master')
         for rel in ('.claude/hooks/shell.py', '.claude/hooks/consistency.py'):
             shutil.copy(ROOT / rel, self.tmp / rel)
         shell = lambda phase: subprocess.run([sys.executable, str(self.tmp / '.claude/hooks/shell.py'), phase], capture_output=True, text=True,
@@ -684,6 +694,56 @@ class Land(Base):
         plan_json.write_text(dump({'packages': [pkg('A', note='a9'), pkg('B', note='b9')]}))
         shell('post')
         self.assertEqual(read()[-1], ('S2', ['B']))
+        shell('pre')  # a landing by this session's own worktree.py --finish changed A: B alone is the command's
+        plan.journal(self.tmp, {'packages': [pkg('A')]}, {'packages': [pkg('A', note='z')]}, 'S2', landed=True)
+        plan_json.write_text(dump({'packages': [pkg('A', note='z'), pkg('B', note='b10')]}))
+        shell('post')
+        self.assertEqual([(d['ids'], d.get('landed')) for d in map(json.loads, journal.read_text().splitlines()[-2:])], [(['A'], {'A': plan.digest(pkg('A', note='z'))}), (['B'], None)])
+        shell('pre')  # the same, but the command then edits the landed entry too: it is charged with it
+        plan.journal(self.tmp, {'packages': [pkg('A', note='z')]}, {'packages': [pkg('A', note='z2')]}, 'S2', landed=True)
+        plan_json.write_text(dump({'packages': [pkg('A', note='mine'), pkg('B', note='b10')]}))
+        shell('post')
+        self.assertEqual(read()[-1], ('S2', ['A']))
+        os.environ.pop('CLAUDE_CODE_SESSION_ID')  # a landing outside Claude Code is recorded too
+        os.environ['HOME'] = str(self.tmp / 'nobody')
+        lines = journal.read_text().splitlines()
+        plan.journal(self.tmp, {'packages': []}, {'packages': [pkg('A')]}, '', landed=True)
+        self.assertEqual(len(journal.read_text().splitlines()), len(lines) + 1)
+        journal.write_text('\n'.join(lines) + '\n')
+        os.environ.update(CLAUDE_CODE_SESSION_ID='S0', HOME=real_home)
+        folder = self.tmp / '.git' / plan.PENDING  # a landing keeps edits of plan files: refused where its commands overwrite them
+        shutil.copy(ROOT / '00-Guidelines/13-Plan/worktree.py', self.tmp / '00-Guidelines/13-Plan/worktree.py')
+        files = (PLAN, LOG, '01-prompts.md', '00-index.md')
+
+        def commit(text):
+            for f in files:
+                (self.tmp / f).write_text(text if f != PLAN else dump({'packages': [pkg('A', note=text)]}))
+            git(self.tmp, 'add', '--', *files)
+            git(self.tmp, 'commit', '-q', '-m', text)
+            return git(self.tmp, 'rev-parse', 'HEAD').strip()
+
+        def edit(f=PLAN):
+            return guard('Edit', file_path=str(self.tmp / f), old_string='set back', new_string='edited')
+        tip = commit('set back')
+        for f in files:
+            (folder / 'merged' / f).parent.mkdir(parents=True, exist_ok=True)
+            (folder / 'merged' / f).write_text('merged')
+        state = json.dumps(dict(branch='b', old='0' * 40, new=tip, kept=list(files)))
+        (folder / 'state.json').write_text(state)
+        n = len(read())
+        for f in files:
+            self.assertIn(f'A landing by worktree.py --finish keeps the uncommitted edits of {f}', edit(f))
+        self.assertEqual((edit('.claude/hooks/shell.py'), len(read())), ('', n))
+        plan_json.write_text(plan_json.read_text() + '\n')  # changed since: a hand merge
+        self.assertEqual(edit(), '')
+        plan_json.write_text(plan_json.read_text()[:-1])
+        (folder / 'state.json').write_text('{')  # unreadable: everything by hand
+        self.assertEqual(edit(), '')
+        (folder / 'state.json').write_text(state)
+        self.assertNotEqual(edit(), '')
+        commit('set back again')  # master took another change of these files: restored by hand
+        self.assertEqual(edit(), '')
+        shutil.rmtree(folder)
         kept = [x for x in read() if x[0] != 'OTHER']  # past PRUNE, an append drops the lines of ended processes and the
         with journal.open('a') as f:  # lines without a process older than a week
             for d in ({'session': 'gone', 'proc': [1, '0'], 'ids': ['Z'], 't': 0}, {'session': 'old', 'ids': ['Y'], 't': 0},
@@ -704,6 +764,122 @@ class Land(Base):
         self.assertIn('no new finish-log line', self.land('other-branch').stderr)
         self.write({LOG: 'date\tkey\n'})  # its landed line lost, no new one: refused with the reason
         self.assertIn('its line on master is missing from the working copy: put it back', self.land('fix-branch').stderr)
+
+    def test_fields(self):
+        """A skill without a package (--fields) lands the fields it names beside held edits of the same entries."""
+        base = [pkg('A', note='a', focus='old', followups=['close this one']), pkg('B', note='b', tiers=['x']), pkg('C'), pkg('E', note='e')]
+        self.init(base)
+        self.commit({LOG: 'date\tkey\nd1\tE\tx\n'}, 'E landed before land.py')
+        rec = self.session('A')
+        work = [pkg('A', note='live edit', focus='new', followups=[FILED]), {'id': 'B', 'status': 'partial', 'targets': ['t'], 'note': 'b2'},
+                pkg('C', followups=['fine']), pkg('E', note='e2', focus='f')]
+        self.write({PLAN: self.plan(work)})
+        before, head = self.snapshot(), self.head()
+        self.assertUnmoved(self.land('reflect'), head, before, 'no package reflect in the plan')
+        for bad in ('A:status', 'C:note,followups', 'NEW:note', 'A', ''):
+            self.assertUnmoved(self.land('reflect', '--fields', bad), head, before, f'--fields {bad}: no uncommitted change of')
+        journal = self.repo / '.claude/hooks/.state/plan-journal.jsonl'
+        journal.parent.mkdir(parents=True)
+        journal.write_text(json.dumps({'session': 'x', 'proc': [rec['pid'], rec['procStart']], 'ids': ['A']}) + '\n')
+        before = self.snapshot()
+        cmd, env = self.args('reflect', ['--dry-run'])
+        cmd = [x for x in cmd if x != '--dry-run'] + ['--message', 'Reflect: plan entries', '--fields', 'A:focus', 'B:targets,tiers']
+        run = subprocess.run(cmd, capture_output=True, text=True, env=env)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        rep = json.loads(run.stdout)
+        expect = [pkg('A', note='a', focus='new', followups=['close this one', FILED]), {'id': 'B', 'status': 'verified', 'targets': ['t'], 'note': 'b'}, work[2], work[3]]
+        self.assertEqual(self.packages(), expect)
+        self.assertEqual(self.committed(PLAN), self.plan(expect))  # the text too: a field the entry gains takes its place there
+        self.assertEqual(self.committed('01-prompts.md'), render(expect, 'v1')[0])
+        self.assertEqual({tuple(x) for x in rep['landed']}, {
+            ('A', 'focus', 'named field; another live session changed this entry too'), ('A', '1 follow-up(s) filed', 'filing'),
+            ('B', 'targets, tiers', 'named field'), ('C', '1 follow-up(s) filed', 'filing'), ('E', 'entry', 'package ended')})
+        self.assertEqual({tuple(x) for x in rep['held']}, {('A', 'followups, note', 'package not ended'), ('B', 'note, status', 'package not ended')})
+        self.assertEqual(git(self.repo, 'log', '-1', '--format=%s').strip(), 'Reflect: plan entries')
+        self.assertEqual([n['to'] for n in rep['notices']], ['A'])
+        self.assertEqual(self.snapshot(), before)
+        self.assertClean()
+        rep = json.loads(self.land('tidy', '--fields', 'A:followups').stdout)  # the whole list, its closed line gone
+        self.assertEqual((self.packages()[0], [x[:2] for x in rep['landed']]), (pkg('A', note='a', focus='new', followups=[FILED]), [['A', 'followups']]))
+        head = self.head()
+        rep = json.loads(self.land('sweep', '--fields').stdout)  # nothing named, nothing filed
+        self.assertEqual((rep['commit'], rep['landed'], self.head()), (None, [], head))
+        work[1]['bad'] = True
+        work[2]['followups'].append('a BAD line')
+        self.write({PLAN: self.plan(work)})
+        before = self.snapshot()
+        self.assertUnmoved(self.land('reflect', '--fields', 'B:bad'), head, before, "plan.py fails with reflect's own changes")
+        self.env = {'HOOK_BAD': 'live edit'}
+        self.assertUnmoved(self.land('reflect', '--fields', 'A:note'), head, before, 'the commit hook refuses')
+        self.env = {}
+        rep = json.loads(self.land('reflect', '--fields', 'A:note').stdout)
+        self.assertEqual((self.packages()[0], rep['held'][-1]), (work[0], ['C', '1 follow-up(s) filed', FAILING]))
+
+    def test_pending(self):
+        """A landing by worktree.py --finish, stopped (its PENDING folder) or running (its lock), refuses land.py."""
+        self.init([pkg('A')])
+        self.write({PLAN: self.plan([pkg('A', note='x')])})
+        folder, head = self.repo / '.git/worktree-finish-pending', self.head()
+        folder.mkdir()
+        (folder / 'state.json').write_text(json.dumps(dict(branch='b', old='0' * 40, new=head, kept=[PLAN])))
+        saved = folder / 'merged' / PLAN
+        saved.parent.mkdir(parents=True)
+        saved.write_text('merged\n')
+        self.write({PLAN: self.committed(PLAN)})
+        before = self.snapshot()
+        for extra in ((), ('--dry-run',)):
+            run = self.land('A', *extra)
+            self.assertUnmoved(run, head, before, "may lack other sessions' edits: a landing of b moved master")
+            self.assertIn(f'cp -- .git/worktree-finish-pending/merged/{PLAN} {PLAN}', run.stderr)
+            self.assertIn('rm -rf -- .git/worktree-finish-pending', run.stderr)
+        state = lambda **kw: (folder / 'state.json').write_text(json.dumps(dict(branch='b', old='0' * 40, new='0' * 40, kept=[PLAN]) | kw))
+        self.commit({'own.txt': 'x\n'}, 'a session commits its own files, no plan file')
+        self.assertIn(f'cp -- .git/worktree-finish-pending/merged/{PLAN} {PLAN}', self.land('A').stderr)
+        state(old=head)  # stopped before master moved
+        (folder / 'orig' / PLAN).parent.mkdir(parents=True)
+        (folder / 'orig' / PLAN).write_text('orig\n')
+        self.assertIn(f'cp -- .git/worktree-finish-pending/orig/{PLAN} {PLAN}', self.land('A').stderr)
+        self.commit({PLAN: self.plan([pkg('A', note='landed since')])}, 'a plan file changed since')
+        for tips in ({'old': head}, {'new': head}):
+            state(**tips)
+            run = self.land('A')
+            self.assertIn('restore the shared plan files from its orig or merged copies by hand', run.stderr)
+            self.assertNotIn('cp --', run.stderr)
+        shutil.rmtree(folder)
+        self.commit({PLAN: self.plan([pkg('A', note='landed since'), pkg('B')])}, 'B')
+        self.write({PLAN: self.plan([pkg('A', note='x'), pkg('B', note='y')])})
+        before, head = self.snapshot(), self.head()
+        tools = self.tmp / 'tools'  # land.py beside a worktree.py another session is editing
+        for rel in ('.claude/skills/finish/land.py', '00-Guidelines/13-Plan/plan.py'):
+            (tools / rel).parent.mkdir(parents=True)
+            shutil.copy(ROOT / rel, tools / rel)
+        (tools / '00-Guidelines/13-Plan/worktree.py').write_text('def half(:\n')
+        cmd, env = self.args('A', ())
+        run = subprocess.run([cmd[0], str(tools / '.claude/skills/finish/land.py'), *cmd[2:]], capture_output=True, text=True, env=env)
+        self.assertUnmoved(run, head, before, 'which hold the landing lock, does not load: SyntaxError')
+        self.assertNotIn('Traceback', run.stderr)
+        with open(f'{folder}.lock', 'a') as f:
+            fcntl.flock(f, fcntl.LOCK_EX)
+            for extra in ((), ('--dry-run',)):
+                self.assertUnmoved(self.land('A', *extra), head, before, 'another landing (worktree.py --finish or land.py) or a plan.py save runs in this checkout')
+            p = self.spawn('A', '--fields', 'B:note')  # waits for a landing that brings B's note: the plan is read after it
+            time.sleep(1)
+            self.assertIsNone(p.poll())
+            self.commit({PLAN: self.plan([pkg('A', note='landed since'), pkg('B', note='y')])}, 'the landing')
+            self.write({PLAN: self.plan([pkg('A', note='x'), pkg('B', note='y')])})
+            fcntl.flock(f, fcntl.LOCK_SH)  # another land.py
+            self.assertIn('--fields B:note: no uncommitted change of B:note', p.communicate()[1])
+            flag = self.tmp / 'committing'
+            self.env = {'SLEEP': str(flag)}
+            p = self.spawn('A')
+            while not flag.exists() and p.poll() is None:
+                time.sleep(0.02)
+            with open(f'{folder}.lock', 'a') as g, self.assertRaises(BlockingIOError):
+                fcntl.flock(f, fcntl.LOCK_UN)
+                fcntl.flock(g, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            out, err = p.communicate()
+        self.assertEqual((p.returncode, self.packages()), (0, [pkg('A', note='x'), pkg('B', note='y')]), err)
+        self.assertClean()
 
     def test_log_lines(self):
         """finish-log.tsv: the landing key's new lines land where the working copy has them, within a changed block too, a
@@ -806,6 +982,7 @@ class Land(Base):
             own = rng.choice([p['id'] for p in base])
             news = [pkg(f'N{k}', status='planned') for k in range(rng.randint(0, 2))]
             hold = {i for i in [p['id'] for p in base + news] if rng.random() < 0.2}
+            fields = {p['id']: {'note'} for p in base if rng.random() < 0.2}
             expect, landed, held = [], set(), set()
             for b, w in zip(base, work):
                 kept, filed, changed = [], [], False
@@ -822,6 +999,9 @@ class Land(Base):
                 if note:
                     w['note'] = 'changed'
                 i = b['id']
+                if note and i in fields and i != own:  # lands by name, so the rest is judged against it
+                    b, note = dict(b, note='changed'), False
+                    landed.add(i)
                 if i == own or (i in ended and i not in hold):
                     expect.append(w)
                     landed |= {i} if w != b else set()
@@ -837,9 +1017,10 @@ class Land(Base):
                     held |= {i} if filed or changed or note else set()
             for q in news:
                 work.insert(rng.randint(0, len(work)), q)
-            got, got_landed, got_held = land.classify({'packages': base}, {'packages': work}, own, lambda i: i in ended, hold)
+            got, got_landed, got_held = land.classify({'packages': base}, {'packages': work}, own, lambda i: i in ended, hold,
+                                                    fields=fields)
             got_ids = [p['id'] for p in got['packages']]
-            ctx = (SEED, r, base, work, own, ended, hold)
+            ctx = (SEED, r, base, work, own, ended, hold, fields)
             self.assertEqual(sorted(got_ids), sorted([p['id'] for p in base] + [q['id'] for q in news if q['id'] not in hold]), ctx)
             self.assertEqual([p for p in got['packages'] if not p['id'].startswith('N')], expect, ctx)
             self.assertEqual({i for i, _, _ in got_landed}, landed | {q['id'] for q in news if q['id'] not in hold}, ctx)

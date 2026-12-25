@@ -60,6 +60,20 @@ def record(session, inp, path):
     plan.journal(ROOT, {'packages': [{'id': i} for i in touched]}, {}, session)
 
 
+def set_back(rel):
+    """The folder in which a landing by worktree.py --finish, running or stopped, keeps the edits of this shared plan file,
+    which it or its printed commands will write over the file; None for every other file, one to merge by hand included."""
+    if not (ROOT / '.git').is_dir():  # a linked worktree lands nothing in place
+        return None
+    sys.path.insert(0, str(ROOT / '00-Guidelines/13-Plan'))
+    try:
+        import worktree
+        found = worktree.recovery(ROOT) if (ROOT / '.git' / worktree.PENDING).exists() else None
+    except (Exception, SystemExit):  # a broken tool never stops an edit
+        return None
+    return found[0] if found and rel in found[3] else None
+
+
 def main():
     data = json.load(sys.stdin)
     tool, inp = data.get('tool_name'), data.get('tool_input') or {}
@@ -86,6 +100,10 @@ def main():
             return deny('Archived material under OLD/ and 97-Legacy/ is immutable; account for its features in the inventory and notes instead.')
         if rel in ('99-Workspace/template.cpp', '99-Workspace/template_lite.cpp'):
             return deny(f"{path.name} is generated: edit 01-Core/01-template.hpp, 02-debug.hpp or 02-debug_lite.hpp, then run python3 '97-Online Testing/03-workspace.py'.")
+        if folder := set_back(rel):
+            return deny(f'A landing by worktree.py --finish keeps the uncommitted edits of {rel} in {folder} and will write them back over this '
+                        "one. Edit it once that landing has ended; if it has stopped, run the commands printed by python3 "
+                        "'00-Guidelines/13-Plan/worktree.py' '<its worktree>' --finish first.")
         if rel == PLAN and tool in ('Edit', 'Write'):
             record(data.get('session_id') or '', inp, path)
         return

@@ -196,7 +196,9 @@ test_real_rooms; gaps.py --reviewed after the change -> test_gaps_review_record;
 preset's launch line -> test_real_launch_one_effort_per_preset;
 follow-ups (user decision 2026-11-26): the `[!]` marker and follow-up count of the rendered line -> test_render_text,
 test_syn_follow_up_cli; `plan.py follow-up` (one-line text, refusals, --done by number, the field dropped with the last,
-saved and re-rendered) -> test_syn_follow_up_cli; a verified package with follow-ups as ready work in its place in ready/next,
+saved and re-rendered) -> test_syn_follow_up_cli; a landing's PENDING folder and lock (saves refuse before the plan is
+read or wait, and hold the lock until they have written; render and reading run, a linked worktree unaffected) -> test_syn_pending_landing; saves at
+once, also released together by a landing, each kept, a blocked one refused, no flock -> test_syn_saves_at_once; a verified package with follow-ups as ready work in its place in ready/next,
 its show block with the follow-up claim, waiting's follow-up claims -> test_syn_follow_up_ready_and_show,
 test_syn_waiting; check's format rule, doctor's partial row and check's undecided limits in a verified package, both
 allowed while follow-ups are open -> test_syn_follow_up_check_and_doctor;
@@ -216,6 +218,7 @@ gaps.py's Sources section, the checkout's 00-sources.py check for the key and pa
 without the script (user decision 2026-11-27) -> test_gaps_sources.
 """
 import argparse
+import concurrent.futures
 import contextlib
 import datetime
 import errno
@@ -233,6 +236,7 @@ import string
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -2336,6 +2340,83 @@ class Synthetic(Base):
         self.assertIsNone(line('ST01'), 'a verified package without follow-ups has no work left to list')
         cli('DS01', 'on an open package')
         self.assertEqual(line('DS01'), '- [-] **DS01** (opus, M): LDS01; 1 follow-up(s).')
+
+    def test_syn_pending_landing(self):
+        """While worktree.py --finish lands (its lock) or a stopped one keeps plan copies in its folder of the git directory,
+        every saving command refuses, naming the folder, before it reads the plan; one that waited for a landing keeps its
+        change, and none lands between a save's read and write. render, which finishes a stopped landing, and the reading
+        commands run, and so does every command in a linked worktree, whose .git is a file."""
+        folder = self.root / '.git' / PLAN.PENDING
+        folder.mkdir(parents=True)
+        before = self.manifest.read_bytes()
+        cli = lambda *a: self.run_py(self.cli, *a, cwd=self.root, role='maintainer')
+        saving = [('add', 'support', 'x', '--size', 'S'), ('move', 'SUP20', '--before', 'ST01'), ('set', 'DS01', 'planned'),
+                  ('follow-up', 'DS01', 'x'), ('doctor', '--fix')]
+
+        def refused(args):
+            r = cli(*args)
+            self.assertEqual((r.returncode, r.stdout, self.manifest.read_text()), (1, '', '{'), args)
+            self.assertIn(f'The plan is not changed: {folder} may hold uncommitted edits', r.stderr, args)
+        self.manifest.write_text('{')  # not read: the refusal comes first
+        for args in saving:
+            refused(args)
+        folder.rmdir()
+        with open(f'{folder}.lock', 'a') as f:
+            fcntl.flock(f, fcntl.LOCK_EX)
+            refused(saving[2])
+            self.manifest.write_bytes(before)
+            self.assertEqual([cli(*a).returncode for a in (('render',), ('show', 'DS01'))], [0, 0])
+            self.manifest.write_text('{')
+            with concurrent.futures.ThreadPoolExecutor(1) as pool:
+                run = pool.submit(cli, 'follow-up', 'DS01', 'filed beside a landing')
+                time.sleep(1)  # the command waits for the landing, which then changes another package
+                data = json.loads(before)
+                next(p for p in data['packages'] if p['id'] == 'ST01')['note'] = 'landed'
+                self.manifest.write_text(json.dumps(data))
+                fcntl.flock(f, fcntl.LOCK_UN)
+                self.assertEqual(run.result().returncode, 0, run.result().stderr)
+        got = {p['id']: p for p in json.loads(self.manifest.read_text())['packages']}
+        self.assertEqual((got['ST01']['note'], got['DS01']['followups']), ('landed', ['filed beside a landing']))
+        probe = ("import fcntl, sys\nsys.path.insert(0, sys.argv.pop(1))\nimport plan\nsave = plan.save\n"
+                 "def spy(root, data):\n    with open(root / '.git' / (plan.PENDING + '.lock'), 'a') as f:\n        try:\n"
+                 "            fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)\n            print('free')\n        except OSError:\n"
+                 "            print('held')\n    save(root, data)\nplan.save = spy\nplan.main()\n")
+        r = subprocess.run([sys.executable, '-c', probe, str(self.cli.parent), 'follow-up', 'DS01', 'y'], cwd=self.root, capture_output=True, text=True)
+        self.assertEqual((r.returncode, r.stdout.split('\n')[0]), (0, 'held'), r.stderr)
+        shutil.rmtree(self.root / '.git')
+        (self.root / '.git').write_text('gitdir: elsewhere\n')
+        r = cli('follow-up', 'DS01', 'x')
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_syn_saves_at_once(self):
+        """Saving commands started together, also while they all wait for a landing, each keep their change; one that another
+        save blocks past SAVE_WAIT refuses with the plan unchanged; where flock is unsupported saves go on."""
+        ids = [p['id'] for p in json.loads(self.manifest.read_text())['packages']][:6]
+        cli = lambda *a: self.run_py(self.cli, *a, cwd=self.root, role='maintainer')
+        lines = {i: [] for i in ids}
+        with concurrent.futures.ThreadPoolExecutor(len(ids)) as pool, open(self.root / '.git' / f'{PLAN.PENDING}.lock', 'a') as f:
+            for r in range(4):
+                if r % 2:
+                    fcntl.flock(f, fcntl.LOCK_EX)
+                runs = [pool.submit(cli, 'follow-up', i, f'line {r} of {i}') for i in ids]
+                time.sleep(1 if r % 2 else 0)
+                fcntl.flock(f, fcntl.LOCK_UN)
+                self.assertEqual([x.result().returncode for x in runs], [0] * len(ids), [x.result().stderr for x in runs])
+                for i in ids:
+                    lines[i].append(f'line {r} of {i}')
+        got = {p['id']: p.get('followups', []) for p in json.loads(self.manifest.read_text())['packages']}
+        self.assertEqual({i: got[i][-4:] for i in ids}, lines)
+        before = self.manifest.read_bytes()
+        probe = ("import errno, fcntl, sys\nsys.path.insert(0, sys.argv.pop(1))\nimport plan\nplan.SAVE_WAIT = 0.2\n"
+                 "if sys.argv.pop(1) == 'nolock':\n    def flock(*a):\n        raise OSError(errno.ENOLCK, 'no locks')\n    fcntl.flock = flock\nplan.main()\n")
+        run = lambda case: subprocess.run([sys.executable, '-c', probe, str(self.cli.parent), case, 'follow-up', ids[0], case], cwd=self.root,
+                                          capture_output=True, text=True)
+        with open(self.root / f'{PLAN.SAVING}.lock', 'a') as f:
+            fcntl.flock(f, fcntl.LOCK_EX)
+            r = run('blocked')
+            self.assertEqual((r.returncode, self.manifest.read_bytes()), (1, before))
+            self.assertIn('another plan.py command has been saving it', r.stderr)
+            self.assertEqual(run('nolock').returncode, 0)
 
     def test_syn_follow_up_check_and_doctor(self):
         """check's followups rule (a non-empty list of distinct one-line texts, absent when none), and doctor's partial row and

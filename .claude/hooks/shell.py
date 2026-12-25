@@ -120,7 +120,7 @@ def plan_entries():
         text = (ROOT / PLAN).read_text()
     except OSError:
         return {}
-    try:
+    try:  # plan.py's digest(), not imported: a missing or broken plan.py must not stop the snapshot
         return {p['id']: hashlib.sha1(json.dumps(p, sort_keys=True).encode()).hexdigest() for p in json.loads(text)['packages']}
     except (ValueError, KeyError, TypeError):
         return {'*': None, **dict.fromkeys(re.findall(r'"id": "([^"]+)"', text))}
@@ -128,15 +128,16 @@ def plan_entries():
 
 def journal_plan(before, since, session):
     """Journal the entries a Bash command changed, every id either side names when one does not parse, less the ids
-    other processes journaled since the command started (their own edits meanwhile). The line is marked unsure: an edit
-    another session made meanwhile can still fall into it, so land.py counts it against other sessions only."""
+    other processes journaled since the command started (their own edits meanwhile) and those as a landing left them.
+    The line is marked unsure: an edit another session made meanwhile can still fall into it, so land.py counts it
+    against other sessions only."""
     sys.path.insert(0, str(ROOT / '00-Guidelines/13-Plan'))
     import plan
-    after = plan_entries()
+    now = after = plan_entries()
     if '*' in before or '*' in after:
         before, after = dict.fromkeys((set(before) | set(after)) - {'*'}, 0), {}
     side = lambda d: {'packages': [{'id': i, 'h': h} for i, h in d.items()]}
-    plan.journal(ROOT, side(before), side(after), session, plan.journaled_since(ROOT, since, session) if since else (),
+    plan.journal(ROOT, side(before), side(after), session, plan.journaled_since(ROOT, since, session, now) if since else (),
                  unsure=True)
 
 

@@ -3,6 +3,8 @@
 
   land.py <key> --message-file F --since REV   commit the complete entries of the shared plan files from a temporary
                                                 worktree at master, fast-forward master, reset those index entries
+  land.py <key> --message TEXT --since REV --fields [ID:FIELD,... ...]
+                                                the same for a skill without a package (below)
   land.py <key> --dry-run                       classify, render and check only: what would land, what is held and why
 
 The key is the package id, or for a /finish without a package its branch name, whose finish-log lines are then all it
@@ -13,6 +15,18 @@ the files its review record .claude/finish/<key>.review.json covers, the shared 
 names a file of another session that record took in). Then the session appends its finish-log line, runs this with the
 message `<key>: plan entries` and --since the HEAD before its first commit, and sends each message of the output's
 `notices` with SendMessage, so every other live session in this checkout learns what landed and what stays.
+
+Without a package (/reflect, /tidy, the sweeps; user decision 2026-12-19): the skill first commits its other files, then
+runs this with its name as the key, --since the HEAD before that commit and --fields naming each field of another
+package's entry it edited (`--fields SUP35:focus C16:note,targets`, or nothing when it only filed), and sends the
+notices. A named field lands whole, as the working copy has it, even while its package is open, so name only a field
+whose whole change (`git diff`) is the skill's. The rest of the entry follows the rules below, and a named field without
+a change is refused. --with-text names 01-prompts.md or the root 00-index.md when the skill edited its other text.
+--fields also works with a package's key.
+
+While worktree.py --finish lands in this checkout, or its PENDING folder is left by a stopped one, the shared plan files
+may lack other sessions' edits: land.py refuses, with the commands that finish that landing, and holds the landing lock
+shared while it runs, so that no --finish starts meanwhile.
 
 The shared plan files are packages.json and finish-log.tsv, with the plan block of 01-prompts.md, which the committed
 plan.py renders from them, and the topic block of the root 00-index.md, which it renders from the inventories; their
@@ -32,9 +46,9 @@ Complete is:
   packages.json out and is no land.py commit (trailer TRAILER), as landings before land.py did.
 A filing or ended entry with which the committed plan.py fails to render, or whose check prints an error HEAD's does
 not, is held, and the rest lands; when the commit hook refuses, every filing and ended entry is held for one more
-try. The landing package is never held: land.py stops when its own change fails. A move of packages and any other
-top-level change are held for a landing by hand, and so is every other difference, other ids' finish-log lines and
-removed or changed ones included. The working copy is never written: only master and the index entries of the landed
+try. The landing package and named fields are never held: land.py stops when its own change fails. A move of packages
+and any other top-level change are held for a landing by hand, and so is every other difference, other ids' finish-log
+lines and removed or changed ones included. The working copy is never written: only master and the index entries of the landed
 paths move, those another session staged meanwhile excepted (`index_kept`); SIGTERM and SIGINT wait from the
 fast-forward until the report is printed. The output (JSON) lists the commit, what landed, what was held with its
 reason, and the notices; on a failure after master moved it also names the command that finishes the index reset."""
@@ -61,6 +75,7 @@ SHARED = (PLAN, LOG, *RENDERED)
 TRIES = 3  # rebuilds when master moves between the build and the fast-forward
 REWORD = 0.6  # an added follow-up line this similar to a removed one (difflib ratio) is a rewording, not a filing
 TRAILER = 'Landed-by: land.py'
+NAMED = 'named field'  # classify()'s reason for a field --fields names
 JOURNAL = '.claude/hooks/.state/plan-journal.jsonl'  # plan.py journal(): which session changed which entries
 STOPS = {signal.SIGTERM, signal.SIGINT}
 
@@ -109,8 +124,8 @@ def unfinished(root, pid, names):
 
 def edited(root, procs, sids, sure=False):
     """The ids whose entries one of these Claude Code processes ([pid, start time]) changed, by plan.py's journal; a
-    line without a process counts by its session id, and with `sure` a line marked unsure (a Bash command's) not at
-    all. Read under the journal's lock, which its pruning takes."""
+    line without a process counts by its session id, a line marked landed (worktree.py --finish) not at all, and with
+    `sure` neither one marked unsure (a Bash command's). Read under the journal's lock, which its pruning takes."""
     try:
         with (root / JOURNAL).open() as f:
             fcntl.flock(f, fcntl.LOCK_SH)
@@ -122,7 +137,7 @@ def edited(root, procs, sids, sure=False):
         try:
             d = json.loads(l)
             who = (int(d['proc'][0]), str(d['proc'][1])) in procs if d.get('proc') else d['session'] in sids
-            who = who and not (sure and d.get('unsure'))
+            who = who and not d.get('landed') and not (sure and d.get('unsure'))
             out |= set(d['ids']) if who else set()
         except (ValueError, KeyError, TypeError, IndexError):
             continue
@@ -135,7 +150,7 @@ def own_process(folder):
         sys.path.insert(0, str(ROOT / '00-Guidelines/13-Plan'))
         from plan import claude_process
         return claude_process(folder)
-    except Exception:  # a broken working-copy plan.py: the session id alone then names this session
+    except Exception:  # a broken working-copy plan.py under shell.py (main() refuses it): the session id alone names this session
         return None
     finally:
         sys.path.pop(0)
@@ -148,9 +163,18 @@ def landed_without_plan(root, pid):
         'log', '-1', '--format=%(trailers:key=Landed-by,valueonly)', c, cwd=root).stdout.strip()
 
 
-def classify(base, work, own, ended, hold=frozenset(), why='plan.py fails with it'):
-    """(result plan, landed, held): base plus every complete change of work, those of the ids in `hold` held for the
-    reason `why`; landed and held as (id, what, reason). The landing package is never held by `hold`."""
+def insert(order, new, source):
+    """order with each of new, in turn, after its nearest predecessor in source that order holds, or first."""
+    for x in new:
+        prev = next((y for y in reversed(source[:source.index(x)]) if y in order), None)
+        order.insert(order.index(prev) + 1 if prev is not None else 0, x)
+    return order
+
+
+def classify(base, work, own, ended, hold=frozenset(), why='plan.py fails with it', fields={}):
+    """(result plan, landed, held): base plus every complete change of work and the fields `fields` names per id, the
+    changes of the ids in `hold` held for the reason `why`; landed and held as (id, what, reason). The landing package
+    and named fields are never held by `hold`."""
     B, W = {p['id']: p for p in base['packages']}, {p['id']: p for p in work['packages']}
     result, landed, held, entries = dict(base), [], [], dict(B)
     retired, gone = list(base.get('retired', [])), set(work.get('retired', [])) - set(base.get('retired', []))
@@ -159,6 +183,12 @@ def classify(base, work, own, ended, hold=frozenset(), why='plan.py fails with i
         b = B.get(i)
         if p == b:
             continue
+        if b and i != own and (named := sorted(k for k in fields.get(i, ()) if b.get(k) != p.get(k))):
+            keys = insert([k for k in b if k in p or k not in named], [k for k in p if k in named and k not in b], list(p))
+            b = entries[i] = {k: p[k] if k in named else b[k] for k in keys}
+            landed.append((i, ', '.join(named), NAMED))
+            if p == b:
+                continue
         if i == own or (i not in hold and (b is None or ended(i))):
             entries[i] = p
             landed.append((i, 'new package' if b is None else 'entry',
@@ -185,13 +215,9 @@ def classify(base, work, own, ended, hold=frozenset(), why='plan.py fails with i
             landed.append((i, 'removed and retired', 'own package' if i == own else 'package ended'))
         else:
             held.append((i, 'removed', 'its id is not retired' if i not in gone else failing if ended(i) else 'package not ended'))
-    order = [i for i in B if i in entries]
+    order = insert([i for i in B if i in entries], [i for i in W if i not in B and i in entries], list(W))
     if [i for i in W if i in B] != [i for i in B if i in W]:
         held.append(('-', 'package order', 'a move: land it by hand'))
-    for k, i in enumerate(W):  # a new package after its predecessor in the working order, or first
-        if i not in B and i in entries:
-            prev = next((j for j in reversed(list(W)[:k]) if j in order), None)
-            order.insert(order.index(prev) + 1 if prev else 0, i)
     if set(retired) != set(work.get('retired', [])) and 'retired' in work:
         held.append(('-', 'retired', 'ids whose removal does not land'))
     for k in (set(base) | set(work)) - {'packages', 'retired'}:
@@ -251,11 +277,12 @@ def compose(tree, plan, log):
     return set()
 
 
-def build(root, own, others, me, tree, carry, forced):
+def build(root, own, others, me, tree, carry, forced, fields):
     """Classify against HEAD, add the worktree at HEAD and compose there. plan.py's errors at HEAD are the baseline: a
     composition fails when it prints another. Filings and ended entries it fails with are held, each then tried alone
     on the rest; `forced` holds them all, after the commit hook refused. others: the live sessions but this one; me:
-    this one's (session id, process); carry: the rendered files whose working-copy text lands. (base, report)."""
+    this one's (session id, process); carry: the rendered files whose working-copy text lands; fields: the named fields
+    per id. (base, report)."""
     base = git('rev-parse', 'HEAD', cwd=root).stdout.strip()
     names, touched = [n for n, _, _ in others], edited(root, [p for _, _, p in others], {sid for _, sid, _ in others})
     mine = edited(root, [me[1]] if me[1] else [], {me[0]} if me[0] else set(), sure=True)
@@ -271,8 +298,9 @@ def build(root, own, others, me, tree, carry, forced):
     for f in carry:
         shutil.copyfile(root / f, tree / f)
     why = 'the commit hook refuses with it' if forced else 'plan.py fails with it'
-    fails = lambda hold: compose(tree, classify(head, work, own, ended, hold, why)[0], log) - known
-    candidates = [i for i, _, _ in classify(head, work, own, ended)[1] if i != own]
+    fails = lambda hold: compose(tree, classify(head, work, own, ended, hold, why, fields)[0], log) - known
+    complete = lambda landed: [i for i, _, reason in landed if i != own and reason != NAMED]
+    candidates = complete(classify(head, work, own, ended, fields=fields)[1])
     hold = set(candidates) if forced else set()
     if fails(hold):
         hold = set(candidates)
@@ -283,12 +311,15 @@ def build(root, own, others, me, tree, carry, forced):
                 hold.discard(i)
         if err := fails(hold):
             raise SystemExit('land.py: plan.py fails:\n' + '\n'.join(sorted(err)))
-    plan, landed, held = classify(head, work, own, ended, hold, why)
+    plan, landed, held = classify(head, work, own, ended, hold, why, fields)
+    tried = complete(landed)
+    landed = [(i, what, f'{reason}; another live session changed this entry too' if reason == NAMED and i in touched else reason)
+              for i, what, reason in landed]
     held += logged + text_held(root, tree, carry)
     git('add', '--', *SHARED, cwd=tree)
     paths = [p for p in git('diff', '--cached', '--name-only', cwd=tree).stdout.split('\n') if p]
     return base, {'base': base, 'head_errors': sorted(known), 'landed': landed, 'held': held, 'finish_log': lines,
-                  'paths': paths, 'candidates': [i for i, _, _ in landed if i != own]}
+                  'paths': paths, 'candidates': tried}
 
 
 def text_held(root, tree, carry):
@@ -332,6 +363,18 @@ def own_uncommitted(root, key, entry, exclude):
     return [l[3:] for l in git('status', '--porcelain', '--', *paths, cwd=root).stdout.splitlines()] if paths else []
 
 
+def named_fields(specs, head, work):
+    """{id: fields} of --fields' ID:FIELD,... items; stops at one that names no change of an entry both plans hold."""
+    fields = {}
+    for spec in specs or []:
+        i, _, names = spec.partition(':')
+        for k in names.split(','):
+            if i not in head or i not in work or head[i].get(k) == work[i].get(k):
+                raise SystemExit(f'land.py: --fields {spec}: no uncommitted change of {i}:{k} (a new package lands without being named)')
+            fields.setdefault(i, set()).add(k)
+    return fields
+
+
 def reap(root):
     """Remove the folders and worktree records of land.py runs whose process has ended (a kill skips their cleanup), also
     one a killed `git worktree add` left locked and too incomplete for `git worktree remove`."""
@@ -357,7 +400,11 @@ def wait_lock(root, seconds):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('id')
-    ap.add_argument('--message-file', help='the commit message (required unless --dry-run)')
+    message = ap.add_mutually_exclusive_group()  # one of the two unless --dry-run
+    message.add_argument('--message-file', help='the commit message\'s file')
+    message.add_argument('--message', help='the commit message')
+    ap.add_argument('--fields', nargs='*', metavar='ID:FIELD,...', help='fields of other packages\' entries to land by name; '
+                    'without a package pass it even with none')
     ap.add_argument('--since', help='the commit before this landing\'s first commit, for the notices (default: HEAD now)')
     ap.add_argument('--exclude', action='append', default=[], help='a file of another session the review record took in')
     ap.add_argument('--with-text', action='append', default=[], choices=RENDERED, help='land this file\'s other text too')
@@ -368,14 +415,22 @@ def main():
     a = ap.parse_args()
     root, me = Path(a.root).resolve(), os.environ.get('CLAUDE_CODE_SESSION_ID', '')
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))  # a timeout's SIGTERM still runs the cleanup
-    if not a.dry_run and not a.message_file:
-        raise SystemExit('land.py: --message-file is required')
+    if not a.dry_run and not (a.message_file or a.message):
+        raise SystemExit('land.py: --message-file or --message is required')
     if (root / git('rev-parse', '--git-common-dir', cwd=root).stdout.strip()).resolve() != (root / '.git').resolve():
         raise SystemExit('land.py: not the main checkout; a worktree lands with worktree.py --finish')
     if git('config', 'compprog.role', cwd=root, check=False).stdout.strip() != 'maintainer':
         raise SystemExit('land.py: only the maintainer lands on master; a contributor commits on the claim branch (/finish step 7)')
     if git('symbolic-ref', '-q', 'HEAD', cwd=root, check=False).stdout.strip() != 'refs/heads/master':
         raise SystemExit('land.py: the main checkout is not on master')
+    sys.path.insert(0, str(ROOT / '00-Guidelines/13-Plan'))
+    try:
+        import worktree  # here, since it imports this file too
+    except Exception as e:  # another session may be editing it or plan.py
+        raise SystemExit(f'land.py: the working copy of worktree.py or plan.py, which hold the landing lock, does not load: {e!r}')
+    worktree.take_lock(root, exclusive=False)  # until this process ends
+    if why := worktree.unfinished(root):
+        raise SystemExit(f'land.py: the shared plan files may lack other sessions\' edits: {why}')
     staged = set(git('diff', '--cached', '--name-only', cwd=root).stdout.split('\n')) & set(SHARED)
     if staged:
         raise SystemExit(f'land.py: staged changes to {", ".join(sorted(staged))} would be lost; unstage them first')
@@ -383,10 +438,11 @@ def main():
     if not since:
         raise SystemExit(f'land.py: --since {a.since} is not a commit')
     work = {p['id']: p for p in json.loads((root / PLAN).read_text())['packages']}
-    known = a.id in work or a.id in {p['id'] for p in json.loads(git('show', f'HEAD:{PLAN}', cwd=root).stdout)['packages']}
+    head = {p['id']: p for p in json.loads(git('show', f'HEAD:{PLAN}', cwd=root).stdout)['packages']}
+    known, fields = a.id in work or a.id in head or a.fields is not None, named_fields(a.fields, head, work)
     _, add, logged = log_lines(git('show', f'HEAD:{LOG}', cwd=root).stdout, (root / LOG).read_text(), a.id)
     if not known and not add:
-        raise SystemExit(f'land.py: no package {a.id} in the plan and no new finish-log line of it'
+        raise SystemExit(f'land.py: no package {a.id} in the plan and no new finish-log line of it (a skill without a package passes --fields)'
                          + ('; its line on master is missing from the working copy: put it back' if any(x[0] == a.id for x in logged) else ''))
     live, unreadable = sessions(root, a.sessions)
     me_proc = own_process(a.sessions)
@@ -406,14 +462,15 @@ def main():
         scratch = Path(tempfile.mkdtemp(prefix=f'land-{os.getpid()}-', dir=root / '.claude/finish'))
         tree = scratch / 'tree'
         try:
-            base, report = build(root, a.id, others, (me, me_proc), tree, a.with_text, forced)
+            base, report = build(root, a.id, others, (me, me_proc), tree, a.with_text, forced, fields)
             mine = [x for x in report['held'] if x[0] == a.id]
             if mine and not a.dry_run:
                 raise SystemExit(f'land.py: {a.id}\'s own change cannot land: ' + '; '.join(f'{w} ({why})' for _, w, why in mine))
             if a.dry_run or not report['paths']:
                 report['commit'] = None
                 break
-            run = git('commit', '-q', '-F', str(Path(a.message_file).resolve()), '--trailer', TRAILER, cwd=tree, check=False)
+            text = ['-m', a.message] if a.message else ['-F', str(Path(a.message_file).resolve())]
+            run = git('commit', '-q', *text, '--trailer', TRAILER, cwd=tree, check=False)
             if run.returncode:
                 if not forced and report['candidates']:
                     forced = True

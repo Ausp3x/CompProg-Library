@@ -129,7 +129,8 @@ uncommitted plan, staged plan edits and an unreadable session record refuse with
 packages.json, both notes kept, its index entry follows master, every other changed path is written or deleted, the
 plan block is rendered from the merged plan; a `notify` line names each other live session there, never the caller's own; oracle: git's blobs, the
 bytes written, the notes and a second render) -> test_finish_beside_sessions; an index.lock held past the 30 s wait refuses with
-master unchanged -> test_finish_lock_held; master off the branch's ancestry, an untracked nested repository, a merge
+master unchanged, a plan.py save meanwhile goes on -> test_finish_lock_held; the lock free at the removal, no flock ->
+test_finish_lock_released; master off the branch's ancestry, an untracked nested repository, a merge
 in progress, edits staged during the merge and a deleted finish-log.tsv refuse; log lines of both kept, a deleted symlink and emptied folders removed,
 a merge failing on a held index.lock refused with the copy given back -> test_finish_merge_cases; master moving before the merge
 refuses with the copy given back, and a SIGTERM or SIGHUP in the update window waits until the report and notify line are printed ->
@@ -151,6 +152,7 @@ the library file a suite tests, which decides its g++-14 mode (a debug tester wi
 test_suites, test_mb_of.
 """
 import argparse
+import concurrent.futures
 from contextlib import redirect_stdout
 import copy
 import difflib
@@ -2081,7 +2083,12 @@ class Sync(Base):
         self.assertIn(f'run there at once:\n  cp -- .git/worktree-finish-pending/merged/{PJ} {PJ}\n', r.stderr, info)
         self.assertIn(f'The merge into your uncommitted copies of {PJ}', next(l for l in r.stdout.splitlines() if l.startswith('notify   ')), info)
         self.assertEqual(git(self.main, 'diff', '--cached', '--name-only'), '', info)  # the index follows master throughout
+        line = json.loads((self.main / '.claude/hooks/.state/plan-journal.jsonl').read_text().splitlines()[-1])
+        self.assertEqual((line['ids'], list(line['landed'])), ([pb], [pb]), info)
         commands = [l.strip() for l in r.stderr.split('run there at once:\n', 1)[1].splitlines() if l.startswith('  ')]
+        write(self.main, 'own.txt', 'o\n')  # another session commits its own file: the same commands stand
+        git(self.main, 'add', 'own.txt')
+        git(self.main, 'commit', '-q', '-m', 'own file')
         r = finish()  # the branch is merged: without the marker it would report DONE
         info = self.info(stdout=r.stdout, stderr=r.stderr, case='rerun before the commands')
         self.assertEqual(r.returncode, 1, info)
@@ -2148,13 +2155,13 @@ class Sync(Base):
             self.assertIn(text, r.stderr, info)
         with open(f'{marker}.lock', 'a') as f:
             fcntl.flock(f, fcntl.LOCK_EX)
-            refused('another --finish is landing in this checkout')
+            refused('another landing (worktree.py --finish or land.py) or a plan.py save runs in this checkout')
             marker.mkdir()  # a running landing's folder, still being written: --finish probes the lock before reading it
             r = REAL_RUN([sys.executable, str(self.main / PLAN_REL / 'worktree.py'), str(self.wt), '--finish'],
                          cwd=self.main, capture_output=True, text=True, env=ISOLATED, timeout=600)
             info = self.info(stdout=r.stdout, stderr=r.stderr)
             self.assertEqual((r.returncode, git(self.main, 'rev-parse', 'master')), (1, old), info)
-            self.assertIn('another --finish is landing in this checkout', r.stderr, info)
+            self.assertIn('another landing (worktree.py --finish or land.py) or a plan.py save runs in this checkout', r.stderr, info)
             self.assertNotIn('unreadable', r.stderr, info)
         (marker / 'state.json').write_text(json.dumps(dict(branch='other', old='a' * 40, new='b' * 40, kept=[PJ])))
         refused(f'records a landing of other from {"a" * 12} to {"b" * 12}, but master is {old[:12]}')
@@ -2278,14 +2285,19 @@ class Sync(Base):
 
     def test_finish_lock_held(self):
         """--finish while another git command holds the main checkout's index.lock past the 30 s wait refuses with master
-        unchanged and the branch kept (SUP19 follow-up 3)."""
+        unchanged and the branch kept (SUP19 follow-up 3); a session's plan.py save goes on while it waits."""
         write(self.wt, 'branch.txt', 'b\n')
         commit(self.wt, 'branch work')
         old, lock = git(self.main, 'rev-parse', 'master'), self.main / '.git/index.lock'
         lock.write_text('')
         try:
-            r = REAL_RUN([sys.executable, str(self.main / PLAN_REL / 'worktree.py'), str(self.wt), '--finish', '--sessions',
-                          str(self.tmp / 'no-sessions')], cwd=self.main, capture_output=True, text=True, env=ISOLATED, timeout=600)
+            with concurrent.futures.ThreadPoolExecutor(1) as pool:
+                run = pool.submit(REAL_RUN, [sys.executable, str(self.main / PLAN_REL / 'worktree.py'), str(self.wt), '--finish', '--sessions',
+                                             str(self.tmp / 'no-sessions')], cwd=self.main, capture_output=True, text=True, env=ISOLATED, timeout=600)
+                time.sleep(8)  # it waits for index.lock by now, without the landing lock, so a session's save goes on
+                plan_cmd(self.main, 'follow-up', packages(self.main)['packages'][0]['id'], 'saved meanwhile')
+                self.assertFalse(run.done())
+                r = run.result()
         finally:
             lock.unlink()
         info = self.info(stdout=r.stdout, stderr=r.stderr)
@@ -2293,6 +2305,25 @@ class Sync(Base):
         self.assertIn("cannot fast-forward master: the main checkout's index.lock stays held; nothing moved, rerun --finish", r.stderr, info)
         self.assertEqual(git(self.main, 'rev-parse', 'master'), old, info)
         self.assertTrue(self.wt.exists(), info)
+
+    def test_finish_lock_released(self):
+        """--finish holds no landing lock once it reports and removes the worktree, so saves go on; where flock is unsupported
+        it refuses with master unchanged."""
+        write(self.wt, 'branch.txt', 'b\n')
+        commit(self.wt, 'branch work')
+        old = git(self.main, 'rev-parse', 'master')
+        child = ("import errno, fcntl, sys\nsys.path.insert(0, sys.argv.pop(1))\nimport worktree as W\nreal = W.remove\nlock = sys.argv.pop(1)\n"
+                 "def remove(*a):\n    with open(lock, 'a') as f:\n        fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)\n    print('LOCK FREE')\n    real(*a)\n"
+                 "def flock(*a):\n    raise OSError(errno.ENOLCK, 'no locks')\nW.remove = remove\n"
+                 "if sys.argv.pop(1) == 'nolock':\n    fcntl.flock = flock\nsys.exit(W.main())\n")
+        run = lambda case: REAL_RUN([sys.executable, '-c', child, str(self.main / PLAN_REL), str(self.main / '.git/worktree-finish-pending.lock'), case,
+                                     str(self.wt), '--finish', '--sessions', str(self.tmp / 'no-sessions')], cwd=self.main, capture_output=True,
+                                    text=True, env=ISOLATED, timeout=600)
+        r = run('nolock')
+        self.assertEqual((r.returncode, git(self.main, 'rev-parse', 'master')), (1, old), r.stderr)
+        self.assertIn('cannot be taken', r.stderr)
+        r = run('')
+        self.assertEqual((r.returncode, 'LOCK FREE' in r.stdout, self.wt.exists()), (0, True, False), r.stdout + r.stderr)
 
     def tearDown_round(self):
         """A fresh repository for the next random round."""

@@ -74,6 +74,55 @@ def load(root=ROOT):
     return json.loads((root / PLAN / 'packages.json').read_text())
 
 
+PENDING = 'worktree-finish-pending'  # folder in the git directory while worktree.py --finish lands beside uncommitted plan copies
+SAVING = '.claude/hooks/.state/plan-save'  # its lock is held by one saving command at a time (git-ignored, beside JOURNAL)
+LOCKS = []  # the open lock files, kept until the process ends
+LOCK_WAIT, SAVE_WAIT = 5, 30  # seconds to wait for the landing lock (a fast-forward takes about one) and for other saves
+
+
+def take_lock(path, exclusive, wait=LOCK_WAIT):
+    """Hold the lock file path.lock until this process ends or closes it in LOCKS; False when another process still holds
+    it in a mode that excludes this one after `wait` seconds. The landing lock lies beside the PENDING folder: exclusive
+    for a fast-forward by worktree.py --finish, shared for what reads the shared plan files and then saves or lands them,
+    so that no --finish changes them in between."""
+    import fcntl
+    f, deadline = open(f'{path}.lock', 'a'), time.time() + wait
+    while True:
+        try:
+            fcntl.flock(f, (fcntl.LOCK_EX if exclusive else fcntl.LOCK_SH) | fcntl.LOCK_NB)
+        except BlockingIOError:
+            if time.time() > deadline:
+                f.close()
+                return False
+            time.sleep(0.05)
+            continue
+        LOCKS.append(f)
+        return True
+
+
+def guard_save(root):
+    """Before a command that saves reads the plan: wait for the other saving commands of this checkout, whose changes a save
+    of a plan read before them would undo; then take the landing lock, and stop while a landing by worktree.py --finish
+    runs or, stopped, has left other sessions' edits of the main checkout's plan files in the PENDING folder, since the
+    plan on disk may lack them. A linked worktree has plan files of its own and no such folder (its .git is a file)."""
+    def lock(path, *args):  # True too where no lock can be taken: no fcntl (Windows), a file system without flock
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            return take_lock(path, *args)
+        except (ImportError, OSError):
+            return True
+    if not lock(root / SAVING, True, SAVE_WAIT):
+        raise SystemExit(f'The plan is not changed: another plan.py command has been saving it for {SAVE_WAIT} s. Rerun once it has ended.')
+    if not (root / '.git').is_dir():
+        return
+    folder = root / '.git' / PENDING
+    free = lock(folder, False)
+    if not free or folder.exists():
+        raise SystemExit(f'The plan is not changed: {folder} may hold uncommitted edits of the shared plan files for a landing by worktree.py '
+                         '--finish. Rerun once that landing has ended; if it has stopped, run the commands printed by '
+                         "python3 '00-Guidelines/13-Plan/worktree.py' '<its worktree>' --finish first.")
+
+
 def save(root, data):
     renderable(root, data)
     try:
@@ -114,25 +163,34 @@ def claude_process(folder=None):
     return None
 
 
-def journal(root, before, after, session, skip=(), unsure=False):
+def digest(entry):
+    """A hash of a package entry, the same for every key order; None for no entry."""
+    import hashlib
+    return entry and hashlib.sha1(json.dumps(entry, sort_keys=True).encode()).hexdigest()
+
+
+def journal(root, before, after, session, skip=(), unsure=False, landed=False):
     """Append to the journal which package entries a session changed (plan.py's own saves, Edit or Write calls through
     .claude/hooks/guard.py and Bash commands through .claude/hooks/shell.py), so that land.py holds an ended package's
     changes while the Claude Code process that edited them runs (user decision 2026-12-19). A line holds the session id,
     the process ([pid, start time]), the ids and the time; ids in skip are left out, and `unsure` marks a line that may
-    name another session's change (a Bash command's), which counts against other sessions only. Past PRUNE bytes the
+    name another session's change (a Bash command's), which counts against other sessions only; `landed` marks what a
+    worktree.py --finish wrote here, no session's own change, with each entry's digest() after it, so that no Bash command
+    running meanwhile is charged with an entry it left so. Past PRUNE bytes the
     lines of processes that have ended, and of lines without one older than a week, are dropped, under the same lock
     as appends. Without a session id or process, or when the journal is unwritable, nothing is recorded."""
     B, A = ({p.get('id'): p for p in d.get('packages', []) if isinstance(p, dict)} for d in (before, after))
     ids = sorted(i for i in B.keys() | A.keys() if isinstance(i, str) and B.get(i) != A.get(i) and i not in skip)
     proc = claude_process()
-    if not ids or not (session or proc):
+    if not ids or not (session or proc or landed):
         return
     try:
         import fcntl
         (root / JOURNAL).parent.mkdir(parents=True, exist_ok=True)
         with (root / JOURNAL).open('a+') as f:
             fcntl.flock(f, fcntl.LOCK_EX)
-            f.write(json.dumps({'session': session, 'proc': proc, 'ids': ids, 't': time.time(), **({'unsure': True} if unsure else {})})
+            f.write(json.dumps({'session': session, 'proc': proc, 'ids': ids, 't': time.time(), **({'unsure': True} if unsure else {}),
+                                **({'landed': {i: digest(A.get(i)) for i in ids}} if landed else {})})
                     + '\n')
             if f.tell() > PRUNE:
                 f.seek(0)
@@ -144,9 +202,9 @@ def journal(root, before, after, session, skip=(), unsure=False):
         pass
 
 
-def journaled_since(root, since, session):
+def journaled_since(root, since, session, now={}):
     """The ids that other Claude Code processes (or, for a line without one, other sessions) journaled at or after the
-    time since: shell.py leaves them out of what a Bash command changed meanwhile."""
+    time since, and those a landing changed then whose digest() in `now` is still the landing's: shell.py leaves them out of what a Bash command changed meanwhile."""
     proc, out = claude_process(), set()
     try:
         import fcntl
@@ -159,7 +217,9 @@ def journaled_since(root, since, session):
         try:
             d = json.loads(l)
             other = d['proc'] != proc if d.get('proc') and proc else d.get('session') != session
-            out |= set(d['ids']) if d.get('t', 0) >= since and other else set()
+            if d.get('t', 0) >= since:
+                left = d.get('landed')
+                out |= {i for i in d['ids'] if now.get(i) == left[i]} if left else set(d['ids']) if other else set()
         except (ValueError, KeyError, TypeError):
             continue
     return out
@@ -1419,6 +1479,8 @@ def main():
     m.add_argument('--before')
     m.add_argument('--after')
     a = ap.parse_args()
+    if a.cmd in ('set', 'follow-up', 'add', 'move') or a.cmd == 'doctor' and a.fix:
+        guard_save(ROOT)
     if a.cmd == 'show':
         print(show(ROOT, a.id))
         return 0
