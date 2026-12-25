@@ -2138,6 +2138,10 @@ def o_same(line, slug, new):
 
 
 class E2E(Base):
+    def scoped(self):
+        if not _00_memory_cap.available():  # its kills would count for the campaign's own cap
+            self.skipTest('SKIP: no systemd user scope for each mutant')
+
     def setUp(self):
         super().setUp()
         version = M.mewt_version()
@@ -2341,6 +2345,7 @@ class E2E(Base):
                       header=header, meta=meta, every=every)
 
     def test_e2e_sample(self):
+        self.scoped()
         # a Core full whole-file campaign with --sample 3 tests the shares of its classes (none high, 1 medium, 2 low; a class
         # short of its share passes the rest on) and says so in the Record
         header = '01-Core/05-toy.hpp'
@@ -2361,6 +2366,7 @@ class E2E(Base):
                   '0 untested.\n' in out, out=out)
 
     def test_e2e_runaway_alone(self):
+        self.scoped()
         # each test runs in its own scope capped at max(1024, 3 x baseline peak): the runaway mutant is caught alone,
         # the campaign scope sees no kill, and the concurrent shard's equivalent survivor (1LL + n >> 3) still survives
         header, tpath = '02-Data Structures/01-run.hpp', '96-Local Testing/02-Data Structures/01-run_tester.py'
@@ -2377,6 +2383,7 @@ class E2E(Base):
         self.eq(survivors, [('AOS', '+')], res={k: o['status'] for k, o in res.items()})
 
     def test_e2e_timeout_alone(self):
+        self.scoped()
         # LOOP on 2 shards, one mutant each: both time out in the concurrent quick pass (NR loops, BL sees NR's lock); alone,
         # NR times out again (caught by timeout through its per-mutant scope) and BL passes, escalates and survives
         header, tpath = '02-Data Structures/01-loop.hpp', '96-Local Testing/02-Data Structures/01-loop_tester.py'

@@ -1813,6 +1813,8 @@ class Focus(Base):
                 self.eq((ok, detail), (False, f'not in {ext}; install: mkdir -p {shlex.quote(str(ext))} && ln -sfn {shlex.quote(src)} '
                                               f'{shlex.quote(str(ext / folder))}, then run Developer: Restart Extension Host, and on the first click allow VS Code to let the extension open the URI, with Do not ask me again'))
                 shutil.rmtree(ext)
+                if not Path(src).is_dir():
+                    self.skipTest('SKIP: the main checkout is hidden here (/merge-pr sandbox); its extension is not installed')
                 cmd = detail.split('; install: ', 1)[1].rsplit(', then run ', 1)[0]
                 self.eq(REAL_RUN(['sh', '-c', cmd], capture_output=True, text=True).returncode, 0, cmd=cmd)
                 self.eq(os.path.realpath(ext / folder), os.path.realpath(src))

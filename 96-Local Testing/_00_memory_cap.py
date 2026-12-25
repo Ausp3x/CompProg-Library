@@ -410,6 +410,7 @@ def capped_run(command, mode, source, label, peaks=None, limit=0, builds=None):
     bound = dict(preexec_fn=parent_death(signal.SIGUSR2)) if scope else {}
     if mode in ('full', 'stress') and os.environ.get('CP_TEST_PREFLIGHT', '1') != '0':
         quick, env = list(command), dict(base, CP_MEMORY_CAPPED=mark(PREFLIGHT_MB), CP_TEST_MODE='quick', **later(PREFLIGHT_MB, ''))  # its smaller need is not recorded
+        env.pop('CP_PASS_SKIPS', None)  # nor what quick mode leaves out: the run after it does that (_00_records.py)
         if source == 'argv':
             quick = ['quick' if i and is_mode_flag(command[i - 1]) and '=' not in command[i - 1]
                      else command[i].split('=', 1)[0] + '=quick' if is_mode_flag(a) and '=' in a else a

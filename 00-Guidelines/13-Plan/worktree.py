@@ -22,7 +22,8 @@ Usage: worktree.py [PATH] [--sync | --finish] [--integration] [--remove]
                  Notes other worktrees whose uncommitted edits touch the
                  files this branch changes.
   --integration  also run the integration build after a sync.
-  --remove       remove the worktree and delete its branch once it is DONE.
+  --remove       remove the worktree and delete its branch once it is DONE;
+                 its recorded passes move to the main checkout.
   --finish       --sync, then fast-forward master (the main checkout must have
                  master checked out), then --remove. When the sync rebased the
                  branch, it stops before the fast-forward: the landing checks
@@ -316,7 +317,18 @@ def sync(path, facts, integration):
     return len(facts['behind'])
 
 
+def keep_passes(path, main_root):
+    """Keep the recorded passes of a worktree about to be removed in the main checkout (_00_records.keep()); not a pull
+    request's, whose code is not trusted, nor beside a tree without the library's tests."""
+    tests = Path(__file__).resolve().parents[2] / '96-Local Testing'
+    if (tests / '_00_records.py').is_file() and not re.fullmatch(r'PR\d+', path.name):
+        sys.path.insert(0, str(tests))
+        import _00_records
+        _00_records.keep(path, main_root)
+
+
 def remove(path, main_root, facts):
+    keep_passes(path, main_root)
     git('worktree', 'unlock', str(path), cwd=main_root, check=False)
     removal = git('worktree', 'remove', str(path), cwd=main_root, check=False)
     if removal.returncode and facts['ignored']:

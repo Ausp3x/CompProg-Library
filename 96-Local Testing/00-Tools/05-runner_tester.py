@@ -2,7 +2,8 @@
 """Checks for the parallel suite runner 01-run.py, the build pool parallel() of 02-integration.py, the signal
 forwarding of _00_memory_cap.supervise() and the memory admission gate _00_memory_gate.py (SUP33), with
 the builds, reads and result cache of _00_cpp_test_runner.py and _00_contest_runner.py and the tool testers' command line
-_00_tool_tests.py (-k, the mode's choice, the verdict and its exit status -> test_tool_tests).
+_00_tool_tests.py (-k, the mode's choice, the verdict and its exit status -> test_tool_tests). ensure() records its runs through
+_00_records.py (itself: 21-checks_tester.py); no test here that stubs supervise() on a real script may leave a record.
 
 Fake suites are tiny Python scripts that sleep fractions of a second and record in a shared fixture directory (RT_DIR)
 their start and end instants (time.monotonic, system-wide), pid, mode, seed and environment, holding a 'busy' marker
@@ -1399,10 +1400,13 @@ else:
         self.assertLess(float(fields['run'].rstrip('s')), 0.5, 'the nested build is not run time')
         self.assertGreater(float(fields['run'].rstrip('s')), 0.15)
 
+    @contextlib.contextmanager
     def real_cache(self):
         if not shutil.which('ccache'):
             self.skipTest('SKIP ccache not installed')
-        return patch.dict(os.environ, {'CCACHE_DIR': str(self.root / 'cache'), 'CCACHE_MAXSIZE': '200M'})
+        with patch.dict(os.environ, {'CCACHE_DIR': str(self.root / 'cache'), 'CCACHE_MAXSIZE': '200M'}):
+            os.environ.pop('CCACHE_DISABLE', None)  # set by /merge-pr's sandbox; this cache is the test's own
+            yield
 
     def hits(self):
         out = subprocess.run(['ccache', '--print-stats'], capture_output=True, text=True).stdout
@@ -2568,8 +2572,8 @@ class Gate(Base):
         but no pre-flight, since every mode runs the same checks (user decision 2026-11-24), and as 01-run.py's child
         records its peak, here in a temporary .run-stats.json (CP_RUN_STATS), never the real one."""
         main, calls = LT / rel, []
-        with patch.dict(os.environ), patch.object(sys.modules['__main__'], '__file__', str(main)), \
-                patch.object(_00_memory_cap, 'supervise', lambda *a, builds: calls.append(a[1:3]) or 0):
+        with patch.dict(os.environ), patch.object(sys.modules['__main__'], '__file__', str(main)), patch.object(_00_memory_cap, 'passes', lambda: None), \
+                patch.object(_00_memory_cap, 'supervise', lambda *a, builds: calls.append(a[1:3]) or 0):  # nothing runs, so nothing is recorded
             os.environ.pop('CP_MEMORY_CAPPED', None)
             for env, argv in (('full', []), ('stress', []), (None, []), ('full', ['--mode', 'quick']), ('quick', ['--mode=stress'])):
                 os.environ.pop('CP_TEST_MODE', None)
@@ -2585,6 +2589,7 @@ class Gate(Base):
         usage = subprocess.run([sys.executable, str(main), '--help'], env=env, capture_output=True, text=True, timeout=60)
         self.assertEqual(usage.returncode, 0, usage.stderr)
         self.assertIn('(default stress)', ' '.join(usage.stdout.split()), 'the tester defaults to CP_TEST_MODE')
+        if not _00_memory_cap.available(): self.skipTest('SKIP: no systemd user scope for the real run; its command line passed')
         env.pop('CP_MEMORY_CAPPED')
         with tempfile.TemporaryDirectory() as tmp:
             stats = Path(tmp) / 'stats.json'
@@ -3345,7 +3350,7 @@ with tempfile.TemporaryDirectory() as d:
             with patch.dict(os.environ, {'CXX': 'g++-14'}), patch.object(sys.modules['__main__'], '__file__', str(main)), \
                     patch.object(sys, 'argv', [str(main), *argv]), patch.object(GATE, 'stats', lambda k: (seen.get(k, 0), 0)), \
                     patch.object(_00_memory_cap, 'supervise', lambda *a, builds: calls.append(a[4:6]) or 0), patch.object(_00_memory_cap, 'MAIN_MB', 8192), \
-                    patch.object(_00_memory_cap, 'available', lambda: scopes):
+                    patch.object(_00_memory_cap, 'available', lambda: scopes), patch.object(_00_memory_cap, 'passes', lambda: None):  # nothing runs or is recorded
                 os.environ.pop('CP_MEMORY_CAPPED', None)
                 with self.assertRaises(SystemExit):
                     _00_memory_cap.ensure(variant=module.variant, **kw)

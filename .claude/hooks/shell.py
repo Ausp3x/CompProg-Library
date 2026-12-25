@@ -691,24 +691,27 @@ def submits(command):
 
 
 QUIET = {'cd', 'pushd', 'popd', 'ls', 'echo', 'printf', 'cat', 'head', 'tail', 'grep', 'rg', 'true', 'test', '[', 'date', 'export', 'set', 'sleep'}  # change no file a check reads
+WRITES = {'>', '>>', '>|', '&>', '&>>', '<>', '>&'}  # redirections that may (repeats())
 
 
 def repeats(command, cwd):
     """Why a test or check that command runs need not run (refusal() of _00_records.py), or ''. One whose folder, arguments or
-    environment the text leaves open (a cd before a relative path, a variable, a glob, an exported setting) runs, and so
-    does one after a command that may change a file or pass a chosen test (none of QUIET), and every one when the records cannot be read."""
+    environment the text leaves open (a cd before a relative path, input without its folder, a variable, a glob, an exported
+    setting) runs, and so does one after a command that may change a file or pass a chosen test (none of QUIET, or one that
+    writes to a file), and every one when the records cannot be read."""
     if not re.search(r'_tester\.py|0[237]-(?:integration|consistency|checks)\.py', command):
         return ''
-    moved, changed, setting = False, False, re.compile(r'(CXX|CP_(?:TEST|COMPARE)_\w+)=(.*)', re.S)
+    moved, changed, setting = not cwd, False, re.compile(r'(CXX|CP_(?:TEST|COMPARE)_\w+)=(.*)', re.S)
     try:
         sys.path.insert(0, str(ROOT / '96-Local Testing'))
         import _00_records as records
         named = {m for m in re.findall(r'\b(CXX|CP_(?:TEST|COMPARE)_\w+)=', command) if m not in records.SAME}
         for ws, i, w in commands(command):
             moved = moved or w in ('cd', 'pushd', 'popd')
-            if changed:
-                break
             at = target(ws, i)
+            start = next((k + 1 for k in range(at - 1, -1, -1) if separator(ws[k])), 0)
+            if changed or any(isinstance(ws[k], Op) and ws[k] in WRITES and ws[k + 1] != '/dev/null' and not (ws[k] == '>&' and re.fullmatch(r'\d+|-', ws[k + 1])) for k in range(start)):
+                break
             changed = at < len(ws) and not separator(ws[at]) and program(ws[at]) not in QUIET
             i = script(ws, at)
             if i >= len(ws) or i > at and program(ws[at]) not in ('python', 'python3'):  # another interpreter is another check
@@ -716,10 +719,9 @@ def repeats(command, cwd):
             end = next((k for k in range(i, len(ws)) if separator(ws[k]) or isinstance(ws[k], Op)), len(ws))
             name, *argv = ws[i:end] or ['']
             argv = argv[:-1] if end < len(ws) and argv and argv[-1].isdigit() and ws[end] in REDIRECT else argv  # the 2 of `2>&1`
-            path = Path(cwd or ROOT, name)
+            path = Path(cwd or '', name)
             if moved and not Path(name).is_absolute() or any(re.search(r'[$`*?\[]', x) for x in (name, *argv)) or not path.is_file():
                 continue
-            start = next((k + 1 for k in range(at - 1, -1, -1) if separator(ws[k])), 0)
             env = dict(m.groups() for x in ws[start:at] if (m := setting.fullmatch(x)))
             if named <= env.keys() and (path := path.resolve()).is_relative_to(ROOT) and not any('$' in v or '`' in v for v in env.values()):
                 if why := records.refusal(ROOT, path.relative_to(ROOT).as_posix(), argv, os.environ | env):

@@ -404,6 +404,11 @@ def land(root, changed, logs, jobs, only='', again=False, dry=False):
     return ok and (bool(only) or landed(root, changed))
 
 
+def unknown(root, paths):
+    """The paths that are no file and never were one in git's history (a deleted file lands too)."""
+    return [p for p in paths if not (root / p).is_file() and not subprocess.run(['git', 'log', '-1', '--format=%H', '--', p], cwd=root, capture_output=True, text=True).stdout]
+
+
 def landed(root, changed, rev=None):
     """--landed: name each landing stage without a record on the files that land (at the commit rev) and each changed tool no tester names; True when there is none."""
     import plan
@@ -415,8 +420,9 @@ def landed(root, changed, rev=None):
     print(''.join(f'NOTE {name} passed, but for: {x}\n' for name, r in found.items() if r for x in r['skips'])
           + ''.join(f'NOTE {x} has no tester: nothing ran for it\n' for x in dict.fromkeys(header_of(x) for x in changed_headers(root, changed) if contest(x)) if not any(t.endswith('_tester.py') for t in plan.tests_for(root, x))), end='')
     print(''.join(f'MISSING {name}: no recorded pass on the files that land\n' for name in missing) + ''.join(f'{UNNAMED} {x}\n' for x in unnamed), end='')
+    given = '' if {*changed} == {*changed_files(root)} else ' --changed ' + shlex.join(changed)  # files master already has
     if missing or unnamed:
-        print(f'FAIL landing run: {len(missing)} of {len(needed)} stages missing' + (f"; run python3 '{TESTS}07-checks.py' --landing (05-testing.md, Landing Run)" if missing else ''), flush=True)
+        print(f'FAIL landing run: {len(missing)} of {len(needed)} stages missing' + (f"; run python3 '{TESTS}07-checks.py' --landing{given} (05-testing.md, Landing Run)" if missing else ''), flush=True)
     else:
         print(f'PASS landing run: {len(needed)} stages passed on the files that land', flush=True)
     return not missing and not unnamed
@@ -871,10 +877,16 @@ def main(argv=None, started=None):
     if a.jobs < 1:
         p.error('--jobs must be at least 1')
     if a.coverage:
-        return Coverage(ROOT, a.coverage, (a.logs or Path.home() / '.cache/cp-checks/coverage').resolve()).run()
+        coverage = Coverage(ROOT, a.coverage, (a.logs or Path.home() / '.cache/cp-checks/coverage').resolve())
+        code = coverage.run()
+        if started:
+            _00_records.noted('\n'.join(coverage.lines) + '\n', started['skips'].append)
+        return code
     if a.landing or a.landed:
         if a.landing and a.landed or a.key or a.headers or a.all or a.also or a.landed and (a.only or a.list or a.again):
             p.error('--landing takes --changed, --only, --list, --again, --jobs and --logs, --landed only --changed')
+        if bad := unknown(ROOT, a.changed or ()):
+            p.error(f'--changed: neither a file nor one git ever tracked: {", ".join(bad)}')
         files = a.changed or changed_files(ROOT)
         if a.landed:
             return int(not landed(ROOT, files, 'HEAD'))

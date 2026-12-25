@@ -6,8 +6,8 @@ advice for a contributor's worktree.
 The real repository is only read. Synthetic repositories live in per-test temporary directories: under /tmp, except
 those whose worktree is sandboxed (Sandbox, Gates), which live under /var/tmp beside the gates' scratch directories
 (test_sandbox_worktree_under_tmp checks that a worktree under /tmp works too). A
-synthetic main checkout holds copies of plan.py, worktree.py, merge_pr.py, _00_memory_cap.py, _00_memory_gate.py, _00_inputs.py and _00_records.py at their repository
-paths (merge_pr.py computes ROOT from its own path), a stub 03-consistency.py printing {"errors": []}, and either the
+synthetic main checkout holds copies of plan.py, worktree.py, merge_pr.py, _00_memory_cap.py, _00_memory_gate.py, _00_inputs.py, _00_records.py
+and _00_leftovers.py at their repository paths (merge_pr.py computes ROOT from its own path), a stub 03-consistency.py printing {"errors": []}, and either the
 real plan (packages.json, 01-prompts.md) or a mini plan (packages C01, DS01 and SUP17 to SUP19 with every field `plan.py
 check` requires) on which the real `plan.py check` and `doctor` pass (two inventories, a stub 98-Team
 Notebook/05-dependencies.py and 01-run.py). Gate stubs (02-integration.py,
@@ -192,6 +192,7 @@ CAP_REL = '96-Local Testing/_00_memory_cap.py'
 GATE_REL = '96-Local Testing/_00_memory_gate.py'  # _00_memory_cap.py imports it from its folder (SUP33)
 INPUTS_REL = '96-Local Testing/_00_inputs.py'
 RECORDS_REL = '96-Local Testing/_00_records.py'
+LEFTOVERS_REL = '96-Local Testing/_00_leftovers.py'
 MODE, SEED, ROUNDS = 'full', 42, 20
 REPO = 'Ausp3x/CompProg-Library'
 WHITELIST = ('PATH', 'HOME', 'USER', 'LANG', 'LC_ALL', 'TERM', 'XDG_RUNTIME_DIR', 'DBUS_SESSION_BUS_ADDRESS')
@@ -731,7 +732,7 @@ def commit(root, msg):
 def make_repo(dst, real=False):
     """A main checkout on master with one commit: copies of the scripts, the real or the mini plan, rendered."""
     dst.mkdir(parents=True)
-    for rel in (PLAN_REL + '/plan.py', PLAN_REL + '/worktree.py', MERGE_REL, CAP_REL, GATE_REL, INPUTS_REL, RECORDS_REL, '.claude/hooks/harness.py',
+    for rel in (PLAN_REL + '/plan.py', PLAN_REL + '/worktree.py', MERGE_REL, CAP_REL, GATE_REL, INPUTS_REL, RECORDS_REL, LEFTOVERS_REL, '.claude/hooks/harness.py',
                 '.claude/skills/finish/land.py'):
         (dst / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(ROOT / rel, dst / rel)
@@ -1805,8 +1806,18 @@ class Sync(Base):
         self.assertIn('master not fast-forwarded: the landing run is not complete on the files that land:\nMISSING x full g++', r.stderr)
         self.assertEqual(git(self.main, 'rev-parse', 'master'), master)
         (self.tmp / 'passed').touch()
+        store = '.claude/hooks/.state/passes/'
+        made = lambda when: json.dumps(dict(script='t', args=[], env={}, ok=True, skips=[], files={}, tree=None, tools={}, time=when, format=1))
+        for place, name, text in ((self.wt, 'new', made(5)), (self.wt, 'both', made(5)), (self.main, 'both', made(9)), (self.wt, 'older', made(5)), (self.main, 'older', made(1)), (self.wt, 'bad', '{')):
+            (place / store).mkdir(parents=True, exist_ok=True)
+            (place / f'{store}{name}.json').write_text(text)
+        exclude = Path(git(self.main, 'rev-parse', '--path-format=absolute', '--git-path', 'info/exclude'))
+        exclude.parent.mkdir(exist_ok=True)
+        with exclude.open('a') as f:
+            f.write('.claude/hooks/.state/\n')
         r = finish(self.wt)
         self.assertEqual((r.returncode, git(self.main, 'rev-parse', 'master')), (0, tip), self.info(stdout=r.stdout, stderr=r.stderr))
+        self.assertEqual({p.stem: json.loads(p.read_text())['time'] for p in (self.main / store).glob('*.json')}, {'new': 5, 'both': 9, 'older': 5}, 'the removed worktree\'s passes, the newer of two')
         (self.tmp / 'passed').unlink()
         wt = add_worktree(self.main, 'PR7', 'feature')
         write(wt, 'more.txt', 'm\n')
@@ -1819,7 +1830,10 @@ class Sync(Base):
             self.assertEqual((r.returncode, git(self.main, 'rev-parse', 'master')), (1, tip), text)
             self.assertIn('the gates have not passed on this head: run `merge_pr.py gates 7`', r.stderr, text)
         record.write_text('{"passed": true, "tested": "%s"}' % head)
+        (wt / store).mkdir(parents=True)
+        (wt / store / 'pr.json').write_text(made(9))
         r = finish(wt)
+        self.assertFalse((self.main / store / 'pr.json').exists(), 'a pull request vouches for nothing')
         self.assertEqual((r.returncode, git(self.main, 'rev-parse', 'master')), (0, head), 'its code is never run: ' + self.info(stdout=r.stdout, stderr=r.stderr))
 
     def test_finish_after_rebase(self):
@@ -2950,6 +2964,7 @@ except OSError as e:
 r['wt_write'] = attempt(lambda: put(os.path.join(os.getcwd(), a['marker'])))
 r['wt_read'] = open(a['marker']).read() if os.path.exists(a['marker']) else None
 r['tmp_write'] = attempt(lambda: put('/tmp/' + a['marker']))
+r['var_tmp'] = (attempt(lambda: put('/var/tmp/' + a['marker'])), os.path.exists(a['host']))
 r['git'] = subprocess.run(['git', 'rev-parse', 'HEAD'], capture_output=True, text=True).stdout.strip()
 cg = open('/proc/self/cgroup').read().split('::', 1)[1].strip()
 r['memory_max'] = open('/sys/fs/cgroup' + cg + '/memory.max').read().strip()
@@ -2997,8 +3012,9 @@ class Sandbox(Base):
                   if os.path.lexists(p) and not any(k == p or k.startswith(p + '/') for k in keep)]
         marker = f'merge-probe-{os.getpid()}-{time.monotonic_ns()}'
         common = git(self.wt, 'rev-parse', '--path-format=absolute', '--git-common-dir')
-        outside = self.tmp / 'outside.txt'
-        args = {'outside': str(outside), 'common': common, 'hidden': hidden, 'kept': keep, 'home': home, 'marker': marker}
+        outside, host = Path('/etc', marker), self.tmp / 'host.txt'
+        host.write_text('x')
+        args = {'outside': str(outside), 'host': str(host), 'common': common, 'hidden': hidden, 'kept': keep, 'home': home, 'marker': marker}
         expected_env = {k: os.environ[k] for k in WHITELIST if k in os.environ and k not in UNSET} | {'TMPDIR': '/tmp', 'CCACHE_DISABLE': '1', 'CP_MEMORY_CAPPED': '256'}
         code, log = self.sandboxed([sys.executable, '-c', PROBE, json.dumps(args)])
         info = self.info(log=log)
@@ -3020,7 +3036,8 @@ class Sandbox(Base):
         self.assertEqual((r['wt_write'], r['wt_read']), ('ok', 'x'), info)
         self.assertFalse((self.wt / marker).exists(), f'{info} a write in the worktree reached the host')
         self.assertEqual((r['tmp_write'], r['tmp_before']), ('ok', []), info)
-        self.assertFalse(Path('/tmp', marker).exists(), info)
+        self.assertEqual(r['var_tmp'], ['ok', False], f'{info} /var/tmp is private too')
+        self.assertFalse(Path('/tmp', marker).exists() or Path('/var/tmp', marker).exists(), info)
         self.assertEqual(glob.glob(f'/var/tmp/merge-pr-*/{marker}'), [], info)
         self.assertEqual(r['cwd'], str(self.wt), info)
         self.assertLessEqual(r['pid'], 4, f'{info} no PID namespace')
@@ -3138,7 +3155,7 @@ printf '{g}dir: .evil\\n' > .{g}
 
     def test_sandbox_hidden(self):
         """Inside, another worktree's git directory is hidden (common/worktrees lists only the own one), the own git directory
-        is readable but not writable, and /mnt, /media and /srv are empty."""
+        is readable but not writable, the other worktree (under the host's /var/tmp) is hidden, and /mnt, /media and /srv are empty."""
         other = add_worktree(self.repo, 'OTHER', 'other')
         common = Path(git(self.wt, 'rev-parse', '--path-format=absolute', '--git-common-dir'))
         own, theirs = git(self.wt, 'rev-parse', '--absolute-git-dir'), git(other, 'rev-parse', '--absolute-git-dir')
@@ -3155,7 +3172,7 @@ printf '{g}dir: .evil\\n' > .{g}
         self.assertEqual(code, 0, info)
         r = json.loads(next(l for l in log.splitlines() if l.startswith('HIDDEN '))[7:])
         self.assertEqual(r, {'listing': ['PR7'], 'theirs': False, 'own_head': (Path(own) / 'HEAD').read_text(), 'own_write': errno.EROFS,
-                             'theirs_wt': True, 'mounts': {d: [] for d in mounts}}, info)
+                             'theirs_wt': False, 'mounts': {d: [] for d in mounts}}, info)
         self.assertTrue(os.path.isdir(theirs) and not (Path(own) / 'x').exists(), info)
 
     def test_sandbox_memory_kill(self):
@@ -3529,6 +3546,10 @@ class Gates(Base):
             git(self.wt, 'reset', '-q', '--hard', head)
             core = MP.slow_gates(self.wt, d, headers, True)
             self.assertEqual((list(core)[-1], core['integration sanitizers'][0][2:]), ('integration sanitizers', ['--sanitizers']))
+            doc, line = f'{ds}/Docs/05-x.md', 'Coverage run (2026-12-24, header blob `0123456789ab`)\n- Lines never reached: line {} (an assertion of the domain).\n'
+            at = [commit(self.wt, write(self.wt, doc, text) or str(k)) for k, text in enumerate((line.format(5), line.format(5) + '\nMore.\n', line.format(6)))]
+            a, b, c = (MP.covered(x, [f'{ds}/05-x.hpp'], self.wt) for x in at)
+            self.assertEqual((a == b, a == c, a[1][0]['header'][1]), (True, False, {5}), 'the lines a document excuses decide what quick coverage leaves')
         seen = MP.versions()
         self.assertRegex(seen['g++'], r'\d+\.\d+')
         self.assertTrue(re.fullmatch(r'[0-9a-f]{40}', seen['merge_pr.py']) and re.fullmatch(r'[0-9a-f]{40}', seen['_00_inputs.py']), seen)
@@ -3797,6 +3818,11 @@ class Gates(Base):
         info = self.info(stdout=r.stdout, stderr=r.stderr)
         self.assertEqual(r.returncode, 1, info)
         self.assertIn('FAIL 09-Contest Testing/78-new.py: no tool tester names this changed script in its docstring (05-testing.md, Package Checks)', r.stdout.splitlines(), info)
+        short = self.tmp / 'short.py'  # what land runs after master moved
+        short.write_text(f'import sys\nsys.path.insert(0, {str((self.main / MERGE_REL).parent)!r})\nimport merge_pr\nraise SystemExit(merge_pr.gates(7, short=True))\n')
+        r = self.mp(script=short)
+        self.assertEqual(r.returncode, 1, r.stderr)
+        self.assertIn('NEEDED 09-Contest Testing/78-new.py: no tool tester names this changed script\n', r.stdout)
 
     MASTER_HEADERS = {'02-Data Structures/05-x.hpp': '#pragma once\n', '04-Graphs/03-gone.hpp': '#pragma once\n',
                       '02-Data Structures/998-basic.hpp': '#pragma once\n', '05-Mathematics/02-kept.hpp': '#pragma once\n',
@@ -3988,6 +4014,7 @@ class Gates(Base):
             own = own_of.get(package, set())
             targets = own | {p for p in changed if o_header(p)}
             found = set().union(*(o_tests(self.wt, t) for t in targets)) | set(changed)
+            found.add(X_TESTER)  # 01-x_helper.cpp is one of its files
             want = sorted(t for t in found if t.startswith('96-Local Testing/') and t.endswith('_tester.py') and (self.wt / t).is_file())
             with patch.dict(os.environ, ISOLATED, clear=True), patch.object(MP, 'ROOT', self.main):
                 got, deleted = MP.suites(self.wt, {'package': package})
@@ -4000,7 +4027,7 @@ class Gates(Base):
             self.assertIn('96-Local Testing/07-Strings/_04_t_tester.py', got)
             self.assertNotIn('96-Local Testing/06-Miscellaneous/02-q_tester.py', got)
             self.assertNotIn('96-Local Testing/05-Mathematics/01-gone_tester.py', got)
-            self.assertEqual(X_TESTER in got, package == 'C01', package)
+            self.assertIn(X_TESTER, got, 'its C++ file changed')
         tool, tester = '09-Contest Testing/77-tool.py', '96-Local Testing/00-Tools/77-tool_tester.py'
         write(self.main, tool, 'x = 1\n')
         write(self.main, tester, '"""Checks for 77-tool.py."""\n')

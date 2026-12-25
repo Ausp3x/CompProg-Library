@@ -12334,16 +12334,7 @@
         "96-Local Testing/Docs/00-parallel.md",
         "00-Guidelines/13-Plan/Docs/00-harness-review.md"
       ],
-      "note": "",
-      "followups": [
-        "Landing run for contest headers 02-07: the repeated final checks keep stress on g++ and quick on g++-14; full mode on g++ and g++-14 and the quick runs of other testers that include a changed header run once, after the last rebase, on the exact tree that lands; the tool records the pass with its file hashes, and worktree.py --finish and land.py refuse without a matching record; 05-extraction.py testers stays in every final check (plan: .claude/pause/testing-audit/plan.md of the main checkout; user decisions 2026-12-24)",
-        "Coverage runs its testers in quick mode first and in full mode only when something besides an assertion's failure stays unreached, with the plan's three corrections (reasons already listed in the header's document, UNEMITTED bodies, operands inside an assertion); measure two Core headers before applying it to them, else leave them as they are (plan: .claude/pause/testing-audit/plan.md of the main checkout; user decisions 2026-12-24)",
-        "Tool testers: while a tool is edited only the tests of the changed part run, then the whole tester once at the end with a recorded pass; give every tool tester a way to run chosen tests; name each of the 24 tool scripts no tester's docstring names in the tester that covers it, and report a changed tool that no tester names (plan: .claude/pause/testing-audit/plan.md of the main checkout; user decisions 2026-12-24)",
-        "Hooks refuse three commands a session types: repeating an unchanged check that passed, the bare validator on a tree the hook has just passed, and a whole tool tester after each edit; --again forces a rerun, and tools, CI, the commit hook and /merge-pr always run for real (plan: .claude/pause/testing-audit/plan.md of the main checkout; user decisions 2026-12-24)",
-        "harness.py: the notice 'client newer than audited' shows once per version and clone; the other notices stay as they are (plan: .claude/pause/testing-audit/plan.md of the main checkout; user decisions 2026-12-24)",
-        "07-checks.py does not know the rule of 05-testing.md (Coverage, user decision 2026-12-24) that a header which differs from master only in `class` written as `typename` needs no coverage run once 06-compare.py same prints identical: it still starts the coverage stage for such a header (next case: 01-Core/07-modint.hpp, SUP36).",
-        "Record the wall time of the whole final checks of C03 (63 stages, 7,022 s on 2026-12-13) at their next run and put it beside that figure in 96-Local Testing/Docs/00-parallel.md: SUP48 measured only the two longest stages, 07-modint in full mode and its coverage."
-      ]
+      "note": ""
     },
     {
       "id": "SUP47",

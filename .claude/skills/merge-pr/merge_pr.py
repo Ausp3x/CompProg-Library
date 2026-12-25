@@ -14,7 +14,7 @@ Usage: merge_pr.py files N | narrowing N | checkout N | gates N [--fresh] | run 
             then the pull request body, fenced as untrusted text. Reads the record `files` wrote; nothing runs.
   checkout  add the worktree .claude/worktrees/PR<N> on the head branch and rebase it with worktree.py --sync.
   gates     run the gates in that worktree, each in bwrap (system read-only, home and /run hidden, no network, the
-            worktree seen through a throwaway overlay, a private /tmp) inside a memory-capped systemd scope; logs in
+            worktree seen through a throwaway overlay, a private /tmp and /var/tmp) inside a memory-capped systemd scope; logs in
             .claude/merge-pr/<N>/. The short gates run every time: consistency, plan doctor (which fails only on a line
             master's own doctor does not report; 03-consistency.py runs `plan check`), the migration stage on the
             changed headers, the documents with an Overview that changed or belong to a changed header (09-overview.py
@@ -96,7 +96,7 @@ MAX_MB = 16384  # ceiling on a cap an entry point declares with ensure(mb=...)
 # the main checkout's code that gates and land run (imported here, or run by worktree.py --finish)
 TOOLS = ('.claude/skills/merge-pr/merge_pr.py', '00-Guidelines/13-Plan/plan.py', '00-Guidelines/13-Plan/worktree.py',
          '.claude/skills/finish/land.py', '96-Local Testing/_00_memory_cap.py', '96-Local Testing/_00_memory_gate.py',
-         '96-Local Testing/_00_inputs.py', '96-Local Testing/_00_records.py')
+         '96-Local Testing/_00_inputs.py', '96-Local Testing/_00_records.py', '96-Local Testing/_00_leftovers.py')
 
 
 def module(name, path):
@@ -110,6 +110,7 @@ plan = module('merge_plan', ROOT / '00-Guidelines/13-Plan/plan.py')
 cap = module('merge_memory_cap', ROOT / TESTS / '_00_memory_cap.py')
 inputs = module('merge_inputs', ROOT / TESTS / '_00_inputs.py')
 records = module('merge_records', ROOT / TESTS / '_00_records.py')
+leftovers = module('merge_leftovers', ROOT / TESTS / '_00_leftovers.py')
 # The fields of `gh pr view --json` that view can check, plan.py's and four more, each with the test of its value's shape.
 PR_FIELDS = plan.PR_FIELDS | dict.fromkeys(('state', 'baseRefName', 'headRefOid', 'body'), plan.TEXT)
 
@@ -436,7 +437,7 @@ def sync(wt, branch):
 def sandbox(cmd, wt, tmp):
     """cmd under bwrap: / read-only; /run, /mnt, /media, /srv and the home directory hidden, its PATH directories, the
     directory of the mewt that PATH links to, and the repository's git directory back read-only with the other worktrees' git directories hidden; no network, IPC,
-    PID or UTS sharing; the worktree through an overlay whose writes land in `tmp`/upper, and `tmp`/tmp as /tmp. So
+    PID or UTS sharing; the worktree through an overlay whose writes land in `tmp`/upper, and `tmp`/tmp and `tmp`/var-tmp as /tmp and /var/tmp. So
     nothing the command writes reaches the real worktree, where host code (the next --sync) would use it."""
     home = str(Path.home())
     common = git('rev-parse', '--path-format=absolute', '--git-common-dir', cwd=wt)
@@ -446,7 +447,7 @@ def sandbox(cmd, wt, tmp):
     if tool and str(Path(tool).resolve().parent).startswith(home + '/'):
         keep.append(str(Path(tool).resolve().parent))
     res = ['bwrap', '--ro-bind', '/', '/', '--dev', '/dev', '--proc', '/proc', '--tmpfs', '/run', '--tmpfs', home]
-    res += [x for d in HIDE if Path(d).is_dir() for x in ('--tmpfs', d)] + ['--bind', str(tmp / 'tmp'), '/tmp']
+    res += [x for d in HIDE if Path(d).is_dir() for x in ('--tmpfs', d)] + ['--bind', str(tmp / 'tmp'), '/tmp', '--bind', str(tmp / 'var-tmp'), '/var/tmp']
     for d in [*keep, common]:
         res += ['--ro-bind', d, d]
     res += ['--tmpfs', str(Path(common) / 'worktrees'), '--ro-bind', own, own] if Path(own).parent == Path(common) / 'worktrees' else []
@@ -471,7 +472,7 @@ def sandboxed(cmd, wt, mb, log=None, env=None):
         raise SystemExit('the gates need bwrap and memory-capped systemd user scopes (/setup-check)')
     tmp = Path(tempfile.mkdtemp(prefix='merge-pr-', dir='/var/tmp'))
     try:
-        for d in ('tmp', 'upper', 'work'):
+        for d in ('tmp', 'var-tmp', 'upper', 'work'):
             (tmp / d).mkdir()
         outer = cap.capped(sandbox(cmd, wt, tmp), mb)
         outer[outer.index('--'):outer.index('--')] = ['-p', 'TasksMax=4096']
@@ -505,14 +506,14 @@ def mb_of(wt, script):
 
 def suites(wt, st, base=None):
     """(suites, deleted): the testers of the package's targets in master's plan (the pull request cannot drop them by
-    editing its own), of every inventory target it changes, every tester it changes and every tool tester that names a tool
-    script it changes (_00_records.testers_of(); read as text), as they exist in the worktree;
+    editing its own), of every inventory target it changes, every tester it changes or whose C++ files or modules it changes (_00_inputs.edited())
+    and every tool tester that names a tool script it changes (_00_records.testers_of(); read as text), as they exist in the worktree;
     and the testers master has for the package's targets, or the pull request changes, that are missing from it. base:
     a checkout of master (default ROOT)."""
     base = base or ROOT
     own = set(next((p['targets'] for p in plan.load(base)['packages'] if p['id'] == st['package']), []))
     changed = git('diff', '--name-only', '--no-renames', '-z', 'master...HEAD', cwd=wt).split('\0')
-    found = {t for x in own | {p for p in changed if HEADER.fullmatch(p)} for t in plan.tests_for(wt, x)} | set(changed) | records.testers_of(wt, changed)[0].keys()
+    found = {t for x in own | {p for p in changed if HEADER.fullmatch(p)} for t in plan.tests_for(wt, x)} | set(changed) | inputs.edited(wt, changed) | records.testers_of(wt, changed)[0].keys()
     tester = lambda t: t.startswith(TESTS) and t.endswith('_tester.py')
     return (sorted(t for t in found if tester(t) and (wt / t).is_file()),
             sorted(t for t in {t for x in own for t in plan.tests_for(base, x)} | set(changed) if tester(t) and not (wt / t).is_file()))
@@ -572,9 +573,11 @@ def facts(rev, headers, wt):
 
 
 def covered(rev, headers, wt):
-    """The evidence lines by which 07-checks.py (printing_base, moved_base) lets a header's coverage run be skipped, at rev."""
+    """What the evidence decides of a header's checks at rev: the lines by which 07-checks.py (printing_base, moved_base) skips
+    its coverage run, and the lines the coverage passage excuses after quick mode (_00_leftovers.listed())."""
     docs = sorted({f'{h.split("/")[0]}/Docs/{Path(h).stem}.md' for h in headers})
-    return [l for d in docs for l in git('show', f'{rev}:{d}', cwd=wt, check=False).stdout.splitlines() if re.search('Coverage run|Machine code', l)]
+    texts = [git('show', f'{rev}:{d}', cwd=wt, check=False).stdout for d in docs]
+    return [l for t in texts for l in t.splitlines() if re.search('Coverage run|Machine code', l)], [leftovers.listed(t) for t in texts]
 
 
 def versions():
@@ -670,7 +673,8 @@ def gates(n, fresh=False, short=False):
     why = {k: stale(passed[k], g, head, tools, wt) if k in passed else 'not passed yet' for k, g in slow.items()}
     unnamed = records.testers_of(wt, changed)[1]
     if short and (any(why.values()) or deleted or unnamed):
-        print(''.join(f'NEEDED {k}: {w}\n' for k, w in why.items() if w), end='')
+        print(''.join(f'NEEDED {k}: {w}\n' for k, w in why.items() if w) + ''.join(f'NEEDED {t}: deleted, and its package needs it\n' for t in deleted)
+              + ''.join(f'NEEDED {p}: no tool tester names this changed script\n' for p in unnamed), end='')
         return 1
     review = sorted({*st.get('review', ()), *landed(st, slow, master, wt)})  # kept, so a stopped run's successor names them too
     st = {k: v for k, v in st.items() if k != 'suites'} | dict(tested=head, master=master, passed=False, review=review,

@@ -173,7 +173,7 @@ on commands) -> test_accepted_experiments; pre refuses .git/config,
 .git/hooks and worktree config paths in any case and with repeated slashes or /./, git config includes, a quoted hooks-path
 key and the GIT_CONFIG_* variables that hand git a setting -> test_pre_push. git commit -n in its spellings, and
 long texts of slashes, options and redirections -> test_guard_commit; pre refuses a check
-whose recorded pass still holds (user decision 2026-12-24) -> test_repeats.
+whose recorded pass still holds by _00_records.py, never after an edit on the same command line (user decision 2026-12-24) -> test_repeats.
 """
 import base64
 import contextlib
@@ -880,17 +880,18 @@ class Hooks(unittest.TestCase):
         run(t, '--mode', 'quick', CXX='g++-14')
 
         def reason(command, cwd=None, tool_name='Bash'):
-            payload = {'session_id': 's', 'tool_use_id': 'toolu_p', 'tool_name': tool_name, 'cwd': str(cwd or self.repo), 'tool_input': {'command': command}}
+            payload = {'session_id': 's', 'tool_use_id': 'toolu_p', 'tool_name': tool_name, 'cwd': str(self.repo if cwd is None else cwd), 'tool_input': {'command': command}}
             out = (self.hook('shell.py', 'pre', payload=payload) or {}).get('hookSpecificOutput', {})
             return out.get('permissionDecisionReason', '')
         q, full = f"'{t}'", f"python3 '{t}' --mode full"
         for command in (full, f'python3 -u {q} --mode full > log 2>&1', f"timeout 600 python3 '{self.repo / t}' --mode full | tail", f'ls; {full} && echo ok', f'({full})',
-                        f'cd x; python3 \'{self.repo / t}\' --mode full', f'CXX=g++-14 python3 {q} --mode quick', f'env CXX=g++-14 timeout 9 python3 {q} --mode quick',
+                        f'cd x; python3 \'{self.repo / t}\' --mode full', f'cat {q} 2>/dev/null >&2; {full}', f'CXX=g++-14 python3 {q} --mode quick', f'env CXX=g++-14 timeout 9 python3 {q} --mode quick',
                         f'export CP_TEST_PREFLIGHT=0; {full}', f'if true; then {full}; fi', f'date; cat {q} | head -3 && {full}'):
             self.assertRegex(reason(command), r"^001-a_tester\.py: This command passed at \d\d:\d\d and nothing it reads changed since: .*--again", command)
         self.assertTrue(reason("python3 '02-D/001-a_tester.py' --mode full", self.repo / '96-Local Testing'), 'from the folder it runs in')
         self.assertTrue(reason(full, tool_name='Monitor'))
-        for before in (f"sed -i 's/1/2/' {q} &&", 'git rebase master &&', "python3 '00-Guidelines/13-Plan/plan.py' render;", f'python3 {q} -k New &&', 'make x\n', './edit &&'):
+        self.assertEqual(reason(full, cwd=''), '', 'input without its folder: a relative path may mean another checkout')
+        for before in (f"sed -i 's/1/2/' {q} &&", 'git rebase master &&', "python3 '00-Guidelines/13-Plan/plan.py' render;", f'python3 {q} -k New &&', 'make x\n', './edit &&', f'echo x >> {q} &&', f"cat > {q} <<'E'\nx\nE\n", f'(echo x; date) &> {q};', f'> {q}\n'):
             self.assertEqual(reason(f'{before} {full}'), '', f'{before}: what it reads may change first')
         for command in (f'{full} --again', f'python3 {q}', f'python3 {q} --mode quick', f'CXX=g++-14 {full}', f'export CXX=g++-14; {full}', f'export CP_TEST_FIRST=1\n{full}',
                         f'cd x && {full}', f'python3 {q} --mode $m', f'CXX=$c {full}', f'python3 "$d/001-a_tester.py" --mode full', f'echo "{full}"', f'cat {q}', f'{full} --seed 2', f'pypy3 {q} --mode full',

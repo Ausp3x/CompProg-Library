@@ -715,7 +715,8 @@ class Checks(unittest.TestCase):
         missing = lambda text: [l.split(':')[0].removeprefix('MISSING ') for l in text.splitlines() if l.startswith('MISSING ')]
         ok, text = tool('landed', changed)
         self.assertEqual((ok, missing(text)), (False, stages), text)
-        self.assertIn('FAIL landing run: 4 of 4 stages missing; run python3', text)
+        self.assertIn("FAIL landing run: 4 of 4 stages missing; run python3 '96-Local Testing/07-checks.py' --landing (05", text)
+        self.assertIn("stages missing; run python3 '96-Local Testing/07-checks.py' --landing --changed '02-Data Structures/002-w.hpp' (05", tool('landed', [h])[1], 'files other than the changes against master')
         ok, text = tool('land', changed, logs, 2, only='g\\+\\+$')
         self.assertTrue(ok, text)
         self.assertEqual(missing(tool('landed', changed)[1]), stages[1:], '--only ran one of them')
@@ -731,6 +732,8 @@ class Checks(unittest.TestCase):
         self.assertEqual(missing(tool('landed', changed)[1]), stages[:2], 'but --landing would run its readers again')
         git('commit', '-q', '-am', 'a later edit')
         self.assertEqual(missing(tool('landed', changed, 'HEAD')[1]), stages[:2])
+        git('rm', '-q', T + '02-Data Structures/002-w_tester.cpp')
+        self.assertEqual(CHECKS.unknown(self.root, [h, T + '02-Data Structures/002-w_tester.cpp', 'no/such.hpp']), ['no/such.hpp'], 'a deleted file lands too')
         git('reset', '-q', '--hard', 'HEAD^')
         (self.root / 'other').mkdir()
         store = self.root / CHECKS._00_records.STORE
@@ -853,8 +856,11 @@ class Checks(unittest.TestCase):
         R.end(started, 0)
         self.assertEqual((bool(R.current(self.root, w, argv, env)), R.read(path)['tree']), (True, None), 'another file did: a pass, on no one tree')
         self.assertIsNone(R.begin(w, argv, self.root, {'CP_TEST_COVERAGE': '1'}), 'a coverage build')
-        path.write_text('{"files": 3}')
-        self.assertIsNone(R.current(self.root, w, argv, env), 'a record of another shape is none')
+        with patch.object(R, 'FORMAT', 2):
+            self.assertIsNone(R.current(self.root, w, argv, env), 'a record of another format is none')
+        for text in ('{"files": 3}', '[]'):
+            path.write_text(text)
+            self.assertIsNone(R.current(self.root, w, argv, env), 'a record of another shape is none')
         seen = []
         self.assertEqual(R.noted('a SKIP b\nSKIP no gcc\nSKIP ccache: not installed\n\033[33mSKIP red\nOK (skipped=2)\ntest ... skipped \'x\'\nSKIP open', seen.append), 'SKIP open')
         self.assertEqual(seen, ['SKIP no gcc', '\033[33mSKIP red', 'OK (skipped=2)', "test ... skipped 'x'"])
@@ -868,6 +874,11 @@ class Checks(unittest.TestCase):
         self.assertEqual((r.returncode, "RAN ['--mode', 'quick']" in r.stdout), (0, True), r.stdout + r.stderr)
         got = R.records(self.root, w)
         self.assertEqual([(x['args'], x['ok'], x['skips']) for x in got], [(['--mode', 'quick'], True, ['SKIP no judge', 'SKIP two parts'])], 'a real run records itself')
+        (self.root / w).write_text(self.PASS + 'if "quick" in sys.argv: print("SKIP full mode only")\n')
+        r = subprocess.run([sys.executable, str(self.root / w), '--mode', 'full'], env=env | {'CP_TEST_PREFLIGHT': '1'}, capture_output=True, text=True, timeout=120)
+        self.assertEqual((r.returncode, 'PREFLIGHT 002-w_tester.py: quick passed' in r.stdout), (0, True), r.stdout + r.stderr)
+        got = [x['skips'] for x in R.records(self.root, w) if x['args'] == ['--mode', 'full']]
+        self.assertEqual(got, [[]], 'what the quick pre-flight leaves out, the full run does')
 
     def test_files_of_tools(self):
         """A tool tester's record holds what its tools load, by import or by path and through each other, and the data they name."""
@@ -883,6 +894,8 @@ class Checks(unittest.TestCase):
         (self.root / a).write_text('"""Checks for the pre-commit hook."""\n')
         self.assertEqual(R.testers_of(self.root, ['.claude/githooks/pre-commit'])[1], [])
         self.assertEqual(R.testers_of(CHECKS.ROOT, ['.claude/githooks/pre-commit', '.claude/githooks/pre-push'])[1], [])
+        (self.root / '.claude/githooks/pre-commit').unlink()
+        self.assertEqual(R.testers_of(self.root, ['.claude/githooks/pre-commit', '.claude/githooks/pre-push']), ({a: {'.claude/githooks/pre-commit'}}, []), 'a deleted script starts its tester, and needs none')
         real = {Path(x).name for x in R.files_of(CHECKS.ROOT, T + '00-Tools/21-checks_tester.py')}
         self.assertLessEqual({'plan.py', '_00_layout.py', '_00_cpp_test_runner.py', '05-dependencies.py'}, real)
         self.assertIn('14-search_corpus.json', {Path(x).name for x in R.files_of(CHECKS.ROOT, T + '00-Tools/14-search_tester.py')})
@@ -892,13 +905,14 @@ class Checks(unittest.TestCase):
         edit without chosen tests on it. Never with --again, after a failure, a SKIP line or a change, nor for a live tester's repeat."""
         R, w, a, tool = CHECKS._00_records, T + '02-Data Structures/002-w_tester.py', T + '00-Tools/01-a_tester.py', '09-Contest Testing/10-grab.py'
         live, check = T + '00-Tools/17-reap_tester.py', T + '03-consistency.py'
-        self.repo({tool: '', check: '', live: '"""Checks for nothing."""\n', T + '06-compare.py': ''})
+        git = self.repo({tool: '', check: '', live: '"""Checks for nothing."""\n', T + '06-compare.py': ''})
 
         def ran(script, argv=(), code=0, skips=()):
             started = R.begin(script, list(argv), self.root, {})
             started['skips'] += skips
             R.end(started, code)
         why = lambda script, *argv, env={}: R.refusal(self.root, script, list(argv), env)
+        self.assertEqual((set(R.versions({}, check)) - set(R.versions({}, w)), R.versions({}, a)), ({*R.LINKED}, R.versions({}, w)), 'the scripts that link or read coverage')
         for script in (w, a, check):
             self.assertEqual(why(script), '', 'never run')
             ran(script)
@@ -909,6 +923,12 @@ class Checks(unittest.TestCase):
             ran(script, code=1)
             self.assertEqual(why(script), '', 'it failed')
             ran(script)
+        (self.root / 'new.txt').write_text('x\n')
+        ran(check)
+        self.assertTrue(why(check), 'beside an untracked file')
+        git('add', 'new.txt')
+        self.assertEqual(why(check), '', 'tracked now: more rules apply to it')
+        ran(check)
         self.edit('01-Core/05-x.hpp')
         self.assertEqual([bool(why(x)) for x in (w, a, check)], [True, False, False], 'a file only the tree holds: a library tester does not read it')
         self.edit('02-Data Structures/002-w.hpp')
@@ -1059,10 +1079,14 @@ class Checks(unittest.TestCase):
         for args, message in ((('C03', '--jobs', '0'), '--jobs must be at least 1'), (('C03', '--headers', 'x.hpp'), 'give a plan id or --headers'),
                               ((), 'give a plan id or --headers'), (('--headers', 'no/such.hpp'), 'no such file under the root: no/such.hpp'),
                               (('C03', '--landing'), '--landing takes --changed'), (('--landing', '--landed'), '--landing takes --changed'), (('--landed', '--again'), '--landed only --changed'),
-                              (('C03', '--changed', 'x'), '--changed goes with')):
+                              (('C03', '--changed', 'x'), '--changed goes with'), (('--landing', '--changed', 'README.md', 'no/such.hpp'), 'one git ever tracked: no/such.hpp')):
             r = cli(*args)
             self.assertEqual(r.returncode, 2, args)
             self.assertIn(message, r.stderr, args)
+        started = {'skips': []}
+        with patch.object(CHECKS.Coverage, 'run', lambda c: c.say('SKIP branches clang++ x') or 0), redirect_stdout(io.StringIO()):
+            self.assertEqual(CHECKS.main(['--coverage', '01-Core/05-x.hpp'], started), 0)
+        self.assertEqual(started['skips'], ['SKIP branches clang++ x'], 'a coverage run typed alone records what it left out')
         r = cli('--landed', '--changed', 'README.md')
         self.assertEqual((r.returncode, r.stdout), (0, 'PASS landing run: 0 stages passed on the files that land\n'), r.stderr)
         r = cli('--landing', '--list', '--again', '--changed', '02-Data Structures/001-dsu.hpp')

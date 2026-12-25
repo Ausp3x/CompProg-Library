@@ -33,6 +33,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TESTS = _00_inputs.TESTS
 TOOLS = TESTS + '00-Tools/'
 STORE = '.claude/hooks/.state/passes'  # git-ignored, one per checkout
+FORMAT = 1  # raise it when a record comes to mean something else (a SKIP line it missed): older ones then count for nothing
 AGAIN = '--again'  # runs a command refusal() would refuse
 NO_TEST = 'SKIP no test of this mode is chosen'  # what a tool tester prints when -k chose none (_00_tool_tests.py)
 SKIPS = 'CP_PASS_SKIPS'  # the file a run under the memory cap writes its SKIP lines to
@@ -40,6 +41,7 @@ SAME = ('CP_TEST_PREFLIGHT', 'CP_TEST_PREFLIGHT_MB', 'CP_TEST_MEMORY_MB', 'CP_TE
 LIVE = tuple(TOOLS + f'{n}_tester.py' for n in ('09-setup', '15-harness', '17-reap'))  # read the machine, the client or live processes too
 PLUMBING = {TESTS + f'_00_{n}.py' for n in ('inputs', 'memory_cap', 'memory_gate', 'records')}  # start, admit and record a run: each tested by the testers that name it
 VERSIONED = ('g++', 'g++-14', 'g++-15', 'clang++', 'pypy3')
+LINKED = ('gcov', 'llvm-cov', 'ld', 'ld.lld', 'x86_64-w64-mingw32-g++', 'wine')  # what the scripts of TESTS itself run besides (02, 06, 07)
 DATA = re.compile(r'(?:\.claude|\.github|00-Guidelines|09-Contest Testing|97-Online Testing|98-Team Notebook|96-Local Testing/00-Tools)/(?:[^/]+/)*[^/]+|(?:95-Resources|96-Local Testing)/[^/]+')
 SCRIPT = re.compile(r'\.claude/githooks/[^/]+|(?:\.claude|00-Guidelines|09-Contest Testing|95-Resources|97-Online Testing|98-Team Notebook|96-Local Testing/00-Tools)/(?:.+/)?[^/]+(?<!_tester)\.py|96-Local Testing/[^/]+\.py')
 LOGS = {'packages.json', 'finish-log.tsv', '99-sources.json'}  # data every landing and session adds to; a test on the real ones reads live state
@@ -66,7 +68,8 @@ def blobs(root, paths, rev=None):
 
 
 def tree(root):
-    """The tree id of the working tree, untracked files that git does not ignore included; None outside git."""
+    """The tree id of the working tree, untracked files that git does not ignore included, with a digest of their names (the
+    validator checks some rules on tracked files alone); None outside git."""
     git = lambda *a, **env: subprocess.run(['git', *a], cwd=root, env=os.environ | env, capture_output=True, text=True, check=True).stdout.strip()
     try:
         with tempfile.TemporaryDirectory() as d:
@@ -74,20 +77,21 @@ def tree(root):
             if index.is_file():
                 shutil.copyfile(index, f'{d}/index')
             git('add', '-A', GIT_INDEX_FILE=f'{d}/index')
-            return git('write-tree', GIT_INDEX_FILE=f'{d}/index')
+            new = git('ls-files', '-o', '--exclude-standard')
+            return git('write-tree', GIT_INDEX_FILE=f'{d}/index') + (new and ':' + hashlib.sha256(new.encode()).hexdigest()[:12])
     except (OSError, subprocess.CalledProcessError):
         return None
 
 
-def scripts_named(root, tester):
-    """The tool scripts a tool tester's docstring names, by which 07-checks.py finds the testers of a changed tool: by stem
+def scripts_named(root, tester, gone=()):
+    """The tool scripts (and those of gone, deleted ones) a tool tester's docstring names, by which 07-checks.py finds the testers of a changed tool: by stem
     (`07-checks`, `_00_layout`), or as `report.py` where the stem is an ordinary word."""
     try:
         doc = ast.get_docstring(ast.parse((root / tester).read_text(errors='replace'))) or ''
     except (OSError, SyntaxError):
         return set()
     words = set(re.findall(r'[\w-]+(?:\.py\b)?', doc))
-    return {p for p in scripts(root) if Path(p).name in words or re.search(r'[\d_]', Path(p).stem) and Path(p).stem in words}
+    return {p for p in {*scripts(root), *gone} if Path(p).name in words or re.search(r'[\d_]', Path(p).stem) and Path(p).stem in words}
 
 
 def scripts(root):
@@ -98,12 +102,13 @@ def scripts(root):
 
 
 def testers_of(root, changed):
-    """{tool tester: the changed tool scripts its docstring names}, and the changed tool scripts no tester names."""
-    tools, out = {p for p in changed if SCRIPT.fullmatch(p) and (root / p).is_file()}, {}
+    """{tool tester: the changed or deleted tool scripts its docstring names}, and the changed ones no tester names."""
+    tools, out = {p for p in changed if SCRIPT.fullmatch(p)}, {}
+    gone = {p for p in tools if not (root / p).is_file()}
     for t in sorted(str(p.relative_to(root)) for p in (root / TOOLS).glob('*_tester.py')) if tools else ():
-        if hit := scripts_named(root, t) & tools:
+        if hit := scripts_named(root, t, gone) & tools:
             out[t] = hit
-    return out, sorted(tools - {p for hit in out.values() for p in hit})
+    return out, sorted(tools - gone - {p for hit in out.values() for p in hit})
 
 
 @functools.lru_cache(maxsize=None)
@@ -156,15 +161,16 @@ def files_of(root, script, args=()):
     return sorted(found - PLUMBING)
 
 
-def versions(env):
-    """{tool: the first line of its --version} of what a run may compile or run with."""
+def versions(env, script=''):
+    """{tool: the first line of its --version} of what a run of a script may compile or run with."""
     def one(tool):
         try:
             out = subprocess.run([*shlex.split(tool), '--version'], capture_output=True, text=True, timeout=20).stdout
         except (OSError, ValueError, subprocess.TimeoutExpired):
             return 'missing'
         return next(iter(out.splitlines()), 'unknown')
-    return {t: one(t) for t in dict.fromkeys((env.get('CXX') or 'g++', *VERSIONED))} | {'python': platform.python_version()}
+    more = LINKED if re.fullmatch(TESTS + '[^/]+', script) else ()
+    return {t: one(t) for t in dict.fromkeys((env.get('CXX') or 'g++', *VERSIONED, *more))} | {'python': platform.python_version()}
 
 
 def command_of(script, argv, env):
@@ -179,12 +185,12 @@ def path_of(root, command):
 
 
 def read(path):
-    """A record, or None when it is missing or of another shape."""
+    """A record, or None when it is missing or of another shape or FORMAT."""
     try:
         r = json.loads(path.read_text())
-        ok = isinstance(r['files'], dict) and isinstance(r['tools'], dict) and isinstance(r['args'], list) and isinstance(r['time'], (int, float))
+        ok = r.get('format', 1) == FORMAT and isinstance(r['files'], dict) and isinstance(r['tools'], dict) and isinstance(r['args'], list) and isinstance(r['time'], (int, float))
         return r if ok and {'script', 'env', 'ok', 'skips', 'tree'} <= r.keys() else None
-    except (OSError, ValueError, KeyError, TypeError):
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return None
 
 
@@ -201,13 +207,21 @@ def stores(root):
     return [root, *(p for p in found if p != root and not re.fullmatch(r'PR\d+', p.name))]
 
 
+def keep(root, target):
+    """Copy the records of a checkout about to be removed to another one, the newer of two of one command: a landing there may rest on them."""
+    for f in (root / STORE).glob('*.json'):
+        r, old = read(f), read(target / STORE / f.name)
+        if r and (not old or old['time'] < r['time']):
+            write(target / STORE / f.name, r)
+
+
 def current(root, script, argv, env, rev=None, places=None):
     """The newest record of a run with the present tools on the files it reads as they are now (at the commit rev), from root or
     another checkout of places, when that run passed; else None."""
     command = command_of(script, argv, env)
     if not (found := [r for place in places or [root] if (r := read(path_of(place, command)))]):
         return None
-    now, tools = blobs(root, files_of(root, script, command[1]), rev), versions(command[2])
+    now, tools = blobs(root, files_of(root, script, command[1]), rev), versions(command[2], script)
     last = max((r for r in found if r['files'] == now and r['tools'] == tools), key=lambda r: r['time'], default=None)
     return last if last and last['ok'] else None
 
@@ -259,7 +273,7 @@ def end(started, code):
             return
         write(path_of(root, command), dict(script=command[0], args=command[1], env=command[2], ok=not code, skips=list(dict.fromkeys(started['skips']))[:20],
                                            files=started['files'], tree=started['tree'] if tree(root) == started['tree'] else None,
-                                           tools=versions(command[2]), time=time.time()))
+                                           tools=versions(command[2], command[0]), time=time.time(), format=FORMAT))
     except (OSError, subprocess.SubprocessError) as e:
         print(f'WARNING {command[0]}: its result was not recorded ({e})', file=sys.stderr, flush=True)
 
@@ -304,7 +318,7 @@ def refusal(root, script, argv, env):
     command = command_of(script, argv, env)
     again = f'add {AGAIN} to run it all the same (a flakiness check, a review, work under an experiment; 05-testing.md, Recorded Passes)'
     r = read(path_of(root, command))
-    if r and r['ok'] and not r['skips'] and script not in LIVE and r['tools'] == versions(command[2]) and (
+    if r and r['ok'] and not r['skips'] and script not in LIVE and r['tools'] == versions(command[2], script) and (
             r['files'] == blobs(root, files_of(root, script, command[1])) if library else r['tree'] and r['tree'] == tree(root)):
         when = time.strftime('%H:%M', time.localtime(r['time']))
         return f'This command passed at {when} and nothing it reads changed since: use that result, or {again}.'

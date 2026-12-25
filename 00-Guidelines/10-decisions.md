@@ -951,7 +951,6 @@ An audit of the kept test logs and of 1,639 session transcripts showed which che
 - **Tests of the Changed Part.** Tool testers take `-k`, and the whole tester runs once at the end (`05-testing.md`, Package Checks). None is deleted. A tool script that no tester named used to start no test when it changed.
 - **Refused Repeats.** The shell hook refuses three commands that would find nothing new (`05-testing.md`, Recorded Passes). A test writes down its own result, because an exit code seen by the hook can belong to the last command of a pipe.
 - **One Client Notice.** The notice that Claude Code is newer than the audited version shows once per version and clone. The wrong-model notice and the notice of instruction-like text stay as they are, false alarms included.
-- **Answers of 2026-12-26** (user decisions 2026-12-26). A pass with a skipped test counts for the landing run, which names each skip. Refusing it would keep any change to `land.py` from landing out of a worktree, where one of its tests cannot run. A line that a header's document lists excuses each condition on it that quick mode saw going only one way, since requiring full mode would run both modes of such headers every time. A changed contest header without a tester lands with a note, so that a change across all headers is not blocked by one that still waits for its tests.
 - **Unchanged.** Reviews of tools, the amount of work on tools, and the validator, brace, and workspace stages of `07-checks.py`.
 
 ## 2026-12-25 AI-Assisted Libraries
@@ -969,3 +968,11 @@ SUP47's follow-ups changed tools and skills under the rule freeze, so the user d
 - **Skills without a Package.** `/reflect`, `/tidy`, `/omission-sweep` and `/speed-sweep` land the plan fields they edited with `land.py --fields` (`.claude/skills/finish/land.py`), as decided on 2026-12-19. `/optimization-check` and `/judge-sources` do so too, for the same reason: committing `packages.json` whole takes in what other sessions are editing there.
 - **Edits during a Landing.** While `worktree.py --finish` holds the saved copy of a shared plan file, `.claude/hooks/guard.py` refuses Claude's Edit and Write of that file (`CLAUDE.md`, Start Here), since the landing writes the copy back over it. A file that waits for a merge by hand stays editable. Letting only `plan.py` and `land.py` refuse would lose such an edit silently.
 - **Entries a Landing Changed.** `.claude/hooks/shell.py` no longer journals them for a Bash command that was running meanwhile. The wrong session was named, and the package's later changes waited until that session ended.
+
+## 2026-12-26 Landing Run and Recorded Passes
+
+SUP48 put the decisions of the Testing Audit (2026-12-24) into force: the rules stand in `05-testing.md` (Landing Run, Recorded Passes, Coverage), and `CLAUDE.md`, `/finish`, `/package`, and `@reviewer` name them. `gaps.py`, `land.py`, and `merge_pr.py` apply them at landing, `shell.py` refuses the repeats, and `harness.py` shows the client notice once. The user settled three open cases (user decisions 2026-12-26):
+
+- **Skipped Tests.** A pass with a skipped test counts for the landing run, which names each skip. Refusing it would keep any change to `land.py` from landing out of a worktree, where one of its tests cannot run.
+- **Listed Lines.** A line that a header's document lists excuses each condition on it that quick mode saw going only one way, since requiring full mode would run both modes of such headers every time.
+- **Headers without a Tester.** A changed contest header without a tester lands with a note, so that a change across all headers is not blocked by one that still waits for its tests.

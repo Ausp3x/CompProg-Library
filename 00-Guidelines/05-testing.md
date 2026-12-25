@@ -39,11 +39,11 @@ The slowest checks of a contest header run once, on the exact files that land, i
 - the `quick` mode of every other tester that includes such a header;
 - in `full` mode, each changed contest or tool tester, and each tool tester whose docstring names a changed tool script.
 
-A stage that already passed on the same files is not run again: it prints `CARRY` with its time. A header whose change only moves declarations takes its `moved` stage in place of its tester (Coverage, Printing only). `worktree.py --finish` and `land.py` refuse to land while one of these passes is missing for the files that land. The newest run on these files decides, in whichever worktree it ran, so a later failure cancels an older pass. The run ends with a NOTE for each SKIP line of a pass that counted and for each changed header without a tester (user decision 2026-12-26). `/merge-pr` runs the same checks as its gates: `07-checks.py --all` for the headers, and each tool tester as a suite.
+A stage that already passed on the same files is not run again: it prints `CARRY` with its time. A header whose change only moves declarations takes its `moved` stage in place of its tester (Coverage, Printing only). `worktree.py --finish` and `land.py` refuse to land while one of these passes is missing for the files that land. The newest run on these files decides, in whichever worktree it ran, so a later failure cancels an older pass. A commit the maintainer makes directly on `master`, outside these two, is not held to it. The run ends with a NOTE for each SKIP line of a pass that counted and for each changed header without a tester (user decision 2026-12-26). `/merge-pr` runs the same checks as its gates: `07-checks.py --all` for the headers, and each tool tester as a suite.
 
 ## Recorded Passes
 
-Each tester, `02-integration.py`, `06-compare.py same`, `07-checks.py`, and the bare validator writes down its own result: the command, the hash of every file it reads, the compiler versions, and its SKIP lines (`96-Local Testing/_00_records.py`). A run during which one of those files changed leaves no record.
+Each tester, `02-integration.py`, `06-compare.py same`, `07-checks.py`, and the bare validator writes down its own result: the command, the hash of every file it reads, the compiler versions, and its SKIP lines (`96-Local Testing/_00_records.py`). For a tool tester these files are the tools, test modules, and data files it covers, not the Markdown documents, library headers, and editor settings some testers also look at. A run during which one of those files changed leaves no record.
 
 The shell hook refuses three commands a session types when these records show that they would find nothing new (user decision 2026-12-24):
 
@@ -51,7 +51,7 @@ The shell hook refuses three commands a session types when these records show th
 - the bare validator on a tree on which it has just passed, the hook's own run after an edit included;
 - a whole tool tester after an edit, before a chosen test (`-k`) has passed on the changed files.
 
-It judges a command only as the tree stands: after an edit, a rebase, or a chosen test on the same command line, the check runs.
+It judges a command only as the tree stands: after an edit, a redirection into a file, a rebase, or a chosen test on the same command line, the check runs.
 
 `--again` runs the command all the same, for a flakiness check, a review, or work under an experiment. Tools, the commit hook, CI, and `/merge-pr` always run for real.
 
