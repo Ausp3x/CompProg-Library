@@ -974,7 +974,10 @@
       "evidence": [
         "00-Guidelines/13-Plan/Docs/00-contribution.md"
       ],
-      "note": ""
+      "note": "",
+      "followups": [
+        "13-grab_tester.py in the /merge-pr sandbox: 10-grab.py keeps its index in the main checkout's 09-Contest Testing/.grab-cache, which the sandbox hides, so the tester builds the index of the whole library anew (stopped after 29 minutes at test_repo_bell_table, 2026-12-26; about 9 minutes for the whole tester outside). A pull request that changes 10-grab.py now starts this tester there. Give the sandbox that cache read-only, or a bounded index, and measure that the suite stays well under the gates' 7,200 s limit."
+      ]
     },
     {
       "id": "SUP22",
