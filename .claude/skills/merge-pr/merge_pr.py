@@ -14,7 +14,8 @@ Usage: merge_pr.py files N | narrowing N | checkout N | gates N [--fresh] | run 
             then the pull request body, fenced as untrusted text. Reads the record `files` wrote; nothing runs.
   checkout  add the worktree .claude/worktrees/PR<N> on the head branch and rebase it with worktree.py --sync.
   gates     run the gates in that worktree, each in bwrap (system read-only, home and /run hidden, no network, the
-            worktree seen through a throwaway overlay, a private /tmp and /var/tmp) inside a memory-capped systemd scope; logs in
+            worktree and the main checkout's grab index seen through throwaway overlays, a private /tmp and /var/tmp) inside a
+            memory-capped systemd scope that reserves its cap in the memory gate; logs in
             .claude/merge-pr/<N>/. The short gates run every time: consistency, plan doctor (which fails only on a line
             master's own doctor does not report; 03-consistency.py runs `plan check`), the migration stage on the
             changed headers, the documents with an Overview that changed or belong to a changed header (09-overview.py
@@ -91,6 +92,7 @@ VERSIONED = ('g++', 'g++-14', 'g++-15', 'gcov', 'clang++', 'llvm-cov', 'ld', 'x8
 DECISION = re.compile(r'\buser\b.{0,40}\bdeci(?:d|sion)|\bdeci(?:d|sion)\w*.{0,40}\buser\b|\bdecided\s+\d{4}-\d{2}-\d{2}|\(user,?\s+\d{4}-', re.I)
 ENV = ('PATH', 'HOME', 'USER', 'LANG', 'LC_ALL', 'TERM', 'XDG_RUNTIME_DIR', 'DBUS_SESSION_BUS_ADDRESS')  # the rest stays outside
 HIDE = ('/mnt', '/media', '/srv')  # mounts hidden inside the sandbox besides /run and the home directory
+GRAB_CACHE = '09-Contest Testing/.grab-cache'  # grab's index, which every worktree reads in the main checkout (10-grab.py, CACHE)
 TIMEOUT = 7200  # seconds per gate
 MAX_MB = 16384  # ceiling on a cap an entry point declares with ensure(mb=...)
 # the main checkout's code that gates and land run (imported here, or run by worktree.py --finish)
@@ -437,8 +439,9 @@ def sync(wt, branch):
 def sandbox(cmd, wt, tmp):
     """cmd under bwrap: / read-only; /run, /mnt, /media, /srv and the home directory hidden, its PATH directories, the
     directory of the mewt that PATH links to, and the repository's git directory back read-only with the other worktrees' git directories hidden; no network, IPC,
-    PID or UTS sharing; the worktree through an overlay whose writes land in `tmp`/upper, and `tmp`/tmp and `tmp`/var-tmp as /tmp and /var/tmp. So
-    nothing the command writes reaches the real worktree, where host code (the next --sync) would use it."""
+    PID or UTS sharing; the worktree through an overlay whose writes land in `tmp`/upper, the main checkout's grab index (GRAB_CACHE, made
+    when missing) through another (`tmp`/grab-upper), and `tmp`/tmp and `tmp`/var-tmp as /tmp and /var/tmp. So nothing the command writes
+    reaches the real worktree or index, where host code (the next --sync, grab) would use it."""
     home = str(Path.home())
     common = git('rev-parse', '--path-format=absolute', '--git-common-dir', cwd=wt)
     own = git('rev-parse', '--absolute-git-dir', cwd=wt)
@@ -451,6 +454,10 @@ def sandbox(cmd, wt, tmp):
     for d in [*keep, common]:
         res += ['--ro-bind', d, d]
     res += ['--tmpfs', str(Path(common) / 'worktrees'), '--ro-bind', own, own] if Path(own).parent == Path(common) / 'worktrees' else []
+    if Path(common).name == '.git':  # else grab keeps the index in the worktree (main_checkout() of 10-grab.py)
+        cache = Path(common).parent / GRAB_CACHE
+        cache.mkdir(parents=True, exist_ok=True)
+        res += ['--overlay-src', str(cache), '--overlay', str(tmp / 'grab-upper'), str(tmp / 'grab-work'), str(cache)]
     return res + ['--overlay-src', str(wt), '--overlay', str(tmp / 'upper'), str(tmp / 'work'), str(wt), '--chdir', str(wt),
                   '--unsetenv', 'XDG_RUNTIME_DIR', '--unsetenv', 'DBUS_SESSION_BUS_ADDRESS', '--unshare-net', '--unshare-ipc',
                   '--unshare-pid', '--unshare-uts', '--die-with-parent', '--new-session', '--', *cmd]
@@ -467,17 +474,19 @@ def remove(path):
 
 def sandboxed(cmd, wt, mb, log=None, env=None):
     """Exit status of cmd run by `sandbox` in a systemd scope capped at mb MB (and 4096 tasks), output to log or the
-    terminal; 124 after TIMEOUT. The overlay's writes are discarded."""
+    terminal; 124 after TIMEOUT. The overlays' writes are discarded. It first waits in the memory gate
+    (_00_memory_gate.py), so that it never starts beside another session's timed run, and reserves its whole cap: a recorded
+    peak leaves out the compiles a tester runs in scopes of their own, which here run inside the cap."""
     if not shutil.which('bwrap') or not cap.available():
         raise SystemExit('the gates need bwrap and memory-capped systemd user scopes (/setup-check)')
     tmp = Path(tempfile.mkdtemp(prefix='merge-pr-', dir='/var/tmp'))
     try:
-        for d in ('tmp', 'var-tmp', 'upper', 'work'):
+        for d in ('tmp', 'var-tmp', 'upper', 'work', 'grab-upper', 'grab-work'):
             (tmp / d).mkdir()
         outer = cap.capped(sandbox(cmd, wt, tmp), mb)
         outer[outer.index('--'):outer.index('--')] = ['-p', 'TasksMax=4096']
         e = {k: os.environ[k] for k in ENV if k in os.environ} | {'TMPDIR': '/tmp', 'CCACHE_DISABLE': '1', 'CP_MEMORY_CAPPED': str(mb), **(env or {})}
-        with open(log, 'w') if log else contextlib.nullcontext() as f:
+        with cap._00_memory_gate.held(mb, Path(cmd[min(1, len(cmd) - 1)]).name), open(log, 'w') if log else contextlib.nullcontext() as f:
             try:
                 return subprocess.run(outer, env=e, stdout=f, stderr=f and subprocess.STDOUT, timeout=TIMEOUT).returncode
             except subprocess.TimeoutExpired:

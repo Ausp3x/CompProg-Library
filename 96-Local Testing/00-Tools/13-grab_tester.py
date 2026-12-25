@@ -3206,7 +3206,8 @@ class Repo(Base):
     def setUpClass(cls):
         if not HAVE_CLANG:
             raise unittest.SkipTest('SKIP libclang: python3 cannot import clang.cindex')
-        cls.ix = G.Index(ROOT, quiet=True)
+        with patch.dict(sys.modules, {G.__name__: G}):  # forked workers, for when an edit of grab leaves no record of the library valid
+            cls.ix = G.Index(ROOT, quiet=True)
 
     def run_extraction(self, names, main, stdin=''):
         out = G.grab(names, ROOT, self.ix)

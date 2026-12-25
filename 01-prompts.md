@@ -38,7 +38,7 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 
 38 of 52 verified, 18 with work left; the first 8 in order (`plan.py status support` lists all):
 
-- [!] **SUP19** (opus, M): Contribution workflow — /merge-pr for the maintainer; 1 follow-up(s).
+- [!] **SUP33** (opus, L): Harness review: scripts (ledger, validator, memory gate); 1 follow-up(s).
 - [ ] **SUP43** (opus, M): Python debug and __repr__; waits for PY49.
 - [!] **SUP20** (opus, M): Mutation testing of the testers; 2 follow-up(s).
 - [!] **SUP21** (opus, L): Mutation testing in every package; 3 follow-up(s).

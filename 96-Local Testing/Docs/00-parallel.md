@@ -321,7 +321,7 @@ Conditions on 2026-12-26: a warm ccache for `07-modint` in full mode (584 s) and
 
 SUP48 (2026-12-26, `07-checks.py --landing`, other sessions' jobs beside it): all 25 tool testers passed whole, five at a time in 2,769 s. After fixes, 11 and then 4 of them ran again and the others carried. After the rebase onto SUP47, 18 ran again, four at a time in 1,228 s (06:05 to 06:26), and all passed. `15-harness_tester.py` had failed once, 0.05 s over a time bound of 8 s on a loaded machine, and passed on each later run.
 
-Each tool tester also ran with `--mode full` in the sandbox of `/merge-pr`. 24 pass there. `13-grab_tester.py` was stopped after 29 minutes at its first test of the whole library: `10-grab.py` keeps its index in the main checkout, which the sandbox hides, so the tester builds it anew (follow-up on SUP19).
+Each tool tester also ran with `--mode full` in the sandbox of `/merge-pr`. 24 pass there. `13-grab_tester.py` was stopped after 29 minutes at its first test of the whole library: `10-grab.py` keeps its index in the main checkout, which the sandbox hides, so the tester built it anew. Since 2026-12-26 the sandbox gives it that index, and the tester passes there in 411 s (SUP19).
 
 ## Limits and Handoffs
 

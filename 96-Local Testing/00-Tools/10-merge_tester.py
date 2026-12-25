@@ -96,7 +96,9 @@ git directories hidden and the own one readable, /mnt, /media and /srv empty, /r
 the worktree through an overlay: writes, appends, edits, deletions, chmods, 0111 directories, a planted .pyc of a
 host-run module, a nested repository, a rewritten .git file and the fsmonitor gitdir attack stay inside, host git
 status, bytes and modes unchanged, the attack command never runs; private empty /tmp; the /var/tmp/merge-pr-* scratch
-directory removed after, 0111 directories and symlinks to directories included; PID namespace, environment whitelist
+directory removed after, 0111 directories and symlinks to directories included; the main checkout's grab index readable and
+writable inside, unchanged outside, its folder made when missing; the wait for a running timed run and the reservation of the
+cap in the memory gate; PID namespace, environment whitelist
 without XDG_RUNTIME_DIR and DBUS_SESSION_BUS_ADDRESS, cgroup memory.max and pids.max, cap kill, exit status, TIMEOUT
 -> 124, missing bwrap, a worktree under /tmp; `run N --mb MB -- CMD` with MB clamped to MAX_MB, the command only after
 `--`; run, gates and land refuse before checkout; run leaves the worktree as it was) -> test_sandbox_*, test_run_cli, test_run_cli_mb_after_n, test_run_overlay;
@@ -826,6 +828,12 @@ class Base(unittest.TestCase):
         self.tmp = Path(tempfile.mkdtemp(prefix='merge-tester-', dir=self.BASE))
         # a failed test keeps its fixture directory, which its failure message names
         self.addCleanup(self.cleanup)
+        # every sandboxed run, in process or through env(), queues in the fixture's own memory gate, never the machine's, and
+        # starts whatever memory is free
+        self.gate = {'CP_MEMORY_GATE': str(self.tmp / 'gate.json'), 'CP_MEMORY_GATE_RESERVE_MB': '0'}
+        gate = patch.dict(os.environ, self.gate)
+        gate.start()
+        self.addCleanup(gate.stop)
         self.fake, self.bin = self.tmp / 'gh-fixtures', self.tmp / 'bin'
         for d in (self.fake, self.bin):
             d.mkdir()
@@ -846,7 +854,7 @@ class Base(unittest.TestCase):
         return f'seed={SEED} mode={MODE} fixture={self.tmp} ' + ' '.join(f'{k}={v}' for k, v in kw.items())
 
     def env(self, role='maintainer', full_path=False, cfg=()):
-        e = dict(ISOLATED, PATH=str(self.bin) + (os.pathsep + os.environ.get('PATH', '') if full_path else ''),
+        e = dict(ISOLATED, **self.gate, PATH=str(self.bin) + (os.pathsep + os.environ.get('PATH', '') if full_path else ''),
                  FAKE_GH_DIR=str(self.fake), GIT_ALLOW_PROTOCOL='file')
         items = ([('compprog.role', role)] if role else []) + [(f'url.{self.tmp}/remote/.insteadOf', 'https://github.com/'), *cfg]
         e['GIT_CONFIG_COUNT'] = str(len(items))
@@ -3135,6 +3143,42 @@ printf '{g}dir: .evil\\n' > .{g}
         self.assertEqual(len(made), 1, info)
         self.assertTrue(made[0].startswith('/var/tmp/merge-pr-'), info)
         self.assertFalse(os.path.lexists(made[0]), f'{info} scratch directory left behind')
+
+    def test_sandbox_grab_cache(self):
+        """The main checkout's grab index is readable inside at its own path, and what a command writes, replaces or deletes there
+        stays inside, for the next command too; a missing index is an empty folder inside, where a command can store records."""
+        cache = self.repo / '09-Contest Testing/.grab-cache'
+        self.assertFalse(cache.exists())
+        code, log = self.sandboxed(['sh', '-c', 'cd "$1" && ls -A && echo new > a.json && cat a.json', 'sh', str(cache)])
+        self.assertEqual((code, log, list(cache.iterdir())), (0, 'new\n', []), self.info(log=log))
+        for name in ('a', 'b', 'c'):
+            (cache / f'{name}.json').write_text(name)
+        script = ('set -e; cd "$1"; cat a.json b.json c.json; echo new > d.tmp; mv d.tmp d.json; echo poison > e.tmp; mv e.tmp a.json; '
+                  'echo more >> b.json; touch b.json; rm c.json; ls | tr "\\n" " "')
+        for _ in range(2):
+            code, log = self.sandboxed(['sh', '-c', script, 'sh', str(cache)])
+            self.assertEqual((code, log), (0, 'abca.json b.json d.json '), self.info(log=log))
+            self.assertEqual({f.name: f.read_text() for f in cache.iterdir()}, {'a.json': 'a', 'b.json': 'b', 'c.json': 'c'}, self.info())
+
+    def test_sandbox_memory_gate(self):
+        """A sandboxed command waits for a running timed run, then holds a reservation of its cap until it ends."""
+        gate, ended = Path(self.gate['CP_MEMORY_GATE']), self.tmp / 'ended'
+        timed = ('import sys, time\nsys.path.insert(0, sys.argv[1])\nimport _00_memory_gate as g\nwith g.held(0, "timed", exclusive=True):\n'
+                 '    print("held", flush=True)\n    time.sleep(2)\n    open(sys.argv[2], "w").write(repr(time.time()))\n')
+        other = subprocess.Popen([sys.executable, '-c', timed, str(ROOT / '96-Local Testing'), str(ended)], stdout=subprocess.PIPE, text=True)
+        self.addCleanup(other.communicate)
+        self.assertEqual(other.stdout.readline(), 'held\n')
+        seen, real = [], MP.subprocess.run
+        def run(cmd, **kw):
+            if cmd[0] == 'systemd-run' and 'bwrap' in cmd:
+                seen.extend((e['state'], e['need'], e['label']) for e in json.loads(gate.read_text()))
+            return real(cmd, **kw)
+        with patch.object(MP.subprocess, 'run', run):
+            code, log = self.sandboxed(['date', '+%s.%N'], mb=128)
+        info = self.info(log=log, seen=seen)
+        self.assertEqual((code, seen), (0, [('run', 128, '+%s.%N')]), info)
+        self.assertGreaterEqual(float(log), float(ended.read_text()), info)
+        self.assertEqual(json.loads(gate.read_text()), [], info)
 
     def test_sandbox_scratch_symlink(self):
         """A symbolic link to a directory left in the overlay or the private /tmp does not break the scratch removal."""
