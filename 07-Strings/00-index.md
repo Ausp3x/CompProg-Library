@@ -1,6 +1,6 @@
 # 07 Strings — Inventory
 
-Scope: This folder holds string algorithms. It covers matching, dictionaries of prefixes, periodicity, palindromes, compression, and DP on subsequences and alignments. String indexes are here too: prefix and Z functions, hashes, suffix arrays, suffix automata, suffix trees, Aho–Corasick, and eertrees, with the automata that use them. Data Structures owns binary tries for integers and XOR, sparse tables, and succinct rank and select. Mathematics owns convolution and combinatorial counting. Miscellaneous owns Huffman coding, digit DP, and expression parsing. Graphs owns the LCA and Eulerian trails that string adapters reuse. Contracts and ownership rules are in [00-notes.md](Docs/00-notes.md), and sources in [00-sources.md](Docs/00-sources.md).
+Scope: This folder holds string algorithms. It covers matching, dictionaries of prefixes, periodicity, palindromes, compression, and DP on subsequences and alignments. String indexes are here too: prefix and Z functions, hashes, suffix arrays, suffix automata, suffix trees, Aho–Corasick, and eertrees, with the automata that use them. Data Structures owns binary tries for integers and XOR, sparse tables, and succinct rank and select. Mathematics owns convolution and combinatorial counting. Miscellaneous owns Huffman coding, digit DP, and expression parsing. Graphs owns the LCA and Eulerian trails that files here reuse. Contracts and ownership rules are in [00-notes.md](Docs/00-notes.md), and sources in [00-sources.md](Docs/00-sources.md).
 
 ## Prefix Function and Z
 

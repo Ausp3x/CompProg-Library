@@ -1,6 +1,6 @@
 # 08 Python — Inventory
 
-Scope: This folder holds the Python part of the library, a chosen subset that `04-python.md` defines. A row exists only where someone using PyPy in a contest would plausibly run it within the judge's limits. No module is an automatic port of a C++ header. No row wraps the standard library again (`heapq`, `bisect`, `itertools`, `math`, `functools`, `random`). SIMD kernels, whole algorithm families, and research indexes for strings and geometry stay in the C++ folders. Contracts, ownership, and omissions are in [00-notes.md](Docs/00-notes.md), and sources in [00-sources.md](Docs/00-sources.md).
+Scope: This folder holds the Python part of the library, a chosen subset that `04-python.md` defines. A row exists only where someone using PyPy in a contest would plausibly run it within the judge's limits. No module is an automatic port of a C++ header. No row wraps the standard library again (`heapq`, `bisect`, `itertools`, `math`, `functools`, `random`). SIMD code, complete families of algorithms, and research-level indexes for strings and geometry stay in the C++ folders. Contracts, ownership, and omissions are in [00-notes.md](Docs/00-notes.md), and sources in [00-sources.md](Docs/00-sources.md).
 
 ## Contest Utilities
 

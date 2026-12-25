@@ -2,7 +2,7 @@
 
 This list names the sources that were read for this folder, with the date and what each one gave. Open it to see where an operation comes from, or to check what was really read. What was left out, with the reasons, is in [00-notes.md](00-notes.md).
 
-Each dated section is one reading, oldest first. A sweep is a search of many contest sites and libraries for missing operations. A short name in capitals, such as `KACTL`, is a key. It stands for one source, which [09-sources.md](../../00-Guidelines/09-sources.md) names under Source Keys. A number such as `012` is a row of the folder's [inventory](../00-index.md). `Filed Copy` names the saved file under `95-Resources`.
+Each dated section is one reading, oldest first. Sweep means here a search of many contest sites and libraries for missing operations. A short name in capitals, such as `KACTL`, is a key. It stands for one source, which [09-sources.md](../../00-Guidelines/09-sources.md) names under Source Keys. A number such as `012` is a row of the folder's [inventory](../00-index.md). `Filed Copy` names the saved file under `95-Resources`.
 
 ## Source Keys
 

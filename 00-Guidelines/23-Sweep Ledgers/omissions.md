@@ -2,10 +2,10 @@
 
 This list holds gaps that the command `/omission-sweep` found. A gap is an operation that a contest site or library has and this library lacks. Read Recorded Decisions before you propose an operation, because it may have been settled already. What a folder left out, with the reasons, is in its `Docs/00-notes.md`.
 
-A sweep writes one section for each package that owns the gaps. Its table has these columns:
+Planned work is cut into packages, and each package looks after certain files. A sweep writes one section for each package whose files have gaps. Its table has these columns:
 
 - `Id`: a short name and number for the gap
-- `Operation`, `Row`: what is missing, and the inventory row it belongs to
+- `Operation`, `Row`: what is missing, and the file it belongs to, which is a row in its folder's `00-index.md`
 - `Purpose`, `Sources`: what it is for, and who has it
 - `Decision`, `Reason`: adopt, omit, or `ask`, and why
 

@@ -1,6 +1,6 @@
 # Duplicates
 
-This list holds operations that do the same as another one: a second form in the same context, or a second implementation. The rule behind it is One API per Operation in `03-cpp.md`. Read Keeps before you report a duplicate, because it may stay on purpose. The command `/duplicate-sweep` writes the sections of the packages, and `/package <id>` applies them (`.claude/skills/package/duplicates.md`).
+This list holds operations that do the same as another one. Either one operation can be called in two ways in the same place, such as in one struct, or it is written twice. The rule behind it is One API per Operation in `03-cpp.md`. Read the section Keeps before you report a duplicate, because it may stay on purpose. The command `/duplicate-sweep` writes the sections of the packages, and `/package <id>` applies them (`.claude/skills/package/duplicates.md`).
 
 Each package has a table with these columns:
 

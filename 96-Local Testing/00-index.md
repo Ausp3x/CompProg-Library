@@ -1,8 +1,16 @@
 # Local Library Verification
 
-This folder tests the library on your own machine. It holds a test program for each header, tests for the tools, and the scripts that run them all. Start with the quick mode below after a change. The rules behind the tests are in [05-testing.md](../00-Guidelines/05-testing.md). To test your own solution during a contest, use `09-Contest Testing` instead.
+This folder tests the library on your own machine. It holds test programs for the headers, tests for the tools, and the scripts that run them all. Start with the quick mode below after a change. The rules behind the tests are in [05-testing.md](../00-Guidelines/05-testing.md). To test your own solution during a contest, use `09-Contest Testing` instead.
 
-A tester is a script that builds a header and checks its results against a second, simpler solution. A suite is a tester together with its files. A stage is one part of a longer check.
+**Words on This Page:**
+
+- **Tester:** a script that builds a header and checks its results against a second, simpler solution. A suite is a tester together with its files.
+- **Row:** a header as listed in its folder's `00-index.md`, with its status. A verified row is one whose tests are complete.
+- **Aggregates:** the headers `998-basic.hpp` and `999-all.hpp`, which include a whole folder.
+- **Integration:** builds that use many headers at once, to see whether they fit together.
+- **Consistency:** a check of the files themselves, without running them, such as links, lists, and style.
+- **Package:** a unit of planned work with an id such as `C04`. The plan in `00-Guidelines/13-Plan` lists them.
+- **Claude Code:** the AI assistant that works on this library. A name with a slash, such as `/finish`, is one of its commands.
 
 ## Common Tasks
 
@@ -10,18 +18,89 @@ Every command works from the root of the library. The scripts find their files t
 
 | Command | What It Does |
 |---|---|
-| `python3 '96-Local Testing/01-run.py' --mode quick` | Runs a small part of the suites, then integration and consistency |
+| `python3 '96-Local Testing/01-run.py' --mode quick` | Runs a short version of every suite, then integration and consistency |
 | `python3 '96-Local Testing/01-run.py' --mode full` | Runs every operation and configuration. Put `CXX=g++-14` in front to test the oldest supported compiler |
 | `python3 '96-Local Testing/01-run.py' --mode stress --seed 42 --rounds 3` | Runs everything with several random seeds |
 | `python3 '96-Local Testing/01-run.py' --mode full --filter 04-Graphs` | Runs only the suites whose path holds that text, without integration and consistency |
 | `python3 '96-Local Testing/01-run.py' --mode full -j 1` | Runs one suite at a time and shows its output live. `02-integration.py` takes `-j 1` too |
 | `python3 '96-Local Testing/<folder>/<NN-name>_tester.py' --mode full --seed 1` | Tests one header |
-| `python3 '96-Local Testing/02-integration.py' --sanitizers` | Builds each header alone, the aggregates, two files together, scalar and AVX2, and the workspace |
-| `python3 '96-Local Testing/03-consistency.py'` | Checks records, links, the plan, braces, and comments |
-| `python3 '96-Local Testing/07-checks.py' <id>` | Runs the final checks of a package side by side |
+| `python3 '96-Local Testing/02-integration.py' --sanitizers` | Builds each header alone, each aggregate, two source files together, and the two starting files for a contest solution in `99-Workspace`. Some builds use AVX2, and some do not. `--sanitizers` adds test programs that also stop at memory errors and undefined behavior |
+| `python3 '96-Local Testing/03-consistency.py'` | Checks links, lists, the plan, and the style of code and comments |
+| `python3 '96-Local Testing/07-checks.py' <id>` | Runs all final checks of the package with this id side by side |
 | `python3 '96-Local Testing/_00_memory_cap.py' -- <cmd>` | Runs any other program with a limit on memory and a time limit of 600 seconds |
 
 ## Modes
+
+- **Quick:** a short version of every suite, then integration and consistency. In `01-Core` it takes only the suites that `01-run.py` lists under `QUICK`.
+- **Full:** every suite completely.
+- **Stress:** the full mode again for each of several seeds. `--rounds` says how many.
+
+What each mode covers exactly is in the table under [Exact Coverage](#exact-coverage).
+
+- **Missing Testers:** `python3 '00-Guidelines/13-Plan/plan.py' doctor` lists verified rows that have no tester, and testers that are missing from quick mode.
+- **Compiler:** `CXX` selects it. The default is `g++`, and `g++-14` is the oldest supported one.
+- **Parallel Runs:** `-j` sets how many suites run at once. The default is the number of logical CPUs. `--memory-mb` limits their memory. Its default is the free memory (MemAvailable) minus 2048 MB. The design and measurements are in [00-parallel.md](Docs/00-parallel.md).
+- **Suites Alone:** `--no-integration` leaves out integration and consistency.
+- **Output Files:** test programs and raw benchmark logs are temporary or ignored by git. Nothing is written next to the headers or into the workspace.
+
+## Folders
+
+| Path | Contents |
+|---|---|
+| `01-Core/` to `07-Strings/` | The testers of each folder, their helper files, and benchmarks |
+| `00-Tools/` | The testers of the tools (below), and two tools of its own. `07-judge.py` fetches and compares test data of Library Checker. `22-catalogs.py` saves the lists of problems and algorithms of contest sites |
+| `Docs/` | The documents below |
+
+| Document | What It Describes |
+|---|---|
+| [00-comments.md](Docs/00-comments.md) | How the comments of the headers were brought into their present forms |
+| [00-compare.md](Docs/00-compare.md) | `06-compare.py`, which compares the speed of a header with its older version |
+| [00-documents.md](Docs/00-documents.md) | The check of pages, guides, and all other documents that do not describe a header |
+| [00-extraction.md](Docs/00-extraction.md) | `10-grab.py`, which copies code out of the library for a solution, and the test that every copy compiles |
+| [00-judge.md](Docs/00-judge.md) | `07-judge.py`, which fetches fast solutions and tests of the judge Library Checker and compares them here |
+| [00-keyword.md](Docs/00-keyword.md) | The change from `class` to `typename` in templates |
+| [00-layout.md](Docs/00-layout.md) | The order of functions in a header, and the introduction (Overview) of its document |
+| [00-memory-safety.md](Docs/00-memory-safety.md) | How tests are kept from using up the memory |
+| [00-migration.md](Docs/00-migration.md) | `08-migration.py`, which lists the headers that do not follow the newest rules yet |
+| [00-mutation.md](Docs/00-mutation.md) | Mutation runs: small mistakes are planted in a header to see whether its tests notice |
+| [00-parallel.md](Docs/00-parallel.md) | How tests run side by side, and the checks before work joins the main branch |
+| [00-search.md](Docs/00-search.md) | `grab --find`, which searches the library for an operation |
+
+## Testers of the Tools
+
+You need these only when you change a tool. Each stands in `00-Tools/` and runs with `--mode quick`, `--mode full` (the default), or `--mode stress`. `-k TEXT` runs only the tests whose name holds that text.
+
+| Tester | What It Tests |
+|---|---|
+| `01-contest_tester.py` | The tools of `09-Contest Testing` |
+| `02-online_tester.py` | Two tools of `97-Online Testing`. `01-expander.py` turns a solution into a single file to submit, and `03-workspace.py` writes the templates of `99-Workspace` |
+| `03-notebook_tester.py` | The program that builds the printed notebook |
+| `04-dependencies_tester.py` | The charts that show which header includes which, and the rules for includes in `plan.py` |
+| `05-runner_tester.py` | The scripts that start the suites, and the gate that lets a run wait until enough memory is free |
+| `06-site_tester.py` | The documentation site |
+| `07-judge_tester.py` | `07-judge.py`, described in [00-judge.md](Docs/00-judge.md) |
+| `08-plan_tester.py` | The plan, and the scripts of `/package` and `/finish`, which carry out and close a package |
+| `09-setup_tester.py` | `setup_check.py`, which looks for missing programs, and the check that a build is for an x86 processor |
+| `10-merge_tester.py` | `/merge-pr`, which checks and lands a pull request, and `worktree.py`, which merges two versions of the plan |
+| `11-mutation_tester.py` | `04-mutation.py`, described in [00-mutation.md](Docs/00-mutation.md) |
+| `12-hooks_tester.py` | The hooks, which are scripts that Claude Code runs around its actions: `shell.py` for commands and commits, `consistency.py` after edits, `report.py` before a final report |
+| `13-grab_tester.py` | `10-grab.py`, which copies code out of the library. Also the helper functions of `05-extraction.py`, the script that tries `10-grab.py` on every operation |
+| `14-search_tester.py` | `_11_search.py`, the search behind `grab --find` |
+| `15-harness_tester.py` | `harness.py`, which stops Claude Code when it runs on the wrong AI model, its warnings, and a weekly scan of the settings |
+| `16-submit_tester.py` | `97-Online Testing/04-submit.py`, against a fake judge |
+| `17-reap_tester.py` | `reap.py`, which ends processes that a closed session left running, on made-up processes |
+| `18-compare_tester.py` | `06-compare.py`, described in [00-compare.md](Docs/00-compare.md), and its helper `00-perf.hpp` |
+| `19-sources_tester.py` | `95-Resources/00-sources.py`, which files papers and saved pages and backs them up |
+| `20-consistency_tester.py` | `03-consistency.py`: its rules for comments, for the order in a header, for the lists of headers, and for documents |
+| `21-checks_tester.py` | `07-checks.py`, which runs the final checks |
+| `22-catalogs_tester.py` | `22-catalogs.py`, which saves the lists of problems and algorithms of contest sites. The tests themselves never use the network |
+| `23-land_tester.py` | `land.py`, which lets finished work join the main branch while other sessions still work |
+| `24-migration_tester.py` | `08-migration.py`, described in [00-migration.md](Docs/00-migration.md) |
+| `25-overview_tester.py` | `09-overview.py` and `_00_layout.py`, described in [00-layout.md](Docs/00-layout.md) |
+
+## Details
+
+### Exact Coverage
 
 | Mode | Coverage |
 |---|---|
@@ -29,74 +108,12 @@ Every command works from the root of the library. The scripts find their files t
 | full | Every suite completely, big-integer differential corpora, available scalar and AVX2 paths, integration with ASan/UBSan self-tests |
 | stress | The full set repeated for `--rounds` seeds, then integration with sanitizers |
 
-- **What a Mode Covers:** the names say what really runs. No mode claims a suite that does not exist.
-- **Missing Testers:** `plan.py doctor` lists verified rows without a tester and testers that are missing from quick mode.
-- **Compiler:** `CXX` selects it. The default is `g++`, and `g++-14` is the oldest supported one.
-- **Parallel Runs:** `-j` sets how many suites run at once. The default is the number of logical CPUs. `--memory-mb` limits their memory. Its default is the free memory (MemAvailable) minus 2048 MB. The design and measurements are in [00-parallel.md](Docs/00-parallel.md).
-- **Without the Last Part:** `--no-integration` skips integration and consistency.
-- **Output Files:** test programs and raw benchmark logs are temporary or ignored by git. Nothing is written next to the headers or into the workspace.
-
-## Testers of the Tools
-
-Each stands in `00-Tools/` and runs with `--mode quick` or `--mode full`. `-k TEXT` runs only the tests whose name holds that text.
-
-| Tester | What It Tests |
-|---|---|
-| `01-contest_tester.py` | The tools of `09-Contest Testing` |
-| `02-online_tester.py` | The tools of `97-Online Testing` |
-| `03-notebook_tester.py` | The notebook builder |
-| `04-dependencies_tester.py` | The include charts |
-| `05-runner_tester.py` | The runners and the memory gate |
-| `06-site_tester.py` | The documentation site |
-| `07-judge_tester.py` | `07-judge.py` |
-| `08-plan_tester.py` | The plan and the scripts of `/package` and `/finish` |
-| `09-setup_tester.py` | `setup_check.py` and the x86 target gate |
-| `10-merge_tester.py` | `/merge-pr` and the merge of `packages.json` in `worktree.py` |
-| `11-mutation_tester.py` | `04-mutation.py` |
-| `12-hooks_tester.py` | The hook `shell.py` for Bash and commits, the entry of `consistency.py`, and the Stop hook `report.py` |
-| `13-grab_tester.py` | `10-grab.py` and the functions of `05-extraction.py` |
-| `14-search_tester.py` | `_11_search.py` and `grab --find` ([00-search.md](Docs/00-search.md)) |
-| `15-harness_tester.py` | The model guard `harness.py`, its status line warnings, and the weekly audit scan |
-| `16-submit_tester.py` | `97-Online Testing/04-submit.py`, against a fake judge |
-| `17-reap_tester.py` | `reap.py` of `/reap`, on made-up process tables and fake sessions |
-| `18-compare_tester.py` | `06-compare.py` and `00-perf.hpp` |
-| `19-sources_tester.py` | `95-Resources/00-sources.py`: filing, the storage check, fetching, and the private backup |
-| `20-consistency_tester.py` | `03-consistency.py`: comment shapes and layout of converted headers (`03-cpp.md`, Comments), the shape of inventories, and the shape of other documents |
-| `21-checks_tester.py` | `07-checks.py` |
-| `22-catalogs_tester.py` | `22-catalogs.py` and its builders, offline |
-| `23-land_tester.py` | `land.py` of `/finish`: landing beside live sessions |
-| `24-migration_tester.py` | `08-migration.py` |
-| `25-overview_tester.py` | `09-overview.py` and `_00_layout.py` |
-
-## Folders
-
-| Path | Contents |
-|---|---|
-| `01-Core/` to `07-Strings/` | The testers of each folder, their helper files, and benchmarks |
-| `00-Tools/` | The testers above, and the two tools `07-judge.py` and `22-catalogs.py` |
-| `Docs/` | The documents below |
-
-| Document | What It Describes |
-|---|---|
-| [00-comments.md](Docs/00-comments.md) | The conversion to the present comment shapes (SUP35) |
-| [00-compare.md](Docs/00-compare.md) | The speed comparison `06-compare.py` (C03/C16) |
-| [00-documents.md](Docs/00-documents.md) | The check of documents that are no header's (SUP53) |
-| [00-extraction.md](Docs/00-extraction.md) | The extraction tools (SUP22) |
-| [00-judge.md](Docs/00-judge.md) | The judge tool `07-judge.py` |
-| [00-keyword.md](Docs/00-keyword.md) | The change from `class` to `typename` (SUP52) |
-| [00-layout.md](Docs/00-layout.md) | The layout of headers and the Overview of their documents (SUP51) |
-| [00-memory-safety.md](Docs/00-memory-safety.md) | The limits on memory (SUP06) |
-| [00-migration.md](Docs/00-migration.md) | The migration tracker (SUP44) |
-| [00-mutation.md](Docs/00-mutation.md) | Mutation runs (SUP20 and SUP21) |
-| [00-parallel.md](Docs/00-parallel.md) | Parallel runs, the final checks, and the landing run (SUP16) |
-| [00-search.md](Docs/00-search.md) | The search `grab --find` (SUP24) |
-
-## Details
+The names say what really runs. No mode claims a suite that does not exist.
 
 ### Commands for Special Cases
 
 - **Arm64:** `ulimit -c 0; CXX=aarch64-linux-gnu-g++ QEMU_LD_PREFIX=/usr/aarch64-linux-gnu python3 '96-Local Testing/01-run.py' --mode quick` runs under qemu-user (binfmt). qemu writes guest cores to the working directory unless `ulimit -c` is 0.
-- **Consistency of Chosen Files:** `03-consistency.py` takes one of these flags:
+- **Consistency of Chosen Files:** the flags of `03-consistency.py` used most are these, each used alone:
   - `--braces <files>`: the brace rule and the comment cap for arbitrary files
   - `--comments <files>`: the same with the comment shapes of converted headers in place of the cap
   - `--layout <headers>`: order, spacing, and group labels alone
@@ -104,12 +121,12 @@ Each stands in `00-Tools/` and runs with `--mode quick` or `--mode full`. `-k TE
 - **Mutation:** `python3 '96-Local Testing/04-mutation.py' sample <header>` runs a mutation sample, only when the user asks for one (05-testing.md, Mutation Testing). `run <header>` runs a campaign, `check <header>...` checks the sample lines, and `install` fetches mewt.
 - **Extraction:** `python3 '96-Local Testing/05-extraction.py' --mode full` extracts every operation alone and runs every C++ tester on its extracted build (05-testing.md, Extraction).
 - **Comparison:** `python3 '96-Local Testing/06-compare.py' run '96-Local Testing/01-Core/<NN-name>_compare.cpp' --gate` compares a header with its previous version ([00-compare.md](Docs/00-compare.md)).
-- **Final Checks:** `07-checks.py` prints each stage with its seconds, OVERHALF lines, and memory peak. It takes these flags:
+- **Final Checks:** `07-checks.py` prints each stage with its seconds, OVERHALF lines, and memory peak. Its flags used most:
   - `--list`: shows the stages
   - `--headers PATH...`: for given headers
   - `--coverage HEADER`: the coverage run alone
   - `--landing`: the landing run
-- **Migration:** `python3 '96-Local Testing/08-migration.py' [--files] [--lite] [--owner ID]` shows each library file's conversion work left and its owning package ([00-migration.md](Docs/00-migration.md)). Its other flags:
+- **Migration:** `python3 '96-Local Testing/08-migration.py' [--files] [--lite] [--owner ID]` shows each library file's conversion work left and its owning package ([00-migration.md](Docs/00-migration.md)). More of its flags:
   - `--orphans`: only files without an owner
   - `--brief ID`: the brief lines of `/package`
   - `--check [ID] [--changed FILE...]`: the migration stage of `07-checks.py`
