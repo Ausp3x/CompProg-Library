@@ -1,68 +1,99 @@
 # Team Notebook
 
-This folder builds a printable LuaLaTeX notebook from the **canonical** C++ and Python sources in the numbered `01`–`08` folders. The generated TeX reads those files directly with `\lstinputlisting`, so no second copy of the algorithms exists. Each selected file is printed in full, so a `mini` variant can be chosen on its own; only the printing code (the `debugView` hooks, stream `<<` and the helpers only they call) is optional: it prints gray beside a rule, and `--no-printing` leaves it out, the line numbers of the rest unchanged.
+This folder makes two things from the library. The first is a printed notebook for contests that allow one. You choose the files, and it becomes a PDF. The second is a website with a page for every library file. Both are still in progress.
 
-## Start
+Both read the library's own files, so no second copy of the code exists. To paste code into a solution instead, use `grab` from [`09-Contest Testing`](<../09-Contest Testing/00-index.md>).
 
-Run these commands from this folder with Python 3.10 or newer:
+## What Is Here
 
-```bash
-python3 01-notebook.py serve
-```
+- **[`01-notebook.py`](01-notebook.py):** makes the notebook, in your browser or on the command line.
+- **[`02-selection.json`](02-selection.json):** the chosen files and settings. At the start it holds the contest notes, the template, and Debug Lite, the short version of the debug code. Add what your team needs.
+- **[`03-notes.md`](03-notes.md):** the contest notes, printed at the front. They hold a checklist and some facts from mathematics.
+- **[`05-dependencies.py`](05-dependencies.py):** shows which library files a file includes.
+- **[`06-site.py`](06-site.py):** makes the website. [`_06_markdown.py`](_06_markdown.py) and [`07-overview.css`](07-overview.css) belong to it.
 
-Open the printed `http://127.0.0.1:<port>/` address and check the files to include; checking a header also checks its include dependencies, placed before it. Arrange the files with the arrows in **Notebook order** and set paper, columns, fonts, point sizes, page budget and color mode. Then **Save**, **Generate .tex** or **Build PDF**; the page shows the build result. The server listens on the loopback interface only, on a free port by default. Stop it with Ctrl+C.
+## Making the Notebook
 
-The same operations are available without a browser:
+You need Python 3.10 or newer. A PDF also needs LuaLaTeX and two fonts, Inter for text and JetBrains Mono for code. If something is missing, the tool names it. `python3 '.claude/skills/setup-check/setup_check.py'` in the main folder prints how to install it.
 
-```bash
-python3 01-notebook.py list
-python3 01-notebook.py save --select '01-Core/01-template.hpp' --select '01-Core/07-modint.hpp' --pages 25 --paper a4 --columns 2
-python3 01-notebook.py generate
-python3 01-notebook.py build
-```
+1. Go to this folder and run `python3 01-notebook.py serve`.
+2. Open the address that it prints. Only your own computer can reach it.
+3. Tick the files you want. A ticked file also ticks the files that it includes.
+4. Sort them with the arrows in **Notebook order**.
+5. Set the paper, columns, fonts, sizes, number of pages, and colours.
+6. Click **Save**, **Generate .tex**, or **Build PDF**. The page shows the result.
+7. Stop the program with Ctrl+C.
 
-`save --select` adds the include dependencies of the selected headers, each before the first source that needs it unless it is selected later, and prints them; `--no-deps` keeps the selection as given. `save --clear` removes every selected source. `--notes`/`--no-notes`, `--printing`/`--no-printing` and `--print-mode`/`--no-print-mode` set the three checkboxes. `save --help` lists every control.
+Everything also works without a browser. Run these commands in this folder:
 
-The checked-in [selection](02-selection.json) starts with the contest notes, the template and Debug Lite (`01-Core/02-debug_lite.hpp`, the short form of the debug header); add what the team needs for its rules and page budget. The order of the JSON array, like the order of repeated `--select` flags, is print order. [Contest notes](03-notes.md) use a short Markdown subset (`#`, `##`, `-` and plain paragraphs). The generated `04-notebook.tex` and the PDF are build artifacts; rebuild after changing a source or the notes.
+| Command | What It Does |
+|---|---|
+| `python3 01-notebook.py list` | Lists the files that you can choose. |
+| `python3 01-notebook.py save --select '01-Core/01-template.hpp' --select '01-Core/07-modint.hpp' --pages 25 --paper a4 --columns 2` | Saves these files and settings, and adds the files that they include. |
+| `python3 01-notebook.py save --help` | Lists every setting. |
+| `python3 01-notebook.py generate` | Writes the LaTeX file. |
+| `python3 01-notebook.py build` | Writes the PDF and tells you how many pages it has. |
 
-## Requirements and Behavior
+- **What to print:** the library is much too large to print. Choose what fits the rules of your contest and your number of pages. A rare algorithm is worth its lines only if it really helps you.
+- **Order:** files are printed in the order in which you choose them. A file that another one needs is put before it, unless you chose it for a later place.
+- **Whole files:** each chosen file is printed in full. To save space, choose a mini version. Above each file, a line `Needs:` names the files it includes, and marks those you did not choose.
+- **Code for debugging:** the code that only prints values for debugging is grey, with a line beside it. You do not have to type it. `--no-printing` leaves it out.
+- **After a change:** make the notebook again when a library file or the notes change.
 
-`generate` uses only Python's standard library. `build` needs `lualatex` and the configured fonts installed for LuaLaTeX and fontconfig (by default **Inter** for text and **JetBrains Mono** for code), and names a missing executable or font; `/setup-check` prints the packages. After LuaLaTeX runs, `build` reports the page count and any excess over the budget; an over-budget PDF is kept and the CLI exits with status 2. Build, font and page-budget rules: [07-notebook.md](../00-Guidelines/07-notebook.md).
+## Seeing What a File Includes
 
-A source ID must name a regular C++ or Python file in a numbered `01`–`08` folder; `OLD`, `97-Legacy`, `build` and `__pycache__` subtrees are skipped. A path outside those folders, a symlink or a stale ID is rejected, so tests, workspace files, archived material and arbitrary paths cannot be printed. Only the fixed notebook artifact paths are written.
+Run these commands in this folder:
 
-The notebook is a source collection, not a compilation unit. Under each heading a `Needs:` line names the header's direct includes (the template only when it is not selected) and marks the unselected ones.
+| Command | What It Does |
+|---|---|
+| `python3 05-dependencies.py closure '05-Mathematics/012-combinatorics_advanced.hpp'` | Lists all files that you have to type to use this one, in order, with their number of lines. Without a name, it does so for every file. |
+| `python3 05-dependencies.py chart '07-Strings'` | Prints a chart of the includes of a folder, in the language Mermaid. Without a name, it does so for every folder. |
 
-## Dependency Graph
+To type only what one function needs, use `grab` instead.
 
-[05-dependencies.py](05-dependencies.py) reads the `#include "…"` lines of the `01`–`07` headers. It serves the selector above, `plan.py check` (every include edge between packages is a declared prerequisite) and the documentation site below:
+## Making the Website
 
-```bash
-python3 05-dependencies.py closure '05-Mathematics/012-combinatorics_advanced.hpp'   # typing order with line counts; no argument: every header
-python3 05-dependencies.py chart '07-Strings'                                       # Mermaid include chart without template edges; no argument: every folder
-```
+The website needs [Zensical](https://zensical.org/) or [MkDocs Material](https://squidfunk.github.io/mkdocs-material/). Install one of them with `pipx install zensical` or `pipx install mkdocs-material --include-deps`. Then run these commands in this folder:
 
-Contracts and evidence: [Docs/00-dependencies.md](Docs/00-dependencies.md). To type only what one name needs, extract it with [10-grab.py](<../09-Contest Testing/10-grab.py>).
+| Command | What It Does |
+|---|---|
+| `python3 06-site.py generate` | Writes the pages into the folder `site`. This needs only Python. |
+| `python3 06-site.py build` | Also builds the website. Open `site/html/index.html`, which works without the internet. |
+| `python3 06-site.py serve --port 8000` | Builds the website and shows it at `127.0.0.1:8000`. Start it again after a change. |
+| `python3 06-site.py build --engine mkdocs` | Uses MkDocs even if Zensical is installed. |
 
-Some sources contain non-ASCII comment characters (`rg -l '[^\x00-\x7F]' -g '*.{hpp,cpp,py}' 0[1-8]-*/` from the repository root lists them). The first build (2026-10-15) rendered all of them except the template's Chinese motto, which has no glyphs in Inter or JetBrains Mono; SUP04 adds a CJK fallback font.
+Each library file gets a page with its guide, its exact rules, the files it includes, its tests, and its code. Each folder gets a page with its list of files, a chart, and its notes. The first build needs the internet to download fonts and scripts.
 
-## Documentation Site
+If the code has no colours and no line numbers, the package Pygments is missing. It is called `python-pygments` on Arch and `python3-pygments` on Ubuntu. If you installed with `pipx`, you already have it.
 
-[06-site.py](06-site.py) generates a documentation site for [Zensical](https://zensical.org/) or [MkDocs Material](https://squidfunk.github.io/mkdocs-material/) from the canonical sources. Each existing header or module gets one page: its include line and `10-grab.py` command; the Overview of its evidence document, or, without one, the operations from its inventory row and the complexity from its comments; the document's contracts, limits, and sources; then its typing order, includers, tests, search words, and source listing with line numbers. [07-overview.css](07-overview.css) is the look of the Overview tables, on the site and in the preview of VS Code. Each folder gets an overview with its inventory tables and include chart, plus its notes. Hand-written articles go in `Articles/<NN-Folder>/<NN-stem>.md` (the evidence document's name) and are merged into that header's page; `Articles/<NN-Folder>/00-index.md` goes on the folder overview. Other files in the same folder are copied beside the pages as images. An article or file without an existing header or folder fails the generation. [_06_markdown.py](_06_markdown.py) reads the copied Markdown by GitHub's rules, so a page shows what GitHub shows.
+**Writing an article:** an article for a library file goes into `Articles/<folder>/<name>.md`, with the name of the file's guide. For example, the article for `02-Data Structures/001-dsu.hpp` is `Articles/02-Data Structures/001-dsu.md`. It appears on the page of that file. `Articles/<folder>/00-index.md` appears on the page of the folder. Put images beside the article. An article for a file that does not exist stops the tool.
 
-```bash
-python3 06-site.py generate          # site/mkdocs.yml and site/docs/; standard library only
-python3 06-site.py build             # then a strict build into site/html/; open site/html/index.html, which works offline
-python3 06-site.py serve --port 8000 # then serve on 127.0.0.1; restart it after editing sources or articles
-python3 06-site.py build --engine mkdocs   # force an engine (auto: Zensical, else MkDocs)
-```
+## Where to Read More
 
-`build` and `serve` need Zensical (`pipx install zensical`) or MkDocs Material with pymdown-extensions (`pipx install mkdocs-material --include-deps`). They name a missing engine or module. Code has colours and line numbers only when the engine's Python has Pygments (Arch `python-pygments`, Ubuntu `python3-pygments`; pip and pipx bring it along). The first build downloads the fonts and scripts the site self-hosts. Everything under `site/` is generated and git-ignored. Contracts and evidence: [Docs/00-site.md](Docs/00-site.md).
+- **Rules:** the [guide on the notebook and the website](../00-Guidelines/07-notebook.md).
+- **Exact details:** the documents on the [includes](Docs/00-dependencies.md) and on the [website](Docs/00-site.md) say what the tools do and how they were tested. The details of the notebook are below.
 
-## Selection and Validation Backlog
+## Details
 
-The inventory is a catalog to curate from, not a request to print every header. Choose Basic and Advanced coverage and compact or full variants for the team's rules; a rare algorithm earns its printed lines only by its value. Planned files cannot be selected before they exist. The selector shows source paths only; showing inventory tiers and verification status is **planned**.
+These are the exact rules of `01-notebook.py`.
 
-After renames or completed packages, review stale selection IDs, dependency needs, duplicate listings and contest-note references. Dependencies are selected automatically; content repeated across headers is not deduplicated. Keep the fixed Core order separate from the topic order of the other folders. Print validation needs a real LuaLaTeX build checked for glyphs, line wrapping, clipping, column balance, page count, fonts and monochrome readability; generation alone is not print validation, and these checks are still outstanding.
+- **Sources:** a source is a regular C++ or Python file in a folder `01` to `08`. The subfolders `OLD`, `97-Legacy`, `build`, and `__pycache__` are skipped. A path elsewhere, a symlink, and an id that no longer exists are rejected. So tests, workspace files, archived material, and arbitrary paths cannot be printed.
+- **Listings:** the generated TeX reads the files directly with `\lstinputlisting`. The notebook is a collection of sources and does not compile as one unit.
+- **Includes:** `save --select` puts each missing include dependency before the first source that needs it, unless it is selected later, and prints what it added. `--no-deps` keeps the selection as given. The line `Needs:` names the direct includes, the template only when it is not selected.
+- **Settings:** `save --clear` removes every source. `--notes`, `--printing`, and `--print-mode`, each also with `--no-`, set the three checkboxes. Repeated `--select` flags are printed in their order, as is the array in `02-selection.json`.
+- **Printing Code:** this is the `debugView` hooks, the stream operator `<<`, and the helpers that only they call. It is printed grey beside a rule. `--no-printing` leaves it out and keeps the line numbers of the rest.
+- **Contest Notes:** `03-notes.md` may use `#`, `##`, `-`, and plain paragraphs. Any other Markdown is printed as it stands.
+- **Written Files:** the tool writes only its fixed files. `04-notebook.tex` and the PDF are build results.
+- **Server:** it listens only on the loopback interface, on a free port unless `--port` names one.
+- **Requirements:** `generate` uses only the standard library. `build` needs `lualatex` and the chosen fonts, installed for LuaLaTeX and fontconfig, and names what is missing.
+- **Page Budget:** `build` reports the number of pages and how many are over the budget. It keeps a PDF that is over the budget and exits with status 2.
+- **Other Characters:** some comments hold characters outside ASCII, which `rg -l '[^\x00-\x7F]' -g '*.{hpp,cpp,py}' 0[1-8]-*/` lists from the main folder. The first build (2026-10-15) showed all of them except the Chinese motto of the template, because Inter and JetBrains Mono have no such characters.
 
-Use the [saved KACTL/Stanford notebooks and other resources](../95-Resources/00-index.md) for comparison, with provenance for adopted material; [09-sources.md](../00-Guidelines/09-sources.md) lists the excluded sources. Archived local notebook sources in `OLD` may reveal missing algorithms; account for them in the [archive map](../00-Guidelines/Ledgers/archive-map.json). The [completeness audit](../00-Guidelines/History/2026-09-27-inventory-audit.md) records source scope and remaining limitations.
+## Planned
+
+- **Chinese motto:** a third font will show the Chinese line of the template.
+- **Status in the list:** the page in the browser will show how common each algorithm is and whether its file is verified. Today it shows only the paths. A planned file cannot be chosen before it exists.
+- **Checking the print:** nobody has checked a printed notebook yet. This needs a real PDF. Someone must look for missing characters, long lines, and cut-off text. They must also check the balance of the columns, the number of pages, the fonts, and how it reads without colour.
+- **Checking the selection:** do this after files are renamed or finished. Look for old names in the selection, missing includes, and files listed twice. Look for outdated references in the contest notes too. The tool adds includes by itself, but it does not notice code that stands in two files. The files of `01-Core` keep their fixed order, and those of the other folders are sorted by topic.
+- **Comparing notebooks:** compare with the saved notebooks of KACTL and Stanford and with the other [books and notes](../95-Resources/00-index.md). Say where taken-over material comes from. The [research guide](../00-Guidelines/09-sources.md) lists the sources that are not used.
+- **Older notebooks:** the notebooks in the folder `OLD` may show algorithms that are missing. The [archive map](../00-Guidelines/Ledgers/archive-map.json) must then say what became of them. The [first search for missing functions](../00-Guidelines/History/2026-09-27-inventory-audit.md) says what it covered and what it left open.

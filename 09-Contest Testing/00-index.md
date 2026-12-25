@@ -1,99 +1,144 @@
 # Contest Testing
 
-Toolkit rules: [08-contest-tools.md](../00-Guidelines/08-contest-tools.md). Run the examples below from this folder, or pass the script paths from another directory. The tools need POSIX (Linux or macOS), Python 3.10 or newer and, for C++ sources, a GNU++20 compiler. The numbered templates are editable examples, not required parts of the protocol.
+This folder holds tools for a contest. `grab` pastes library code into your solution. The other tools test a solution on many small inputs, and find one on which it fails.
 
-## Batch Testing
+The solutions to judge problems, and the tool that bundles them, are in [`97-Online Testing`](<../97-Online Testing/00-index.md>). The tests of the library itself are in [`96-Local Testing`](<../96-Local Testing/00-index.md>).
 
-`01-stress.py` runs one seed at a time. A generator takes the decimal seed as its first argument and writes the **entire stdin input** to stdout. Programs may be `.py`, `.cpp` or executable files; C++ is compiled once, before the case loop, in a temporary directory.
+## What Is Here
+
+| File | What It Is |
+|---|---|
+| [`10-grab.py`](10-grab.py) | Copies the library code that a solution needs, or finds the name of a function. |
+| [`01-stress.py`](01-stress.py) | Tests a solution with one input after another until it fails. |
+| [`09-quick.py`](09-quick.py) | A shorter form of `01-stress.py` with only the most important options. |
+| [`08-shrink.py`](08-shrink.py) | Makes an input on which a solution fails smaller. |
+| [`02-gen.py`](02-gen.py), [`03-gen.cpp`](03-gen.cpp) | Examples of generators, one in Python and one in C++. A generator is a program that writes a random input. |
+| [`04-checker.py`](04-checker.py) | An example of a checker, a program that decides whether an answer is right. |
+| [`05-interactor.py`](05-interactor.py) | An example of an interactor, a program that plays the judge in an interactive problem. |
+| [`06-validator.py`](06-validator.py), [`07-scorer.py`](07-scorer.py) | Examples for problems in which an answer gets a score. |
+
+The examples are small, so copy one and change it for your problem. The files `_11_search.py` and `_11_search_t2s.tsv` belong to `grab`.
+
+The tools need Linux or macOS, and Python 3.10 or newer. For solutions in C++ they also need a compiler for GNU C++20. Keep `08-shrink.py` and `09-quick.py` beside `01-stress.py`, because they use its code.
+
+## Copying Library Code
+
+In the commands below, `grab` stands for `python3 '09-Contest Testing/10-grab.py'`. The [README](../README.md) shows how to set up this short name, and how to install libclang, which `grab` needs.
+
+| Command | What It Does |
+|---|---|
+| `grab bellTable DSU` | Prints the code for these names and copies it to the clipboard. |
+| `grab bellTable --no-copy` | Only prints the code. |
+| `grab ModInt::sqrt` | Prints one function of a struct. The struct is cut down to what this function needs. |
+| `grab --into a.cpp` | Writes the library code that `a.cpp` uses into the file itself. |
+| `grab --into a.cpp --min` | Does the same, but keeps only the members of each struct that `a.cpp` calls. |
+| `grab --find shortest path` | Lists the ten closest functions, with the name to grab for each. `-n 20` lists twenty. |
+
+- **What is left out:** `grab` does not print the template and the debug code. The [contest templates](<../99-Workspace>) already hold them.
+- **The block in your file:** `--into` puts the code between the lines `// grab begin:` and `// grab end`, above its first use. Run the command again after you use another library name. With `--min`, also run it again after you call another member.
+- **Your own names:** `--into` skips names that `a.cpp` defines itself. It also skips names that are only local variables, parameters, or members there. So a local variable `rng` stays yours.
+- **Types that a function takes:** `grab dijkstra` also prints the struct `Graph`, but only the members that `dijkstra` uses. To build the graph, name that member too, as in `grab dijkstra Graph::addEdge`. With `--into` you do not need this.
+- **Mistyped names:** `grab DUS` asks whether you meant `DSU`. It also lists the three closest rows of the library's lists.
+- **Searching:** `--find` takes a name, an idea, or an abbreviation such as `lca`, `scc`, or `crt`. It forgives small typos such as `dijkstar`. It also understands Chinese, such as `最短路`, `線段樹`, or `樹狀陣列`. If a function has a Lite form, which is a shorter version to type by hand, this form comes first.
+- **Not there yet:** the search also lists functions that are only planned, and Python modules. The last columns say so.
+- **Speed:** the first run reads the whole library, which takes a few minutes. Later runs take less than a second.
+- **Without libclang:** `grab` prints whole headers and says `SKIP`. `--find` works as usual.
+- **Clipboard:** copying needs one of the programs `wl-copy`, `xclip`, `xsel`, or `pbcopy`.
+
+## Testing a Solution
+
+You need three programs: a generator, your solution, and a slow solution that you trust. Each can be a Python file, a C++ file, or a program that is already compiled. Run these commands in this folder:
 
 ```bash
-python3 01-stress.py 02-gen.py optim.cpp brute.py --count 1000 --seed 42
-python3 01-stress.py 02-gen.py optim.cpp brute.py --checker 04-checker.py
-python3 01-stress.py 02-gen.py optim.cpp brute.py --replay /tmp/contest-stress-artifacts/CASE/input.txt
+python3 01-stress.py 02-gen.py optim.cpp brute.py                               # until a wrong answer or Ctrl-C
+python3 01-stress.py 02-gen.py optim.cpp brute.py --count 1000 --seed 42        # 1000 inputs, from seed 42 on
+python3 01-stress.py 02-gen.py optim.cpp brute.py --checker 04-checker.py       # a checker decides
+python3 01-stress.py 02-gen.py optim.cpp brute.py --replay /tmp/contest-stress-artifacts/CASE/input.txt    # one saved input again
 ```
 
-`09-quick.py` takes the same three positional arguments with only the seed, count, timeout and artifact options and token comparison. It delegates to `01-stress.py`, keeping its detailed statuses, failure bundles and process cleanup, so keep both files together. Use the full runner for replay, custom judging, compiler settings and the other modes.
+The generator gets a number, the seed, as its argument, and prints one whole input. The same seed must always give the same input. The next input uses the next seed.
 
-- Comparison: whitespace-separated byte tokens by default; `--exact` compares every output byte. A checker receives three paths, `input candidate_output reference_output`: exit 0 accepts, 1 reports a wrong answer, and any other exit or a timeout is a checker error. `--exact` and `--checker` are mutually exclusive.
-- Reference: with `--checker` the reference program is optional, and its output file is empty when it is omitted. A supplied reference must finish successfully before the candidate is judged. With `--replay saved.in --expected saved.ans` and no reference program, the saved answer file is the reference output, so sample tests need no brute; this works with token, `--exact` or checker comparison.
-- `--input-validator` (every mode, replay included) receives the input path before any program runs. Exit 0 means valid, 1 reports `invalid_input`, and anything else or a timeout reports `input_validator_error`. Both are inconclusive generator or infrastructure failures, never contestant verdicts.
+- **Comparing answers:** two answers are equal if they have the same words and numbers. Spaces and line breaks do not count. With `--exact` they do.
+- **Several right answers:** give a checker. It gets the paths of three files: the input, your answer, and the answer of the slow solution. It ends with exit code 0 if your answer is right and 1 if it is wrong. With a checker, you can leave the slow solution out, and then the third file is empty.
+- **Testing the samples:** `--replay sample.in --expected sample.ans` runs one input and compares with a saved answer. It needs no slow solution. A generator must still be named, but it does not run.
+- **Checking the inputs:** `--input-validator` names a program that looks at each input before your solution runs. It gets the path of the input, and ends with 0 if the input is allowed and 1 if not.
+- **Time:** each run may take 2 seconds, and `--timeout` changes that. Compiling may take 60 seconds.
+- **Memory:** `--memory-limit 256` allows your solution and the slow one 256 MiB each. A program that needs more crashes. Give more than the judge does for PyPy and for programs built with a sanitizer.
+- **Deep recursion:** if the judge has a large stack, run `ulimit -s unlimited` in the shell first.
+- **Too much output:** a program that prints more than 256 MiB is stopped. `--output-limit` changes that.
 
-## Interactive and Scored Modes
+`09-quick.py` takes the same three programs, and only `--count`, `--seed`, `--timeout`, and `--artifacts`.
+
+## When a Test Fails
+
+The tool stops at the first input that fails. It saves the input, all answers, and the settings in a new folder under `/tmp/contest-stress-artifacts`. The option `--artifacts` names another place. Run the saved input again with `--replay`.
+
+The printed line and the file `case.json` say what went wrong. An error of the generator, the slow solution, or a checker is reported as such. It says nothing about your solution.
+
+| Exit Code | Meaning |
+|---|---|
+| 0 | Every input passed. |
+| 1 | An input failed and was saved. The fault can also lie with one of the other programs. |
+| 2 | The tool could not start or could not save a file. |
+| 130 | You pressed Ctrl-C. The tool prints the seed it had reached, so `--seed N --count 1` repeats that input. |
+
+These tools are made for your own programs. They do not protect your computer from a harmful one.
+
+## Interactive Problems
 
 ```bash
 python3 01-stress.py unused solution.cpp --mode interactive --interactor 05-interactor.py --replay hidden.in
+```
+
+The interactor gets the path of a file with the secret input. Your solution sees only what the interactor prints. What your solution prints goes to the interactor. The interactor ends with exit code 0 if it accepts and 1 if it rejects.
+
+In the example, `hidden.in` holds one whole number from -100 to 100. The interactor first prints `guess`. Your solution may then ask up to eight times. For `? y`, the interactor answers `<`, `=`, or `>`, which compares the secret number with `y`. At the end, your solution prints the number alone on a line.
+
+- **Flush:** both programs must flush their output after each message. Otherwise each waits for the other until the time is up.
+- **Waiting:** the whole talk may take 10 seconds, and a pause 2 seconds. `--whole-timeout` and `--idle-timeout` change that.
+- **Everything is saved:** after a failure, the folder also holds what each side sent, with times.
+- **Random secrets:** they need a generator that writes the interactor's kind of input. `02-gen.py` does not fit the example, and the word `unused` stands in its place.
+
+## Problems with a Score
+
+```bash
 python3 01-stress.py 02-gen.py heuristic.cpp baseline.cpp --mode scored --validator 06-validator.py --scorer 07-scorer.py --objective maximize --count 100
 ```
 
-Interactive mode gives the interactor the hidden input's **file path** as its first argument. The contestant sees only the bytes the interactor writes to its stdout, and the contestant's stdout goes to the interactor's stdin. Exit 0 from both means accepted; interactor exit 1 means rejected, and any other exit is an interactor error. The runner records both raw directions and a timestamped base64 transcript. `--whole-timeout` and `--idle-timeout` bound a stalled exchange, including inherited pipes held open after their parent exits. Replay uses the same saved hidden input; the exchanged bytes depend on the interactor and contestant behaving deterministically, and timestamps may differ.
+The validator and the scorer both get the paths of the input and of the answer. The validator ends with exit code 0 if the answer is allowed and 1 if not. The scorer prints one number.
 
-In the example, `hidden.in` holds one integer in `[-100,100]`. `05-interactor.py` prints `guess`, accepts up to eight `? y` queries and answers `<`, `=` or `>` comparing the hidden value with `y`; the contestant sends the final integer on its own line. The interactor rejects malformed messages, early EOF and a ninth query. Both sides must flush each message. This hidden format differs from `02-gen.py`'s, so randomized interactive testing needs a matching generator.
+The tool prints your score, the score of the second solution, and the gap between them. The gap is positive if your solution is worse. A worse score is not a failure, so the run goes on. You can leave the second solution out.
 
-Scored mode's validator receives `input output` paths: exit 0 means valid, 1 invalid, and any other status a tool error. The scorer receives the same paths and must print one finite decimal number. `--objective maximize|minimize` sets the sign of `gap`, which is positive when the candidate trails the optional reference; without a reference the candidate's score is printed alone. There is no stop-on-regression policy. Decimal parsing preserves the score digits; widely separated exponents may round the displayed gap but keep its sign. Scores or gaps outside the Decimal implementation's range report `scorer_error`.
+In the example, the input starts with a number `n`, and an answer is a permutation of `1` to `n`. Its score is the number of neighbours in increasing order.
 
-## Runs, Failures and Cleanup
+## Making a Failing Input Smaller
 
-- `--count 0` (the default) runs until a failure or Ctrl-C. Timeouts must be finite and positive. `--timeout`, `--python`, `--cxx` and `--cxxflags` set process limits and compilation; each compiler call has a 60-second limit. Paths with spaces work when quoted in the shell.
-- `--output-limit` (MiB, default 256) bounds each stdout and stderr stream of every program and hook the runner starts, the generator included, and in interactive mode each relayed direction too; compiler runs keep the 256 MiB default. Passing it kills the process group and keeps the first limit bytes; the candidate or interactor reports `candidate_output_limit` or `interactor_output_limit`, and any other role its usual error with status `output limit`. `--memory-limit` (MiB, off by default) caps the address space (`RLIMIT_AS`) of the candidate and the reference only. An allocation it refuses shows as that program's crash, as a judge's runtime error does; PyPy, sanitized builds and runtimes that reserve address space need more than the judge's limit. A value above the inherited hard limit (`ulimit -Hv`) exits 2 at setup, and macOS may not enforce it. Other limits, the stack size included, come from the shell: run `ulimit -s unlimited` first to match a judge's large stack.
-- The first failing seed gets a unique folder under `/tmp/contest-stress-artifacts` (`--artifacts` changes it) holding the input, outputs, stderr, source paths, effective command arguments, comparison and configuration, and statuses. `--replay` reruns that input and ignores the generator. Builds stay in temporary storage, never beside the source.
-- Exit codes: 0 when every requested case passed, 1 for a saved case failure (infrastructure failures included), 2 for a setup or artifact error, 130 when interrupted. The printed kind and `case.json` tell a contestant failure from a generator, reference or tool failure.
-- The common engine kills child process groups and closes pipes on completion, timeout and interruption; a program that deliberately starts a new session can escape that group. Output is buffered in memory in batch mode and saved to disk in interactive mode, up to the output limit per stream. These are trusted local testing tools, not an isolation sandbox. Ctrl-C cleans up and prints `interrupted at seed=N`; it saves no partially judged case, which `--seed N --count 1` or the replay file reproduces. Replay applies to completed failure bundles.
-
-## Shrinking
-
-`08-shrink.py` is an optional, separate driver for **problem-specific** shrinking. Keep it beside `01-stress.py`, whose process helper it shares.
+`08-shrink.py` needs three small programs that you write for your problem:
 
 ```bash
 python3 08-shrink.py failing.in --propose my_proposer.py --valid my_input_validator.py --probe my_failure_probe.py --max-steps 100
 ```
 
-- Hooks are Python files or executables. `--propose` receives the current input path and the zero-based step, and prints proposed bytes or exits 3 to skip. `--valid` receives the input path and exits 0 for valid, 1 for invalid. `--probe` receives the input path, exits 0 and prints a nonblank failure class or signature. Any other exit or a timeout is a hook error.
-- Signatures compare **exact bytes, whitespace included**, so a probe must encode success as a signature different from the original failure.
-- The helper validates the original before probing it and accepts only strictly shorter valid proposals with the same signature. It stops after `--max-steps` attempts; every hook call has `--timeout`, so there are at most `2 + 3 * max_steps` calls. `--total-timeout` (seconds, unbounded by default) also bounds the whole run: a hook call gets at most the time left, and on expiry the search stops and saves the best accepted case, exiting 0 with `total timeout reached`, or exits 2 if the baseline was not yet established. Hook output has the default output limit of `01-stress.py`.
-- The original stays unchanged, and the reduced file is created exclusively (`--output` chooses its path). Once the baseline is established, a hook error or Ctrl-C still saves the best accepted case, exiting 2 or 130. The helper does not delete text generically and does not guarantee a globally minimal result.
+1. **`--propose`** gets the path of the current input and the number of the step, from 0. It prints a smaller input, or ends with exit code 3 to skip the step.
+2. **`--valid`** gets the path of an input. It ends with 0 if the input is allowed and 1 if not.
+3. **`--probe`** gets the path of an input and prints a word for the kind of failure. If the solution does not fail, it must print another word.
 
-## Extraction
+A proposed input is kept if it is allowed, shorter, and fails in the same way. The word of `--probe` is compared exactly, spaces included. After at most 100 steps, the best input is saved as a new file. The original does not change. The result need not be the smallest input possible.
 
-`10-grab.py` pastes only the library code a solution needs, without the template and debug headers that the templates in `99-Workspace` already hold:
+Each of your programs may take 2 seconds per call, and `--timeout` changes that. `--total-timeout` limits the whole run.
 
-```bash
-python3 10-grab.py bellTable DSU          # print and copy the declarations these names reach
-python3 10-grab.py ModInt::sqrt           # one member, its struct pruned to what it needs
-python3 10-grab.py --into a.cpp           # one block between "// grab begin:" and "// grab end" above the first use
-python3 10-grab.py --into a.cpp --min     # the same, each struct cut to the members a.cpp calls
-python3 10-grab.py --find shortest path   # the 10 closest inventory rows: name to grab, header, tier, status (-n K); a row's Lite form first
-```
+## Where to Read More
 
-- `--into` reads the identifiers of `a.cpp` outside the block, `#define` bodies included, and takes the library names among them. It skips the names `a.cpp` declares or `#define`s itself and those it uses only as locals, parameters or members, so a local `rng` stays local. It then rewrites the block with what `grab` prints for those names, so rerun it after using another library name. `--min` keeps only the members `a.cpp` calls; rerun it after calling another member too.
-- A function such as `dijkstra(g, ...)` brings the type it takes (`Graph`) with the members it uses; name the members that build it too (`grab dijkstra Graph::addEdge`), or let `--into` keep those the file calls. A struct keeps its `protected:` label above a member it keeps and its `debugView` hook, and `grab: N lines` counts no hook.
-- An unknown name lists the closest names grab accepts (`DUS`: did you mean `DSU`?) and the three closest inventory rows.
-- `--find` takes a name, a concept, an abbreviation (`lca`, `scc`, `crt`), a typo (`dijkstar`) or Chinese, Simplified or Traditional, in Taiwan or Hong Kong usage too (`最短路`, `線段樹`, `樹狀陣列`). It reads only the folders' inventories and the evidence documents' aliases, so it needs neither libclang nor the index, and it also lists planned rows and `08-Python` modules, marked by their status and `Python`.
-- Extraction needs libclang (`/setup-check` prints the install command). The first run indexes the library in a few minutes into the git-ignored `.grab-cache`, and later runs take under a second. Without libclang grab prints SKIP and inlines whole headers.
-- Copying uses `wl-copy`, `xclip`, `xsel` or `pbcopy`; `--no-copy` only prints.
+- **Rules:** the [guide on contest tools](../00-Guidelines/08-contest-tools.md).
+- **The test tools in detail:** [their document](Docs/00-verification.md) says exactly what they do in every case, and how they were tested.
+- **`grab` in detail:** one document covers [copying](<../96-Local Testing/Docs/00-extraction.md>), and one covers [searching](<../96-Local Testing/Docs/00-search.md>).
+- **What was left out:** the [notes](Docs/00-notes.md) of this folder say why.
 
-Evidence: [00-extraction.md](<../96-Local Testing/Docs/00-extraction.md>) and [00-search.md](<../96-Local Testing/Docs/00-search.md>).
+## Planned
 
-## Coverage and Extension Inventory
+These are made only when a problem needs them:
 
-SUP01 evidence (contracts, feature-to-test map, latest commands and results, limits): [00-verification.md](Docs/00-verification.md). The examples are small demonstrations, not a generator and checker library for every algorithm family.
-
-| Files | Owned features | Status and evidence |
-|---|---|---|
-| `01-stress.py`, `09-quick.py` | Sequential seeds, Python/C++/executables, token/byte/custom comparison, input validator, expected-answer replay, error classes, output and memory limits, unique bundles, replay, child cleanup, reduced quick CLI | **Verified**; [SUP01 evidence](Docs/00-verification.md) |
-| `01-stress.py`, `05-interactor.py` | Hidden input, bidirectional relay/transcript, EOF/backpressure, total/idle limits, bounded query example | **Verified**; same evidence |
-| `01-stress.py`, `06-validator.py`, `07-scorer.py` | Validity versus tool errors, finite Decimal scores, both objectives, optional reference, permutation example | **Verified**; same evidence |
-| `08-shrink.py` | Valid baseline, shorter valid proposals, exact signatures, skip/errors/timeouts, total timeout, bounded attempts, preserved progress | **Verified**; same evidence |
-| `02-gen.py`, `03-gen.cpp`, `04-checker.py` | Reproducible complete integer-array inputs; exact token checker without float conversion | **Verified**; same evidence |
-| `10-grab.py` | Index cached per closure hash in both ISA configurations, pruned extraction, `--into`, `#line` output, whole-header fallback | See [SUP22 evidence](<../96-Local Testing/Docs/00-extraction.md>) |
-| `_11_search.py`, `_11_search_t2s.tsv`, `10-grab.py --find` | Concept search over inventory rows and aliases: BM25F, typos, prefixes, joins, phrases, name classes, Chinese, Simplified and Traditional, through OpenCC's conversion; unknown-name rows | See [SUP24 evidence](<../96-Local Testing/Docs/00-search.md>) |
-
-Both generators emit `1 <= n <= 20` and `n` integers in `[-100,100]`. The Python generator accepts signed integer seeds and the C++ one decimal seeds in `[0,2^64-1]`. Repeating a seed in the same generator reproduces its case; the two generators need not agree. The checker compares tokens exactly. The scored example reads the first input token as a nonnegative `n`, validates a permutation of `1..n` (empty is valid when `n=0`), then counts increasing adjacent pairs.
-
-Planned problem-specific additions, made only when a task needs them:
-
-- Seeded generators for valid graph, tree and multigraph instances, integer, field and geometry boundary cases, strings and stateful operation histories, combining exhaustive tiny cases, degenerate shapes and randomized distributions. A generator enforces its domain; `--input-validator` checks it independently.
-- Checkers for nonunique paths, cuts, matchings, decompositions and constructive outputs, and numerical checkers with an explicit absolute, relative or error-bound policy. Exact integer tokens stay exact.
-- Further problem-specific interactor protocols and scoring policies; the bounded guessing and permutation examples cover the common lifecycle.
-- Shrink hooks that preserve graph and tree structure, algebraic domains and legal rollback or persistence histories. The current helper's progress metric is strictly decreasing **input byte length**, with bounded attempts, per-hook timeouts and an optional total timeout; arbitrary semantic metrics and generic interactive or scored reducers are not implemented.
-
-The [2026-09-27 completeness audit](../00-Guidelines/History/2026-09-27-inventory-audit.md) added these support rows.
+- **Generators:** for graphs and trees, extreme numbers, fields, geometry, strings, and sequences of operations. They would mix all tiny cases, special shapes, and random ones. Each generator keeps to the allowed inputs, and `--input-validator` checks that separately.
+- **Checkers:** for paths, cuts, matchings, decompositions, and other answers that are not unique. Checkers for real numbers would state the error they allow. Whole numbers are still compared exactly.
+- **Interactors and scorers:** for other kinds of problems than the two examples.
+- **Smaller inputs:** programs for `08-shrink.py` that keep a graph a graph, or a sequence of operations allowed. Today, smaller always means fewer bytes. Interactive problems and problems with a score have no such tool yet.

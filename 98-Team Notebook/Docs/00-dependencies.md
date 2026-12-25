@@ -1,53 +1,128 @@
-# Header Dependency Graph — Evidence (SUP07)
+# 05-dependencies.py
 
-Scope: the include graph of the `01`–`07` headers, typing-order closures and per-folder charts ([05-dependencies.py](../05-dependencies.py)), include-derived package prerequisites enforced by [plan.py](../../00-Guidelines/13-Plan/plan.py) `check`, and dependency selection in the [notebook](../01-notebook.py) (SUP07; reason: [decision log](../../00-Guidelines/10-decisions.md), Dependency Graph and Documentation Site (2026-10-24)).
+## Overview
+
+Library files include other library files. If you type a file by hand in a contest, you also have to type those. `05-dependencies.py` reads the `#include` lines and lists the files to type, in an order that compiles. It can also draw a chart of the includes of a folder.
+
+Three other tools use what it finds. The notebook adds the files that a chosen file needs. The website shows them on the page of each file. The plan of the project checks that work on a file comes after the work on the files it includes.
+
+To type only what one function needs, use [`grab`](<../../09-Contest Testing/00-index.md>).
+
+**Terms:**
+
+- **Header:** a library file in C++, such as `001-dsu.hpp`.
+- **Closure:** a header together with all headers that it needs, directly or through others.
+- **Typing order:** an order in which every header comes after the ones it includes.
+- **Mermaid:** a language for charts. GitHub and the website draw them.
+
+### How to Use It
+
+Run these in the folder `98-Team Notebook`.
+
+| Command | What It Does |
+|---|---|
+| `python3 05-dependencies.py closure '05-Mathematics/012-combinatorics_advanced.hpp'` | Lists the closure of this header in typing order, with the number of lines. |
+| `python3 05-dependencies.py closure` | Does so for every header. |
+| `python3 05-dependencies.py chart '07-Strings'` | Prints the chart of this folder. |
+| `python3 05-dependencies.py chart` | Prints the chart of every folder. |
 
 ## Contracts
 
-- Location (user decision 2026-10-24): the tool lives in this folder and prints closures and charts on demand; nothing generated is checked in.
-- Graph: the nodes are every `*.hpp` under `0[1-7]-*/` outside `97-Legacy`. Each node's edges are its quoted includes in source order, in any `[spaces]#[spaces]include "…"` form (user decision 2026-10-24), read after `strip_cpp` (shared with `03-consistency.py`) blanks comments, those on directive lines included. Paths are normalised to repository-relative ones, and system includes are ignored. `.cpp` and Python sources are not nodes: `01`–`07` hold only headers, and no `import` statement reaches a Python module (`04-python.md`, Modules are copy-pasteable), so Python has no edge to follow. Aggregates (`998-basic`, `999-all`) are nodes, but charts and the plan check skip them because no package owns them. An unresolved include is a `03-consistency.py` error. An include inside an `#if` block is a `plan.py check` error, because the graph treats every include as active.
-- Closure: the header and its transitive includes, each after its own includes (depth-first post-order in include order), so typing top to bottom compiles. Line counts are `\n` counts, plus one for a final line without it. `closure` on the CLI prints the header, file count, total lines and per-file lines, then points to [10-grab.py](<../../09-Contest Testing/10-grab.py>), which extracts only the declarations a name reaches (user decision 2026-11-05).
-- Chart: Mermaid `flowchart LR`, arrow meaning "includes", the folder's headers with external targets grouped by folder, no template edges, and a count of the headers that include only the template. With `links` (header to URL, passed by [06-site.py](../06-site.py)), each header in it opens its page.
-- Plan (user decision 2026-10-24; rules in the [plan index](../../00-Guidelines/13-Plan/00-index.md), reasons in the decision log): `include_edges` lists (package, prerequisite, header, include) for owned headers in different packages (batches until restructure R2, 2026-12-14). `check` requires each such prerequisite directly, and `doctor --fix` appends the missing ones to `packages.json`. A prerequisite may stand after its package in plan order only while one of the two is verified (`Prerequisite after its package`).
-- Notebook: a ticked header ticks its unticked closure, placed before it. By default `save --select` inserts each missing dependency before the first source that needs it and reports the additions (user decision 2026-10-24); `--no-deps` keeps the selection as given. A dependency selected later in the order is not moved. A dependency that is not a selectable source fails the save with both names, and the UI label names it. Each section's `Needs:` line lists the direct includes, the template only when it is unselected, with `(not selected)` marks. Unticking a dependency stays possible. A printed header is the whole file, and its includes print as their own sections when selected; extracting only what a name needs is `10-grab.py`'s job.
+### Scope
+
+This document covers [`05-dependencies.py`](../05-dependencies.py), the prerequisites that [`plan.py`](../../00-Guidelines/13-Plan/plan.py) `check` derives from the includes, and how [`01-notebook.py`](../01-notebook.py) adds dependencies to a selection. The tool lives in this folder and prints on demand, and nothing generated is checked in (user decision 2026-10-24). Reason: [decision log](../../00-Guidelines/10-decisions.md), Dependency Graph and Documentation Site (2026-10-24). Package: SUP07.
+
+### Graph
+
+- **Nodes:** every `*.hpp` under `0[1-7]-*/` outside `97-Legacy`. `.cpp` and Python sources are none: `01`–`07` hold only headers, and no `import` statement reaches a Python module (`04-python.md`, Modules are copy-pasteable), so Python has no edge to follow.
+- **Edges:** a node's quoted includes in source order, in any form `[spaces]#[spaces]include "…"` (user decision 2026-10-24). Paths are made relative to the repository. System includes are ignored.
+- **Comments:** the includes are read after `strip_cpp`, shared with `03-consistency.py`, has blanked comments, those on directive lines included.
+- **Aggregates:** `998-basic` and `999-all` are nodes, but charts and the plan check skip them, because no package owns them.
+- **Errors:** an include that does not resolve is an error of `03-consistency.py`. An include inside an `#if` block is an error of `plan.py check`, because the graph treats every include as active.
+
+### Closure
+
+- **Order:** the header and its transitive includes, each after its own includes (depth-first post-order in include order). Typing from top to bottom therefore compiles.
+- **Line Counts:** the number of `\n`, plus one for a last line without it.
+- **Output:** `closure` prints the header, the number of files, the total of lines, and the lines of each file. It then points to [`10-grab.py`](<../../09-Contest Testing/10-grab.py>), which extracts only the declarations that a name reaches (user decision 2026-11-05).
+
+### Chart
+
+- **Form:** a Mermaid `flowchart LR`, in which an arrow means "includes". It holds the folder's headers, and external targets grouped by folder. It has no edges to the template, and gives the number of headers that include only the template.
+- **Links:** with `links` (header to URL, passed by [`06-site.py`](../06-site.py)), each header in it opens its page.
+
+### Plan
+
+- **Rule:** when a header of one package includes a header of another, the second package must be a direct prerequisite of the first (user decision 2026-10-24). The rules are in the [plan index](../../00-Guidelines/13-Plan/00-index.md) and the reasons in the decision log.
+- **`include_edges`:** it lists (package, prerequisite, header, include) for owned headers in different packages. Before restructure R2 (2026-12-14) it did so for batches.
+- **`check` and `doctor --fix`:** `check` requires each such prerequisite directly. `doctor --fix` appends the missing ones to `packages.json`.
+- **Order of the Plan:** a prerequisite may stand after its package only while one of the two is verified (`Prerequisite after its package`).
+
+### Notebook
+
+- **In the Browser:** a ticked header ticks its unticked closure, placed before it. A dependency can still be unticked.
+- **On the Command Line:** `save --select` puts each missing dependency before the first source that needs it and reports what it added (user decision 2026-10-24). `--no-deps` keeps the selection as given. A dependency selected later in the order is not moved.
+- **Unselectable Dependency:** a dependency that is not a selectable source fails the save, and the error names both files. The label in the browser names it too.
+- **`Needs:` Line:** each section lists the direct includes, marked `(not selected)` where that holds. The template is listed only when it is not selected.
+- **Whole Files:** a printed header is the whole file, and its includes print as sections of their own when selected. Extracting only what a name needs is the job of `10-grab.py`.
 
 ## Feature-to-Test Map
 
-Testers: [04-dependencies_tester.py](<../../96-Local Testing/00-Tools/04-dependencies_tester.py>) (33 tests) and [03-notebook_tester.py](<../../96-Local Testing/00-Tools/03-notebook_tester.py>).
+The testers are [`04-dependencies_tester.py`](<../../96-Local Testing/00-Tools/04-dependencies_tester.py>) (33 tests) and [`03-notebook_tester.py`](<../../96-Local Testing/00-Tools/03-notebook_tester.py>).
 
-- quick runs the `-MM` and compile oracles on a 15-header sample, every other repository oracle on all headers, and 20 random DAGs.
-- full runs both compiler oracles on every header with 100 random DAGs; stress takes `--rounds` DAGs and adds on-disk random fixtures.
+- Quick runs the `-MM` and compile oracles on a sample of 15 headers, every other oracle on all headers of the repository, and 20 random DAGs.
+- Full runs both compiler oracles on every header, and 100 random DAGs.
+- Stress takes `--rounds` DAGs and adds random fixtures on disk.
 
-Oracles:
+The oracles are independent of the tool:
 
-- an independent `os.walk` include scanner;
-- `$CXX -std=gnu++20 -MM` closures;
-- each closure concatenated in typing order without its quoted includes and compiled with `-fsyntax-only` in an empty directory (every non-aggregate header);
-- the page's tick, order and submit handlers run twice on the same steps: under `node` with a small DOM shim, and on the generated page in headless Chromium, through the browser's DOM, events and form submission (a `data:` URL, Chromium's temporaries in the test's directory); the steps cover typing order unlike path order, the first and last rows' move buttons, unticking after a dependency was unticked, and a box restored without events before two submits;
+- a scanner of its own for includes, with `os.walk`;
+- the closures that `$CXX -std=gnu++20 -MM` prints;
+- each closure, in typing order and without its quoted includes, compiled with `-fsyntax-only` in an empty directory (every header but the aggregates);
 - iterative post-order and fixed-point reachability on random DAGs;
-- raw newline counts;
-- a separate owner and prerequisite computation for `plan.py`.
+- raw counts of newlines;
+- a separate computation of owners and prerequisites for `plan.py`;
+- the page's handlers for tick, order, and submit, run twice on the same steps: under `node` with a small stand-in for the DOM, and on the generated page in headless Chromium, through the browser's DOM, events, and form submission.
+  - Chromium gets a `data:` URL and keeps its temporary files in the test's directory.
+  - The steps cover a typing order unlike the path order, the move buttons of the first and last row, unticking after a dependency was unticked, and a box restored without events before two submits.
 
-| Feature | Tests |
+| Feature | Test |
 |---|---|
-| `headers` (normalising `../`, 97-Legacy at any depth, angle, indented and commented includes, other suffixes and folders, CRLF) | `test_headers_scan_normalisation_and_exclusions`, `test_headers_scan_empty_root`, `test_repo_graph_matches_scanner` |
-| `closure` (chain, diamond, dedup, unknown include as a leaf, typing order) | `test_closure_chain_diamond_dedup`, `test_repo_typing_order`, `test_random_dags`; every header's closure equals `-MM` with g++ and g++-14: `test_repo_mm_closure_all` (`_sample` in quick) |
+| `headers` (`../` in paths, 97-Legacy at any depth, angle, indented and commented includes, other suffixes and folders, CRLF) | `test_headers_scan_normalisation_and_exclusions`, `test_headers_scan_empty_root`, `test_repo_graph_matches_scanner` |
+| `closure` (chain, diamond, no repeats, an unknown include as a leaf, typing order) | `test_closure_chain_diamond_dedup`, `test_repo_typing_order`, `test_random_dags` |
+| Every header's closure equals `-MM` with g++ and g++-14 | `test_repo_mm_closure_all` (`_sample` in quick) |
 | `lines` (only `\n` ends a line, a missing final newline counts) | `test_lines_count`, `test_repo_line_counts` |
-| `strip_cpp` (layout kept; comments, literals, raw strings, digit separators; directive comments including multi-line ones, directive literals), `includes` (`#if` depth, comments), conditional headers | `test_strip_cpp_keeps_layout_and_directives`, `test_strip_cpp_directive_comment_regressions`, `test_strip_cpp_splices_and_unterminated`, `test_includes_comments_literals_and_depth`, `test_headers_conditional_and_legacy_root` |
-| typing order compiles | `test_repo_compile_closure_all` (`_sample` in quick) |
-| `describe` (plain closure, no Compact or mini note, closing `10-grab.py` line; on disk in stress), `chart` (exact edge set, no template edge or aggregates, subgraphs, isolated count, `links`), CLI exit codes | `test_describe_text`, `test_repo_describe`, `test_random_dags`, `test_chart_edges_groups_and_isolated_count`, `test_cli_fixture_exit_codes_and_output`, `test_cli_repository` |
-| `plan.py` `include_edges` (unowned includes ignored), `check` (direct prerequisite required even when reachable transitively; late only while both open; cycles), `move` (refused before an open prerequisite, the file unchanged; otherwise only the mover changes place; bad arguments refused), `set` (never reorders), `doctor --fix` (restores, idempotent, `fix=False` writes nothing) | `test_plan_include_edges_oracle`, `test_plan_include_edges_unowned_files`, `test_plan_check_real_copy_passes`, `test_plan_check_undeclared_include_edge`, `test_plan_check_late_only_while_both_open`, `test_plan_check_cycles`, `test_plan_check_conditional_include`, `test_plan_move_cli`, `test_plan_set_keeps_order`, `test_plan_doctor_fix_restores_prerequisites` |
-| Notebook `with_dependencies`, `needs`, `Needs:` lines, `data-deps`, `title` and tick handler, CLI `save --deps/--no-deps` (no `Added dependencies:` line when the save fails), unselectable dependency (error and label warning), tick handler under `node` and in Chromium | `test_with_dependencies_typing_order_and_user_order`, `test_needs_marks_unselected_and_template`, `test_generate_writes_needs_lines`, `test_page_dependency_attributes_and_script`, `test_cli_save_adds_dependencies_unless_disabled`, `test_unselectable_dependency_errors_and_warns`, `test_page_script_ticks_dependencies_under_node`, `test_page_script_ticks_dependencies_in_chromium` |
+| `strip_cpp` (layout kept; comments, literals, raw strings, digit separators; comments and literals on directive lines, over several lines too), `includes` (`#if` depth, comments), conditional headers | `test_strip_cpp_keeps_layout_and_directives`, `test_strip_cpp_directive_comment_regressions`, `test_strip_cpp_splices_and_unterminated`, `test_includes_comments_literals_and_depth`, `test_headers_conditional_and_legacy_root` |
+| Typing order compiles | `test_repo_compile_closure_all` (`_sample` in quick) |
+| `describe` (plain closure, no Compact or mini note, the last line about `10-grab.py`; on disk in stress) | `test_describe_text`, `test_repo_describe`, `test_random_dags` |
+| `chart` (exact edges, no edge to the template or the aggregates, subgraphs, number of isolated headers, `links`) | `test_chart_edges_groups_and_isolated_count` |
+| Exit codes of the command line | `test_cli_fixture_exit_codes_and_output`, `test_cli_repository` |
+| `plan.py` `include_edges` (unowned includes ignored) | `test_plan_include_edges_oracle`, `test_plan_include_edges_unowned_files` |
+| `plan.py check` (a direct prerequisite is required even when it is reachable through others; a later one only while both are open; cycles; conditional includes) | `test_plan_check_real_copy_passes`, `test_plan_check_undeclared_include_edge`, `test_plan_check_late_only_while_both_open`, `test_plan_check_cycles`, `test_plan_check_conditional_include` |
+| `plan.py move` (refused before an open prerequisite, the file unchanged; otherwise only the mover changes place; bad arguments refused), `set` (never reorders) | `test_plan_move_cli`, `test_plan_set_keeps_order` |
+| `plan.py doctor --fix` (restores, the same result twice, `fix=False` writes nothing) | `test_plan_doctor_fix_restores_prerequisites` |
+| Notebook `with_dependencies`, `needs`, `Needs:` lines | `test_with_dependencies_typing_order_and_user_order`, `test_needs_marks_unselected_and_template`, `test_generate_writes_needs_lines` |
+| Notebook `data-deps`, `title`, and tick handler, under `node` and in Chromium | `test_page_dependency_attributes_and_script`, `test_page_script_ticks_dependencies_under_node`, `test_page_script_ticks_dependencies_in_chromium` |
+| Notebook `save --deps/--no-deps` (no `Added dependencies:` line when the save fails), unselectable dependency (error and warning in the label) | `test_cli_save_adds_dependencies_unless_disabled`, `test_unselectable_dependency_errors_and_warns` |
 
 ## Commands and Results
 
+| Run | Result |
+|---|---|
+| Dependencies, quick (2026-12-19) | PASS, 31 tests, 24 s, peak 127 MB |
+| Dependencies, full (2026-12-19) | PASS, 33 tests, 285 s, peak 690 MB |
+| Dependencies, full with g++-14 and without ccache (2026-11-27) | PASS, 32 tests, 266 s, peaks 1209 MB (pre-flight, cap 2048) and 2090 MB |
+| Dependencies, stress (2026-11-27) | PASS, 32 tests, 41 s, peak 140 MB |
+| Notebook (2026-12-19) | PASS, 13 tests, 0 SKIP (node and chromium present), peak 196 MB; six runs at once left no temporary files of Chromium |
+| `plan.py check` (2026-12-19) | ok; 42 prerequisites stand after their package, each beside a verified one |
+
 ```bash
-python3 '96-Local Testing/00-Tools/04-dependencies_tester.py' --mode quick                    # 2026-12-19: PASS, 31 tests, 24 s, peak 127 MB
-python3 '96-Local Testing/00-Tools/04-dependencies_tester.py' --mode full --seed 1            # 2026-12-19: PASS, 33 tests, 285 s, peak 690 MB
-CXX=g++-14 CCACHE_DISABLE=1 python3 '96-Local Testing/00-Tools/04-dependencies_tester.py' --mode full --seed 1   # 2026-11-27: PASS, 32 tests, 266 s, peaks 1209 MB (pre-flight, cap 2048) and 2090 MB
-python3 '96-Local Testing/00-Tools/04-dependencies_tester.py' --mode stress --seed 1          # 2026-11-27: PASS, 32 tests, 41 s, peak 140 MB
-python3 '96-Local Testing/00-Tools/03-notebook_tester.py'                                     # 2026-12-19: PASS, 13 tests, 0 SKIP (node and chromium present), peak 196 MB; six runs at once left no Chromium temporaries
-python3 '00-Guidelines/13-Plan/plan.py' check                                                 # 2026-12-19: plan check: ok; 42 prerequisites stand after their package, each beside a verified one
+python3 '96-Local Testing/00-Tools/04-dependencies_tester.py' --mode quick
+python3 '96-Local Testing/00-Tools/04-dependencies_tester.py' --mode full --seed 1
+CXX=g++-14 CCACHE_DISABLE=1 python3 '96-Local Testing/00-Tools/04-dependencies_tester.py' --mode full --seed 1
+python3 '96-Local Testing/00-Tools/04-dependencies_tester.py' --mode stress --seed 1
+python3 '96-Local Testing/00-Tools/03-notebook_tester.py'
+python3 '00-Guidelines/13-Plan/plan.py' check
 ```
 
 ## Limits and Handoffs
@@ -66,3 +141,4 @@ None.
 - 2026-12-14: restructure R2 (SUP37) merged the batches into packages: the plan-rule tests read prerequisites from `packages.json`, `rank` and its tests are gone, `move` and `set` keeping the order are tested; 10 plan-rule tests passed.
 - 2026-12-19: Limits recheck (follow-up 1): the tick handler is also tested in headless Chromium; review fixed 7 findings (four tick-test gaps, Chromium temporaries outside the test directory, a stale quick result, the reason Python has no edges); the unfollowed `.cpp` and Python sources, the late-prerequisite waiver and whole-file printing moved to Contracts; the notebook tester (13 tests) and the full dependencies run (33 tests) passed.
 - 2026-12-24: SUP08 follow-ups: `chart` takes `links`, which open a header's page from its node on the site; full (33 tests) passed.
+- 2026-12-26: SUP53: rewritten in the shape of `02-structure.md` (Other Documents).
