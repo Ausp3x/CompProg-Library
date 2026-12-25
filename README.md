@@ -2,40 +2,48 @@
 
 A library for competitive programming, written in C++20. It covers number types, data structures, geometry, graphs, mathematics, strings, and general utilities. It also has a smaller Python version for PyPy and tools for testing during a contest. A printable team notebook and a website are on the way.
 
-The [folder index](00-index.md) shows where everything is and lists every topic. Each library folder has its own `00-index.md`, which lists its headers, their operations, and their status. A `verified` header has a documented contract, and its tests compare it with independent solutions.
+The [folder index](00-index.md) shows where everything is and lists every topic. Each library folder has its own `00-index.md`, which lists its headers, their operations, and their status:
+
+- **`verified`:** the header is finished. Its document says exactly what it does, and its tests compare it with independent solutions.
+- **`planned`:** the header is not written yet.
+- **Any other status:** the header still needs work, so test it before you rely on it.
 
 ## Using It in a Contest
 
-1. Start from [`template.cpp`](99-Workspace/template.cpp). [`template_lite.cpp`](99-Workspace/template_lite.cpp) is the same file with a shorter debug printer.
-2. Find what you need in the [folder index](00-index.md#topics) or with `grab --find`.
-3. Read how to use it in the header's document, which the folder's index links.
-4. Paste the code with `grab`, described below.
-5. Compile with GCC 14 or newer and `-std=gnu++20`.
+1. Clone this repository. Run every `python3` command on this page in the main folder of your clone.
+2. Start your solution from [`template.cpp`](99-Workspace/template.cpp). [`template_lite.cpp`](99-Workspace/template_lite.cpp) is the same file with a shorter debug printer.
+3. Find what you need in the [list of topics](00-index.md#topics), or search with [`grab`](#pasting-code-with-grab), the library's command for finding and pasting code. It needs a short setup first, described below.
+4. Read the document of the header to learn how to use it. The `00-index.md` in the header's folder links to it.
+5. Paste the code with `grab`.
+6. Compile with GCC 14 or newer and `-std=gnu++20`.
 
-Many documents open with an Overview: what the header does, examples, and a table of all its functions. The contract follows, with the allowed inputs, the complexity, and the results that mean "no answer".
+Many documents open with an Overview: what the header does, examples, and a table of all its functions. The exact rules follow: the allowed inputs, the complexity, and what a function returns when there is no answer.
 
 [`09-Contest Testing`](<09-Contest Testing/00-index.md>) has tools for stress tests, checkers, and interactive problems.
 
 ### Pasting Code with `grab`
 
-`grab` copies the functions and structs you name, with the smallest part of the library they need to work. Of any other struct they use, it takes only the members they need. The result expects the template from step 1. To set `grab` up, run this once and open a new terminal. It adds an alias to your `~/.bashrc` or `~/.zshrc`:
+`grab` copies the functions and structs you name, with the smallest part of the library they need to work. A struct that you name is copied whole. From any other struct, `grab` copies only the members that the code needs. It leaves out the template, so paste the code below the template in your solution.
+
+To set `grab` up, run these two commands once. If the second one says that libclang is missing, install it with the command it prints. Then open a new terminal.
 
 ```bash
-python3 '.claude/skills/setup-check/setup_check.py' --alias
+python3 '.claude/skills/setup-check/setup_check.py' --alias      # adds an alias for grab to your ~/.bashrc or ~/.zshrc
+python3 '.claude/skills/setup-check/setup_check.py'              # checks for tools; grab needs only libclang
 ```
 
 `grab` then works in any folder:
 
 | Command | What It Does |
 |---|---|
-| `grab bellTable DSU` | Prints and copies the code for these names. |
+| `grab bellTable DSU` | Prints the code for these names and copies it to the clipboard. |
 | `grab --into a.cpp` | Adds the library code that `a.cpp` uses to the file itself. Save the file first, and run the command again after using another library name. |
 | `grab --into a.cpp --min` | Does the same, but keeps only the members that `a.cpp` calls. |
 | `grab --find shortest path` | Lists the closest matches and the name to grab for each. Abbreviations such as `lca`, small typos, and Chinese such as `线段树` or `線段樹` work too. |
 
-All commands except `--find` use libclang, and without it `grab` pastes whole headers. The setup check below prints the command that installs it. The first run takes a few minutes to index the library, and later runs are fast. The [tools index](<09-Contest Testing/00-index.md>) explains `grab` in full.
+Without libclang, `grab` pastes whole headers, but `--find` works as usual. The first time you paste code, `grab` needs a few minutes to index the library. After that it is fast. The [tools index](<09-Contest Testing/00-index.md>) explains `grab` in full.
 
-If your source includes headers by relative path, the expander in [`97-Online Testing`](<97-Online Testing/00-index.md>) turns it into one file to submit.
+Solutions that you keep under `97-Online Testing/src` can include the headers directly. The expander in [`97-Online Testing`](<97-Online Testing/00-index.md>) turns each of these solutions into one file to submit.
 
 ## Working on It
 
@@ -46,8 +54,8 @@ python3 '.claude/skills/setup-check/setup_check.py'      # finds missing tools a
 python3 '96-Local Testing/01-run.py' --mode quick        # runs all tests in quick mode
 ```
 
-[CONTRIBUTING.md](CONTRIBUTING.md) explains the setup on each platform and how to contribute. The work is split into packages, each done in a Claude Code session ([`01-prompts.md`](01-prompts.md)).
+[CONTRIBUTING.md](CONTRIBUTING.md) explains the setup on each platform and how to contribute.
 
 ## Licence
 
-The original work is in the public domain under [CC0-1.0](LICENSE). This does not cover `95-Resources`, `OLD`, and the code taken from other projects. [THIRD-PARTY.md](THIRD-PARTY.md) lists their terms.
+The original work is in the public domain under [CC0-1.0](LICENSE). This does not cover the books and papers in `95-Resources`, the old files in `OLD`, or the code taken from other projects. [THIRD-PARTY.md](THIRD-PARTY.md) lists the terms for each.
