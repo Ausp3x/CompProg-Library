@@ -35,7 +35,6 @@ The feature-to-test map is in 98-Team Notebook/Docs/00-site.md.
 """
 from __future__ import annotations
 
-import argparse
 import contextlib
 import functools
 import html
@@ -65,6 +64,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import _00_memory_cap
 
 _00_memory_cap.ensure()
+import _00_tool_tests  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "98-Team Notebook" / "06-site.py"
@@ -2759,20 +2759,11 @@ class BuildRetry(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--mode", choices=("quick", "full", "stress"), default=os.environ.get("CP_TEST_MODE", "full"))
-    parser.add_argument("--seed", type=int, default=int(os.environ.get("CP_TEST_SEED", "42")))
-    parser.add_argument("--rounds", type=int, default=200, help="random fixture trees in stress mode")
-    args = parser.parse_args()
+    args = _00_tool_tests.parser(__doc__, 200, "random fixture trees in stress mode").parse_args()
     MODE, SEED, ROUNDS = args.mode, args.seed, args.rounds
-    suite = unittest.TestSuite()
-    for case in (Units, Renderer, Fixture, Engines, Cli, Build, BuildRetry, Repository, Random):
-        names = [n for n in unittest.defaultTestLoader.getTestCaseNames(case) if MODE != "quick" or n not in FULL_ONLY]
-        suite.addTests(case(n) for n in names)
+    suite = _00_tool_tests.tests((Units, Renderer, Fixture, Engines, Cli, Build, BuildRetry, Repository, Random), args.k,
+                                 lambda n: MODE != "quick" or n not in FULL_ONLY)
     found = ", ".join(f"{e}={x}" + (" (unusable)" if why else "") for e, x, why in engines()) or "none"
     print(f"site checks: mode={MODE} seed={SEED} rounds={ROUNDS if MODE == 'stress' else '-'} engines: {found} "
           f"tests={suite.countTestCases()}", flush=True)
-    result = unittest.TextTestRunner(verbosity=2).run(suite)
-    ok, tty = result.wasSuccessful(), sys.stdout.isatty()
-    print((f"\033[{32 if ok else 31}m" if tty else "") + ("PASS" if ok else "FAIL") + ("\033[0m" if tty else ""), flush=True)
-    raise SystemExit(not ok)
+    raise SystemExit(_00_tool_tests.run(suite, args.k))

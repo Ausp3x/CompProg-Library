@@ -45,6 +45,7 @@ root 00-index.md held -> test_dry_run; nothing to land, a `retired` list kept
 -> test_nothing; the finish-log merge (own lines in their places within a changed block, a repeated line counted,
 every base line lost or changed kept and held, the own one's stopping the landing, other keys' new lines held) -> test_log_lines; refusals (staged shared file, unset and contributor role, not on master, detached HEAD, linked
 worktree, unknown id, a --since that is no commit, unreadable session record, uncommitted own file) -> test_refusals;
+no --since, and a landing run 07-checks.py --landed calls incomplete for the files committed since it -> test_landing_run;
 a branch key lands its finish-log line, and one whose line was lost is refused with that reason -> test_branch_key;
 --fields without a package: a named field lands from an open package's entry, the entry's other fields stay held and
 filings land, --message, a named follow-up list, a field added and one removed, a check or hook failure on a named field
@@ -76,7 +77,6 @@ test_random; the real repository's dry run (full and stress; other sessions edit
 fixture tests prove it untouched) -> test_real_dry_run.
 quick: test_land, test_refusals, test_random (20 rounds). full: everything, 200 random rounds. stress: --rounds R
 (default 20) times 100 random rounds. Modes and seeds also come from CP_TEST_MODE and CP_TEST_SEED."""
-import argparse
 import copy
 import fcntl
 import hashlib
@@ -97,6 +97,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import _00_memory_cap
 
 _00_memory_cap.ensure()
+import _00_tool_tests  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 LAND = ROOT / '.claude/skills/finish/land.py'
@@ -234,7 +235,8 @@ class Base(unittest.TestCase):
     def args(self, own, extra, root=None):
         (self.tmp / 'msg').write_text('land it\n')
         return ([sys.executable, str(LAND), own, '--root', str(root or self.repo), '--sessions', str(self.sessions),
-                 *([] if '--dry-run' in extra else ['--message-file', str(self.tmp / 'msg')]), *extra],
+                 *([] if '--dry-run' in extra else ['--message-file', str(self.tmp / 'msg')]),
+                 *([] if {'--dry-run', '--since'} & {*extra} else ['--since', 'HEAD']), *extra],
                 dict(ENV, MAIN=str(self.repo), **self.env))
 
     def land(self, own, *extra, root=None):
@@ -476,6 +478,36 @@ class Land(Base):
         refuse('files of OWN not committed')
         self.assertEqual(self.head(), head)
         self.assertClean()
+
+    def test_landing_run(self):
+        """land.py asks this checkout's 07-checks.py --landed about the files committed since --since, the plan files and --exclude
+        aside, and lands nothing while it fails; without such files, or in a dry run, it does not ask."""
+        self.fixture()
+        log = self.tmp / 'asked'
+        self.commit({'96-Local Testing/07-checks.py': f'import sys\nopen({str(log)!r}, "a").write(repr(sys.argv[1:]))\nprint("MISSING x full g++")\nsys.exit("bad.py" in sys.argv)\n'}, 'tool')
+        since = self.head()
+        cmd = self.args('OWN', [])[0]
+        run = subprocess.run([x for k, x in enumerate(cmd) if '--since' not in (x, cmd[k - 1])], capture_output=True, text=True, env=dict(ENV, **self.env))
+        self.assertIn('land.py: --since is required', run.stderr)
+        dry = self.land('OWN', '--dry-run')
+        self.assertEqual((dry.returncode, log.exists(), json.loads(dry.stdout)['landing_run']), (0, False, 'not asked: --dry-run'))
+        self.commit({'good.md': 'x\n', 'bad.py': 'x\n'}, 'OWN files')
+        head, before = self.head(), self.snapshot()
+        run = self.land('OWN', '--since', since)
+        self.assertUnmoved(run, head, before, 'the landing run is not complete on the committed files')
+        self.assertIn('MISSING x full g++', run.stderr)
+        self.assertEqual(log.read_text(), "['--landed', '--changed', 'bad.py', 'good.md']")
+        log.unlink()
+        run = self.land('OWN', '--since', since, '--exclude', 'bad.py')
+        self.assertEqual((run.returncode, log.read_text()), (0, "['--landed', '--changed', 'good.md']"), run.stderr)
+        self.assertEqual(json.loads(run.stdout)['landing_run'], 'MISSING x full g++')
+
+    def test_landing_run_not_asked(self):
+        """A landing whose --since leaves no file to ask about says so in the report."""
+        self.fixture()
+        self.commit({'96-Local Testing/07-checks.py': 'raise SystemExit(1)\n'}, 'tool')
+        run = self.land('OWN', '--since', self.head())
+        self.assertEqual((run.returncode, json.loads(run.stdout)['landing_run']), (0, f'not asked: no file but the plan files is committed since {self.head()[:12]}'.replace(self.head()[:12], json.loads(run.stdout)['base'][:12])), run.stderr)
 
     def test_failures(self):
         self.fixture()
@@ -785,7 +817,7 @@ class Land(Base):
         journal.write_text(json.dumps({'session': 'x', 'proc': [rec['pid'], rec['procStart']], 'ids': ['A']}) + '\n')
         before = self.snapshot()
         cmd, env = self.args('reflect', ['--dry-run'])
-        cmd = [x for x in cmd if x != '--dry-run'] + ['--message', 'Reflect: plan entries', '--fields', 'A:focus', 'B:targets,tiers']
+        cmd = [x for x in cmd if x != '--dry-run'] + ['--since', 'HEAD', '--message', 'Reflect: plan entries', '--fields', 'A:focus', 'B:targets,tiers']
         run = subprocess.run(cmd, capture_output=True, text=True, env=env)
         self.assertEqual(run.returncode, 0, run.stderr)
         rep = json.loads(run.stdout)
@@ -1098,15 +1130,8 @@ class Land(Base):
 
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--mode', choices=('quick', 'full', 'stress'), default=os.environ.get('CP_TEST_MODE', 'full'))
-    parser.add_argument('--seed', type=int, default=int(os.environ.get('CP_TEST_SEED', '42')))
-    parser.add_argument('--rounds', type=int, default=20, help='random rounds multiplier in stress mode')
-    args = parser.parse_args()
+    args = _00_tool_tests.parser(__doc__, 20, 'random rounds multiplier in stress mode').parse_args()
     MODE, SEED, ROUNDS = args.mode, args.seed, args.rounds
-    suite = unittest.TestSuite(Land(n) for n in unittest.defaultTestLoader.getTestCaseNames(Land) if MODE != 'quick' or n in QUICK)
-    print(f'land checks: mode={MODE} seed={SEED} rounds={ROUNDS if MODE == "stress" else "-"} tests={suite.countTestCases()}', flush=True)
-    result = unittest.TextTestRunner(verbosity=2).run(suite)
-    ok, tty = result.wasSuccessful(), sys.stdout.isatty()
-    print((f'\033[{32 if ok else 31}m' if tty else '') + ('PASS' if ok else 'FAIL') + ('\033[0m' if tty else ''), flush=True)
-    raise SystemExit(not ok)
+    suite = _00_tool_tests.tests([Land], args.k, lambda n: MODE != 'quick' or n in QUICK)
+    print(f"land checks: mode={MODE} seed={SEED} rounds={ROUNDS if MODE == 'stress' else '-'} tests={suite.countTestCases()}", flush=True)
+    raise SystemExit(_00_tool_tests.run(suite, args.k))

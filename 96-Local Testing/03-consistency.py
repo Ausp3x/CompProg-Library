@@ -9,6 +9,7 @@
                                        alone (--comments: also the comment shapes of converted headers)
   03-consistency.py --layout FILE...   the order, spacing and group labels of converted headers alone, on any headers,
                                        with the one order of methods in the structs of each folder
+  03-consistency.py --again            the whole run again, though it passed on this tree (the shell hook refuses that without it)
   03-consistency.py --sources SOURCES INVENTORY...   the source-key rules alone: each key's kind, and a contest key in every
                                        planned row of the inventories (09-sources.md, Source Keys)
   03-consistency.py --rows SOURCES INVENTORY...   the status-cell rules (status word, entries, a source, tracked legacy:
@@ -35,6 +36,9 @@ from pathlib import Path
 from urllib.parse import unquote
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / '96-Local Testing'))
+import _00_records  # noqa: E402
+
 plan_spec = importlib.util.spec_from_file_location('library_plan', ROOT / '00-Guidelines/13-Plan/plan.py')
 plan = importlib.util.module_from_spec(plan_spec)
 plan_spec.loader.exec_module(plan)
@@ -1315,6 +1319,8 @@ if len(sys.argv) > 2 and sys.argv[1] == '--layout':
     print('\n'.join(found) if found else 'no layout violations')
     raise SystemExit(bool(found))
 
+# The bare run records its pass, by which .claude/hooks/shell.py refuses to repeat it on the same tree (05-testing.md, Recorded Passes).
+started = None if set(sys.argv[1:]) - {_00_records.AGAIN} else _00_records.begin('96-Local Testing/03-consistency.py', sys.argv[1:], ROOT)
 inventories = {}
 for folder in sorted(ROOT.iterdir()):
     if not re.match(r'0[1-8]-', folder.name) or not folder.is_dir():
@@ -1686,4 +1692,5 @@ print(json.dumps({'errors': errors, 'skill_reattach': skill_reattach, **shown, '
                   'package_status': dict(collections.Counter(p['status'] for p in package_map['packages'])), 'judge_families': len(coverage['records']),
                   'archive_files': len(archive['files']), 'absent_ignored_archive': len(absent_archive), 'monolith_entries': len(monolith['entries']),
                   'markdown_files': markdown_count, 'local_links': links, 'brace_checked_files': brace_checked}, indent=2))
+_00_records.end(started, bool(errors))
 raise SystemExit(bool(errors))

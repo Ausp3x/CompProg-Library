@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
-"""Offline fixture checks for the Team Notebook generator.
+"""Offline fixture checks for 98-Team Notebook/01-notebook.py, the Team Notebook generator.
 
 quick, full and stress run the same checks. Modes/seeds also come from CP_TEST_MODE/CP_TEST_SEED; the seed is unused.
 """
 
 from __future__ import annotations
 
-import argparse
 import base64
 import html as html_lib
 import importlib.util
@@ -27,6 +26,7 @@ import _00_memory_cap
 
 os.environ['CP_TEST_PREFLIGHT'] = '0'  # every mode runs the same checks: a quick pre-flight would run them twice
 _00_memory_cap.ensure()
+import _00_tool_tests  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "98-Team Notebook" / "01-notebook.py"
@@ -579,15 +579,7 @@ public:
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--mode", choices=("quick", "full", "stress"), default=os.environ.get("CP_TEST_MODE", "full"),
-                        help="every mode runs the same checks (default %(default)s)")
-    parser.add_argument("--seed", type=int, default=int(os.environ.get("CP_TEST_SEED", "42")), help="unused: no randomness")
-    parser.parse_args()
-    result = unittest.main(argv=sys.argv[:1], exit=False, verbosity=2).result
-    ok, tty = result.wasSuccessful(), sys.stdout.isatty()
-    summary = (f"notebook: {result.testsRun} tests, {len(result.failures)} failures, {len(result.errors)} errors, "
-               f"{len(result.skipped)} skipped")
-    print((f"\033[{32 if ok else 31}m" if tty else "") + ("PASS " if ok else "FAIL ") + summary + ("\033[0m" if tty else ""),
-          flush=True)
-    raise SystemExit(not ok)
+    args = _00_tool_tests.parser(__doc__, random=False).parse_args()  # every mode runs the same checks
+    cases = [c for c in list(globals().values()) if isinstance(c, type) and issubclass(c, unittest.TestCase)]
+    raise SystemExit(_00_tool_tests.run(_00_tool_tests.tests(cases, args.k), args.k, lambda r: (
+        f" notebook: {r.testsRun} tests, {len(r.failures)} failures, {len(r.errors)} errors, {len(r.skipped)} skipped")))

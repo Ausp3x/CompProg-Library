@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
-"""Fixture checks for online expansion (a fake --bundler and the default grab bundler) and explicit workspace generation.
+"""Fixture checks for 97-Online Testing: 01-expander.py (a fake --bundler and the default grab bundler) and 03-workspace.py.
 
 quick, full and stress run the same checks. Modes/seeds also come from CP_TEST_MODE/CP_TEST_SEED; the seed is unused.
 """
 
 from __future__ import annotations
 
-import argparse
 import json
 import os
 import shlex
@@ -14,6 +13,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import unittest
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import _00_memory_cap
@@ -21,6 +21,7 @@ from _00_cpp_test_runner import Builder, compiler_command
 
 os.environ['CP_TEST_PREFLIGHT'] = '0'  # every mode runs the same checks: a quick pre-flight would run them twice
 _00_memory_cap.ensure()
+import _00_tool_tests  # noqa: E402
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -37,7 +38,7 @@ def run(script: Path, *args: str, cwd: Path) -> subprocess.CompletedProcess[str]
                           capture_output=True, text=True, timeout=20)
 
 
-def test_expander(temp: Path) -> None:
+def expander(temp: Path) -> None:
     online = temp / "library with spaces" / "97-Online Testing"
     online.mkdir(parents=True)
     script = online / "01-expander.py"
@@ -126,7 +127,7 @@ def test_expander(temp: Path) -> None:
     print("PASS online: symlinks and unsafe manifest paths")
 
 
-def test_expander_grab(temp: Path) -> None:
+def expander_grab(temp: Path) -> None:
     """The default grab bundler on a temporary library holding the expander, grab, the dependency scanner and the
     template, debug and DSU headers, which it indexes itself."""
     library = temp / "grab library"
@@ -168,7 +169,7 @@ def test_expander_grab(temp: Path) -> None:
     print("PASS online: default grab bundler (template, #line, compiled DSU run, non-library include refused atomically)")
 
 
-def test_workspace(temp: Path) -> None:
+def workspace(temp: Path) -> None:
     library = temp / "workspace fixture with spaces"
     core = library / "01-Core"
     online = library / "97-Online Testing"
@@ -230,23 +231,22 @@ def test_workspace(temp: Path) -> None:
     print("PASS online: script-relative workspace generation and check")
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--mode", choices=("quick", "full", "stress"), default=os.environ.get("CP_TEST_MODE", "full"),
-                        help="every mode runs the same checks (default %(default)s)")
-    parser.add_argument("--seed", type=int, default=int(os.environ.get("CP_TEST_SEED", "42")), help="unused: no randomness")
-    parser.parse_args()
-    try:
-        with tempfile.TemporaryDirectory(prefix="online-tools-test-") as directory:
-            temp = Path(directory)
-            test_expander(temp)
-            test_expander_grab(temp)
-            test_workspace(temp)
-        return 0
-    except (AssertionError, OSError, subprocess.TimeoutExpired) as exc:
-        print(f"FAIL online tools: {exc}", file=sys.stderr)
-        return 1
+class Online(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory(prefix="online-tools-test-")
+        self.addCleanup(temp.cleanup)
+        self.temp = Path(temp.name)
+
+    def test_expander(self):
+        expander(self.temp)
+
+    def test_expander_grab(self):
+        expander_grab(self.temp)
+
+    def test_workspace(self):
+        workspace(self.temp)
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    args = _00_tool_tests.parser(__doc__, random=False).parse_args()
+    raise SystemExit(_00_tool_tests.run(_00_tool_tests.tests([Online], args.k), args.k))

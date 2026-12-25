@@ -48,9 +48,10 @@ python3 '00-Guidelines/13-Plan/plan.py' follow-up C04 '<text>'   # work filed on
 python3 '96-Local Testing/01-run.py' --mode quick        # all suites, quick
 python3 '96-Local Testing/_00_memory_cap.py' [--time S] -- <cmd>   # any ad-hoc binary, probe or benchmark, memory-capped; 600 s limit unless it names a tester or driver (--time 0: none)
 python3 '96-Local Testing/_00_memory_gate.py' hold       # when the user says to hold timed runs (benchmarks, comparisons): none starts in any session until `release`, which the user also asks for; without an argument: the state (05-testing.md, Memory Safety; user decision 2026-12-24)
-python3 '96-Local Testing/<folder>/<NN-name>_tester.py' --mode full --seed 1
+python3 '96-Local Testing/<folder>/<NN-name>_tester.py' --mode full --seed 1   # a tool's tester (00-Tools) takes -k TEXT for chosen tests; the shell hook refuses a check that passed on the same files unless --again is added (05-testing.md, Recorded Passes)
 python3 '96-Local Testing/02-integration.py' --sanitizers
 python3 '96-Local Testing/07-checks.py' C04                # a package's final checks side by side, with each stage's seconds (--list shows them)
+python3 '96-Local Testing/07-checks.py' --landing         # the landing run: a contest header's full modes and every changed tool's tester, on the files that land (05-testing.md, Landing Run)
 python3 '96-Local Testing/03-consistency.py'             # runs automatically after edits to the files Start Here lists
 python3 '96-Local Testing/04-mutation.py' sample <header>   # only when the user asks for it in this session (05-testing.md, Mutation Testing)
 python3 '95-Resources/00-sources.py' commit             # back up new resources to the private repository (95-Resources/00-index.md, Storage)

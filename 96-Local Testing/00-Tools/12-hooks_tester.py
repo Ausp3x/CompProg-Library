@@ -172,9 +172,9 @@ relative, through a symlink, any case), reads and look-alike names pass -> test_
 on commands) -> test_accepted_experiments; pre refuses .git/config,
 .git/hooks and worktree config paths in any case and with repeated slashes or /./, git config includes, a quoted hooks-path
 key and the GIT_CONFIG_* variables that hand git a setting -> test_pre_push. git commit -n in its spellings, and
-long texts of slashes, options and redirections -> test_guard_commit.
+long texts of slashes, options and redirections -> test_guard_commit; pre refuses a check
+whose recorded pass still holds (user decision 2026-12-24) -> test_repeats.
 """
-import argparse
 import base64
 import contextlib
 import importlib.util
@@ -197,6 +197,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import _00_memory_cap
 
 _00_memory_cap.ensure()
+import _00_tool_tests  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 HOOKS = ROOT / '.claude/hooks'
@@ -862,6 +863,50 @@ class Hooks(unittest.TestCase):
             self.assertIsNone(self.hook('shell.py', 'pre', payload=payload), cmd)
             self.assertTrue((state / 'toolu_e.json').exists(), cmd)
             self.assertIsNone(self.hook('shell.py', 'post', payload=payload), cmd)
+
+    def test_repeats(self):
+        """`pre` refuses a check whose recorded pass still holds (refusal() itself: 21-checks_tester.py), in every plain spelling, and lets
+        through what it cannot read from the text, `--again`, another setting, another checkout and unreadable records."""
+        for name in ('_00_records.py', '_00_inputs.py'):
+            self.write(f'96-Local Testing/{name}', (ROOT / '96-Local Testing' / name).read_text())
+        t, tool = '96-Local Testing/02-D/001-a_tester.py', '96-Local Testing/00-Tools/01-b_tester.py'
+        self.write(t, 'print(1)\n')
+        self.write(tool, '"""Checks for 03-workspace.py."""\n')
+        self.write('.gitignore', '.claude/hooks/.state/\n__pycache__/\n')
+        run = lambda *argv, **env: subprocess.run([sys.executable, '-c', 'import sys; sys.path.insert(0, "96-Local Testing"); import _00_records as r; from pathlib import Path; '
+                                                   'r.end(r.begin(sys.argv[1], sys.argv[2:], Path.cwd()), 0)', *argv], cwd=self.repo, env=self.env | env, check=True)
+        self.env.pop('CXX', None)
+        run(t, '--mode', 'full')
+        run(t, '--mode', 'quick', CXX='g++-14')
+
+        def reason(command, cwd=None, tool_name='Bash'):
+            payload = {'session_id': 's', 'tool_use_id': 'toolu_p', 'tool_name': tool_name, 'cwd': str(cwd or self.repo), 'tool_input': {'command': command}}
+            out = (self.hook('shell.py', 'pre', payload=payload) or {}).get('hookSpecificOutput', {})
+            return out.get('permissionDecisionReason', '')
+        q, full = f"'{t}'", f"python3 '{t}' --mode full"
+        for command in (full, f'python3 -u {q} --mode full > log 2>&1', f"timeout 600 python3 '{self.repo / t}' --mode full | tail", f'ls; {full} && echo ok', f'({full})',
+                        f'cd x; python3 \'{self.repo / t}\' --mode full', f'CXX=g++-14 python3 {q} --mode quick', f'env CXX=g++-14 timeout 9 python3 {q} --mode quick',
+                        f'export CP_TEST_PREFLIGHT=0; {full}', f'if true; then {full}; fi', f'date; cat {q} | head -3 && {full}'):
+            self.assertRegex(reason(command), r"^001-a_tester\.py: This command passed at \d\d:\d\d and nothing it reads changed since: .*--again", command)
+        self.assertTrue(reason("python3 '02-D/001-a_tester.py' --mode full", self.repo / '96-Local Testing'), 'from the folder it runs in')
+        self.assertTrue(reason(full, tool_name='Monitor'))
+        for before in (f"sed -i 's/1/2/' {q} &&", 'git rebase master &&', "python3 '00-Guidelines/13-Plan/plan.py' render;", f'python3 {q} -k New &&', 'make x\n', './edit &&'):
+            self.assertEqual(reason(f'{before} {full}'), '', f'{before}: what it reads may change first')
+        for command in (f'{full} --again', f'python3 {q}', f'python3 {q} --mode quick', f'CXX=g++-14 {full}', f'export CXX=g++-14; {full}', f'export CP_TEST_FIRST=1\n{full}',
+                        f'cd x && {full}', f'python3 {q} --mode $m', f'CXX=$c {full}', f'python3 "$d/001-a_tester.py" --mode full', f'echo "{full}"', f'cat {q}', f'{full} --seed 2', f'pypy3 {q} --mode full',
+                        f"python3 '96-Local Testing/_00_memory_cap.py' -- {full}", "python3 'gone/001-a_tester.py' --mode full", f"python3 - <<'EOF'\n{full}\nEOF"):
+            self.assertEqual(reason(command), '', command)
+        other = self.tmp / 'other'
+        shutil.copytree(self.repo, other)
+        self.assertEqual(reason(full, other), '', 'another checkout keeps its own records')
+        self.write(t, 'print(2)\n')
+        self.assertEqual(reason(full), '', 'the file changed')
+        run(tool)
+        self.write('97-Online Testing/03-workspace.py', WORKSPACE + '# edited\n')
+        self.assertRegex(reason(f"python3 '{tool}'"), r'^01-b_tester\.py: 97-Online Testing/03-workspace\.py changed since the last whole run .*\(-k TEXT\)')
+        self.assertEqual(reason(f"python3 '{tool}' -k x"), '')
+        self.write('96-Local Testing/_00_records.py', 'raise ValueError\n')
+        self.assertEqual(reason(f"python3 '{tool}'"), '', 'a broken module refuses nothing')
 
     def test_no_command(self):
         """Input without a command string (a renamed field, a changed hook input format) is said, never silently passed."""
@@ -3012,15 +3057,8 @@ class Hooks(unittest.TestCase):
 
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--mode', choices=('quick', 'full', 'stress'), default=os.environ.get('CP_TEST_MODE', 'full'))
-    parser.add_argument('--seed', type=int, default=int(os.environ.get('CP_TEST_SEED', '42')))
-    parser.add_argument('--rounds', type=int, default=300, help='random rounds in stress mode')
-    args = parser.parse_args()
+    args = _00_tool_tests.parser(__doc__, 300, 'random rounds in stress mode').parse_args()
     MODE, SEED, ROUNDS = args.mode, args.seed, args.rounds
-    suite = unittest.defaultTestLoader.loadTestsFromTestCase(Hooks)
-    print(f'hook checks: mode={MODE} seed={SEED} tests={suite.countTestCases()}', flush=True)
-    result = unittest.TextTestRunner(verbosity=2).run(suite)
-    ok, tty = result.wasSuccessful(), sys.stdout.isatty()
-    print((f'\033[{32 if ok else 31}m' if tty else '') + ('PASS' if ok else 'FAIL') + ('\033[0m' if tty else ''), flush=True)
-    raise SystemExit(not ok)
+    suite = _00_tool_tests.tests([Hooks], args.k)
+    print(f"hook checks: mode={MODE} seed={SEED} rounds={ROUNDS if MODE == 'stress' else '-'} tests={suite.countTestCases()}", flush=True)
+    raise SystemExit(_00_tool_tests.run(suite, args.k))

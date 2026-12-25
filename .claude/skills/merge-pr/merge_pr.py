@@ -20,8 +20,8 @@ Usage: merge_pr.py files N | narrowing N | checkout N | gates N [--fresh] | run 
             changed headers, the documents with an Overview that changed or belong to a changed header (09-overview.py
             check: 05-testing.md, Overview Checks), workspace. The slow gates (user decision 2026-12-22): each suite of the package (quick on
             g++-14 for a Core full header; 05-testing.md, Package Checks); `checks` and `extraction`, two runs of
-            07-checks.py --headers on the changed library headers and modules (coverage, the printing and moved comparisons, stress and
-            includers' quick stages; extraction ops and lite; no mutation sample, 05-testing.md, Mutation Testing, user
+            07-checks.py --headers --all on the changed library headers and modules (coverage, the printing, moved and typename comparisons,
+            stress and includers' quick stages, those of the landing run too, since these gates are its landing run; extraction ops and lite; no mutation sample, 05-testing.md, Mutation Testing, user
             decision 2026-12-21); integration, with its sanitizer builds when the pull request changes Core code. The
             record keeps, for each slow gate as it passes, the head, the command, the tool versions and the files it
             builds or reads (slow_gates). On a later head (a fix, a rebase onto a moved master, a rerun after a stop) it
@@ -96,7 +96,7 @@ MAX_MB = 16384  # ceiling on a cap an entry point declares with ensure(mb=...)
 # the main checkout's code that gates and land run (imported here, or run by worktree.py --finish)
 TOOLS = ('.claude/skills/merge-pr/merge_pr.py', '00-Guidelines/13-Plan/plan.py', '00-Guidelines/13-Plan/worktree.py',
          '.claude/skills/finish/land.py', '96-Local Testing/_00_memory_cap.py', '96-Local Testing/_00_memory_gate.py',
-         '96-Local Testing/_00_inputs.py')
+         '96-Local Testing/_00_inputs.py', '96-Local Testing/_00_records.py')
 
 
 def module(name, path):
@@ -109,6 +109,7 @@ def module(name, path):
 plan = module('merge_plan', ROOT / '00-Guidelines/13-Plan/plan.py')
 cap = module('merge_memory_cap', ROOT / TESTS / '_00_memory_cap.py')
 inputs = module('merge_inputs', ROOT / TESTS / '_00_inputs.py')
+records = module('merge_records', ROOT / TESTS / '_00_records.py')
 # The fields of `gh pr view --json` that view can check, plan.py's and four more, each with the test of its value's shape.
 PR_FIELDS = plan.PR_FIELDS | dict.fromkeys(('state', 'baseRefName', 'headRefOid', 'body'), plan.TEXT)
 
@@ -504,13 +505,14 @@ def mb_of(wt, script):
 
 def suites(wt, st, base=None):
     """(suites, deleted): the testers of the package's targets in master's plan (the pull request cannot drop them by
-    editing its own), of every inventory target it changes, and every tester it changes, as they exist in the worktree;
+    editing its own), of every inventory target it changes, every tester it changes and every tool tester that names a tool
+    script it changes (_00_records.testers_of(); read as text), as they exist in the worktree;
     and the testers master has for the package's targets, or the pull request changes, that are missing from it. base:
     a checkout of master (default ROOT)."""
     base = base or ROOT
     own = set(next((p['targets'] for p in plan.load(base)['packages'] if p['id'] == st['package']), []))
     changed = git('diff', '--name-only', '--no-renames', '-z', 'master...HEAD', cwd=wt).split('\0')
-    found = {t for x in own | {p for p in changed if HEADER.fullmatch(p)} for t in plan.tests_for(wt, x)} | set(changed)
+    found = {t for x in own | {p for p in changed if HEADER.fullmatch(p)} for t in plan.tests_for(wt, x)} | set(changed) | records.testers_of(wt, changed)[0].keys()
     tester = lambda t: t.startswith(TESTS) and t.endswith('_tester.py')
     return (sorted(t for t in found if tester(t) and (wt / t).is_file()),
             sorted(t for t in {t for x in own for t in plan.tests_for(base, x)} | set(changed) if tester(t) and not (wt / t).is_file()))
@@ -606,12 +608,12 @@ def slow_gates(wt, found, headers, core):
             out[f'{s} {mode} {cxx}'] = ([py, s, '--mode', mode, '--seed', '1'], mb_of(wt, s), {'CXX': cxx}, files, pattern, None)
     if headers:  # 05-testing.md, Package Checks; the gates rerun what the contributor's records claim
         script = TESTS + '07-checks.py'
-        run = lambda only: [py, script, '--headers', *headers, '--only', only, '--jobs', '1', '--logs', '/tmp/checks']
+        run = lambda only: [py, script, '--headers', *headers, '--all', '--only', only, '--jobs', '1', '--logs', '/tmp/checks']
         mb = max([mb_of(wt, script), *(mb_of(wt, s) for s in found)])
         testers = {t for h in headers for t in plan.tests_for(wt, h) if t.endswith('_tester.py')} | inputs.users(wt, [h for h in headers if h.endswith('.hpp')])
         python = [r'08-Python/.+'] if any(h.endswith('.py') for h in headers) else []
         files = inputs.watched(wt, [('', [script, TESTS + '06-compare.py', f'{plan.PLAN}/plan.py', *sorted(testers)], {}, None)], headers)
-        out['checks'] = (run(r' (coverage|printing|moved|stress|quick)$'), mb, None, files,
+        out['checks'] = (run(r' (coverage|printing|moved|typename|stress|quick)$'), mb, None, files,
                          '|'.join([RUNNERS, *map(shared, sorted({Path(t).parent.name for t in testers})), *python]), lambda rev: covered(rev, headers, wt))
         files = inputs.watched(wt, [('', [script, TESTS + '05-extraction.py', f'{plan.PLAN}/plan.py'], {}, None)], [])
         out['extraction'] = (run(r'^extraction (ops|lite) '), mb, None, files, '|'.join([RUNNERS, GRAB, r'0[1-7]-[^/]+/.+\.hpp', *python]), lambda rev: facts(rev, headers, wt))  # grab indexes every header
@@ -666,7 +668,8 @@ def gates(n, fresh=False, short=False):
     slow, tools = slow_gates(wt, found, headers, any(CORE.fullmatch(p) for p in changed)), versions()
     passed = {} if fresh else {k: r for k, r in st.get('gates', {}).items() if k in slow}  # the slow gates' records
     why = {k: stale(passed[k], g, head, tools, wt) if k in passed else 'not passed yet' for k, g in slow.items()}
-    if short and (any(why.values()) or deleted):
+    unnamed = records.testers_of(wt, changed)[1]
+    if short and (any(why.values()) or deleted or unnamed):
         print(''.join(f'NEEDED {k}: {w}\n' for k, w in why.items() if w), end='')
         return 1
     review = sorted({*st.get('review', ()), *landed(st, slow, master, wt)})  # kept, so a stopped run's successor names them too
@@ -706,6 +709,9 @@ def gates(n, fresh=False, short=False):
     for t in deleted:
         ok = False
         print(f'FAIL {t}: the pull request deletes a tester of its package')
+    for p in unnamed:
+        ok = False
+        print(f'FAIL {p}: no tool tester names this changed script in its docstring (05-testing.md, Package Checks)')
     for p in review:
         print(f'REVIEW {p}: landed on master after the review, and the pull request uses it')
     print(f'suites: {", ".join(Path(s).name for s in found)}' if found else 'suites: none (no package targets and no changed tester)')

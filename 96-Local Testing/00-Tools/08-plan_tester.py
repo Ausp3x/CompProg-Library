@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Checks for 00-Guidelines/13-Plan/plan.py (the one manifest packages.json: claims, roles, the queue, add, move, status,
-waiting, impact, follow-ups and the limits gate) and .claude/skills/finish/gaps.py (target, role line, ledger rows and
-facts output).
+waiting, impact, follow-ups and the limits gate), .claude/skills/finish/gaps.py (target, role line, ledger rows and
+facts output) and 00-Guidelines/13-Plan/context_usage.py (the report on session transcripts).
 
 No test touches the network or the real git configuration. A fake `gh` (a shell wrapper around a Python script) sits
 alone with a `git` symlink on PATH (and an `rg` one where impact runs) and answers `api user`, `pr list` and `pr diff <n>`
@@ -216,9 +216,10 @@ and set's refusal, `--done` listing the limits citing the package it closes and 
 lacks a user decision -> test_syn_hand_off; gaps.py's Undecided limits (a closed hand-off marked) and Follow-ups
 sections after the review record -> test_gaps_undecided_and_follow_ups;
 gaps.py's Sources section, the checkout's 00-sources.py check for the key and package, after the follow-ups and absent
-without the script (user decision 2026-11-27) -> test_gaps_sources.
+without the script (user decision 2026-11-27) -> test_gaps_sources;
+context_usage.py on transcripts with hand-counted usage: a resumed copy's repeated entries, a streamed message's growing
+output, compactions, subagents, --skill, --since, --split and the replay at a window -> test_context_usage.
 """
-import argparse
 import concurrent.futures
 import contextlib
 import datetime
@@ -244,11 +245,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import _00_memory_cap
 
 _00_memory_cap.ensure()
+import _00_tool_tests  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 PLAN_PY = ROOT / '00-Guidelines/13-Plan/plan.py'
 GAPS_PY = ROOT / '.claude/skills/finish/gaps.py'
 BRIEF_PY = ROOT / '.claude/skills/package/brief.py'
+USAGE_PY = ROOT / '00-Guidelines/13-Plan/context_usage.py'
 MODE, SEED, ROUNDS = 'full', 42, 300
 REPO = 'Ausp3x/CompProg-Library'
 PR_LIST = ['pr', 'list', '--repo', REPO, '--state', 'open', '--limit', '1000', '--json', 'number,headRefName,isDraft,author']
@@ -3547,7 +3550,7 @@ class Synthetic(Base):
         (self.root / '07-Strings/00-index.md').write_text('# S\n')
         self.assertEqual((facts(), runs()), (['f: 02-Data Structures/02-x.hpp, 07-Strings/01-s.hpp'], 2), 'an inventory changed')
         stub.write_text('print("no report")\n')
-        self.assertEqual(facts(), ['the validator printed no name_collisions report: run 96-Local Testing/03-consistency.py'])
+        self.assertEqual(facts(), ['the validator printed no name_collisions report: run 96-Local Testing/03-consistency.py --again'])
 
     def test_gaps_ledger_cli(self):
         """gaps.py --decided and --not-done on the synthetic plan: the Decided Alone list, and the landing check reading the
@@ -4058,19 +4061,58 @@ class Real(Base):
                              r.stderr)
 
 
+
+class Usage(Base):
+    """context_usage.py run on transcripts below a temporary HOME."""
+
+    def entry(self, uid, mid, context, output, day='2026-12-20', effort='high'):
+        """One reply: `context` tokens split over the three input counts, 10 of them fresh and 100 written to the cache."""
+        usage = {'input_tokens': 10, 'cache_creation_input_tokens': 100, 'cache_read_input_tokens': context - 110, 'output_tokens': output}
+        return {'type': 'assistant', 'uuid': uid, 'timestamp': f'{day}T10:00:00Z', 'effort': effort,
+                'message': {'id': mid, 'model': 'claude-opus-5-6', 'usage': usage}}
+
+    def command(self, uid, text, day='2026-12-20'):
+        name, _, args = text.partition(' ')
+        return {'type': 'user', 'uuid': uid, 'timestamp': f'{day}T09:00:00Z',
+                'message': {'content': f'<command-name>{name}</command-name>\n<command-args>{args}</command-args>'}}
+
+    def usage(self, *args):
+        r = subprocess.run([sys.executable, str(USAGE_PY), *args], cwd=self.repo, capture_output=True, text=True, timeout=60,
+                           env=dict(self.env(), HOME=str(self.tmp / 'home')))
+        self.assertEqual((r.returncode, r.stderr), (0, ''))
+        return r.stdout.splitlines()
+
+    def test_context_usage(self):
+        folder = self.tmp / 'home/.claude/projects' / re.sub(r'[^A-Za-z0-9]', '-', str(self.repo.resolve()))
+        (folder / 'one/subagents').mkdir(parents=True)
+
+        def write(name, entries, tail=''):
+            (folder / name).write_text(''.join(json.dumps(e) + '\n' for e in entries) + tail)
+        first = [self.command('u0', '/effort high'), self.command('u1', '/package C04 x'), self.entry('a1', 'm1', 600_000, 1000),
+                 self.entry('a2', 'm1', 600_000, 3000), self.entry('a3', 'm2', 900_000, 2000), {'type': 'system', 'subtype': 'compact_boundary', 'uuid': 's1'},
+                 {'type': 'attachment', 'uuid': 'd1', 'attachment': {'type': 'diagnostics', 'text': 'x changes signedness, y changes signedness'}}]
+        write('one.jsonl', first, 'no json\n' + ' ' * 4000 + '\n')  # the larger file is read first, so the copy adds only its own entry
+        write('two.jsonl', first + [self.entry('b1', 'm3', 550_000, 500)])
+        write('old.jsonl', [self.command('c0', '/finish C04', '2026-12-01'), self.entry('c1', 'm4', 20_000, 100, '2026-12-01')])
+        write('one/subagents/agent.jsonl', [self.entry('e1', 'm5', 900_000, 700, effort='xhigh')])
+        (folder / 'one/subagents/agent.meta.json').write_text('{"agentType": "reviewer"}')
+        out = self.usage('--windows', '800000')
+        self.assertEqual(out[0], '2 sessions (first command /package, since the start); tokens in M = millions')
+        # one: 600k then 900k = 1.5M, output 3,000 + 2,000; at an 800k window the second call restarts at 60k: 0.66M, one compaction, 56% less
+        self.assertEqual([l.split() for l in out[2:4]],
+                         [['2026-12-20', '/package', 'C04', '2', '900k', '2M', '5k', '1', '1', '1M', '2M', '1M', '(1,', '56%)'],
+                          ['2026-12-20', '/package', 'C04', '1', '550k', '1M', '0k', '0', '0', '0M', '1M', '1M', '(0,', '0%)']])
+        self.assertEqual(out[4:], ['totals: main input 2M, subagent input 1M, compactions 1, sign-conversion diagnostics 2'])
+        self.assertTrue(self.usage('--skill', '')[0].startswith('3 sessions (first command any, since the start)'))
+        self.assertTrue(self.usage('--skill', '', '--since', '2026-12-02')[0].startswith('2 sessions'))
+        split = [l.split() for l in self.usage('--split')]
+        self.assertIn(['opus-5-6', 'high', '3', '2M', '0.0M', '0.01M'], split)
+        self.assertIn(['reviewer', 'opus-5-6', 'xhigh', '1', '1M', '0.0M', '0.00M'], split)
+
+
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--mode', choices=('quick', 'full', 'stress'), default=os.environ.get('CP_TEST_MODE', 'full'))
-    parser.add_argument('--seed', type=int, default=int(os.environ.get('CP_TEST_SEED', '42')))
-    parser.add_argument('--rounds', type=int, default=300, help='random rounds per random test in stress mode')
-    args = parser.parse_args()
+    args = _00_tool_tests.parser(__doc__, 300, 'random rounds per random test in stress mode').parse_args()
     MODE, SEED, ROUNDS = args.mode, args.seed, args.rounds
-    suite = unittest.TestSuite()
-    for case in (Units, Facts, Synthetic, Real):
-        suite.addTests(case(n) for n in unittest.defaultTestLoader.getTestCaseNames(case) if MODE != 'quick' or n not in RANDOM)
-    print(f"plan role/claim checks: mode={MODE} seed={SEED} rounds={ROUNDS if MODE == 'stress' else '-'} tests={suite.countTestCases()}",
-          flush=True)
-    result = unittest.TextTestRunner(verbosity=2).run(suite)
-    ok, tty = result.wasSuccessful(), sys.stdout.isatty()
-    print((f'\033[{32 if ok else 31}m' if tty else '') + ('PASS' if ok else 'FAIL') + ('\033[0m' if tty else ''), flush=True)
-    raise SystemExit(not ok)
+    suite = _00_tool_tests.tests((Units, Facts, Synthetic, Real, Usage), args.k, lambda n: MODE != 'quick' or n not in RANDOM)
+    print(f"plan role/claim checks: mode={MODE} seed={SEED} rounds={ROUNDS if MODE == 'stress' else '-'} tests={suite.countTestCases()}", flush=True)
+    raise SystemExit(_00_tool_tests.run(suite, args.k))

@@ -24,7 +24,6 @@ run under node and in headless Chromium in 03-notebook_tester.py (explicit SKIP 
 """
 from __future__ import annotations
 
-import argparse
 import contextlib
 import hashlib
 import importlib.util
@@ -46,6 +45,7 @@ import _00_memory_cap
 from _00_cpp_test_runner import Builder, cache_env, cached
 
 _00_memory_cap.ensure()
+import _00_tool_tests  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "98-Team Notebook" / "05-dependencies.py"
@@ -926,19 +926,8 @@ class PlanRules(Base):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--mode", choices=("quick", "full", "stress"), default=os.environ.get("CP_TEST_MODE", "full"))
-    parser.add_argument("--seed", type=int, default=int(os.environ.get("CP_TEST_SEED", "42")))
-    parser.add_argument("--rounds", type=int, default=1000, help="random DAGs in stress mode")
-    args = parser.parse_args()
+    args = _00_tool_tests.parser(__doc__, 1000, 'random DAGs in stress mode').parse_args()
     MODE, SEED, ROUNDS = args.mode, args.seed, args.rounds
-    suite = unittest.TestSuite()
-    for case in (Fixtures, Repository, PlanRules):
-        names = [n for n in unittest.defaultTestLoader.getTestCaseNames(case) if MODE != "quick" or n not in QUICK_SKIP]
-        suite.addTests(case(n) for n in names)
-    print(f"dependency checks: mode={MODE} seed={SEED} rounds={ROUNDS if MODE == 'stress' else '-'} CXX={CXX} "
-          f"tests={suite.countTestCases()}", flush=True)
-    result = unittest.TextTestRunner(verbosity=2).run(suite)
-    ok, tty = result.wasSuccessful(), sys.stdout.isatty()
-    print((f"\033[{32 if ok else 31}m" if tty else "") + ("PASS" if ok else "FAIL") + ("\033[0m" if tty else ""), flush=True)
-    raise SystemExit(not result.wasSuccessful())
+    suite = _00_tool_tests.tests((Fixtures, Repository, PlanRules), args.k, lambda n: MODE != "quick" or n not in QUICK_SKIP)
+    print(f"dependency checks: mode={MODE} seed={SEED} rounds={ROUNDS if MODE == 'stress' else '-'} CXX={CXX} tests={suite.countTestCases()}", flush=True)
+    raise SystemExit(_00_tool_tests.run(suite, args.k))

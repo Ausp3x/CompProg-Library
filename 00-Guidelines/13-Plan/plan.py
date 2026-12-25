@@ -791,6 +791,12 @@ def core_full(target):
 MACHINE = re.compile(r'Machine code \(\d{4}-\d\d-\d\d, (header|lite) blob `([0-9a-f]{12})`, base blob `([0-9a-f]{12})`\): (identical|printing only) against ')
 
 
+def spelling(text):
+    """A C++ text's words with `class` read as `typename`: equal for two texts that differ only in that and in white space, a
+    change that needs no coverage run once the machine code is proved the same (05-testing.md, Coverage; user decision 2026-12-24)."""
+    return re.findall(r'\w+|\S', re.sub(r'\bclass\b', 'typename', text))
+
+
 def alike(text, blobs, verdicts=('identical', 'printing only'), kind='header'):
     """blobs and each blob of the header (kind `lite`: of its Lite form) an evidence text's `Machine code` line of one of the verdicts (06-compare.py same) proves
     alike to one of them, transitively: the blobs a record of the blobs given stands for (05-testing.md, Coverage)."""

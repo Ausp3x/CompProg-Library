@@ -28,6 +28,8 @@ uncapped invocation becomes a small supervisor:
 7. A tester whose heavy compiles run in scopes of their own (``Builder.build_all``) reserves only the memory its own scope
    needs until they are done, recorded under its key and ``builds``, and the rest of its need when its runs start (runs();
    user decision 2026-12-24), so that it holds none for runs whose compiles still queue. Without that record it reserves BUILDS_MB.
+8. A tester, 02-integration.py and ``06-compare.py same`` of this checkout record how the run ended and on which files
+   (_00_records.py; user decisions 2026-12-24); ``--again``, which the shell hook reads, is dropped from their arguments.
 
 Ad-hoc probes and benchmarks: ``python3 _00_memory_cap.py [--mb N] [--need N] [--key NAME] [--alone] [--build] [--quiet] [--time S] -- <command> [args...]``.
 ``--quiet`` prints nothing of its own unless the cap killed something, so a compiler run through it keeps its output
@@ -245,9 +247,9 @@ def mode_of(argv, honours_env):
 
 
 def texts(main):
-    """[(file name, text)] of the entry point and of the shared runners it imports."""
+    """[(file name, text)] of the entry point and of the shared runners it imports (_00_tool_tests.py is the tool testers')."""
     text = main.read_text()
-    runners = re.findall(r'^from (_\w*runner\w*) import', text, re.M)
+    runners = re.findall(r'^(?:from (?=_\w*runner)|import (?=_00_tool_tests\b))(\w+)', text, re.M)
     return [(main.name, text), *((p.name, p.read_text()) for r in runners for d in (main.parent, main.parent.parent) if (p := d / (r + '.py')).is_file())]
 
 
@@ -446,6 +448,15 @@ def capped_run(command, mode, source, label, peaks=None, limit=0, builds=None):
     return exit_code(code)
 
 
+def passes():
+    """The module that records a run's result (_00_records.py), or None in a copy of this folder without it."""
+    try:
+        import _00_records
+        return _00_records
+    except ImportError:
+        return None
+
+
 def ensure(force=False, mb=None, need=None, variant=None, own=None):
     """Make the running entry point memory-capped; returns only inside the cap (or the warned uncapped fallback).
 
@@ -459,7 +470,10 @@ def ensure(force=False, mb=None, need=None, variant=None, own=None):
     global MAIN_MB, PEAK_FILE, BUILDS
     if mb and 'CP_TEST_MEMORY_MB' not in os.environ:
         MAIN_MB = mb
+    sys.argv[1:] = [a for a in sys.argv[1:] if a != '--again']  # read by the shell hook alone (_00_records.refusal())
     if os.environ.get('CP_MEMORY_CAPPED'):  # inside the cap
+        if 'CP_PASS_SKIPS' in os.environ and (records := passes()):
+            records.watch_skips()
         PEAK_FILE = os.environ.pop('CP_MEMORY_PEAK', None) or PEAK_FILE  # for unrecorded(); processes this one starts do not see it
         later, rest = os.environ.pop('CP_MEMORY_BUILDS', None), os.environ.pop('CP_MEMORY_RUNS', '')
         BUILDS = BUILDS if later is None else (later, *map(float, rest.split()))
@@ -485,8 +499,12 @@ def ensure(force=False, mb=None, need=None, variant=None, own=None):
     v = ' '.join(filter(None, [v, 'coverage' * coverage])) or None
     key = _00_memory_gate.key(mode, main, v) if recorded else None
     need = need if need is not None else _00_memory_gate.recorded(mode, main, MAIN_MB, v, own if own and available() else None) if key else MAIN_MB  # a record only under a key it writes
-    raise SystemExit(supervise([sys.executable, str(main), *sys.argv[1:]], mode, source, main.name, need, key,
-                               main.name.endswith('_benchmark.py'), builds=f'{key} builds' if key and builds_first(main) else None))
+    run = lambda: supervise([sys.executable, str(main), *sys.argv[1:]], mode, source, main.name, need, key,
+                            main.name.endswith('_benchmark.py'), builds=f'{key} builds' if key and builds_first(main) else None)
+    here = Path(__file__).resolve().parents[1]
+    records = passes() if main.is_relative_to(here) and (main.name.endswith('_tester.py') or main.name == '02-integration.py'
+                                                         or main.name == '06-compare.py' and sys.argv[1:2] == ['same']) else None
+    raise SystemExit(records.recorded(main.relative_to(here).as_posix(), sys.argv[1:], run) if records else run())
 
 
 if __name__ == '__main__':

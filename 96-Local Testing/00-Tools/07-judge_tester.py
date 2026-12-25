@@ -13,7 +13,6 @@ default).
 full: also WA/RE/TLE (wall and CPU limit), min-of-runs, regeneration stamps, the fetched-source refusal and the bwrap
 sandbox (SKIP without bwrap). stress: full plus --rounds x 50 seeded random similarity cases.
 """
-import argparse
 import contextlib
 import fcntl
 import importlib.util
@@ -33,6 +32,7 @@ import _00_memory_cap
 from _00_cpp_test_runner import native
 
 _00_memory_cap.ensure()
+import _00_tool_tests  # noqa: E402
 
 spec = importlib.util.spec_from_file_location('judge', Path(__file__).with_name('07-judge.py'))
 J = importlib.util.module_from_spec(spec)
@@ -387,16 +387,8 @@ class Judge(unittest.TestCase):
 
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--mode', choices=('quick', 'full', 'stress'), default=os.environ.get('CP_TEST_MODE', 'full'))
-    parser.add_argument('--seed', type=int, default=int(os.environ.get('CP_TEST_SEED', '42')))
-    parser.add_argument('--rounds', type=int, default=6, help='seeded random similarity rounds in stress mode')
-    args = parser.parse_args()
+    args = _00_tool_tests.parser(__doc__, 6, 'seeded random similarity rounds in stress mode').parse_args()
     MODE, SEED, ROUNDS = args.mode, args.seed, args.rounds
-    names = unittest.defaultTestLoader.getTestCaseNames(Judge)
-    suite = unittest.TestSuite(Judge(n) for n in names if MODE != 'quick' or n in QUICK)
+    suite = _00_tool_tests.tests([Judge], args.k, lambda n: MODE != 'quick' or n in QUICK)
     print(f"judge tool checks: mode={MODE} seed={SEED} rounds={ROUNDS if MODE == 'stress' else '-'} tests={suite.countTestCases()}", flush=True)
-    result = unittest.TextTestRunner(verbosity=2).run(suite)
-    ok, tty = result.wasSuccessful(), sys.stdout.isatty()
-    print((f'\033[{32 if ok else 31}m' if tty else '') + ('PASS' if ok else 'FAIL') + ('\033[0m' if tty else ''), flush=True)
-    raise SystemExit(not ok)
+    raise SystemExit(_00_tool_tests.run(suite, args.k))

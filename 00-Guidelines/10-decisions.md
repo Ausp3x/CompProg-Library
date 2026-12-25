@@ -941,6 +941,19 @@ The process batch's `/reflect` read the sessions of 2026-12-22 to 2026-12-24 and
 - **From `process.md`.** The build memory of the printing check and the missing `Comparison:` line of a gate with 0 rows are follow-ups on SUP48.
 - **Declined.** A rule for two versions of one header in `/merge-pr` (it happened once, and claims prevent it), and naming agents as the first readers of a document from Contracts on (the present sentence is better, and the one-read principle already rules out ambiguity).
 
+## 2026-12-24 Testing Audit
+
+An audit of the kept test logs and of 1,639 session transcripts showed which checks run again without finding anything new. The user decided what may run less often, on the condition that no answer lowers the quality or consistency of the code (user decisions 2026-12-24). SUP48 implements it; the figures are in [00-parallel.md](<../96-Local Testing/Docs/00-parallel.md>).
+
+- **Landing Run.** The full modes of a contest header and the quick modes of the testers that include it run once, on the files that land, instead of with every final check (`05-testing.md`, Landing Run). Stress mode does not replace full mode, since several testers check inputs only there. Until then nothing checked at landing that any test had run.
+- **Extraction Unchanged.** `05-extraction.py testers` stays in every final check.
+- **Quick Coverage First.** Coverage runs a contest header's tester in full mode only when quick mode leaves something unexplained (`05-testing.md`, Coverage).
+- **Tests of the Changed Part.** Tool testers take `-k`, and the whole tester runs once at the end (`05-testing.md`, Package Checks). None is deleted. A tool script that no tester named used to start no test when it changed.
+- **Refused Repeats.** The shell hook refuses three commands that would find nothing new (`05-testing.md`, Recorded Passes). A test writes down its own result, because an exit code seen by the hook can belong to the last command of a pipe.
+- **One Client Notice.** The notice that Claude Code is newer than the audited version shows once per version and clone. The wrong-model notice and the notice of instruction-like text stay as they are, false alarms included.
+- **Answers of 2026-12-26** (user decisions 2026-12-26). A pass with a skipped test counts for the landing run, which names each skip. Refusing it would keep any change to `land.py` from landing out of a worktree, where one of its tests cannot run. A line that a header's document lists excuses each condition on it that quick mode saw going only one way, since requiring full mode would run both modes of such headers every time. A changed contest header without a tester lands with a note, so that a change across all headers is not blocked by one that still waits for its tests.
+- **Unchanged.** Reviews of tools, the amount of work on tools, and the validator, brace, and workspace stages of `07-checks.py`.
+
 ## 2026-12-25 AI-Assisted Libraries
 
 A scan of the libraries linked on Library Checker profiles ([00-profile-libraries.md](<23-Sweep Ledgers/Docs/00-profile-libraries.md>)) found signs of AI writing in 19 of 74 new libraries and in 8 already tracked. The user asked for a rule, since operations an AI adds without a contest behind them would defeat the restriction to what contests ask, and decided its parts the same day (`09-sources.md`, Scope Matching):

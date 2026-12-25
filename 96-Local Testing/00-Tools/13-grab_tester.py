@@ -166,6 +166,7 @@ import _00_memory_cap
 from _00_cpp_test_runner import Builder
 
 _00_memory_cap.ensure()
+import _00_tool_tests  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 GRAB_PY = ROOT / '09-Contest Testing/10-grab.py'
@@ -3601,18 +3602,8 @@ class Stress(Base):
 
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--mode', choices=('quick', 'full', 'stress'), default=os.environ.get('CP_TEST_MODE', 'full'))
-    parser.add_argument('--seed', type=int, default=int(os.environ.get('CP_TEST_SEED', '42')))
-    parser.add_argument('--rounds', type=int, default=8, help='random libraries in stress mode')
-    args = parser.parse_args()
+    args = _00_tool_tests.parser(__doc__, 8, 'random libraries in stress mode').parse_args()
     MODE, SEED, ROUNDS = args.mode, args.seed, args.rounds
-    suite = unittest.TestSuite()
-    for case in (Units, Selection, Render, Resolve, Cli, Tokens, Into, Bundle, Extras, Restructure, LiteHarness, Fallback, Cache, Shared, Harness, HarnessIndex, Repo, Stress):
-        suite.addTests(case(n) for n in unittest.defaultTestLoader.getTestCaseNames(case) if MODE != 'quick' or n not in FULL)
-    print(f"grab checks: mode={MODE} seed={SEED} rounds={ROUNDS if MODE == 'stress' else 3 if MODE == 'full' else 1} "
-          f"CXX={CXX} libclang={'yes' if HAVE_CLANG else 'SKIP'} tests={suite.countTestCases()}", flush=True)
-    result = unittest.TextTestRunner(verbosity=2).run(suite)
-    ok, tty = result.wasSuccessful(), sys.stdout.isatty()
-    print((f'\033[{32 if ok else 31}m' if tty else '') + ('PASS' if ok else 'FAIL') + ('\033[0m' if tty else ''), flush=True)
-    raise SystemExit(not ok)
+    suite = _00_tool_tests.tests((Units, Selection, Render, Resolve, Cli, Tokens, Into, Bundle, Extras, Restructure, LiteHarness, Fallback, Cache, Shared, Harness, HarnessIndex, Repo, Stress), args.k, lambda n: MODE != 'quick' or n not in FULL)
+    print(f"grab checks: mode={MODE} seed={SEED} rounds={ROUNDS if MODE == 'stress' else 3 if MODE == 'full' else 1} CXX={CXX} libclang={'yes' if HAVE_CLANG else 'SKIP'} tests={suite.countTestCases()}", flush=True)
+    raise SystemExit(_00_tool_tests.run(suite, args.k))

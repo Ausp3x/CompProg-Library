@@ -184,7 +184,6 @@ not scanned for hide-text -> test_audit_hide, test_audit_metric_findings; per-it
 test_audit_fingerprint; out-of-range and non-finite timestamps -> test_audit_broken_input; a
 session id in cache.json keys and a UUID in a slot key in the history -> test_audit_redaction.
 """
-import argparse
 import calendar
 import contextlib
 import hashlib
@@ -207,6 +206,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import _00_memory_cap
 
 _00_memory_cap.ensure()
+import _00_tool_tests  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 HOOKS = ROOT / '.claude/hooks'
@@ -978,6 +978,16 @@ class Harness(Fixture):
         self.assertEqual(self.event(tid='toolu_7'), {'systemMessage': f'Harness: {second}'})
         self.assertIsNone(self.event(tid='toolu_6'))
         self.assertEqual(self.event(tid='toolu_5', session='s2'), {'systemMessage': f'Harness: {first}; {second}'})
+        # a client version once per version and clone, beside a session's own warnings (user decision 2026-12-24)
+        client = lambda v: {'systemMessage': f'Harness: client {v} is newer than the audited 2.1.322'}
+        self.records(request(), reply(version='2.1.400'), result('toolu_1'))
+        self.assertEqual(self.event(tid='toolu_4', session='s3'), client('2.1.400'))
+        for session in ('s3', 's4'):
+            self.assertIsNone(self.event(tid='toolu_3', session=session), session)
+        self.records(request(thinking={'type': 'enabled'}), reply(version='2.1.400'), result('toolu_1'))
+        self.assertEqual(self.event(tid='toolu_3', session='s5'), {'systemMessage': f'Harness: {first}'}, 'the other notices still show once per session')
+        self.records(request(), reply(version='2.1.401'), result('toolu_1'))
+        self.assertEqual(self.event(tid='toolu_3', session='s4'), client('2.1.401'), 'a newer version is new')
 
     # SUP28 follow-ups (user decisions 2026-12-22): the experiment stop, its report and acceptance, reroutes, Workflow agents
 
@@ -4433,16 +4443,8 @@ class Audit(Fixture):
 
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--mode', choices=('quick', 'full', 'stress'), default=os.environ.get('CP_TEST_MODE', 'full'))
-    parser.add_argument('--seed', type=int, default=int(os.environ.get('CP_TEST_SEED', '42')))
-    parser.add_argument('--rounds', type=int, default=300, help='random rounds in stress mode')
-    parser.add_argument('-k', metavar='TEXT', help='only the tests whose name holds TEXT')
-    args = parser.parse_args()
+    args = _00_tool_tests.parser(__doc__, 300, 'random rounds in stress mode').parse_args()
     MODE, SEED, ROUNDS = args.mode, args.seed, args.rounds
-    suite = unittest.TestSuite(t for c in (Harness, Audit) for t in unittest.defaultTestLoader.loadTestsFromTestCase(c) if (args.k or '') in t.id())
-    print(f'harness checks: mode={MODE} seed={SEED} tests={suite.countTestCases()}', flush=True)
-    result = unittest.TextTestRunner(verbosity=2).run(suite)
-    ok, tty = result.wasSuccessful(), sys.stdout.isatty()
-    print((f'\033[{32 if ok else 31}m' if tty else '') + ('PASS' if ok else 'FAIL') + ('\033[0m' if tty else ''), flush=True)
-    raise SystemExit(not ok)
+    suite = _00_tool_tests.tests((Harness, Audit), args.k)
+    print(f"harness checks: mode={MODE} seed={SEED} rounds={ROUNDS if MODE == 'stress' else '-'} tests={suite.countTestCases()}", flush=True)
+    raise SystemExit(_00_tool_tests.run(suite, args.k))

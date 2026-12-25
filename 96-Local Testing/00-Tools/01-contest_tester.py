@@ -8,12 +8,11 @@ Modes/seeds accept --mode/--seed or the library runner's CP_TEST_MODE/CP_TEST_SE
 
 Feature map: 01-stress -> batch*, checker*, mismatch*, scored*, interactive*,
 configuration*, process*, cpp*,
-input_validator_and_expected*, output_and_memory_limits; 02/03-gen -> generator_templates; 04-checker ->
-checker_template; 05-interactor -> interactive*; 06/07 -> scored_templates;
+input_validator_and_expected*, output_and_memory_limits; 02-gen and 03-gen.cpp -> generator_templates; 04-checker ->
+checker_template; 05-interactor -> interactive*; 06-validator and 07-scorer -> scored_templates;
 08-shrink -> shrink*; 09-quick -> quick*, configuration*, process*.
 Unittest checks remain active with python -O. Failed fixtures remain in /tmp.
 """
-import argparse
 import base64
 from decimal import Decimal
 import json
@@ -32,6 +31,7 @@ import _00_memory_cap
 from _00_cpp_test_runner import Builder
 
 _00_memory_cap.ensure()
+import _00_tool_tests  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOLS = ROOT / "09-Contest Testing"
@@ -845,15 +845,9 @@ class ContestTools(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--mode", choices=("quick", "full", "stress"), default=os.environ.get("CP_TEST_MODE", "full"))
-    parser.add_argument("--seed", type=int, default=int(os.environ.get("CP_TEST_SEED", "42")))
-    args = parser.parse_args()
+    args = _00_tool_tests.parser(__doc__).parse_args()
     MODE, SEED = args.mode, args.seed
-    names = unittest.defaultTestLoader.getTestCaseNames(ContestTools)
-    names = [name for name in names if (MODE == "stress" or not name.startswith("test_stress_"))
-             and (MODE != "quick" or name in QUICK_TESTS)]
-    print(f"contest fixtures: mode={MODE} seed={SEED} tests={len(names)}; "
+    suite = _00_tool_tests.tests([ContestTools], args.k, lambda n: (MODE == "stress" or not n.startswith("test_stress_")) and (MODE != "quick" or n in QUICK_TESTS))
+    print(f"contest fixtures: mode={MODE} seed={SEED} tests={suite.countTestCases()}; "
           "failed fixture directories and commands are retained", flush=True)
-    result = unittest.TextTestRunner(verbosity=2).run(unittest.TestSuite(ContestTools(name) for name in names))
-    raise SystemExit(not result.wasSuccessful())
+    raise SystemExit(_00_tool_tests.run(suite, args.k))

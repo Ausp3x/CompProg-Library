@@ -25,7 +25,6 @@ items -> test_changed_parts;
 VS Code's minimap labels and preview styles -> test_editor_settings.
 The real tree: 20-consistency_tester.py (test_layout_pending, test_run).
 """
-import argparse
 import contextlib
 import importlib.util
 import io
@@ -46,6 +45,7 @@ import _00_memory_cap
 
 os.environ.setdefault('CP_TEST_PREFLIGHT', '0')  # every mode runs the same tests (05-testing.md, Memory Safety)
 _00_memory_cap.ensure()
+import _00_tool_tests  # noqa: E402
 
 import _00_layout as L  # noqa: E402
 
@@ -1264,8 +1264,6 @@ class Documents(unittest.TestCase):
 
 
 if __name__ == '__main__':
-    p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    p.add_argument('--mode', choices=['quick', 'full', 'stress'], default=os.environ.get('CP_TEST_MODE', 'full'), help='every mode runs every test')
-    p.add_argument('--seed', type=int, default=int(os.environ.get('CP_TEST_SEED', '1')), help='unused: no test is random')
-    p.parse_args()
-    sys.exit(not unittest.main(argv=[sys.argv[0]], exit=False).result.wasSuccessful())
+    args = _00_tool_tests.parser(__doc__, random=False).parse_args()  # every mode runs every test
+    cases = [c for c in list(globals().values()) if isinstance(c, type) and issubclass(c, unittest.TestCase)]
+    raise SystemExit(_00_tool_tests.run(_00_tool_tests.tests(cases, args.k), args.k))

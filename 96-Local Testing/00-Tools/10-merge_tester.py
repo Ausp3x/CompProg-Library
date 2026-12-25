@@ -6,7 +6,7 @@ advice for a contributor's worktree.
 The real repository is only read. Synthetic repositories live in per-test temporary directories: under /tmp, except
 those whose worktree is sandboxed (Sandbox, Gates), which live under /var/tmp beside the gates' scratch directories
 (test_sandbox_worktree_under_tmp checks that a worktree under /tmp works too). A
-synthetic main checkout holds copies of plan.py, worktree.py, merge_pr.py, _00_memory_cap.py, _00_memory_gate.py and _00_inputs.py at their repository
+synthetic main checkout holds copies of plan.py, worktree.py, merge_pr.py, _00_memory_cap.py, _00_memory_gate.py, _00_inputs.py and _00_records.py at their repository
 paths (merge_pr.py computes ROOT from its own path), a stub 03-consistency.py printing {"errors": []}, and either the
 real plan (packages.json, 01-prompts.md) or a mini plan (packages C01, DS01 and SUP17 to SUP19 with every field `plan.py
 check` requires) on which the real `plan.py check` and `doctor` pass (two inventories, a stub 98-Team
@@ -123,7 +123,8 @@ heading or a Limits or Handoffs heading of an evidence document, the other secti
 added lines saying `user decision`, `none` for an empty section, the body fenced longer than its longest backtick run;
 refused before files) -> test_narrowing;
 worktree.py --finish (a sync that applied master commits stops before the fast-forward with master unchanged; the rerun
-lands and removes the worktree and branch) -> test_finish_after_rebase;
+lands and removes the worktree and branch) -> test_finish_after_rebase; its refusal while the landing run is not complete,
+or for a PR worktree while the gates have not passed on its head -> test_finish_unproved;
 worktree.py --finish beside live sessions (an untracked file at or under a path the branch adds, a clash with the
 uncommitted plan, staged plan edits and an unreadable session record refuse with master unchanged; otherwise the landing is merged into the uncommitted
 packages.json, both notes kept, its index entry follows master, every other changed path is written or deleted, the
@@ -151,7 +152,6 @@ HEADER, o_checked, CORE_FULL as plan.core_full (o_core_full: minis, Lite forms, 
 the library file a suite tests, which decides its g++-14 mode (a debug tester with a suffix is no Core full one) -> test_suite_owner,
 test_suites, test_mb_of.
 """
-import argparse
 import concurrent.futures
 from contextlib import redirect_stdout
 import copy
@@ -181,6 +181,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import _00_memory_cap
 
 _00_memory_cap.ensure()
+import _00_tool_tests  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 PLAN_REL = '00-Guidelines/13-Plan'
@@ -190,6 +191,7 @@ MERGE_REL = '.claude/skills/merge-pr/merge_pr.py'
 CAP_REL = '96-Local Testing/_00_memory_cap.py'
 GATE_REL = '96-Local Testing/_00_memory_gate.py'  # _00_memory_cap.py imports it from its folder (SUP33)
 INPUTS_REL = '96-Local Testing/_00_inputs.py'
+RECORDS_REL = '96-Local Testing/_00_records.py'
 MODE, SEED, ROUNDS = 'full', 42, 20
 REPO = 'Ausp3x/CompProg-Library'
 WHITELIST = ('PATH', 'HOME', 'USER', 'LANG', 'LC_ALL', 'TERM', 'XDG_RUNTIME_DIR', 'DBUS_SESSION_BUS_ADDRESS')
@@ -420,14 +422,14 @@ def o_checked(p):
 
 
 def o_only_picks(run, only, header):
-    """The stages of 07-checks.py that --only must select for one header in the run `checks` (its coverage, printing, moved
-    and stress stages and an includer's quick stage), `extraction` (ops and lite) or `migration`, and those it must not: the
+    """The stages of 07-checks.py that --only must select for one header in the run `checks` (its coverage, printing, moved,
+    typename and stress stages and an includer's quick stage), `extraction` (ops and lite) or `migration`, and those it must not: the
     other two runs' stages, a mutation stage (user decision 2026-12-21), its full runs, extraction testers and the
     whole-tree stages."""
     stem = header.split('/')[1].rsplit('.', 1)[0]
-    of = {f'{stem} coverage': 'checks', f'{stem} printing': 'checks', f'{stem} moved': 'checks', f'{stem} overview': None, f'{stem} stress': 'checks', '05-includer quick': 'checks',
+    of = {f'{stem} coverage': 'checks', f'{stem} printing': 'checks', f'{stem} moved': 'checks', f'{stem} typename': 'checks', f'{stem} overview': None, f'{stem} stress': 'checks', '05-includer quick': 'checks',
           f'extraction ops {stem}': 'extraction', f'extraction lite {stem}': 'extraction', 'migration': 'migration', f'{stem} mutation': None,
-          f'{stem} full g++': None, f'{stem} full g++-14': None, f'extraction testers {stem}': None, 'integration': None,
+          f'{stem} full g++': None, f'{stem} full g++-14': None, f'{stem} quick g++-14': None, f'extraction testers {stem}': None, 'integration': None,
           'consistency': None, 'braces': None, 'workspace': None}
     return {name: bool(re.search(only, name)) for name in of}, {name: owner == run for name, owner in of.items()}
 
@@ -729,7 +731,7 @@ def commit(root, msg):
 def make_repo(dst, real=False):
     """A main checkout on master with one commit: copies of the scripts, the real or the mini plan, rendered."""
     dst.mkdir(parents=True)
-    for rel in (PLAN_REL + '/plan.py', PLAN_REL + '/worktree.py', MERGE_REL, CAP_REL, GATE_REL, INPUTS_REL, '.claude/hooks/harness.py',
+    for rel in (PLAN_REL + '/plan.py', PLAN_REL + '/worktree.py', MERGE_REL, CAP_REL, GATE_REL, INPUTS_REL, RECORDS_REL, '.claude/hooks/harness.py',
                 '.claude/skills/finish/land.py'):
         (dst / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(ROOT / rel, dst / rel)
@@ -1406,8 +1408,8 @@ class Classify(Base):
         info = self.info(returncode=r.returncode, stderr=r.stderr[-1500:], ran=sorted(ran))
         self.assertNotIn('Traceback', r.stderr, info)
         self.assertIn('"errors"', r.stdout, info)
-        # its two git-ignored caches (setup_check.py's lint cache, the extraction check's cache, SUP33) are rewritten when stale
-        caches = re.compile(r'96-Local Testing/\.{1,2}(setup-lint-cache|extraction-cache)\.json(\.\d+)?')
+        # its two git-ignored caches (setup_check.py's lint cache, the extraction check's cache, SUP33) are rewritten when stale, and it records its pass
+        caches = re.compile(r'96-Local Testing/\.{1,2}(setup-lint-cache|extraction-cache)\.json(\.\d+)?|\.claude/hooks/\.state/passes(/\.?\w+\.json(\.\d+)?)?')
         self.assertEqual({p for p in wrote if not caches.fullmatch(p)}, set(), info + ' (03-consistency.py wrote into the repository)')
         self.assertIn('96-Local Testing/03-consistency.py', ran, info)
         ran.discard('96-Local Testing/03-consistency.py')
@@ -1791,6 +1793,35 @@ class Sync(Base):
             else:
                 self.expect_ok(r, self.edited(edits), round=rd, sides=sides, conflicts=files)
 
+    def test_finish_unproved(self):
+        """--finish asks the worktree's own 07-checks.py --landed, and for a worktree named PR<N> merge_pr.py's record instead."""
+        finish = lambda wt: REAL_RUN([sys.executable, str(self.main / PLAN_REL / 'worktree.py'), str(wt), '--finish', '--sessions', str(self.tmp / 'no-sessions')],
+                                     cwd=self.main, capture_output=True, text=True, env=ISOLATED, timeout=600)
+        checks = 'import pathlib, sys\nok = pathlib.Path({!r}).exists() and sys.argv[1:] == ["--landed"]\nprint("MISSING x full g++")\nsys.exit(not ok)\n'
+        write(self.wt, '96-Local Testing/07-checks.py', checks.format(str(self.tmp / 'passed')))
+        tip, master = commit(self.wt, 'branch work'), git(self.main, 'rev-parse', 'master')
+        r = finish(self.wt)
+        self.assertEqual(r.returncode, 1, self.info(stdout=r.stdout, stderr=r.stderr))
+        self.assertIn('master not fast-forwarded: the landing run is not complete on the files that land:\nMISSING x full g++', r.stderr)
+        self.assertEqual(git(self.main, 'rev-parse', 'master'), master)
+        (self.tmp / 'passed').touch()
+        r = finish(self.wt)
+        self.assertEqual((r.returncode, git(self.main, 'rev-parse', 'master')), (0, tip), self.info(stdout=r.stdout, stderr=r.stderr))
+        (self.tmp / 'passed').unlink()
+        wt = add_worktree(self.main, 'PR7', 'feature')
+        write(wt, 'more.txt', 'm\n')
+        head, record = commit(wt, 'pull request'), self.main / '.claude/merge-pr/7.json'
+        record.parent.mkdir(parents=True, exist_ok=True)
+        for text in (None, '{', '{"passed": false, "tested": "%s"}' % head, '{"passed": true, "tested": "%s"}' % tip):
+            if text:
+                record.write_text(text)
+            r = finish(wt)
+            self.assertEqual((r.returncode, git(self.main, 'rev-parse', 'master')), (1, tip), text)
+            self.assertIn('the gates have not passed on this head: run `merge_pr.py gates 7`', r.stderr, text)
+        record.write_text('{"passed": true, "tested": "%s"}' % head)
+        r = finish(wt)
+        self.assertEqual((r.returncode, git(self.main, 'rev-parse', 'master')), (0, head), 'its code is never run: ' + self.info(stdout=r.stdout, stderr=r.stderr))
+
     def test_finish_after_rebase(self):
         """--finish whose sync applied master commits stops before the fast-forward, master unchanged and the branch rebased,
         since the checks run before landing saw the old base (D-enforcement 34); the rerun, with nothing left to apply,
@@ -1806,7 +1837,7 @@ class Sync(Base):
         info = self.info(stdout=r.stdout, stderr=r.stderr)
         self.assertEqual(r.returncode, 1, info)
         self.assertIn('master not fast-forwarded: the sync applied 1 master commit(s), so the checks run before landing are stale; '
-                      "rerun them on the rebased branch (the validator and the target's quick suites), then --finish", r.stderr, info)
+                      "rerun them on the rebased branch (the validator and `07-checks.py --landing`), then --finish", r.stderr, info)
         self.assertEqual(git(self.main, 'rev-parse', 'master'), master, info)
         self.assertEqual(git(self.wt, 'rev-parse', 'HEAD~1'), master, info)
         self.assertNotEqual(git(self.wt, 'rev-parse', 'HEAD'), tip, info)
@@ -3757,6 +3788,16 @@ class Gates(Base):
         self.assertEqual(len(result), 7, info)
         self.no_checks(r, info)
 
+    def test_gates_unnamed_tool(self):
+        """A pull request with a tool script that no tool tester names fails the gates with that line."""
+        write(self.wt, '09-Contest Testing/78-new.py', 'x = 1\n')
+        commit(self.wt, 'a new tool')
+        self.state('C01')
+        r, result, runs = self.gates()
+        info = self.info(stdout=r.stdout, stderr=r.stderr)
+        self.assertEqual(r.returncode, 1, info)
+        self.assertIn('FAIL 09-Contest Testing/78-new.py: no tool tester names this changed script in its docstring (05-testing.md, Package Checks)', r.stdout.splitlines(), info)
+
     MASTER_HEADERS = {'02-Data Structures/05-x.hpp': '#pragma once\n', '04-Graphs/03-gone.hpp': '#pragma once\n',
                       '02-Data Structures/998-basic.hpp': '#pragma once\n', '05-Mathematics/02-kept.hpp': '#pragma once\n',
                       **{f'{d}/00-index.md': '# Inventory\n' for d in ('03-Geometry', '04-Graphs', '05-Mathematics', '06-Miscellaneous', '07-Strings')}}
@@ -3793,10 +3834,11 @@ class Gates(Base):
         mine, picked = [g for g in runs if g['name'] == 'checks'], []
         self.assertEqual(sorted((g['mode'], g['cxx'], int(g['mem'])) for g in mine), sorted([('-', 'None', cap)] * 2 + [('-', 'None', self.caps()[0])]), info)
         for g in mine:
-            args = g['args']
+            args = [x for x in g['args'] if x != '--all']
             self.assertEqual(args[:len(want) + 2] + args[len(want) + 3:], ['--headers', *want, '--only', '--jobs', '1', '--logs', '/tmp/checks'], info)
             only = args[len(want) + 2]
-            picked += [run for run in ('checks', 'extraction', 'migration') if all(len({*map(str, o_only_picks(run, only, h))}) == 1 for h in want)]
+            picked += (runs_ := [run for run in ('checks', 'extraction', 'migration') if all(len({*map(str, o_only_picks(run, only, h))}) == 1 for h in want)])
+            self.assertEqual('--all' in g['args'], runs_ != ['migration'], 'the stages of the landing run too: ' + info)
         self.assertEqual(sorted(picked), ['checks', 'extraction', 'migration'], info)
 
     def test_gates_checks(self):
@@ -3959,6 +4001,16 @@ class Gates(Base):
             self.assertNotIn('96-Local Testing/06-Miscellaneous/02-q_tester.py', got)
             self.assertNotIn('96-Local Testing/05-Mathematics/01-gone_tester.py', got)
             self.assertEqual(X_TESTER in got, package == 'C01', package)
+        tool, tester = '09-Contest Testing/77-tool.py', '96-Local Testing/00-Tools/77-tool_tester.py'
+        write(self.main, tool, 'x = 1\n')
+        write(self.main, tester, '"""Checks for 77-tool.py."""\n')
+        commit(self.main, 'a tool')
+        git(self.wt, 'rebase', '-q', 'master')
+        with patch.dict(os.environ, ISOLATED, clear=True), patch.object(MP, 'ROOT', self.main):
+            self.assertNotIn(tester, MP.suites(self.wt, {'package': None})[0])
+            write(self.wt, tool, 'x = 2\n')
+            commit(self.wt, 'the tool alone')
+            self.assertIn(tester, MP.suites(self.wt, {'package': None})[0], 'the tester that names a changed tool')
         (self.wt / X_TESTER).unlink()
         commit(self.wt, 'drop the x tester')
         want = sorted([X_TESTER, '96-Local Testing/05-Mathematics/01-gone_tester.py'])  # changed paths now, so whatever the package
@@ -3995,21 +4047,8 @@ class Gates(Base):
             self.assertEqual((got, MP.plan.core_full(got or '')), (want, quick), s)
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--mode', choices=('quick', 'full', 'stress'), default=os.environ.get('CP_TEST_MODE', 'full'))
-    parser.add_argument('--seed', type=int, default=int(os.environ.get('CP_TEST_SEED', '42')))
-    parser.add_argument('--rounds', type=int, default=20, help='random rounds multiplier in stress mode')
-    parser.add_argument('-k', metavar='TEXT', default='', help='only the tests whose name holds TEXT, for example Sync. for a class')
-    args = parser.parse_args()
-    if args.k:
-        _00_memory_cap.unrecorded()  # a part's peak is not the suite's
+    args = _00_tool_tests.parser(__doc__, 20, 'random rounds multiplier in stress mode').parse_args()
     MODE, SEED, ROUNDS = args.mode, args.seed, args.rounds
-    suite = unittest.TestSuite()
-    for case in (Units, Classify, Inspect, Sync, MergePR, Sandbox, Gates):
-        suite.addTests(case(n) for n in unittest.defaultTestLoader.getTestCaseNames(case)
-                       if (MODE != 'quick' or n in QUICK) and args.k in f'{case.__name__}.{n}')
+    suite = _00_tool_tests.tests((Units, Classify, Inspect, Sync, MergePR, Sandbox, Gates), args.k, lambda n: MODE != 'quick' or n in QUICK)
     print(f"merge-pr checks: mode={MODE} seed={SEED} rounds={ROUNDS if MODE == 'stress' else '-'} tests={suite.countTestCases()}", flush=True)
-    result = unittest.TextTestRunner(verbosity=2).run(suite)
-    ok, tty = result.wasSuccessful(), sys.stdout.isatty()
-    print((f'\033[{32 if ok else 31}m' if tty else '') + ('PASS' if ok else 'FAIL') + ('\033[0m' if tty else ''), flush=True)
-    raise SystemExit(not ok)
+    raise SystemExit(_00_tool_tests.run(suite, args.k))

@@ -1293,16 +1293,16 @@ def deny(text):
 
 
 def warn_once(session, issues):
-    """The issues not yet warned about in this session, recording them as warned."""
-    f = STATE / (safe(session) or 'session') / 'warned.json'
-    old = load(f)
+    """The issues not yet warned about in this session, or for a client version in this clone (user decision 2026-12-24), recording them as warned."""
+    own, shared = STATE / (safe(session) or 'session') / 'warned.json', STATE / 'clients.json'
+    old = load(own) | load(shared)
     new = [t for _, s, t in issues if s not in old]
-    if new:
-        old.update({s: 1 for _, s, _ in issues})
-        f.parent.mkdir(parents=True, exist_ok=True)
-        tmp = f.with_name(f'.warned.{os.getpid()}')
-        tmp.write_text(json.dumps(old))
-        os.replace(tmp, f)
+    for f, kept in ((own, [s for k, s, _ in issues if k != 'client']), (shared, [s for k, s, _ in issues if k == 'client'])) if new else ():
+        if {*kept} - load(f).keys():
+            f.parent.mkdir(parents=True, exist_ok=True)
+            tmp = f.with_name(f'.{f.stem}.{os.getpid()}')
+            tmp.write_text(json.dumps(load(f) | dict.fromkeys(kept, 1)))
+            os.replace(tmp, f)
     return new
 
 

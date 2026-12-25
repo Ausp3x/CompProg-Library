@@ -30,7 +30,6 @@ fetch moves a file the user placed in 00-Inbox with a missing entry's SHA-256 in
 without failing, and fails on a wrong download or a changed local file, which check reports as the entry's file ->
 test_fetch.
 """
-import argparse
 import datetime
 import fcntl
 import hashlib
@@ -47,6 +46,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import _00_memory_cap
 
 _00_memory_cap.ensure()
+import _00_tool_tests  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / '95-Resources/00-sources.py'
@@ -375,13 +375,8 @@ class Sources(unittest.TestCase):
 
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--mode', choices=('quick', 'full', 'stress'), default=os.environ.get('CP_TEST_MODE', 'full'))
-    parser.add_argument('--seed', type=int, default=int(os.environ.get('CP_TEST_SEED', '42')), help='unused: no randomness')
-    MODE = parser.parse_args().mode
-    suite = unittest.defaultTestLoader.loadTestsFromTestCase(Sources)
+    args = _00_tool_tests.parser(__doc__, random=False).parse_args()
+    MODE = args.mode
+    suite = _00_tool_tests.tests([Sources], args.k)
     print(f'sources checks: mode={MODE} tests={suite.countTestCases()}', flush=True)
-    result = unittest.TextTestRunner(verbosity=2).run(suite)
-    ok, tty = result.wasSuccessful(), sys.stdout.isatty()
-    print((f'\033[{32 if ok else 31}m' if tty else '') + ('PASS' if ok else 'FAIL') + ('\033[0m' if tty else ''), flush=True)
-    raise SystemExit(not ok)
+    raise SystemExit(_00_tool_tests.run(suite, args.k))

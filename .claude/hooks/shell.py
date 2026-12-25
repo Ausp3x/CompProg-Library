@@ -35,7 +35,9 @@ tester or any other script is no command of its own, and a word holding a comman
 backticks), a variable or a glob is never taken for a binary, since its path is unknown before the shell expands it
 (135 of 141 notes were false, user decision 2026-12-12). `pre` also refuses a command that detaches (CLAUDE.md, Commands):
 a lone `&` ending a command (not `&&`, `|&`, `>&` or `&>`, not in quotes) unless a later command in the same call is
-`wait`, and `nohup`, `setsid` or `disown` in command position. Input without a command string (a renamed field) gets a
+`wait`, and `nohup`, `setsid` or `disown` in command position. It refuses a test or check of this checkout that need not run, as
+its recorded passes say (repeats(), refusal() of 96-Local Testing/_00_records.py; 05-testing.md, Recorded Passes; user decision
+2026-12-24): one that passed on the same files, and a whole tool tester after an edit without its chosen tests; `--again` among its arguments runs it. Input without a command string (a renamed field) gets a
 note saying these checks did not run.
 
 `push` is the git pre-push hook (.claude/githooks/pre-push) and `claude_shell()` the guard 04-submit.py loads (SUP32, user
@@ -670,19 +672,61 @@ def unhooked(command):
     return ''
 
 
+def script(ws, i):
+    """The index of the script that a python or pypy interpreter at i runs, past its options; i for any other program."""
+    if i < len(ws) and re.fullmatch(r'(python|pypy|py)[\d.]*', program(ws[i])):
+        i += 1
+        while i < len(ws) and ws[i].startswith('-') and ws[i] != '-':
+            i += 1 + (ws[i] in ('-X', '-W') and i + 1 < len(ws))
+    return i
+
+
 def submits(command):
     """True when command runs 04-submit.py itself or through a python or pypy interpreter (options between)."""
     for ws, i, _ in commands(command):
-        i = target(ws, i)
-        w = ws[i] if i < len(ws) else ''
-        if re.fullmatch(r'(python|pypy|py)[\d.]*', program(w)):
-            i += 1
-            while i < len(ws) and ws[i].startswith('-') and ws[i] != '-':
-                i += 1 + (ws[i] in ('-X', '-W') and i + 1 < len(ws))
-            w = ws[i] if i < len(ws) else ''
-        if program(w) == SUBMIT:
+        i = script(ws, target(ws, i))
+        if i < len(ws) and program(ws[i]) == SUBMIT:
             return True
     return False
+
+
+QUIET = {'cd', 'pushd', 'popd', 'ls', 'echo', 'printf', 'cat', 'head', 'tail', 'grep', 'rg', 'true', 'test', '[', 'date', 'export', 'set', 'sleep'}  # change no file a check reads
+
+
+def repeats(command, cwd):
+    """Why a test or check that command runs need not run (refusal() of _00_records.py), or ''. One whose folder, arguments or
+    environment the text leaves open (a cd before a relative path, a variable, a glob, an exported setting) runs, and so
+    does one after a command that may change a file or pass a chosen test (none of QUIET), and every one when the records cannot be read."""
+    if not re.search(r'_tester\.py|0[237]-(?:integration|consistency|checks)\.py', command):
+        return ''
+    moved, changed, setting = False, False, re.compile(r'(CXX|CP_(?:TEST|COMPARE)_\w+)=(.*)', re.S)
+    try:
+        sys.path.insert(0, str(ROOT / '96-Local Testing'))
+        import _00_records as records
+        named = {m for m in re.findall(r'\b(CXX|CP_(?:TEST|COMPARE)_\w+)=', command) if m not in records.SAME}
+        for ws, i, w in commands(command):
+            moved = moved or w in ('cd', 'pushd', 'popd')
+            if changed:
+                break
+            at = target(ws, i)
+            changed = at < len(ws) and not separator(ws[at]) and program(ws[at]) not in QUIET
+            i = script(ws, at)
+            if i >= len(ws) or i > at and program(ws[at]) not in ('python', 'python3'):  # another interpreter is another check
+                continue
+            end = next((k for k in range(i, len(ws)) if separator(ws[k]) or isinstance(ws[k], Op)), len(ws))
+            name, *argv = ws[i:end] or ['']
+            argv = argv[:-1] if end < len(ws) and argv and argv[-1].isdigit() and ws[end] in REDIRECT else argv  # the 2 of `2>&1`
+            path = Path(cwd or ROOT, name)
+            if moved and not Path(name).is_absolute() or any(re.search(r'[$`*?\[]', x) for x in (name, *argv)) or not path.is_file():
+                continue
+            start = next((k + 1 for k in range(at - 1, -1, -1) if separator(ws[k])), 0)
+            env = dict(m.groups() for x in ws[start:at] if (m := setting.fullmatch(x)))
+            if named <= env.keys() and (path := path.resolve()).is_relative_to(ROOT) and not any('$' in v or '`' in v for v in env.values()):
+                if why := records.refusal(ROOT, path.relative_to(ROOT).as_posix(), argv, os.environ | env):
+                    return f'{path.name}: {why}'
+    except Exception:  # a record or module of another shape never stops a command
+        pass
+    return ''
 
 
 def binary(word):
@@ -763,6 +807,8 @@ def pre(data):
     if data.get('tool_name') != 'PowerShell' and (word := detaches(command)):  # there `&` calls a program
         return deny(f'This command detaches (`{word}`), so it would outlive the session and send no completion notice (CLAUDE.md, '
                     'Commands): run it in the foreground with a timeout of up to 600000 ms, or with the Bash tool\'s run_in_background.')
+    if data.get('tool_name') != 'PowerShell' and (why := repeats(command, data.get('cwd'))):
+        return deny(why)
     if note := uncapped(command):  # a note, never a refusal
         print(json.dumps({'hookSpecificOutput': {'hookEventName': 'PreToolUse', 'additionalContext': note}}))
     if data.get('tool_name', 'Bash') != 'Bash':  # post runs for Bash only

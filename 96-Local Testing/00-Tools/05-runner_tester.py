@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Checks for the parallel suite runner 01-run.py, the build pool parallel() of 02-integration.py, the signal
-forwarding of _00_memory_cap.supervise() and the memory admission gate _00_memory_gate.py (SUP33).
+forwarding of _00_memory_cap.supervise() and the memory admission gate _00_memory_gate.py (SUP33), with
+the builds, reads and result cache of _00_cpp_test_runner.py and _00_contest_runner.py and the tool testers' command line
+_00_tool_tests.py (-k, the mode's choice, the verdict and its exit status -> test_tool_tests).
 
 Fake suites are tiny Python scripts that sleep fractions of a second and record in a shared fixture directory (RT_DIR)
 their start and end instants (time.monotonic, system-wide), pid, mode, seed and environment, holding a 'busy' marker
@@ -76,7 +78,6 @@ Failing tests print the seed, mode and retained fixture directory.
 
 Feature map: 96-Local Testing/Docs/00-parallel.md (Feature-to-Test Map).
 """
-import argparse
 import contextlib
 import errno
 import hashlib
@@ -104,10 +105,11 @@ import _00_memory_cap
 import _00_memory_gate as GATE
 
 _00_memory_cap.ensure()
+import _00_tool_tests  # noqa: E402
 
 LT = Path(__file__).resolve().parents[1]
 MODE, SEED, ROUNDS = 'full', 42, 6
-QUICK = {'test_order_identity', 'test_first_failure_status', 'test_retry_alone', 'test_jobs_bound',
+QUICK = {'test_tool_tests', 'test_order_identity', 'test_first_failure_status', 'test_retry_alone', 'test_jobs_bound',
          'test_parallel_budget', 'test_parallel_rerun_alone', 'test_forwarding_restores_handlers', 'test_gate_decide',
          'test_gate_need_and_recorded', 'test_gate_held', 'test_gate_nested_decide', 'test_gate_small_decide', 'test_gate_backfill', 'test_gate_stats_keys', 'test_gate_exclusive',
          'test_gate_hold_decide', 'test_gate_hold_queue', 'test_gate_hold_lock', 'test_gate_builds_decide', 'test_gate_whole_decide', 'test_gate_runs_later',
@@ -3552,19 +3554,38 @@ with g.held(need, name, out=sys.stdout):
         self.assertEqual(json.loads(self.path.read_text()), [], 'all released')
 
 
+class ToolTests(unittest.TestCase):
+    def test_tool_tests(self):
+        """A tester of two cases under _00_tool_tests.py: which tests run by mode and -k, its verdict, and its exit status."""
+        source = f'''import sys, unittest
+sys.path.insert(0, {str(LT)!r})
+import _00_tool_tests as T
+class One(unittest.TestCase):
+    def test_a(self): pass
+    def test_slow(self): self.fail("slow fails")
+class Two(unittest.TestCase):
+    def test_a(self): self.skipTest("no tool") if args.seed == 7 else None
+args = T.parser("doc", 5).parse_args()
+print("ARGS", args.mode, args.seed, args.rounds)
+raise SystemExit(T.run(T.tests([One, Two], args.k, lambda n: args.mode != "quick" or n != "test_slow"), args.k, lambda r: f" {{r.testsRun}} run"))
+'''
+        def run(*argv, **env):
+            r = subprocess.run([sys.executable, '-c', source, *argv], capture_output=True, text=True, timeout=60, env={k: v for k, v in os.environ.items() if not k.startswith('CP_TEST_')} | env)
+            return r.returncode, [l for l in r.stdout.splitlines() if l], re.findall(r'^test_\w+ \(__main__\.(\w+\.\w+)\)', r.stderr, re.M), r.stderr
+        self.assertEqual(run()[:3], (1, ['ARGS full 42 5', 'FAIL 3 run'], ['One.test_a', 'One.test_slow', 'Two.test_a']))
+        self.assertEqual(run('--mode', 'quick')[:3], (0, ['ARGS quick 42 5', 'PASS 2 run'], ['One.test_a', 'Two.test_a']))
+        self.assertEqual(run('-k', 'Two.')[:3], (0, ['ARGS full 42 5', 'PASS 1 run'], ['Two.test_a']))
+        self.assertEqual(run('-k', 'slow', '--rounds', '9', CP_TEST_MODE='quick', CP_TEST_SEED='7')[:3], (0, ['ARGS quick 7 9', 'SKIP no test of this mode is chosen', 'PASS 0 run'], []))
+        self.assertEqual(run('-k', 'One.test_a', '-k', 'Two.')[:3], (0, ['ARGS full 42 5', 'PASS 2 run'], ['One.test_a', 'Two.test_a']), 'each -k adds its tests')
+        self.assertEqual(run('-k', 'Two.', '-k', 'none')[:3], (2, ['ARGS full 42 5'], []), 'one that no test holds')
+        code, out, ran, err = run('-k', 'none')
+        self.assertEqual((code, out, ran), (2, ['ARGS full 42 5'], []))
+        self.assertIn("FAIL -k 'none': no test holds it", err)
+
+
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--mode', choices=('quick', 'full', 'stress'), default=os.environ.get('CP_TEST_MODE', 'full'))
-    parser.add_argument('--seed', type=int, default=int(os.environ.get('CP_TEST_SEED', '42')))
-    parser.add_argument('--rounds', type=int, default=6, help='seeded random runs in stress mode')
-    args = parser.parse_args()
+    args = _00_tool_tests.parser(__doc__, 6, 'seeded random runs in stress mode').parse_args()
     MODE, SEED, ROUNDS = args.mode, args.seed, args.rounds
-    suite = unittest.TestSuite()
-    for case in (Runner, Integration, Build, Forward, Gate):
-        suite.addTests(case(n) for n in unittest.defaultTestLoader.getTestCaseNames(case) if MODE != 'quick' or n in QUICK)
-    print(f"runner checks: mode={MODE} seed={SEED} rounds={ROUNDS if MODE == 'stress' else '-'} tests={suite.countTestCases()}",
-          flush=True)
-    result = unittest.TextTestRunner(verbosity=2).run(suite)
-    ok, tty = result.wasSuccessful(), sys.stdout.isatty()
-    print((f'\033[{32 if ok else 31}m' if tty else '') + ('PASS' if ok else 'FAIL') + ('\033[0m' if tty else ''), flush=True)
-    raise SystemExit(not ok)
+    suite = _00_tool_tests.tests((Runner, Integration, Build, Forward, Gate, ToolTests), args.k, lambda n: MODE != 'quick' or n in QUICK)
+    print(f"runner checks: mode={MODE} seed={SEED} rounds={ROUNDS if MODE == 'stress' else '-'} tests={suite.countTestCases()}", flush=True)
+    raise SystemExit(_00_tool_tests.run(suite, args.k))

@@ -69,7 +69,6 @@ counts against its header's or module's row -> test_row_of. --home: /home/<name>
 naming a second repeat, a heading inside a code fence or none of the target's fails, a missing file fails once, a code span, an
 external URL and a fragment into a non-Markdown file are not checked, the links of HTML tables are -> test_links.
 """
-import argparse
 import ast
 import json
 import os
@@ -82,6 +81,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import _00_memory_cap
 
 _00_memory_cap.ensure()
+import _00_tool_tests  # noqa: E402
 
 VALIDATOR = Path(__file__).resolve().parents[1] / '03-consistency.py'
 FIXTURE = r'''#pragma once
@@ -896,13 +896,8 @@ class Run(unittest.TestCase):
 
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--mode', choices=('quick', 'full', 'stress'), default=os.environ.get('CP_TEST_MODE', 'full'))
-    parser.add_argument('--seed', type=int, default=int(os.environ.get('CP_TEST_SEED', '42')), help='unused: no randomness')
-    MODE = parser.parse_args().mode
-    suite = unittest.TestSuite(unittest.defaultTestLoader.loadTestsFromTestCase(c) for c in (Comments, Headers, Run))
+    args = _00_tool_tests.parser(__doc__, random=False).parse_args()
+    MODE = args.mode
+    suite = _00_tool_tests.tests((Comments, Headers, Run), args.k)
     print(f'consistency checks: mode={MODE} tests={suite.countTestCases()}', flush=True)
-    result = unittest.TextTestRunner(verbosity=2).run(suite)
-    ok, tty = result.wasSuccessful(), sys.stdout.isatty()
-    print((f'\033[{32 if ok else 31}m' if tty else '') + ('PASS' if ok else 'FAIL') + ('\033[0m' if tty else ''), flush=True)
-    raise SystemExit(not ok)
+    raise SystemExit(_00_tool_tests.run(suite, args.k))

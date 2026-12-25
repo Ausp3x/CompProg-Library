@@ -39,7 +39,6 @@ tree or the transcript -> test_scratchpads; reported without --scratchpads, --dr
 claude's registered session kept until it ends, a gone worktree's empty root removed, the main root kept even empty ->
 test_e2e_scratchpads; root pruning (main, live worktree's, non-empty and other projects' roots stay) -> test_prune_roots.
 """
-import argparse
 import contextlib
 import importlib.util
 import io
@@ -60,6 +59,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import _00_memory_cap
 
 _00_memory_cap.ensure()
+import _00_tool_tests  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 REAP = ROOT / '.claude/skills/reap/reap.py'
@@ -478,13 +478,8 @@ class Reap(unittest.TestCase):
 
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--mode', choices=('quick', 'full', 'stress'), default=os.environ.get('CP_TEST_MODE', 'full'))
-    parser.add_argument('--seed', type=int, default=int(os.environ.get('CP_TEST_SEED', '42')), help='unused: no randomness')
-    MODE = parser.parse_args().mode
-    suite = unittest.defaultTestLoader.loadTestsFromTestCase(Reap)
+    args = _00_tool_tests.parser(__doc__, random=False).parse_args()
+    MODE = args.mode
+    suite = _00_tool_tests.tests([Reap], args.k)
     print(f'reap checks: mode={MODE} tests={suite.countTestCases()}', flush=True)
-    result = unittest.TextTestRunner(verbosity=2).run(suite)
-    ok, tty = result.wasSuccessful(), sys.stdout.isatty()
-    print((f'\033[{32 if ok else 31}m' if tty else '') + ('PASS' if ok else 'FAIL') + ('\033[0m' if tty else ''), flush=True)
-    raise SystemExit(not ok)
+    raise SystemExit(_00_tool_tests.run(suite, args.k))

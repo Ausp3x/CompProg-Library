@@ -12,9 +12,11 @@ lands of its own. The landing session first commits its own files, each staged w
 While one of them waits because another session also edits it, the package is not complete and does not land:
 land.py refuses while a file of the package differs from HEAD (its entry's evidence, targets and support targets and
 the files its review record .claude/finish/<key>.review.json covers, the shared plan files and --exclude aside, which
-names a file of another session that record took in). Then the session appends its finish-log line, runs this with the
-message `<key>: plan entries` and --since the HEAD before its first commit, and sends each message of the output's
-`notices` with SendMessage, so every other live session in this checkout learns what landed and what stays.
+names a file of another session that record took in). It refuses too while the landing run lacks a recorded pass for a
+file committed since --since, --exclude aside (unproved(); 05-testing.md, Landing Run; user decision 2026-12-24), and a
+landing without such a file says so in the output's `landing_run`. Then the session appends its finish-log line, runs
+this with the message `<key>: plan entries` and --since the HEAD before its first commit, and sends each message of the
+output's `notices` with SendMessage, so every other live session in this checkout learns what landed and what stays.
 
 Without a package (/reflect, /tidy, the sweeps, /optimization-check, /judge-sources; user decisions 2026-12-19, 2026-12-26): the skill first commits its other files, then
 runs this with its name as the key, --since the HEAD before that commit and --fields naming each field of another
@@ -383,6 +385,18 @@ def named_fields(specs, head, work):
     return fields
 
 
+def unproved(root, since, exclude):
+    """(what 07-checks.py --landed misses for the files committed since `since`, the shared plan files and exclude aside, or '';
+    what it looked at, for the report)."""
+    tool = root / '96-Local Testing/07-checks.py'
+    files = [p for p in git('diff', '--name-only', '--no-renames', '-z', f'{since}..HEAD', cwd=root).stdout.split('\0') if p and p not in {*SHARED, *exclude}]
+    if not files or not tool.is_file():  # nothing to run, or a tree without the library's tests
+        return '', f'not asked: {"no 07-checks.py here" if files else f"no file but the plan files is committed since {since[:12]}"}'
+    run = subprocess.run([sys.executable, str(tool), '--landed', '--changed', *files], cwd=root, capture_output=True, text=True)
+    said = (run.stdout + run.stderr).strip()
+    return said if run.returncode else '', said
+
+
 def reap(root):
     """Remove the folders and worktree records of land.py runs whose process has ended (a kill skips their cleanup), also
     one a killed `git worktree add` left locked and too incomplete for `git worktree remove`."""
@@ -413,7 +427,7 @@ def main():
     message.add_argument('--message', help='the commit message')
     ap.add_argument('--fields', nargs='*', metavar='ID:FIELD,...', help='fields of other packages\' entries to land by name; '
                     'without a package pass it even with none')
-    ap.add_argument('--since', help='the commit before this landing\'s first commit, for the notices (default: HEAD now)')
+    ap.add_argument('--since', help='the commit before this landing\'s first commit, for the landing run and the notices (required unless --dry-run)')
     ap.add_argument('--exclude', action='append', default=[], help='a file of another session the review record took in')
     ap.add_argument('--with-text', action='append', default=[], choices=RENDERED, help='land this file\'s other text too')
     ap.add_argument('--dry-run', action='store_true')
@@ -426,6 +440,8 @@ def main():
         signal.signal(s, lambda n, _: sys.exit(128 + n))
     if not a.dry_run and not (a.message_file or a.message):
         raise SystemExit('land.py: --message-file or --message is required')
+    if not a.dry_run and not a.since:
+        raise SystemExit('land.py: --since is required: the commit before this landing\'s first commit')
     if (root / git('rev-parse', '--git-common-dir', cwd=root).stdout.strip()).resolve() != (root / '.git').resolve():
         raise SystemExit('land.py: not the main checkout; a worktree lands with worktree.py --finish')
     if git('config', 'compprog.role', cwd=root, check=False).stdout.strip() != 'maintainer':
@@ -462,6 +478,9 @@ def main():
             ([f'session records of running pids unreadable (a format change?): {", ".join(unreadable)}'] if unreadable else [])
             + ([f'files of {a.id} not committed (commit them first; one another session also edits makes the package wait; '
                 '--exclude a file of another session): ' + ', '.join(waiting)] if waiting else [])))
+    missing, landing_run = ('', 'not asked: --dry-run') if a.dry_run else unproved(root, since, a.exclude)
+    if missing:
+        raise SystemExit('land.py: the landing run is not complete on the committed files (--exclude names another session\'s):\n' + missing)
     (root / '.claude/finish').mkdir(parents=True, exist_ok=True)
     reap(root)
     attempt, forced = 0, False
@@ -498,7 +517,7 @@ def main():
             git('worktree', 'unlock', str(tree), cwd=root, check=False)
             shutil.rmtree(scratch, ignore_errors=True)
             git('worktree', 'prune', cwd=root, check=False)
-    report.update(unreadable_sessions=unreadable, own_uncommitted=waiting, index_kept=[])
+    report.update(unreadable_sessions=unreadable, own_uncommitted=waiting, index_kept=[], landing_run=landing_run)
     if report['commit']:
         stage = {l.split('\t')[1]: l.split()[1] for l in git('ls-files', '-s', '--', *report['paths'], cwd=root).stdout.splitlines()}
         before = lambda p: git('rev-parse', '-q', '--verify', f'{report["base"]}:{p}', cwd=root, check=False).stdout.strip()

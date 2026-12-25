@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Checks for 96-Local Testing/00-Tools/22-catalogs.py and its builders in _22_catalogs/ (the local catalog index), offline:
-nothing here fetches a page.
+nothing here fetches a page. The builders, whose keys, order and paths every run checks: __init__.py, _00_fetch, _01_apis, _02_archives, _03_loj_uoj,
+_04_boj, _05_luogu, _06_nowcoder_archive, _07_qoj, _08_uva, _09_sites, _10_libs, _11_wikis, _12_pages, _13_books, _14_extra, _15_misc,
+_16_manual, _17_derived and _18_manifest.
 
 Every mode runs every test. Oracles: fixture index directories written by hand with the faults the check names, the
 manifest rules of _18_manifest.py's docstring, SHA-1 and the codecs module for the fetcher's cache path and charsets, and
@@ -29,7 +31,6 @@ that raises after writing its file, its row and a new file leaving the first two
 the next builder still runs -> test_cli_*;
 check on the real index in 96-Local Testing/.catalog-index (SKIP when absent, as on a fresh clone) -> test_real_index.
 """
-import argparse
 import ast
 import base64
 import contextlib
@@ -47,6 +48,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import _00_memory_cap
 
 _00_memory_cap.ensure()
+import _00_tool_tests  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -327,13 +329,8 @@ class Catalogs(unittest.TestCase):
 
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--mode', choices=('quick', 'full', 'stress'), default=os.environ.get('CP_TEST_MODE', 'full'))
-    parser.add_argument('--seed', type=int, default=int(os.environ.get('CP_TEST_SEED', '42')), help='unused: no randomness')
-    MODE = parser.parse_args().mode
-    suite = unittest.defaultTestLoader.loadTestsFromTestCase(Catalogs)
+    args = _00_tool_tests.parser(__doc__, random=False).parse_args()
+    MODE = args.mode
+    suite = _00_tool_tests.tests([Catalogs], args.k)
     print(f'catalog index checks: mode={MODE} tests={suite.countTestCases()}', flush=True)
-    result = unittest.TextTestRunner(verbosity=2).run(suite)
-    ok, tty = result.wasSuccessful(), sys.stdout.isatty()
-    print((f'\033[{32 if ok else 31}m' if tty else '') + ('PASS' if ok else 'FAIL') + ('\033[0m' if tty else ''), flush=True)
-    raise SystemExit(not ok)
+    raise SystemExit(_00_tool_tests.run(suite, args.k))

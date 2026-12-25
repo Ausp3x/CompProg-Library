@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Checks for 96-Local Testing/07-checks.py, the final checks of a package derived from its files.
+"""Checks for 96-Local Testing/07-checks.py, the final checks of a package derived from its files, the landing run and the
+coverage run, with their modules _00_inputs.py (the files a check reads), _00_leftovers.py (what quick-mode coverage may leave)
+and _00_records.py (the recorded passes).
 
 Every mode runs every test. Oracles: the stage list of a small fake tree written out by hand from the rule text
 (05-testing.md, Package Checks); for a run, the times the fake stages record themselves and the TIMING lines they print.
@@ -9,15 +11,15 @@ the targets of a package (all its batches), of one batch, of a support batch (su
 core_full (mini, template, debug, *_lite, aggregates and other folders are not) -> test_core_full;
 changed files against the merge base with master and HEAD, untracked included, and the changed library headers (aggregates
 and deleted headers apart) in a temporary repository -> test_changed;
-the stages and their order: full on both compilers (quick on g++-14 for a Core full target) and a stress round waiting for
-the g++ run, a coverage stage per target and no mutation stage (user decision 2026-12-21), extraction per C++ target
+the stages and their order: for a contest header quick on g++-14 and a stress round, for any other target full on both
+compilers (quick on g++-14 for a Core full target) and a stress round waiting for the g++ run, a coverage stage per target and no mutation stage (user decision 2026-12-21), extraction per C++ target
 and extraction ops once per 08-Python module with or without its Lite form,
 integration with --sanitizers for a Core target only, quick mode of the other testers whose C++ files reach a target
 through includes (none for a header nothing includes) or whose Python text names a header that does (a path, a bare
 name of the tester's own folder, a name in a `_NN_*.py` module it names; another folder's header of that name does not
 count), full mode of a changed tester and of a tool tester whose
 docstring names a changed script (a name in its code alone does not count), the three closing stages (braces on the C++
-targets only), a Python target's full and stress stages and its coverage without extraction, no coverage for a tool script
+targets only), no quick mode of the testers only a contest target reaches, a Python target's full and stress stages and its coverage without extraction, no coverage for a tool script
 target, a Lite form's coverage in its header's stage, once beside the header, --also stages,
 a malformed --also and two stages of one name, the migration stage of a package id and of changed files -> test_stages;
 the testers a changed file belongs to (entry, same-number C++ file, module of its folder; benchmarks, rigs and shared modules apart), run in full
@@ -36,11 +38,21 @@ the lines either reaches; an inline function no test calls listed by its lines, 
 their bodies, a Lite form's lines and branches in its header's run -> test_coverage_*; the function bodies found
 (requires expressions apart, braced initializers, trailing requires-clauses, literals and comments) -> test_bodies;
 the command line on this tree: --list with --only and --also, an --only that matches no stage, a bad --jobs, --headers, a key
-beside --headers or neither, a missing --headers path, and `C17 --list` (a support batch) -> test_cli.
+beside --headers or neither, a missing --headers path, `C17 --list` (a support batch), and which options go with --landing and --landed -> test_cli;
+the landing run in a repository of its own (user decisions 2026-12-24): its stages written out by hand for a changed contest
+header, a changed Lite form, tester and tool, none for a Core header -> test_landing_stages; a header proved moved -> test_landing_moved;
+run, carried, missing after a commit's edit, from another worktree but not a pull request's, a failed run and an unnamed tool -> test_landing_run;
+typename_base and its stage -> test_typename_base;
+records: a run's files, SKIP lines, failure, an edit meanwhile, --again and the exempt runs -> test_record; the refusals of a
+repeated check and of a whole tool tester after an edit -> test_refusal; every tool script of this tree named by a tester -> test_tools_named;
+coverage in quick mode first: full mode only for a leftover that is no assertion's failure and not listed -> test_coverage_quick;
+the operands of an assertion against what clang counts, on the real clang++ -> test_fails; the lines a document lists, carried
+over an edit -> test_cited.
 """
-import argparse
+import hashlib
 import importlib.util
 import io
+import json
 import os
 from pathlib import Path
 import re
@@ -48,6 +60,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from contextlib import redirect_stdout
 from unittest.mock import patch
@@ -55,6 +68,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import _00_memory_cap
 
 _00_memory_cap.ensure()
+import _00_tool_tests  # noqa: E402
 
 TOOL = Path(__file__).resolve().parents[1] / '07-checks.py'
 spec = importlib.util.spec_from_file_location('checks_under_test', TOOL)
@@ -76,7 +90,7 @@ TREE = {
     T + '01-Core/08-h_tester.py': 'for name in ("998-basic.hpp", "999-all.hpp"): pass\n',
     T + '02-Data Structures/003-v_tester.py': 'NAME = "999-all.hpp"\n',
     T + '02-Data Structures/004-u_tester.py': 'from _00_r import main\n', T + '_00_r.py': 'SOURCE = \'#include "../01-Core/06-y.hpp"\\n\'\n',
-    T + '00-Tools/01-a_tester.py': '"""Checks for 10-grab.py."""\n',
+    '09-Contest Testing/10-grab.py': '', T + '00-Tools/01-a_tester.py': '"""Checks for 10-grab.py."""\n',
     T + '00-Tools/02-b_tester.py': '"""Checks for 10-grabber.py and my-10-grab.py."""\nTOOL = "10-grab.py"\n',
     T + '00-Tools/03-c_tester.py': '"""Checks for something else."""\n',
 }
@@ -183,15 +197,24 @@ class Checks(unittest.TestCase):
                          'a second tester of a header sanitizes no fixture')
         for name in (T + '01-Core/02-d_tester.py', T + '01-Core/02-d_compile_tester.py', '01-Core/02-d.hpp'):
             (self.root / name).unlink()
+        self.assertNotIn('001-z quick', names(['02-Data Structures/002-w.hpp', '02-Data Structures/001-z.hpp']))
+        (self.root / (T + '02-Data Structures/005-t_tester.py')).write_text('NAME = "002-w.hpp"\n')
+        self.assertIn(T + '02-Data Structures/005-t_tester.py', CHECKS.users(self.root, ['02-Data Structures/002-w.hpp']))
+        self.assertNotIn('005-t quick', names(['02-Data Structures/002-w.hpp']), 'only a contest header reaches it: the landing run')
+        self.assertNotIn('005-t quick', names(['02-Data Structures/002-w.hpp', '01-Core/05-x.hpp']))
+        (self.root / (T + '02-Data Structures/005-t_tester.py')).unlink()
         self.assertEqual(names(['01-Core/05-x.hpp'])[7:13], ['06-y quick', '07-g quick', '08-h quick', '001-z quick', '004-u quick', 'workspace'],
                          "unchanged: every tester that reaches the header, in quick mode; 003-v names its own folder's aggregate, which does not")
         two = CHECKS.stages(self.root, ['02-Data Structures/002-w.hpp', '02-Data Structures/001-z.hpp'], [], (), logs)
-        self.assertEqual([s[0] for s in two], ['001-z full g++', '001-z full g++-14', '001-z stress', '002-w full g++', '002-w full g++-14', '002-w stress',
+        self.assertEqual([s[0] for s in two], ['001-z quick g++-14', '001-z stress', '002-w quick g++-14', '002-w stress',
                                                '002-w coverage', '001-z coverage', 'extraction ops 002-w',
                                                'extraction testers 002-w', 'extraction ops 001-z', 'extraction testers 001-z', 'extraction lite 002-w',
                                                'extraction lite 001-z', 'integration', 'workspace', 'consistency', 'braces'])
-        self.assertEqual(two[12][1], [py, T + '05-extraction.py', 'lite', '--check', '--filter', '02-Data Structures/002-w.hpp'], 'its row\'s Lite forms')
-        self.assertEqual(two[14][1][2:], [], 'no --sanitizers without a Core target')
+        w = T + '02-Data Structures/002-w_tester.py'
+        self.assertEqual(two[2:4], [('002-w quick g++-14', [py, w, '--mode', 'quick', '--seed', '1'], {'CXX': 'g++-14'}, None),
+                                    ('002-w stress', [py, w, '--mode', 'stress', '--seed', '1'], {'CXX': 'g++'}, None)])
+        self.assertEqual(two[10][1], [py, T + '05-extraction.py', 'lite', '--check', '--filter', '02-Data Structures/002-w.hpp'], 'its row\'s Lite forms')
+        self.assertEqual(two[12][1][2:], [], 'no --sanitizers without a Core target')
         named = CHECKS.stages(self.root, ['02-Data Structures/002-w.hpp', '02-Data Structures/001-z.hpp'], [], (), logs, 'DS09')
         self.assertEqual([s[:2] for s in named if s[0] in ('migration', 'integration')],
                          [('migration', [py, T + '08-migration.py', '--check', 'DS09']), ('integration', [py, T + '02-integration.py'])],
@@ -217,7 +240,7 @@ class Checks(unittest.TestCase):
                          ['integration', 'workspace', 'consistency'], 'a support target that is a tool script: no coverage stage')
         (self.root / '02-Data Structures/002-w_lite.hpp').write_text('#pragma once\n')
         lite = [s[0] for s in CHECKS.stages(self.root, ['02-Data Structures/002-w_lite.hpp'], [], (), logs)]
-        self.assertEqual(lite[3:4], ['002-w coverage'], 'a Lite form in its header\'s stage')
+        self.assertEqual(lite[2:3], ['002-w coverage'], 'a Lite form in its header\'s stage')
         both = [s[0] for s in CHECKS.stages(self.root, ['02-Data Structures/002-w.hpp', '02-Data Structures/002-w_lite.hpp'], [], (), logs)]
         self.assertEqual([n for n in both if n.endswith('coverage')], ['002-w coverage'], 'once for both')
         for targets in (['02-Data Structures/002-w_lite.hpp'], ['02-Data Structures/002-w.hpp', '02-Data Structures/002-w_lite.hpp']):
@@ -355,9 +378,8 @@ class Checks(unittest.TestCase):
         stages = lambda changed=(): {s[0]: s for s in CHECKS.stages(self.root, [h], list(changed))}
         got = stages()
         self.assertEqual(got['002-w moved'][1][1:], [T + '06-compare.py', 'same', h, '--moved', '--base', base, '--tester', tester])
-        for name in ('002-w coverage', '002-w full g++', '002-w full g++-14'):
+        for name in ('002-w coverage', '002-w quick g++-14', '002-w stress'):
             self.assertEqual(got[name][3], ('002-w moved', True, True) if name.endswith('coverage') else ('002-w moved', True), name)
-        self.assertEqual(got['002-w stress'][3], '002-w full g++')
         self.assertNotIn('002-w overview', got)
         self.assertNotIn('002-w moved', stages([tester]), 'its tester changed: its tests run')
         doc.write_text(f'# W\n\n## Overview\n\nText.\n\n{both}')
@@ -489,9 +511,9 @@ class Checks(unittest.TestCase):
                                             T + '02-Data Structures/005-t_cases.cpp': cases}, '02-Data Structures/005-t.hpp')
         self.assertEqual(code, 0, log)
         text = listing.read_text()
-        self.assertRegex(text, r'(?m)^LINES g\+\+ [\d.]+ --coverage, gcov [\d.]+: \d+ lines of 02-Data Structures/005-t.hpp with a counter in 2 object files, 1 never executed\n  4: return -x;$')
-        self.assertRegex(text, r'(?m)^BRANCHES clang\+\+ [\d.]+ -O1 source-based coverage, llvm-cov [\d.]+: 1 branches of 02-Data Structures/005-t.hpp in 2 binaries, '
-                               r'1 with an outcome never taken\n  3:9 true=0 false=4  x > 100$')  # f(1) and f(2) in each of 2 binaries, once
+        self.assertRegex(text, r'(?m)^LINES g\+\+ [\d.]+ --coverage, gcov [\d.]+: \d+ lines of 02-Data Structures/005-t.hpp with a counter in 4 object files, 1 never executed\n  4: return -x;$')
+        self.assertRegex(text, r'(?m)^BRANCHES clang\+\+ [\d.]+ -O1 source-based coverage, llvm-cov [\d.]+: 1 branches of 02-Data Structures/005-t.hpp in 4 binaries, '
+                               r'1 with an outcome never taken\n  3:9 true=0 false=8  x > 100$')  # f(1) and f(2) in each of 2 binaries, once in each of 2 modes
         for want in ('COMMAND lines g++: ', 'COMMAND branches clang++: ', 'COMMAND branches: ', 'COMMAND lines: ', 'PASS coverage 02-Data Structures/005-t.hpp'):
             self.assertIn(want, text)
             self.assertIn(want, log, 'the log holds the listing too')
@@ -514,8 +536,8 @@ class Checks(unittest.TestCase):
         code, log, listing = self.coverage({'02-Data Structures/005-t.hpp': header, T + '02-Data Structures/005-t_tester.py': self.TOY_TESTER,
                                             T + '02-Data Structures/005-t_cases.cpp': cases}, '02-Data Structures/005-t.hpp')
         self.assertEqual(code, 0, log)
-        self.assertRegex(listing.read_text(), r'(?m)^BRANCHES clang\+\+ .*: 3 branches of 02-Data Structures/005-t.hpp in 2 binaries, 2 with an outcome never taken\n'
-                         r'  2:18 \(1 of 2 here\) true=2 false=0  \(c\)$\n  2:18 \(2 of 2 here\) true=0 false=2  \(c\)$',
+        self.assertRegex(listing.read_text(), r'(?m)^BRANCHES clang\+\+ .*: 3 branches of 02-Data Structures/005-t.hpp in 4 binaries, 2 with an outcome never taken\n'
+                         r'  2:18 \(1 of 2 here\) true=4 false=0  \(c\)$\n  2:18 \(2 of 2 here\) true=0 false=4  \(c\)$',
                          "a macro's two uses hide no outcome from each other; two instantiations of one template do add up")
 
     def test_bodies(self):
@@ -584,11 +606,11 @@ class Checks(unittest.TestCase):
         self.assertEqual(code, 0, log)
         text = listing.read_text()
         self.assertRegex(text, r'(?m)^COVERAGE 02-Data Structures/005-t.hpp blob \w+, 02-Data Structures/005-t_lite.hpp blob \w+ ')
-        self.assertRegex(text, r'(?m)^LINES .* lines of 02-Data Structures/005-t.hpp with a counter in 2 object files, 1 never executed\n  4: return -x;$')
+        self.assertRegex(text, r'(?m)^LINES .* lines of 02-Data Structures/005-t.hpp with a counter in 4 object files, 1 never executed\n  4: return -x;$')
         self.assertRegex(text, r'(?m)^UNEMITTED .*: 3 function bodies of 02-Data Structures/005-t.hpp .*\n  8-10: inline int g\(int x\) \{\n  11-13: template<typename T> T h\(T a\) \{\n  17-19: T unused\(\) const \{$')
-        self.assertRegex(text, r'(?m)^LINES .* lines of 02-Data Structures/005-t_lite.hpp with a counter in 2 object files, 0 never executed$')
+        self.assertRegex(text, r'(?m)^LINES .* lines of 02-Data Structures/005-t_lite.hpp with a counter in 4 object files, 0 never executed$')
         self.assertRegex(text, r'(?m)^UNEMITTED .*: 1 function bodies of 02-Data Structures/005-t_lite.hpp .*\n  6-8: inline int gLite')
-        self.assertRegex(text, r'(?m)^BRANCHES clang\+\+ .* of 02-Data Structures/005-t_lite.hpp in 2 binaries, 1 with an outcome never taken$')
+        self.assertRegex(text, r'(?m)^BRANCHES clang\+\+ .* of 02-Data Structures/005-t_lite.hpp in 4 binaries, 1 with an outcome never taken$')
 
     def test_coverage_clang_only(self):
         self.tools()
@@ -630,6 +652,393 @@ class Checks(unittest.TestCase):
         self.assertEqual(code, 0, log)
         self.assertRegex(listing.read_text(), r'(?m)^LINES CPython [\d.]+ trace: 0 lines of 08-Python/001-m.py never reached$', 'the counts of both testers add up')
 
+    def repo(self, files=()):
+        """The fake tree with more files as a repository of one commit on master, with this checkout's modules a record needs; git."""
+        for name, text in dict(files).items():
+            (self.root / name).parent.mkdir(parents=True, exist_ok=True)
+            (self.root / name).write_text(text)
+        (self.root / '.gitignore').write_text('.claude/hooks/.state/\n__pycache__/\n')
+        git = lambda *a, cwd=self.root: subprocess.run(['git', '-c', 'user.name=t', '-c', 'user.email=t@t', *a], cwd=cwd, capture_output=True, text=True, check=True,
+                                                       env=dict(os.environ, GIT_CONFIG_GLOBAL='/dev/null', GIT_CONFIG_SYSTEM='/dev/null')).stdout.strip()
+        git('init', '-q', '-b', 'master')
+        git('add', '-A')
+        git('commit', '-q', '-m', 'base')
+        return git
+
+    def edit(self, name, text='// edited\n'):
+        (self.root / name).write_text((self.root / name).read_text() + text)
+
+    def test_landing_stages(self):
+        py, z, w = sys.executable, T + '02-Data Structures/001-z_tester.py', T + '02-Data Structures/002-w_tester.py'
+        user = T + '02-Data Structures/005-t_tester.py'
+        self.repo({user: 'NAME = "002-w.hpp"\n', '09-Contest Testing/10-grab.py': '', '02-Data Structures/002-w_lite.hpp': '#pragma once\n', '08-Python/001-m.py': ''})
+        full = lambda t, name: [(f'{name} full {cxx}', [py, t, '--mode', 'full', '--seed', '1'], {'CXX': cxx}, None) for cxx in ('g++', 'g++-14')]
+        quick = ('005-t quick', [py, user, '--mode', 'quick', '--seed', '1'], {}, None)
+        of = lambda *changed: CHECKS.landing(self.root, list(changed))
+        self.assertEqual(of('02-Data Structures/002-w.hpp'), ([*full(w, '002-w'), quick], {'002-w full g++': '02-Data Structures/002-w.hpp', '002-w full g++-14': '02-Data Structures/002-w.hpp'}, []))
+        self.assertEqual(of('02-Data Structures/002-w_lite.hpp')[0], full(w, '002-w'), 'a Lite form through its header; no other tester includes it')
+        self.assertEqual(of('01-Core/05-x.hpp', '01-Core/06-y.hpp', '08-Python/001-m.py', 'README.md', '02-Data Structures/999-all.hpp'), ([], {}, []), 'Core and Python keep their final checks')
+        self.assertEqual(of(z, T + '01-Core/05-x_tester.py')[0], [('001-z whole', [py, z, '--mode', 'full'], {}, None)], 'a changed contest tester, no Core tester')
+        self.assertEqual(of(z, '02-Data Structures/001-z.hpp')[0], full(z, '001-z'), 'once, beside its header')
+        self.assertEqual(of(user, '02-Data Structures/002-w.hpp')[0], [*full(w, '002-w'), ('005-t whole', [py, user, '--mode', 'full'], {}, None)], 'whole in place of quick')
+        self.assertEqual(of(T + '00-Tools/01-a_tester.py')[0], [('01-a whole', [py, T + '00-Tools/01-a_tester.py', '--mode', 'full'], {}, None)], 'a changed tool tester')
+        self.assertEqual(of('09-Contest Testing/10-grab.py'), ([('01-a whole', [py, T + '00-Tools/01-a_tester.py', '--mode', 'full'], {}, None)], {}, []))
+        (self.root / '09-Contest Testing/11-new.py').write_text('')
+        self.assertEqual(of('09-Contest Testing/11-new.py', T + '02-Data Structures/003-v_tester.py', '09-Contest Testing/12-gone.py')[1:], ({}, ['09-Contest Testing/11-new.py']))
+
+    PASS = 'import sys\nsys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[1]))\nimport _00_memory_cap\n_00_memory_cap.ensure()\nprint("RAN", sys.argv[1:])\n'
+
+    def landing_tree(self, extra=()):
+        """repo() with testers that record themselves, and a function that runs the tool's landing() side in it: (ok, output)."""
+        w, user = T + '02-Data Structures/002-w_tester.py', T + '02-Data Structures/005-t_tester.py'
+        modules = {T + n: (TOOL.parent / n).read_text() for n in ('_00_memory_cap.py', '_00_memory_gate.py', '_00_records.py', '_00_inputs.py')}
+        git = self.repo({w: self.PASS, user: self.PASS + '# 002-w.hpp\n', T + '00-Tools/01-a_tester.py': '"""Checks for 10-grab.py."""\n' + self.PASS,
+                         '09-Contest Testing/10-grab.py': '', **modules, **dict(extra)})
+        env = {'CP_MEMORY_GATE': str(self.root / 'gate.json'), 'CP_MEMORY_GATE_RESERVE_MB': '0', 'CP_TEST_PREFLIGHT': '0'}
+        (self.root / '.git/info/exclude').write_text('gate.json*\nlogs/\nother/\nPR7/\n')
+
+        def tool(what, *args, **kw):
+            with patch.dict(os.environ, env), redirect_stdout(io.StringIO()) as out:
+                os.environ.pop('CP_MEMORY_CAPPED', None)
+                ok = getattr(CHECKS, what)(self.root, *args, **kw)
+            return ok, out.getvalue()
+        return git, tool
+
+    def test_landing_run(self):
+        """--landing runs what has no pass on the present files, --landed compares with HEAD, and each other content is missing."""
+        h, logs = '02-Data Structures/002-w.hpp', self.root / 'logs'
+        git, tool = self.landing_tree()
+        self.edit(h)
+        self.edit('09-Contest Testing/10-grab.py', '# edited\n')
+        changed = [h, '09-Contest Testing/10-grab.py']
+        stages = ['002-w full g++', '002-w full g++-14', '005-t quick', '01-a whole']
+        missing = lambda text: [l.split(':')[0].removeprefix('MISSING ') for l in text.splitlines() if l.startswith('MISSING ')]
+        ok, text = tool('landed', changed)
+        self.assertEqual((ok, missing(text)), (False, stages), text)
+        self.assertIn('FAIL landing run: 4 of 4 stages missing; run python3', text)
+        ok, text = tool('land', changed, logs, 2, only='g\\+\\+$')
+        self.assertTrue(ok, text)
+        self.assertEqual(missing(tool('landed', changed)[1]), stages[1:], '--only ran one of them')
+        ok, text = tool('land', changed, logs, 2)
+        self.assertTrue(ok, text)
+        self.assertEqual([l.split(':')[0] for l in text.splitlines() if l.startswith('CARRY')], ['CARRY 002-w full g++'], text)
+        self.assertIn('PASS landing run: 4 stages passed on the files that land\n', text)
+        self.assertEqual(tool('landed', changed, 'HEAD')[0], False, 'HEAD holds the old files')
+        git('commit', '-q', '-am', 'the change')
+        self.assertTrue(tool('landed', changed, 'HEAD')[0])
+        self.edit(T + '02-Data Structures/002-w_tester.cpp')
+        self.assertTrue(tool('landed', changed, 'HEAD')[0], 'an uncommitted edit does not land')
+        self.assertEqual(missing(tool('landed', changed)[1]), stages[:2], 'but --landing would run its readers again')
+        git('commit', '-q', '-am', 'a later edit')
+        self.assertEqual(missing(tool('landed', changed, 'HEAD')[1]), stages[:2])
+        git('reset', '-q', '--hard', 'HEAD^')
+        (self.root / 'other').mkdir()
+        store = self.root / CHECKS._00_records.STORE
+        for place, counts in (('other/PR7', False), ('other/B', True)):  # records made in another worktree
+            git('worktree', 'add', '-q', '--detach', place)
+            (target := self.root / place / CHECKS._00_records.STORE).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copytree(store, target)
+            store.rename(aside := self.root / 'logs/aside')
+            self.assertEqual(tool('landed', changed, 'HEAD')[0], counts, place)
+            aside.rename(store)
+            if counts:  # the newest run on these files decides, wherever it ran
+                for when, gone in ((time.time(), stages), (0, [])):
+                    for f in store.glob('*.json'):
+                        f.write_text(json.dumps(json.loads(f.read_text()) | {'ok': False, 'time': when}))
+                    self.assertEqual(missing(tool('landed', changed, 'HEAD')[1]), gone, f'failed here at {when}')
+                for f in store.glob('*.json'):
+                    shutil.copy(target / f.name, f)
+            git('worktree', 'remove', '--force', place)
+        with patch.object(CHECKS._00_records, 'versions', return_value={'g++': 'newer'}):
+            self.assertEqual(missing(tool('landed', changed, 'HEAD')[1]), stages, 'another compiler')
+        ok, text = tool('land', changed, logs, 2, dry=True)
+        self.assertEqual((ok, text), (True, ''), 'nothing left to list')
+        self.assertEqual(len(tool('land', changed, logs, 2, again=True, dry=True)[1].splitlines()), 4, '--again: all of them')
+        (self.root / T / '02-Data Structures/002-w_tester.py').write_text(self.PASS + 'sys.exit(3)\n')
+        ok, text = tool('land', changed, logs, 2)
+        self.assertFalse(ok)
+        self.assertIn('failed: 002-w full g++, 002-w full g++-14', text)
+        self.assertEqual(missing(tool('landed', changed)[1]), stages[:2], 'a failed run is no pass')
+        (self.root / T / '02-Data Structures/002-w_tester.py').write_text(self.PASS + 'print("SKIP no gcc 14")\n')
+        self.assertTrue(tool('land', changed, logs, 2)[0])
+        ok, text = tool('landed', changed)
+        self.assertTrue(ok, text)
+        self.assertIn('NOTE 002-w full g++ passed, but for: SKIP no gcc 14\n', text)
+        self.edit('02-Data Structures/001-z.hpp')
+        (self.root / T / '02-Data Structures/001-z_tester.py').unlink()
+        ok, text = tool('landed', ['02-Data Structures/001-z.hpp'])
+        self.assertIn('NOTE 02-Data Structures/001-z.hpp has no tester: nothing ran for it\n', text)
+        (self.root / '09-Contest Testing/11-new.py').write_text('')
+        ok, text = tool('landed', ['09-Contest Testing/11-new.py'])
+        self.assertEqual((ok, text.splitlines()), (False, [f'{CHECKS.UNNAMED} 09-Contest Testing/11-new.py', 'FAIL landing run: 0 of 0 stages missing']))
+        self.assertEqual(tool('landed', ['README.md']), (True, 'PASS landing run: 0 stages passed on the files that land\n'))
+
+    def test_landing_moved(self):
+        """A `moved` proof against a version the evidence covers stands for the full modes of the header's tester, also once the
+        evidence covers the new blob, but not beside a changed tester or against another version."""
+        h, logs = '02-Data Structures/002-w.hpp', self.root / 'logs'
+        one, two = 'inline int one() { return 1; }\n', 'inline int two() { return 2; }\n'
+        git, tool = self.landing_tree({h: f'#pragma once\n\n{one}{two}', T + '06-compare.py': self.PASS.replace('parents[1]', 'parent')})
+        base, doc = git('rev-parse', 'HEAD'), self.root / '02-Data Structures/Docs/002-w.md'
+        doc.parent.mkdir(exist_ok=True)
+        blob = lambda c: git('rev-parse', f'{c}:{h}')[:12]
+        doc.write_text(record := f'Coverage run (2026-12-20, header blob `{blob(base)}`)\n')
+        (self.root / h).write_text(f'#pragma once\n\n{two}{one}')
+        git('add', '-A')
+        git('commit', '-q', '-m', 'moved')
+        self.assertEqual([(s[0], s[3]) for s in CHECKS.landing(self.root, [h])[0]],
+                         [('002-w moved', None), ('002-w full g++', ('002-w moved', True)), ('002-w full g++-14', ('002-w moved', True)), ('005-t quick', None)])
+        ok, text = tool('land', [h], logs, 2)
+        self.assertTrue(ok, text)
+        self.assertEqual(text.count('SKIP 002-w full'), 2, text)
+        doc.write_text(record + f'Machine code (2026-12-20, header blob `{blob("HEAD")}`, base blob `{blob(base)}`): identical against {base[:12]}, 2 builds\n')
+        self.assertIsNone(CHECKS.moved_base(self.root, h))
+        self.assertTrue(tool('landed', [h], 'HEAD')[0], 'the proof stands once the evidence is written')
+        self.assertFalse(tool('landed', [h, T + '02-Data Structures/002-w_tester.py'], 'HEAD')[0], 'a changed tester runs')
+        proof, = (f for f in (self.root / CHECKS._00_records.STORE).glob('*.json') if json.loads(f.read_text())['script'].endswith('06-compare.py'))
+        kept = json.loads(proof.read_text())
+        for more in (['--mode', 'quick'], ['--compilers', 'g++']):
+            proof.write_text(json.dumps(kept | {'args': kept['args'] + more}))
+            self.assertFalse(tool('landed', [h], 'HEAD')[0], f'a weaker comparison: {more}')
+        proof.write_text(json.dumps(kept))
+        doc.write_text(record.replace(blob(base), '0' * 12))
+        self.assertFalse(tool('landed', [h], 'HEAD')[0], 'no evidence covers the version it was compared with')
+
+    def test_typename_base(self):
+        h, form = '02-Data Structures/002-w.hpp', '02-Data Structures/002-w_lite.hpp'
+        old = '#pragma once\ntemplate<class T, template<class> class W> struct S {\n    T classes = 1;\n};\n'
+        git = self.repo({h: old, form: old.replace('S', 'SLite')})
+        base = git('rev-parse', 'HEAD')
+        git('checkout', '-q', '-b', 'work')
+        new = old.replace('class ', 'typename ').replace('class>', 'typename>')
+        for text, want, what in ((old, None, 'unchanged'), (new, base, 'class written as typename'), (new.replace('S {\n', 'S\n{\n'), base, 'white space'),
+                                 (new.replace('= 1', '= 2'), None, 'another token'), (new.replace('classes', 'typenames'), None, 'a name that holds the word')):
+            (self.root / h).write_text(text)
+            self.assertEqual(CHECKS.typename_base(self.root, h), want, what)
+        (self.root / h).write_text(new)
+        got = {s[0]: s for s in CHECKS.stages(self.root, [h], [])}
+        self.assertEqual(got['002-w typename'][1][1:], [T + '06-compare.py', 'same', h, '--base', base, '--tester', T + '02-Data Structures/002-w_tester.py'])
+        self.assertEqual((got['002-w coverage'][3], got['002-w stress'][3]), (('002-w typename', True, True), None), 'it decides the coverage stage alone')
+        git('commit', '-q', '-am', 'typename')
+        self.assertEqual(CHECKS.typename_base(self.root, h), base, 'committed on the branch')
+        (self.root / form).unlink()
+        self.assertIsNone(CHECKS.typename_base(self.root, h), 'the Lite form is gone')
+        with redirect_stdout(io.StringIO()) as out:
+            ok = [sys.executable, '-c', '']
+            self.assertTrue(CHECKS.run(self.root, [('x typename', ok, {}, None), ('x coverage', ok, {}, ('x typename', True, True))], self.root / 'logs', 2))
+        self.assertIn('SKIP x coverage: x typename passed (only writes class as typename)', out.getvalue())
+
+    def test_record(self):
+        R = CHECKS._00_records
+        w = T + '02-Data Structures/002-w_tester.py'
+        self.repo()
+        argv, env = ['--mode', 'full'], {'CXX': 'g++-14', 'CP_TEST_FIRST': '1', 'CP_TEST_JOBS': '4', 'HOME': '/x'}
+        path = R.path_of(self.root, R.command_of(w, argv, env))
+        self.assertEqual(R.command_of(w, [*argv, '--again'], env), (w, argv, {'CP_TEST_FIRST': '1', 'CXX': 'g++-14'}), 'what is tested, not how it runs')
+        files = R.files_of(self.root, w, argv)
+        self.assertEqual(set(files), {w, w.replace('_tester.py', '_tester.cpp'), '02-Data Structures/002-w.hpp'})
+        for code, ok in ((0, True), (3, False)):
+            R.end(R.begin(w, argv, self.root, env), code)
+            self.assertEqual((R.read(path)['ok'], R.read(path)['files']), (ok, R.blobs(self.root, files)))
+            self.assertEqual(bool(R.current(self.root, w, argv, env)), ok)
+        path.unlink()
+        R.end(R.begin(w, argv, self.root, env), 130)
+        self.assertFalse(path.exists(), 'an interrupted run says nothing')
+        started = R.begin(w, argv, self.root, env)
+        self.edit('02-Data Structures/002-w.hpp')
+        R.end(started, 0)
+        self.assertFalse(path.exists(), 'a file it reads changed meanwhile')
+        started = R.begin(w, argv, self.root, env)
+        self.edit('01-Core/05-x.hpp')
+        R.end(started, 0)
+        self.assertEqual((bool(R.current(self.root, w, argv, env)), R.read(path)['tree']), (True, None), 'another file did: a pass, on no one tree')
+        self.assertIsNone(R.begin(w, argv, self.root, {'CP_TEST_COVERAGE': '1'}), 'a coverage build')
+        path.write_text('{"files": 3}')
+        self.assertIsNone(R.current(self.root, w, argv, env), 'a record of another shape is none')
+        seen = []
+        self.assertEqual(R.noted('a SKIP b\nSKIP no gcc\nSKIP ccache: not installed\n\033[33mSKIP red\nOK (skipped=2)\ntest ... skipped \'x\'\nSKIP open', seen.append), 'SKIP open')
+        self.assertEqual(seen, ['SKIP no gcc', '\033[33mSKIP red', 'OK (skipped=2)', "test ... skipped 'x'"])
+        git, tool = None, self.PASS.replace('print("RAN"', 'print("SKIP no judge\\nSKIP ", end="", flush=True); print("two parts"); print("RAN"')
+        for n in ('_00_memory_cap.py', '_00_memory_gate.py', '_00_records.py', '_00_inputs.py'):
+            shutil.copy(TOOL.parent / n, self.root / T / n)
+        (self.root / w).write_text(tool)
+        env = dict(os.environ, CP_MEMORY_GATE=str(self.root / 'gate.json'), CP_MEMORY_GATE_RESERVE_MB='0')
+        env.pop('CP_MEMORY_CAPPED', None)
+        r = subprocess.run([sys.executable, str(self.root / w), '--mode', 'quick', '--again'], env=env, capture_output=True, text=True, timeout=120)
+        self.assertEqual((r.returncode, "RAN ['--mode', 'quick']" in r.stdout), (0, True), r.stdout + r.stderr)
+        got = R.records(self.root, w)
+        self.assertEqual([(x['args'], x['ok'], x['skips']) for x in got], [(['--mode', 'quick'], True, ['SKIP no judge', 'SKIP two parts'])], 'a real run records itself')
+
+    def test_files_of_tools(self):
+        """A tool tester's record holds what its tools load, by import or by path and through each other, and the data they name."""
+        R, a = CHECKS._00_records, T + '00-Tools/01-a_tester.py'
+        load = 'import importlib.util\ndef load(p):\n    return importlib.util.spec_from_file_location("x", p)\n'
+        P, C = '00-Guidelines/13-Plan/', '09-Contest Testing/'
+        self.repo({C + '10-grab.py': load + 'load("_11_search.py")\nimport plan\nWORDS = "words.tsv packages.json 12-other.py"\n', C + '_11_search.py': 'from land import x\nD = "far.tsv"\n',
+                   C + '12-other.py': '', C + 'words.tsv': '', C + 'far.tsv': '', P + 'plan.py': 'import _00_memory_cap\n', P + 'packages.json': '', '.claude/skills/finish/land.py': '',
+                   T + '_00_memory_cap.py': '', '.claude/githooks/pre-commit': ''})
+        self.assertEqual(R.files_of(self.root, a), ['.claude/skills/finish/land.py', P + 'plan.py', C + '10-grab.py', C + '_11_search.py', C + 'words.tsv', a])
+        (self.root / a).write_text('"""Checks for the pre-commit hook."""\nimport broken syntax\n')
+        self.assertEqual(R.testers_of(self.root, ['.claude/githooks/pre-commit']), ({}, ['.claude/githooks/pre-commit']), 'an unreadable docstring names nothing')
+        (self.root / a).write_text('"""Checks for the pre-commit hook."""\n')
+        self.assertEqual(R.testers_of(self.root, ['.claude/githooks/pre-commit'])[1], [])
+        self.assertEqual(R.testers_of(CHECKS.ROOT, ['.claude/githooks/pre-commit', '.claude/githooks/pre-push'])[1], [])
+        real = {Path(x).name for x in R.files_of(CHECKS.ROOT, T + '00-Tools/21-checks_tester.py')}
+        self.assertLessEqual({'plan.py', '_00_layout.py', '_00_cpp_test_runner.py', '05-dependencies.py'}, real)
+        self.assertIn('14-search_corpus.json', {Path(x).name for x in R.files_of(CHECKS.ROOT, T + '00-Tools/14-search_tester.py')})
+
+    def test_refusal(self):
+        """refusal(): the same command after a clean pass on the same files, for a check on the same tree; a whole tool tester after an
+        edit without chosen tests on it. Never with --again, after a failure, a SKIP line or a change, nor for a live tester's repeat."""
+        R, w, a, tool = CHECKS._00_records, T + '02-Data Structures/002-w_tester.py', T + '00-Tools/01-a_tester.py', '09-Contest Testing/10-grab.py'
+        live, check = T + '00-Tools/17-reap_tester.py', T + '03-consistency.py'
+        self.repo({tool: '', check: '', live: '"""Checks for nothing."""\n', T + '06-compare.py': ''})
+
+        def ran(script, argv=(), code=0, skips=()):
+            started = R.begin(script, list(argv), self.root, {})
+            started['skips'] += skips
+            R.end(started, code)
+        why = lambda script, *argv, env={}: R.refusal(self.root, script, list(argv), env)
+        for script in (w, a, check):
+            self.assertEqual(why(script), '', 'never run')
+            ran(script)
+            self.assertRegex(why(script), r'^This command passed at \d\d:\d\d and nothing it reads changed since: use that result, or add --again ', script)
+            self.assertEqual((why(script, '--again'), why(script, '--seed', '2'), why(script, env={'CXX': 'g++-14'})), ('', '', ''), 'another command')
+            ran(script, skips=['SKIP x'])
+            self.assertEqual(why(script), '', 'a SKIP line: not everything ran')
+            ran(script, code=1)
+            self.assertEqual(why(script), '', 'it failed')
+            ran(script)
+        self.edit('01-Core/05-x.hpp')
+        self.assertEqual([bool(why(x)) for x in (w, a, check)], [True, False, False], 'a file only the tree holds: a library tester does not read it')
+        self.edit('02-Data Structures/002-w.hpp')
+        self.assertEqual(why(w), '')
+        ran(live)
+        self.assertEqual(why(live), '', 'its result depends on the machine')
+        for script in (T + '06-compare.py', T + '02-Data Structures/002-w_benchmark.py'):
+            self.assertEqual(why(script), '')
+        self.edit(tool, '# edited\n')
+        self.assertRegex(why(a, '--mode', 'full'), r'^09-Contest Testing/10-grab\.py changed since the last whole run of this tester: run the tests of the changed part first \(-k TEXT\)')
+        self.assertEqual((why(a, '-k', 'x'), why(a, '--again')), ('', ''))
+        ran(a, ['-k', 'x'], code=1)
+        self.assertTrue(why(a), 'the chosen tests failed')
+        ran(a, ['-k', 'x'], skips=[R.NO_TEST])
+        self.assertTrue(why(a), 'no test ran')
+        ran(a, ['-k', 'x'])
+        self.assertEqual(why(a), '', 'the changed part passed')
+        self.edit(tool, '# again\n')
+        self.assertTrue(why(a), 'and changed again')
+
+    def test_tools_named(self):
+        R = CHECKS._00_records
+        self.assertEqual(R.testers_of(CHECKS.ROOT, R.scripts(CHECKS.ROOT))[1], [], 'every tool script stands in the docstring of the tester that covers it')
+        (self.root / '.claude/skills/x').mkdir(parents=True)
+        for name in ('.claude/skills/x/report.py', '.claude/skills/x/two_words.py', '09-Contest Testing/10-grab.py', T + '00-Tools/_22_c/__init__.py'):
+            (self.root / name).parent.mkdir(parents=True, exist_ok=True)
+            (self.root / name).write_text('')
+        for doc, want in (('a report of two_words', ['two_words']), ('report.py and __init__.py', ['report', '__init__']), ('10-grab, 10-grabber', ['10-grab']), ('my-10-grab.py', [])):
+            (self.root / (T + '00-Tools/03-c_tester.py')).write_text(f'"""{doc}"""\nX = "10-grab"\n')
+            self.assertEqual({Path(p).stem for p in R.scripts_named(self.root, T + '00-Tools/03-c_tester.py')}, {*want}, doc)
+
+    MODES = ('import os, shlex, subprocess, sys, tempfile\nfrom pathlib import Path\nhere, mode = Path(__file__).resolve().parent, sys.argv[2]\n'
+             'with tempfile.TemporaryDirectory() as d:\n    subprocess.run([*shlex.split(os.environ["CXX"]), "-std=gnu++20", "-O0", str(here / "005-t_cases.cpp"), "-o", f"{d}/a"], check=True)\n'
+             '    sys.exit(subprocess.run([f"{d}/a", mode]).returncode)\n')
+
+    def test_coverage_quick(self):
+        """Quick mode alone when it leaves only an assertion's failure or what the document lists; full mode too for a line, a body
+        without a counter or an operand of an assertion; a Core header in full mode alone."""
+        self.tools()
+        name, doc = '02-Data Structures/005-t.hpp', '02-Data Structures/Docs/005-t.md'
+        head = '#pragma once\n#include <cassert>\n'
+        plain = head + 'inline int f(int x) {\n    assert(x >= 0);\n    return x + 1;\n}\n'
+        operand = plain.replace('x >= 0', 'x >= 0 && (x < 9 || x == 50)')
+        line = head + self.TOY.split('\n', 1)[1]
+        body = plain + 'inline int g(int x) {\n    return x;\n}\n'
+        deeper = line.replace('x > 100', 'x > 100 && x < 200')
+        cases = '#include <cstring>\n#include "../../%s"\nint main(int, char **a) { int s = f(1); if (!std::strcmp(a[1], "full")) { s += f(%d); } return s < 0; }\n'
+        blob = lambda text: hashlib.sha1(b'blob %d\0' % len(text.encode()) + text.encode()).hexdigest()[:12]
+        listed = lambda text, reason: f'Coverage run (2026-12-20, header blob `{blob(text)}`)\n\nListed as never run or never taken: {reason}.\n'
+        full = r'(?m)^QUICK (\d+) leftovers .* so full mode runs too:\n((?:  .*\n)+)'
+        for text, evidence, left, why in ((plain, '', None, 'an assertion\'s failure'), (line, '', ['5 never', '4:9 '], 'a line and its branch'),
+                                          (body, '', ['7-9 no counter'], 'a body nothing calls'), (operand, '', ['4:5 (1 of 7 here)', '4:5 (2 of 7 here)'], 'an operand never tried'),
+                                          (line, listed(line, 'line 5 and lines 4: no input is over 100'), None, 'listed'),
+                                          (body, listed(body, 'line 8: listed for another reason'), ['7-9 no counter'], 'a body without a counter on a listed line'),
+                                          (deeper, listed(deeper, 'line 5 and lines 4: no input is over 100'), ['4:20 '], 'a branch never reached on a listed line'),
+                                          (operand, listed(operand, 'the failure paths of the assertions at line 4'), ['4:5 (1', '4:5 (2'], 'listed for its failure only')):
+            for f in self.root.glob('logs/*'):
+                f.unlink()
+            files = {name: text, doc: evidence, T + '02-Data Structures/005-t_tester.py': self.MODES, T + '02-Data Structures/005-t_cases.cpp': cases % (name, 50)}
+            if evidence:
+                subprocess.run(['git', 'init', '-q'], cwd=self.root, check=True)
+                subprocess.run(['git', 'hash-object', '-w', '--stdin'], input=text, text=True, cwd=self.root, check=True, stdout=subprocess.DEVNULL)
+            code, log, listing = self.coverage(files, name)
+            self.assertEqual(code, 0, log)
+            m, report = re.search(full, log), listing.read_text()
+            self.assertEqual(bool(m), left is not None, f'{why}\n{log}')
+            self.assertIn('\nMODES quick and full\n' if left else '\nMODES quick\n', report)
+            self.assertEqual(report.count('--mode full'), 2 if left else 0, why)
+            for part in left or ():
+                self.assertIn(f'  {name}:{part}', m[2], why)
+            self.assertEqual(int(m[1]) if m else 0, len(left or ()), log)
+        self.assertRegex(report, r'(?m)^BRANCHES .* 7 with an outcome never taken$|^BRANCHES ', 'the last listing sums both modes')
+        files = {'01-Core/05-t.hpp': plain, T + '01-Core/05-t_tester.py': self.MODES.replace('005-t', '05-t'), T + '01-Core/05-t_cases.cpp': cases % ('01-Core/05-t.hpp', 50)}
+        code, log, listing = self.coverage(files, '01-Core/05-t.hpp')
+        self.assertEqual((code, 'QUICK' in log, '\nMODES full\n' in listing.read_text(), '--mode quick' in log), (0, False, True, False), log)
+
+    def test_fails(self):
+        """fails() on what clang counts at real assertions, each operand's outcome: exempt only where the whole assertion then fails."""
+        self.tools()
+        yes, no, unread = (1, 0), (0, 1), (0, 0)  # (times true, times false) of an operand under g(1, 0, 1), by hand in clang's order: the inner operators first; and whether fails() exempts it
+        checks = {'a > 0': ([yes], [1]), '!b': ([yes], [1]), 'a > 0 && b == 0': ([yes, yes], [1, 1]), '(a > 0 && b > 0) || c > 0': ([yes, no, yes], [0, 0, 1]),
+                  'a > 0 || (b > 0 && c > 0)': ([unread, unread, yes], [0, 0, 0]), 'a > 0 && (b > 0 || c > 0) && f(a, b)': ([no, yes, yes, yes], [0, 1, 1, 1]),
+                  'f(a, (b)) && c == "|| ("[3] - 39': ([yes, yes], [1, 1]), '((a > 0)) || !b': ([yes, unread], [0, 0])}
+        source = ['#include <cassert>', 'bool f(int a, int b) { return a >= b; }', 'void g(int a, int b, int c) {', *(f'    assert({c});' for c in checks), '}', 'int main() { g(1, 0, 1); }']
+        (self.root / 'a.cpp').write_text('\n'.join(source) + '\n')
+        run = lambda *a, **env: subprocess.run([str(x) for x in a], cwd=self.root, check=True, capture_output=True, text=True, env=dict(os.environ, **env)).stdout
+        run('clang++', '-std=gnu++20', '-O1', '-w', '-fprofile-instr-generate', '-fcoverage-mapping', 'a.cpp', '-o', 'a')
+        run(self.root / 'a', LLVM_PROFILE_FILE=str(self.root / 'a.raw'))
+        run('llvm-profdata', 'merge', 'a.raw', '-o', 'a.data')
+        got = CHECKS.regions(json.loads(run('llvm-cov', 'export', 'a', '-instr-profile=a.data'))['data'][0]['functions'], lambda name: 'a')
+        L = CHECKS._00_leftovers
+        for k, (check, (want, exempt)) in enumerate(checks.items(), 4):
+            rows = {j: tuple(v) for (_, ls, _, _, _, j, _), v in got.items() if ls == k}
+            self.assertEqual([rows[j] for j in range(1, len(want) + 1)], want, check)
+            self.assertIn(len(rows), (len(want), 2 if len(want) == 1 else 2 * len(want) + 1), f'{check}: the operands, then copies never evaluated and a constant')
+            self.assertEqual([L.fails(source, k, 5, j, len(rows), *w) for j, w in enumerate(want, 1)], [*map(bool, exempt)], check)
+        for check, j, true, false, want in (('a && b', 1, 5, 0, True), ('a && b', 2, 5, 0, True), ('a || b', 1, 5, 0, False), ('a || b', 2, 5, 0, True), ('a || b', 2, 0, 0, False),
+                                            ('(a && b) || c', 1, 5, 0, False), ('(a && b) || c', 3, 5, 0, True), ('a || (b && c)', 1, 5, 0, True), ('a || (b && c)', 3, 5, 0, False),
+                                            ('a && (b || c)', 1, 5, 0, False), ('a && (b || c)', 2, 5, 0, True), ('a && (b || c)', 3, 5, 0, True)):
+            k = check.count('&&') + check.count('||') + 1
+            self.assertEqual(L.fails([f'assert({check});'], 1, 1, j, 2 * k + 1, true, false), want, (check, j))
+            self.assertTrue(L.fails([f'assert({check});'], 1, 1, k + 1, 2 * k + 1, 0, 0), 'the copies never evaluated')
+            self.assertFalse(L.fails([f'assert({check});'], 1, 1, j, 2 * k + 2, true, false), 'another number of regions')
+        for check in ('!(a && b)', 'f(a && b)', 'a ? b : c', 'a and b', '[&] { return a || b; }()', '(a || b) == c', 'a &&'):
+            self.assertFalse(L.fails([f'assert({check});'], 1, 1, 1, 2, 5, 0), f'{check}: counted another way, so never exempt')
+        self.assertFalse(L.fails(['if (a) {'], 1, 5, 1, 1, 5, 0), 'no assertion')
+        self.assertTrue(L.fails(['    x = 1; assert(a', '           && b);'], 1, 12, 2, 5, 5, 0), 'over two lines')
+
+    def test_cited(self):
+        L, h, form = CHECKS._00_leftovers, '02-Data Structures/002-w.hpp', '02-Data Structures/002-w_lite.hpp'
+        passage = ('Coverage run (2026-12-20, header blob `aaaaaaaaaaaa`; x), the stage:\n\nCoverage run (2026-12-20, lite blob `bbbbbbbbbbbb`), the same stage.\n\n'
+                   '```bash\ngcov ...  # 9 lines, never executed: lines 90, 91\n```\n\n'
+                   '- Branch outcomes never taken: the failure paths of the assertions on lines 1, 2 and 3, and in the Lite form 4; and the branches lines 5 and 6 (`f`), 7 to 9 '
+                   '(`g`), and 11 (`h`); in the Lite form line 12: a constant; the guard (line 13) stays.\n- Lite form, never taken: lines 14, 15.\n- The tester has 3 lines 16.\n\n## Next\n\nNever: line 99.\n')
+        self.assertEqual(L.listed(passage), {'header': ('aaaaaaaaaaaa', {5, 6, 7, 8, 9, 11, 13}), 'lite': ('bbbbbbbbbbbb', {12, 14, 15})})
+        two = ('Coverage run (2026-12-21, header blob `aaaaaaaaaaaa`)\n\nListed as never run: line 5: x.\n\nCoverage run (2026-12-21, lite blob `bbbbbbbbbbbb`)\n\n'
+               'Listed as never run: line 6: y.\n\nThe move, the stage `x moved`; the line numbers above are those after it:\n\n'
+               'Machine code (2026-12-22, header blob `cccccccccccc`, base blob `aaaaaaaaaaaa`): identical against x\n')
+        self.assertEqual(L.listed(two), {'header': ('cccccccccccc', {5}), 'lite': ('bbbbbbbbbbbb', {6})}, 'one passage each, the numbers of the later version')
+        self.assertEqual(L.listed('No run.\n'), {})
+        old = 'a\nb\nc\nd\ne\n'
+        git = self.repo({h: old})
+        blob, doc = git('rev-parse', f'HEAD:{h}')[:12], self.root / '02-Data Structures/Docs/002-w.md'
+        doc.parent.mkdir()
+        doc.write_text(f'Coverage run (2026-12-20, header blob `{blob}`)\n\nListed as never run: lines 2, 4 and 5: x.\n')
+        now = 'new\na\nb\nc\nD\ne\n'.split('\n')
+        self.assertEqual(L.cited(self.root, h, [h, form], {h: now, form: []}), {h: {3, 6}, form: set()}, 'b and e moved down, d changed')
+        doc.write_text(doc.read_text().replace(blob, 'f' * 12))
+        self.assertEqual(L.cited(self.root, h, [h], {h: now}), {h: set()}, 'a blob this clone lacks')
+
     def test_cli(self):
         cli = lambda *args: subprocess.run([sys.executable, str(TOOL), *args], capture_output=True, text=True, timeout=120)
         r = cli('C03', '--list', '--only', '^(07-modint (full g\\+\\+|coverage)|cross)$', '--also', 'cross=echo hi', '--logs', str(self.root))  # anchored: a changed header of the tree adds its own stages
@@ -643,25 +1052,27 @@ class Checks(unittest.TestCase):
         self.assertTrue(r.stdout.endswith('--mode stress --seed 1  (after 07-modint full g++)\n'), r.stdout)
         r = cli('C17', '--list', '--only', ' mutation$')  # anchored: 007-permutation's stages hold the letters
         self.assertEqual((r.returncode, 'no stage matches' in r.stderr), (1, True), 'no mutation stage (user decision 2026-12-21)')
-        r = cli('--headers', '02-Data Structures/001-dsu.hpp', '--list', '--only', '^001-dsu full g')
+        r = cli('--headers', '02-Data Structures/001-dsu.hpp', '--list', '--only', '^001-dsu (quick g|stress)')
         self.assertEqual((r.returncode, len(r.stdout.splitlines())), (0, 2), r.stderr)
         r = cli('C03', '--only', 'no such stage')
         self.assertEqual((r.returncode, r.stdout, r.stderr), (1, '', "--only 'no such stage': no stage matches\n"))
         for args, message in ((('C03', '--jobs', '0'), '--jobs must be at least 1'), (('C03', '--headers', 'x.hpp'), 'give a plan id or --headers'),
-                              ((), 'give a plan id or --headers'), (('--headers', 'no/such.hpp'), 'no such file under the root: no/such.hpp')):
+                              ((), 'give a plan id or --headers'), (('--headers', 'no/such.hpp'), 'no such file under the root: no/such.hpp'),
+                              (('C03', '--landing'), '--landing takes --changed'), (('--landing', '--landed'), '--landing takes --changed'), (('--landed', '--again'), '--landed only --changed'),
+                              (('C03', '--changed', 'x'), '--changed goes with')):
             r = cli(*args)
             self.assertEqual(r.returncode, 2, args)
             self.assertIn(message, r.stderr, args)
+        r = cli('--landed', '--changed', 'README.md')
+        self.assertEqual((r.returncode, r.stdout), (0, 'PASS landing run: 0 stages passed on the files that land\n'), r.stderr)
+        r = cli('--landing', '--list', '--again', '--changed', '02-Data Structures/001-dsu.hpp')
+        self.assertTrue(r.stdout.startswith(f"001-dsu full g++: CXX=g++ {sys.executable} '96-Local Testing/02-Data Structures/001-dsu_tester.py' --mode full --seed 1\n001-dsu full g++-14: "), r.stdout)
+        self.assertNotIn('test', r.stderr)
 
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--mode', choices=('quick', 'full', 'stress'), default=os.environ.get('CP_TEST_MODE', 'full'))
-    parser.add_argument('--seed', type=int, default=int(os.environ.get('CP_TEST_SEED', '42')), help='unused: no randomness')
-    MODE = parser.parse_args().mode
-    suite = unittest.defaultTestLoader.loadTestsFromTestCase(Checks)
+    args = _00_tool_tests.parser(__doc__, random=False).parse_args()
+    MODE = args.mode
+    suite = _00_tool_tests.tests([Checks], args.k)
     print(f'final-check command checks: mode={MODE} tests={suite.countTestCases()}', flush=True)
-    result = unittest.TextTestRunner(verbosity=2).run(suite)
-    ok, tty = result.wasSuccessful(), sys.stdout.isatty()
-    print((f'\033[{32 if ok else 31}m' if tty else '') + ('PASS' if ok else 'FAIL') + ('\033[0m' if tty else ''), flush=True)
-    raise SystemExit(not ok)
+    raise SystemExit(_00_tool_tests.run(suite, args.k))

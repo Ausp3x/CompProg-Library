@@ -358,7 +358,6 @@ def coverage(root, headers):
     05-testing.md, Coverage; user decisions 2026-12-18, 2026-12-20, 2026-12-23), and an identical one also when its base blob is the one
     the branch started from on master and the text differs from it only in `class` read as `typename` and in whitespace: that change
     needs no run, with or without an older record (user decision 2026-12-24)."""
-    words = lambda s: re.findall(r'\w+|\S', re.sub(r'\bclass\b', 'typename', s))
     out, start = [], git('merge-base', 'master', 'HEAD', cwd=root)
     for h in headers:
         header = re.sub(r'_lite(?=\.(?:hpp|py)$)', '', h)
@@ -367,7 +366,7 @@ def coverage(root, headers):
         stem = Path(header).stem
         blobs = {b: d for d, k, b in COVERAGE.findall(text) if (k == 'lite') == lite}
         kind, landed = 'lite' if lite else 'header', start and git('rev-parse', '--verify', '--quiet', f'{start}:{h}', cwd=root)[:12]
-        if landed and words(git('show', f'{start}:{h}', cwd=root)) != words((root / h).read_text(errors='replace')):
+        if landed and plan.spelling(git('show', f'{start}:{h}', cwd=root)) != plan.spelling((root / h).read_text(errors='replace')):
             landed = ''
         if now not in plan.alike(text, blobs, kind=kind) | (plan.alike(text, {landed}, ('identical',), kind) if landed else set()):
             out.append(f'{h}: ' + (f'the coverage run of {max(blobs.values())} names another blob' if blobs else 'no Coverage run line')
@@ -453,7 +452,7 @@ def collisions(root, targets):
             if not isinstance(found, list):
                 raise ValueError(found)
         except (ValueError, KeyError):
-            return ['the validator printed no name_collisions report: run 96-Local Testing/03-consistency.py']
+            return ['the validator printed no name_collisions report: run 96-Local Testing/03-consistency.py --again']
         cache.parent.mkdir(parents=True, exist_ok=True)
         part = cache.with_name(f'{cache.name}.{os.getpid()}')
         part.write_text(json.dumps({'key': key, 'collisions': found}))

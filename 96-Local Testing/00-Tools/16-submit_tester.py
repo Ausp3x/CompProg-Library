@@ -13,7 +13,6 @@ ID tokens renewed by age, network errors retried while waiting and reported with
 refused in a shell Claude Code started unless the user's override is set (test_claude_shell_guard).
 stress: full plus --rounds x 200 seeded random selections against the oracle.
 """
-import argparse
 import contextlib
 import io
 import fnmatch
@@ -37,6 +36,7 @@ import _00_memory_cap
 import time
 
 _00_memory_cap.ensure()
+import _00_tool_tests  # noqa: E402
 
 spec = importlib.util.spec_from_file_location('submit', Path(__file__).resolve().parents[2] / '97-Online Testing/04-submit.py')
 S = importlib.util.module_from_spec(spec)
@@ -373,16 +373,8 @@ class Submit(unittest.TestCase):
 
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--mode', choices=('quick', 'full', 'stress'), default=os.environ.get('CP_TEST_MODE', 'full'))
-    parser.add_argument('--seed', type=int, default=int(os.environ.get('CP_TEST_SEED', '42')))
-    parser.add_argument('--rounds', type=int, default=3, help='x 200 seeded random selections in stress mode')
-    args = parser.parse_args()
+    args = _00_tool_tests.parser(__doc__, 3, 'x 200 seeded random selections in stress mode').parse_args()
     MODE, SEED, ROUNDS = args.mode, args.seed, args.rounds
-    names = unittest.defaultTestLoader.getTestCaseNames(Submit)
-    suite = unittest.TestSuite(Submit(n) for n in names if MODE != 'quick' or n in QUICK)
+    suite = _00_tool_tests.tests([Submit], args.k, lambda n: MODE != 'quick' or n in QUICK)
     print(f"submit tool checks: mode={MODE} seed={SEED} rounds={ROUNDS if MODE == 'stress' else '-'} tests={suite.countTestCases()}", flush=True)
-    result = unittest.TextTestRunner(verbosity=2).run(suite)
-    ok, tty = result.wasSuccessful(), sys.stdout.isatty()
-    print((f'\033[{32 if ok else 31}m' if tty else '') + ('PASS' if ok else 'FAIL') + ('\033[0m' if tty else ''), flush=True)
-    raise SystemExit(not ok)
+    raise SystemExit(_00_tool_tests.run(suite, args.k))

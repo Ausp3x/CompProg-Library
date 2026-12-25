@@ -26,7 +26,11 @@ Usage: worktree.py [PATH] [--sync | --finish] [--integration] [--remove]
   --finish       --sync, then fast-forward master (the main checkout must have
                  master checked out), then --remove. When the sync rebased the
                  branch, it stops before the fast-forward: the landing checks
-                 ran on the old base, so rerun them and then --finish. Beside
+                 ran on the old base, so rerun them and then --finish. It
+                 also refuses while the landing run (05-testing.md, Landing Run)
+                 lacks a recorded pass on the branch's files (07-checks.py
+                 --landed; a pull request's worktree: the passed gates of
+                 merge_pr.py on this head; user decision 2026-12-24). Beside
                  live sessions (user decisions 2026-12-19 and 2026-12-20):
                  a changed path with uncommitted edits at, under or above it
                  in the main checkout may only be a shared plan file of
@@ -567,6 +571,24 @@ def contributor_advice(path, facts):
             f"landed, remove it by hand from the main checkout: `git worktree remove '{path}' && git branch -D {facts['branch'] or '<branch>'}`")
 
 
+def unproved(path, main_root):
+    """Why the landing run of the worktree at path does not cover its HEAD (05-testing.md, Landing Run), or '': what its own
+    07-checks.py --landed misses, or for a pull request's worktree, whose code runs only sandboxed, that merge_pr.py's gates
+    have not passed on that head."""
+    if m := re.fullmatch(r'PR(\d+)', path.name):
+        try:
+            st = json.loads((main_root / f'.claude/merge-pr/{m[1]}.json').read_text())
+            passed = st['passed'] is True and st['tested'] == git('rev-parse', 'HEAD', cwd=path).stdout.strip()
+        except (OSError, ValueError, KeyError, TypeError):
+            passed = False
+        return '' if passed else f'the gates have not passed on this head: run `merge_pr.py gates {m[1]}`'
+    tool = path / '96-Local Testing/07-checks.py'
+    if not tool.is_file():  # a tree without the library's tests
+        return ''
+    run = subprocess.run([sys.executable, str(tool), '--landed'], cwd=path, capture_output=True, text=True)
+    return f'the landing run is not complete on the files that land:\n{(run.stdout + run.stderr).strip()}' if run.returncode else ''
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('path', nargs='?', default='.')
@@ -599,12 +621,14 @@ def main():
     if args.finish and not facts['merged']:
         if applied:  # the checks before landing ran on the old base (/finish step 7)
             raise SystemExit(f'master not fast-forwarded: the sync applied {applied} master commit(s), so the checks run before landing '
-                             'are stale; rerun them on the rebased branch (the validator and the target\'s quick suites), then --finish')
+                             'are stale; rerun them on the rebased branch (the validator and `07-checks.py --landing`), then --finish')
         if facts['dirty'] or facts['behind']:
             raise SystemExit('cannot fast-forward master: worktree dirty or still behind master')
         current = git('branch', '--show-current', cwd=main_root).stdout.strip()
         if current != 'master':
             raise SystemExit(f'the main checkout has {current or "a detached HEAD"} checked out, not master; switch it to master and rerun')
+        if why := unproved(path, main_root):
+            raise SystemExit('master not fast-forwarded: ' + why)
         fast_forward(main_root, facts['branch'], args.sessions)
         plan.LOCKS.pop().close()  # the report and the removal write no plan file
         facts = inspect(path)

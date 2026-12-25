@@ -89,7 +89,6 @@ phrases the documents hold (pinned and scanned), canonical rows first for their 
 corpus metrics and generated typos ->
 test_repo_rows, test_repo_stems, test_repo_examples, test_repo_chinese, test_repo_corpus.
 """
-import argparse
 import contextlib
 import functools
 import importlib.util
@@ -114,6 +113,7 @@ import _00_memory_cap
 if any(a == '--tune' or a.startswith('--tune=') for a in sys.argv[1:]):
     os.environ['CP_TEST_PREFLIGHT'] = '0'  # a tune is no test mode: a pre-flight quick run would tune twice
 _00_memory_cap.ensure()
+import _00_tool_tests  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 SEARCH_PY = ROOT / '09-Contest Testing/_11_search.py'
@@ -1752,10 +1752,7 @@ def tune(half, start, jobs):
 
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--mode', choices=('quick', 'full', 'stress'), default=os.environ.get('CP_TEST_MODE', 'full'))
-    parser.add_argument('--seed', type=int, default=int(os.environ.get('CP_TEST_SEED', '42')))
-    parser.add_argument('--rounds', type=int, default=3, help='stress: multiple of the full random cases and generated typo seeds')
+    parser = _00_tool_tests.parser(__doc__, 3, 'stress: multiple of the full random cases and generated typo seeds')
     parser.add_argument('--tune', choices=('all', 'even'), help='search the constants on the full-mode --seed 1 list (00-search.md)')
     parser.add_argument('--start', default='{}', help='--tune: JSON parameters over the module constants to start from')
     parser.add_argument('--jobs', type=int, default=os.cpu_count() or 1, help='--tune: worker processes')
@@ -1765,12 +1762,7 @@ if __name__ == '__main__':
         MODE, SEED = 'full', 1
         tune(args.tune, {**tune_params(), **json.loads(args.start)}, max(1, args.jobs))
         raise SystemExit(0)
-    suite = unittest.TestSuite()
-    for case in (Units, Ranking, Cli, Real):
-        suite.addTests(case(n) for n in unittest.defaultTestLoader.getTestCaseNames(case))
+    suite = _00_tool_tests.tests((Units, Ranking, Cli, Real), args.k)
     print(f"search checks: mode={MODE} seed={SEED} rounds={ROUNDS if MODE == 'stress' else '-'} tests={suite.countTestCases()}",
           flush=True)
-    result = unittest.TextTestRunner(verbosity=2).run(suite)
-    ok, tty = result.wasSuccessful(), sys.stdout.isatty()
-    print((f'\033[{32 if ok else 31}m' if tty else '') + ('PASS' if ok else 'FAIL') + ('\033[0m' if tty else ''), flush=True)
-    raise SystemExit(not ok)
+    raise SystemExit(_00_tool_tests.run(suite, args.k))
