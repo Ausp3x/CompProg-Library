@@ -36,7 +36,7 @@ import threading
 import time
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import _00_memory_cap
-from _00_cpp_test_runner import Builder, coverage_run, over_half, ready, timed_run
+from _00_cpp_test_runner import Builder, covering, over_half, ready, sanitized_builds, timed_run
 
 _00_memory_cap.ensure()
 if hasattr(sys, "set_int_max_str_digits"):
@@ -449,9 +449,10 @@ def main() -> int:
     env = dict(os.environ, ASAN_OPTIONS="detect_leaks=1:halt_on_error=1:quarantine_size_mb=64", UBSAN_OPTIONS="halt_on_error=1:print_stacktrace=1")
     flags = ["-std=gnu++20", "-Wall", "-Wextra", "-Wshadow", "-Wconversion", "-Werror"]
     variants = [("optimized", ["-O2", "-DNDEBUG"]), ("checked", ["-O1", "-g", "-D_GLIBCXX_ASSERTIONS"])]
-    if args.mode != "quick" and not coverage_run():
+    if sanitized_builds(args.mode, compiler):
         variants.append(("sanitized", ["-O1", "-g", "-D_GLIBCXX_ASSERTIONS", "-fno-omit-frame-pointer", "-fsanitize=address,undefined",
                                        "-fno-sanitize-recover=all", "-no-pie"]))
+    variants = covering(variants, __file__)
     report("RUN", f"Rational mode={args.mode} seed={args.seed}; Python fractions protocol and C++ self-tests")
     start = time.monotonic()
     try:

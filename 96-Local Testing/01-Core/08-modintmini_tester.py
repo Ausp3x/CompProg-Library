@@ -5,7 +5,7 @@ quick: static rings 1..16, dynamic rings 1..24, full-width boundaries, 64 random
 pairs/large modulus and 40 random runtime moduli/width, plus all public API,
 printing, precondition, standalone-copy and linkage fixtures; optimized NDEBUG and
 checked scalar builds. full: dynamic rings 1..48, 512 random pairs/large modulus
-and 300 random runtime moduli/width, plus ASan/UBSan. stress: dynamic rings 1..96,
+and 300 random runtime moduli/width, plus ASan/UBSan (not on g++-14). stress: dynamic rings 1..96,
 4096 random pairs/large modulus and 3000 random runtime moduli/width, the same
 build matrix. All modes compare against independent Python integers and, except
 under coverage (MINI_ALONE), also check the matching full types, except on stream
@@ -29,7 +29,7 @@ import tempfile
 import time
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import _00_memory_cap
-from _00_cpp_test_runner import Builder, coverage_run, timed_run, x86_only
+from _00_cpp_test_runner import Builder, coverage_run, covering, sanitized_builds, timed_run, x86_only
 
 _00_memory_cap.ensure()
 
@@ -272,10 +272,11 @@ def main() -> int:
         flags.append("-DMINI_ALONE")
     variants = [("optimized-scalar", ["-O3", "-DNDEBUG"]),
                 ("checked-scalar", ["-O1", "-g", "-D_GLIBCXX_ASSERTIONS"])]
-    if args.mode != "quick" and not coverage_run():
+    if sanitized_builds(args.mode, compiler):
         variants.append(("sanitized-scalar", ["-O1", "-g", "-D_GLIBCXX_ASSERTIONS",
                          "-fno-omit-frame-pointer", "-fno-pie", "-no-pie",
                          "-fsanitize=address,undefined", "-fno-sanitize-recover=all"]))
+    variants = covering(variants, __file__)
     entry = Path(__file__).resolve()
     header = entry.parents[2] / "01-Core" / "08-modintmini.hpp"
     started = time.monotonic()
@@ -295,7 +296,8 @@ def main() -> int:
             builder = Builder(compiler, temp, env=env, failure=Failure)
             # MB a compile of the fixture takes, the full type's static inverse tables being built at compile time: the peaks of GCC 14,
             # 15 and 16 on 2026-12-19 (2,032 sanitized, 1,652 checked, 1,290 optimized) with a margin. Each waits outside the cap (Builder).
-            # A sanitized compile took 290 s beside eight others and 441 s in 07-checks.py.
+            # A sanitized compile took 290 s beside eight others and 441 s in 07-checks.py. Divided into five units, the three builds took
+            # 179 s alone on the machine instead of 141 s (2026-12-25): each unit reads the headers again.
             need = {"sanitized": 2200, "checked": 1800, "optimized": 1400}
             compiled = builder.build_all([(name, f"compile {context}/{name}", [*flags, *options], [entry.with_suffix('.cpp')], str(temp / name), 1200,
                                            need[name.split("-")[0]]) for name, options in variants])

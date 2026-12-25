@@ -2,9 +2,10 @@
 """Independent exact verification for the six modular-integer types in 07-modint.hpp.
 
 quick: all API fixtures, fixed boundary moduli, exhaustive small rings and 100
-random pairs/modulus, 100 Python integer cases/modulus; optimized and checked
-scalar/available AVX2. full: 3,000 C++ pairs/modulus, dynamic exhaustive mod<=60,
-1,000 Python cases/modulus, more roots/primality, plus scalar/AVX2 ASan+UBSan.
+random pairs/modulus, 100 Python integer cases/modulus; optimized scalar and
+available AVX2, checked scalar and, for DynModInt, checked AVX2. full: 3,000 C++ pairs/modulus, dynamic exhaustive mod<=60,
+1,000 Python cases/modulus, more roots/primality, plus scalar/AVX2 ASan+UBSan
+(not on g++-14).
 stress: 30,000 pairs/modulus, dynamic exhaustive mod<=120 and 10,000 Python
 cases/modulus, same configurations. Every mode checks declared preconditions.
 Path sweeps (each internal path of the header against 128-bit schoolbook oracles
@@ -46,11 +47,10 @@ import time
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import _00_memory_cap
 from concurrent.futures import ThreadPoolExecutor
-from _00_cpp_test_runner import Builder, coverage_run, cpu_runs, timed_run, x86, x86_only
+from _00_cpp_test_runner import Builder, cpu_runs, sanitized_builds, timed_run, x86, x86_only
 
-# The static fixtures compile their inverse tables: one sanitized compile peaks at 6,236 MB and one checked compile of the quick pre-flight at 4,705 MB.
-# Such a compile runs in a scope of its own (Builder); these caps hold the runs, the lighter compiles and, in a mutant's test or with the memory
-# gate off, every compile: a stress run peaked at 7,086 MB on 2026-12-04, with twelve builds and up to eight sanitized runs at once.
+# Each unit's compile runs in a scope of its own (Builder); these caps hold the runs, the lighter compiles and, in a mutant's test or with the
+# memory gate off, every compile: a stress run peaked at 7,086 MB on 2026-12-04, with twelve builds and up to eight sanitized runs at once.
 if "CP_TEST_PREFLIGHT_MB" not in os.environ:
     _00_memory_cap.PREFLIGHT_MB = 6144
 _00_memory_cap.ensure(mb=8192)
@@ -234,7 +234,7 @@ def pseudoprimes(entry: Path, path: Path) -> int:
         with tempfile.TemporaryDirectory(prefix="cp-07-modint-pseudoprimes-") as directory:
             binary = str(Path(directory) / "optimized")
             Builder(compiler, Path(directory), env=dict(os.environ), failure=Failure).build(
-                "compile 05-modint64 for the pseudoprime list", ["-std=gnu++20", "-O3", "-DNDEBUG"], [entry.with_name("07-modint64_cases.cpp")], binary, 600)
+                "compile 07-modint64 for the pseudoprime list", ["-std=gnu++20", "-O3", "-DNDEBUG"], [entry.with_name("07-modint64_cases.cpp")], binary, 600)
             with (bz2.open if path.suffix == ".bz2" else open)(path, "rb") as source, \
                     subprocess.Popen([binary, "--pseudoprimes"], stdin=subprocess.PIPE, stdout=subprocess.PIPE) as process:
                 shutil.copyfileobj(source, process.stdin, 1 << 22)
@@ -271,9 +271,10 @@ def suite(entry: Path, args: argparse.Namespace, builder: Builder, env: dict[str
                 ("checked-scalar", ["-O1", "-g", "-D_GLIBCXX_ASSERTIONS", *scalar])]
     accelerated = not args.scalar_only and cpu_runs({"avx2"}, compiler)
     if accelerated:
-        variants += [("optimized-avx2", ["-O3", "-DNDEBUG", *vector]),
-                     ("checked-avx2", ["-O1", "-g", "-D_GLIBCXX_ASSERTIONS", *vector])]
-    if args.mode != "quick" and not coverage_run():
+        variants.append(("optimized-avx2", ["-O3", "-DNDEBUG", *vector]))
+        if dynamic and not wide:  # batchSqrt holds the only assertion the AVX2 form alone reaches (user decision 2026-12-24)
+            variants.append(("checked-avx2", ["-O1", "-g", "-D_GLIBCXX_ASSERTIONS", *vector]))
+    if sanitized_builds(args.mode, compiler):
         sanitizer = ["-O1", "-g", "-D_GLIBCXX_ASSERTIONS", "-fno-omit-frame-pointer", "-fno-pie", "-no-pie",
                      "-fsanitize=address,undefined", "-fno-sanitize-recover=all"]
         variants.append(("sanitized-scalar", [*sanitizer, *scalar]))
@@ -286,6 +287,8 @@ def suite(entry: Path, args: argparse.Namespace, builder: Builder, env: dict[str
             deaths += ["batch-root-sizes", "batch-root-range", "batch-root-even", "batch-root-range-many", "batch-root-even-many"]
     label = "07-" + kind
     fixture = entry.with_name(label + "_cases.cpp")
+    # A static type's fixture compiles as the units TEST_PART selects, side by side: 1 to 5, then its sweeps from 6 (5 is empty on 32 bits).
+    units = [fixture] if dynamic else [(fixture, [f"-DTEST_PART={k}"]) for k in range(1, 9 if form else 13 if wide else 10) if wide or k != 5]
     temp = builder.directory / kind
     temp.mkdir()
 
@@ -293,11 +296,10 @@ def suite(entry: Path, args: argparse.Namespace, builder: Builder, env: dict[str
         requests, expected = corpus(args.mode, args.seed, wide, dynamic, form)
         return "\n".join(requests) + "\n", "\n".join(expected) + "\n", len(requests)
     cases = oracle.submit(generate)
-    # MB a compile may take, by fixture and build: the peaks of GCC 16.2.1 on 2026-12-22 (static 64-bit 6,236 sanitized, 4,705 checked,
-    # 2,953 optimized; static 32-bit 3,536, 2,779 and 1,952) and, dynamic, of GCC 14, 15 and 16 on 2026-11-26 (1,300, 1,029 and 781, the
-    # last 919 on 2026-12-04; 1,003 sanitized on 2026-12-22), each with a margin of a tenth: the Builder's scope allows a quarter more.
-    need = dict(zip(("sanitized", "checked", "optimized"), (1450, 1150, 1050) if dynamic else (6900, 5200, 3300) if wide else (3900, 3100, 2200)))
-    builds += [(f"{kind}/{name}", f"compile {label}/{name} mode={args.mode} seed={args.seed}", [*flags, "-Wconversion", "-Werror", *options], [fixture], str(temp / name), LIMIT,
+    # MB a compile may take: the peaks of GCC 16.2 on 2026-12-24, dynamic 1,533 sanitized, 1,084 checked and 975 optimized, the largest unit
+    # of a static type 1,514, 1,332 and 1,361, each with a margin of a tenth: the Builder's scope allows a quarter more.
+    need = dict(zip(("sanitized", "checked", "optimized"), (1700, 1200, 1100) if dynamic else (1700, 1500, 1500)))
+    builds += [(f"{kind}/{name}", f"compile {label}/{name} mode={args.mode} seed={args.seed}", [*flags, "-Wconversion", "-Werror", *options], units, str(temp / name), LIMIT,
                 need[name.split("-")[0]]) for name, options in variants]
 
     def first() -> None:

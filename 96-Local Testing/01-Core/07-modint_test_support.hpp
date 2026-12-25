@@ -11,6 +11,10 @@
 #ifndef TEST_PORTABLE
 #define TEST_PORTABLE 0 // 1: the runner's copy of the header that looks the stream's classification up as on another standard library
 #endif
+#ifndef TEST_PART
+#define TEST_PART 0 // k: unit k alone of a static type's fixture, which _07_modint_test_runner.py builds side by side; 0: one unit holds all (02-integration.py)
+#endif
+#define PART(k) (TEST_PART == 0 || TEST_PART == k)
 constexpr bool usable(ulng m) { return !TEST_FORM || m % 2 == 1; } // whether the fixture's type takes the modulus m
 constexpr ulng formOracle(ulng v, ulng m) { return TEST_FORM ? ulng((ulll(v) << 64) % m) : v; } // the field n of the residue v
 #if TEST_DYNAMIC
@@ -717,11 +721,11 @@ template<typename M, int PARTS> const Ops &ops() {
     for (ulng p : {4294967291ULL, 4294967279ULL, 715827883ULL, 2147483647ULL, 4294951337ULL, 4294919813ULL, 3036929939ULL}) { take(p); }
     if (m > 1) { REQUIRE(primeWide(m)); take(m); }
     return {g, k};}
+#if TEST_WIDE && !TEST_DYNAMIC && !TEST_FORM && PART(2) // the one unit that calls lambdaCheck: its constant evaluations take seconds
 // lambdaOracle against the definitions: the least g with a^g = 1 for every unit a, by the orders of all units, and the least k with
 // a^(k + g) = a^k for every a. Then the header's compile-time values against the oracle: small and smooth moduli, the factoring's
 // hardest inputs, and three moduli the first constant of rho does not split within its budget, whose later constants do.
 [[gnu::cold]] inline void lambdaCheck() {
-#if TEST_WIDE && !TEST_DYNAMIC && !TEST_FORM // the fixture that calls this: the constant evaluations below take seconds in each translation unit
     auto same = [](std::array<ulng, 2> got, ulng m) { probe = {"modint_detail::lambda", m, false, got[0], got[1]}; CHECK(got[0], lambdaOracle(m).first); CHECK(got[1], lambdaOracle(m).second); };
 #define LAMBDA_SAME(M) same(modint_detail::lambda<M>(), M)
     LAMBDA_SAME(6); LAMBDA_SAME(10); LAMBDA_SAME(12); LAMBDA_SAME(24); LAMBDA_SAME(65); LAMBDA_SAME(100); LAMBDA_SAME(768); LAMBDA_SAME(1000); LAMBDA_SAME(65520); LAMBDA_SAME(720720);
@@ -731,7 +735,6 @@ template<typename M, int PARTS> const Ops &ops() {
     static_assert(modint_detail::carmichael(458329, 1)[0] == 0); LAMBDA_SAME(458329); // 677^2: rho's cycle closes on the whole of n even step by step, with budget left
     LAMBDA_SAME(18446471593152139981ULL); LAMBDA_SAME(18445886908789087442ULL); LAMBDA_SAME(18446606987198087569ULL);
 #undef LAMBDA_SAME
-#endif
     for (ulng m = 2; m <= 600; m++) {
         ulng g = 1, k = 0;
         for (ulng a = 1; a < m; a++) {
@@ -740,6 +743,7 @@ template<typename M, int PARTS> const Ops &ops() {
             g = std::lcm(g, j);}
         for (ulng a = 0; a < m; a++) { while (powOracle(a, k + g, m) != powOracle(a, k, m)) { k++; } }
         probe = {"lambdaOracle", m, false, g, k}; CHECK(lambdaOracle(m).first, g); CHECK(lambdaOracle(m).second, k);}}
+#endif
 [[gnu::cold]] inline void powerSweep(const Ops &o, int top, int count) {
     ulng m = o.mod(); std::mt19937_64 rng(test_seed ^ m ^ 0x303); bool quick = test_mode == "quick";
     bool two = std::has_single_bit(m), direct = !TEST_FORM && (o.bytes == 4 || (o.fixed && (two || m == Barrett64::MERSENNE61 || (m >> 32 == 0 && shortOracle(m)) || (m >> 31 == 0 && !std::has_single_bit(m)))));
@@ -1058,7 +1062,9 @@ template<typename T> constexpr bool sumsFold() {
             if (sum.n >= m || diff.n >= m || sum.val() != (a + b) % m || diff.val() != (a + m - b) % m) { return false; }}}
     return true;}
 
-inline void compileTime() {
+void compileTime(); void verifyAll(const vector<ulng> &mods); // units 2 and 3 (4 and 5 hold more of its moduli)
+#if PART(2)
+void compileTime() {
 #if !TEST_DYNAMIC
     static_assert(sumsFold<TEST_TYPE<1>>() && sumsFold<TEST_TYPE<3>>() && sumsFold<TEST_TYPE<7>>() && sumsFold<TEST_TYPE<998244353>>() && sumsFold<TEST_TYPE<4294967291>>());
 #if !TEST_FORM
@@ -1153,6 +1159,7 @@ inline void compileTime() {
 #undef BIAS_IS
 #endif
     static_assert(StaticModularInt<TEST_TYPE<731>> == !TEST_DYNAMIC);}
+#endif
 
 // pow from the order on under what setMod knows of the modulus it is given with the hint prm. A prime detected or promised and a power of two
 // reduce the exponent; under a false promise pow is exact below max(m - 1, 64) only, so only those exponents are asked.
@@ -1243,7 +1250,7 @@ inline void contexts() {
 inline void contexts() {}
 #endif
 
-#if TEST_WIDE && !TEST_DYNAMIC
+#if TEST_WIDE && !TEST_DYNAMIC && PART(2)
 // Type-independent internals, run in this fixture alone: isPrime in both evaluation modes, jacobi, Reciprocal::mul, biasOf, shortReciprocal, unitShift.
 struct PrimeCase { ulng m; bool prime; };
 inline constexpr PrimeCase PRIME_CASES[] = {
@@ -1638,6 +1645,153 @@ template<ulng P, ulng E> void fixedRoot() {
             CHECK(tryInv(x, z), unit); CHECK(z.val(), unit ? want : v); CHECK(calls, before + asked);}}
     cout << "PASS " << count << " moduli, the inverses below " << wide << " by quotient\n";}
 #endif
+#if TEST_WIDE && !TEST_DYNAMIC && !TEST_FORM
+void internals();
+#if PART(2)
+void internals() { primality(); jacobiSymbols(); reciprocals(); selectors(); lambdaCheck(); }
+#endif
+#endif
+#if !TEST_DYNAMIC
+#if PART(3)
+#define VERIFY(P) template void verifyMod<TEST_TYPE<P>>();
+#else
+#define VERIFY(P) extern template void verifyMod<TEST_TYPE<P>>(); // another unit's
+#endif
+VERIFY(1) VERIFY(7) VERIFY(17) VERIFY(97)
+#if !TEST_FORM
+VERIFY(2) VERIFY(4)
+#endif
+#undef VERIFY
+#if PART(4)
+#define VERIFY(P) template void verifyMod<TEST_TYPE<P>>();
+#else
+#define VERIFY(P) extern template void verifyMod<TEST_TYPE<P>>();
+#endif
+VERIFY(998244353) VERIFY(2147483647) VERIFY(4294967291) VERIFY(4294967295)
+#if !TEST_FORM
+VERIFY(2147483648)
+#endif
+#undef VERIFY
+#if TEST_WIDE
+#if PART(5)
+#define VERIFY(P) template void verifyMod<TEST_TYPE<P>>();
+#else
+#define VERIFY(P) extern template void verifyMod<TEST_TYPE<P>>();
+#endif
+VERIFY(2305843009213693951ULL) VERIFY(18446744069414584321ULL) VERIFY(18446744073709551557ULL) VERIFY(18446744073709551615ULL)
+#if !TEST_FORM
+VERIFY(4294967296ULL) VERIFY(9223372036854775808ULL)
+#endif
+#undef VERIFY
+#endif
+#endif
+#if PART(3)
+void verifyAll(const vector<ulng> &mods) { for (ulng m : mods) { if (usable(m)) { dispatch(m, []<typename M>() { verifyMod<M>(); }); } } }
+#endif
+// The moduli of each static type by unit, in the order the sweeps run.
+#if !TEST_DYNAMIC
+template<int UNIT> void sweep();
+#if TEST_FORM
+template<> void sweep<6>(); template<> void sweep<7>(); template<> void sweep<8>();
+#if PART(6)
+template<> void sweep<6>() {
+    // The lazy product's range below 2^62 and its end, both sides of 2^63, the fold moduli of the canonical type, composites, and tiny moduli.
+    paths<TEST_TYPE<998244353>, ALL>(); paths<TEST_TYPE<4294967311ULL>, ALL>(); paths<TEST_TYPE<2305843009213693951ULL>, ALL>(); paths<TEST_TYPE<4611686018427387847ULL>, POWER | ROOT>();
+    paths<TEST_TYPE<9223372036854775783ULL>, POWER | ROOT>(); paths<TEST_TYPE<9223372036854775837ULL>, ALL>(); paths<TEST_TYPE<18446744069414584321ULL>, POWER | ROOT>();}
+#endif
+#if PART(7)
+template<> void sweep<7>() {
+    paths<TEST_TYPE<18446744073709551557ULL>, ALL>(); paths<TEST_TYPE<18446744073709551615ULL>, POWER | READ>(); paths<TEST_TYPE<4179340454199820289ULL>, ROOT>();
+    paths<TEST_TYPE<1>, POWER>(); paths<TEST_TYPE<3>, POWER | ROOT>(); paths<TEST_TYPE<7>, ALL>(); paths<TEST_TYPE<999999999999999999ULL>, POWER>(); paths<TEST_TYPE<2047>, POWER>(); paths<TEST_TYPE<18446744030759878681ULL>, POWER>(); // the last: (2^32 - 5)^2
+    paths<TEST_TYPE<262139>, 0>(); paths<TEST_TYPE<65535>, 0>(); paths<TEST_TYPE<65541>, 0>();} // the inverse tables' bounds: the last prime below 262144, composites on both sides of 65536
+#endif
+#if PART(8)
+template<> void sweep<8>() {
+    // The exponent reduction's in-line class (order 64): its last prime 61, the composite 65, the first prime outside, 67; small odd composites;
+    // a product of two primes near 2^32 that the factoring's first constant does not split.
+    paths<TEST_TYPE<61>, POWER>(); paths<TEST_TYPE<65>, POWER>(); paths<TEST_TYPE<67>, POWER>(); paths<TEST_TYPE<15>, POWER>(); paths<TEST_TYPE<3465>, POWER>(); paths<TEST_TYPE<18446471593152139981ULL>, POWER>();}
+#endif
+#elif TEST_WIDE
+template<> void sweep<6>(); template<> void sweep<7>(); template<> void sweep<8>(); template<> void sweep<9>(); template<> void sweep<10>(); template<> void sweep<11>(); template<> void sweep<12>();
+#if PART(6)
+template<> void sweep<6>() {
+    paths<TEST_TYPE<998244353>, POWER>(); paths<TEST_TYPE<469762049>, POWER | ROOT>(); paths<TEST_TYPE<4294967291>, POWER | ROOT>();
+    paths<TEST_TYPE<4294967311ULL>, ALL>(); paths<TEST_TYPE<1000000000000000000ULL>, POWER | READ>(); paths<ModInt61, ALL>();}
+#endif
+#if PART(7)
+template<> void sweep<7>() {
+    paths<TEST_TYPE<18446743979220271189ULL>, POWER>(); paths<TEST_TYPE<18446744030759878681ULL>, POWER>(); paths<TEST_TYPE<9223156534167466489ULL>, POWER>(); // composites the factoring works hardest on: (2^32 - 5)(2^32 - 17), (2^32 - 5)^2, three primes below 2^21
+    // The exponent reduction's in-line class (order 64): its last prime 61, the composite 65, the first prime outside, 67; small and smooth
+    // composites on both sides of it (720720: lambda 60 and exponent 4, order 64; 768: 64 and 8; 1000: 100 and 3); moduli the factoring's
+    // first constant does not split (two primes near 2^32; twice a prime square).
+    paths<TEST_TYPE<61>, POWER>(); paths<TEST_TYPE<65>, POWER>(); paths<TEST_TYPE<67>, POWER>(); paths<TEST_TYPE<10>, POWER>(); paths<TEST_TYPE<24>, POWER>(); paths<TEST_TYPE<720720>, POWER>();}
+#endif
+#if PART(8)
+template<> void sweep<8>() {
+    paths<TEST_TYPE<768>, POWER>(); paths<TEST_TYPE<1000>, POWER>(); paths<TEST_TYPE<18446471593152139981ULL>, POWER>(); paths<TEST_TYPE<18445886908789087442ULL>, POWER>();
+    paths<TEST_TYPE<6814407600ULL>, POWER>(); // 2^4 * 3^2 * 5^2 * 7 * 11 * 13 * 31 * 61: an even modulus from 2^32 in the in-line class (lambda 60, exponent 4)
+    paths<TEST_TYPE<8589934583ULL>, POWER>(); paths<TEST_TYPE<1099511627776ULL>, POWER>();} // 2^33 - 9: the two-word reduction's first modulus class past 2^32; 2^40: the mask of a wide power of two
+#endif
+#if PART(9)
+template<> void sweep<9>() {
+    paths<TEST_TYPE<4179340454199820289ULL>, ROOT>(); paths<TEST_TYPE<9223372036854775783ULL>, POWER | ROOT>(); paths<TEST_TYPE<18446744073709551557ULL>, ALL>();
+    // A long reciprocal in [2^31, 2^32), a power of two, the fold moduli 2^64 - 2^32 + 1 and 2^62 - 57, the top bit set.
+    paths<TEST_TYPE<2147751449>, POWER | ROOT>(); paths<TEST_TYPE<2147483648>, POWER>(); paths<TEST_TYPE<18446744069414584321ULL>, ALL>();
+    paths<TEST_TYPE<4611686018427387847ULL>, POWER | READ>(); paths<TEST_TYPE<9223372036854775837ULL>, POWER>();}
+#endif
+#if PART(10)
+template<> void sweep<10>() {
+    // Even moduli: below 2^32, the top of the word, 3 * 2^62, and the power of two 2^63.
+    paths<TEST_TYPE<4000000000ULL>, POWER>(); paths<TEST_TYPE<18446744073709551614ULL>, POWER>(); paths<TEST_TYPE<13835058055282163712ULL>, 0>(); paths<TEST_TYPE<9223372036854775808ULL>, POWER>();
+    // 2^k - 1 at both ends of the folded range (k = 33, 62) and above it (k = 63); a modulus in [128, 256), which an unsigned char reaches once.
+    paths<TEST_TYPE<8589934591ULL>, 0>(); paths<TEST_TYPE<4611686018427387903ULL>, POWER>(); paths<TEST_TYPE<9223372036854775807ULL>, 0>(); paths<TEST_TYPE<251>, 0>();}
+#endif
+#if PART(11)
+template<> void sweep<11>() {
+    // 2^k + 1 below 2^32: the product by one signed fold (k = 2, 4, 8, 16, 31); k = 32 lies outside it. Primes below 65 reduce exponents from 64.
+    paths<TEST_TYPE<5>, POWER>(); paths<TEST_TYPE<17>, POWER | ROOT>(); paths<TEST_TYPE<257>, POWER>(); paths<TEST_TYPE<65537>, POWER | ROOT>(); paths<TEST_TYPE<2147483649ULL>, POWER>(); paths<TEST_TYPE<4294967297ULL>, POWER>();
+    // 2^k - 1 below 2^33: the product by one fold (k = 2, 21), construction by two folds from k = 22 (22, 31, 32).
+    paths<TEST_TYPE<3>, 0>(); paths<TEST_TYPE<2097151>, 0>(); paths<TEST_TYPE<4194303>, 0>(); paths<TEST_TYPE<2147483647>, POWER | ROOT>(); paths<TEST_TYPE<4294967295ULL>, 0>();}
+#endif
+#if PART(12)
+template<> void sweep<12>() {
+    // Classes of rem64: three selects that all fire (in [2^61, 2^62)), the truncated reciprocal, two selects that both fire.
+    paths<TEST_TYPE<2426651614336243095ULL>, 0>(); paths<TEST_TYPE<1000000000000000003ULL>, 0>(); paths<TEST_TYPE<4887592781629299611ULL>, 0>();
+    // The inverse tables on a 64-bit word: primes below 262144 (2, 13, the last one) and the first above, composites on both sides of 65536.
+    paths<TEST_TYPE<2>, POWER>(); paths<TEST_TYPE<13>, POWER>(); paths<TEST_TYPE<262139>, 0>(); paths<TEST_TYPE<262147>, 0>(); paths<TEST_TYPE<65535>, 0>(); paths<TEST_TYPE<65541>, 0>();}
+#endif
+#else
+template<> void sweep<6>(); template<> void sweep<7>(); template<> void sweep<8>(); template<> void sweep<9>();
+#if PART(6)
+template<> void sweep<6>() {
+    paths<TEST_TYPE<1>, POWER>(); paths<TEST_TYPE<2>, POWER | ROOT>(); paths<TEST_TYPE<3>, ROOT>(); paths<TEST_TYPE<7>, 0>(); paths<TEST_TYPE<128>, POWER>(); paths<TEST_TYPE<2147483648>, POWER>();
+    paths<mint, ALL>(); paths<TEST_TYPE<469762049>, ROOT>(); paths<TEST_TYPE<2147483693>, ROOT>(); paths<TEST_TYPE<4294967291>, ALL>();}
+#endif
+#if PART(7)
+template<> void sweep<7>() {
+    // Root tables of one window (2-parts 2^8, 2^9, 2^16) and of two (2^30, top bit set); primes on both sides of the inverse table's bound 262144.
+    paths<TEST_TYPE<257>, POWER | ROOT>(); paths<TEST_TYPE<7681>, ROOT>(); paths<TEST_TYPE<65537>, POWER | ROOT>(); paths<TEST_TYPE<3221225473>, POWER | ROOT>();
+    paths<TEST_TYPE<262139>, 0>(); paths<TEST_TYPE<262147>, 0>(); paths<TEST_TYPE<1000000>, POWER>(); paths<TEST_TYPE<4294967294U>, POWER>(); paths<TEST_TYPE<67591>, POWER>(); // 257 * 263: both primes inside one batch of the factoring // the last two: even, not a power of two
+    paths<TEST_TYPE<65534>, 0>(); paths<TEST_TYPE<65535>, 0>(); paths<TEST_TYPE<65541>, 0>(); paths<TEST_TYPE<3221225472U>, POWER>(); // composites on both sides of 65536; 3 * 2^30: the swapped loop divides first
+    paths<TEST_TYPE<251>, 0>();} // in [128, 256): an unsigned char reaches the modulus once
+#endif
+#if PART(8)
+template<> void sweep<8>() {
+    // The exponent reduction's in-line class (order 64): its last prime 61, the composite 65, the first prime outside, 67; small and smooth
+    // composites on both sides of it (720720: lambda 60 and exponent 4, order 64; 768: 64 and 8; 1000: 100 and 3).
+    paths<TEST_TYPE<61>, POWER>(); paths<TEST_TYPE<65>, POWER>(); paths<TEST_TYPE<67>, POWER>(); paths<TEST_TYPE<6>, POWER>(); paths<TEST_TYPE<10>, POWER>(); paths<TEST_TYPE<12>, POWER>();
+    paths<TEST_TYPE<100>, POWER>(); paths<TEST_TYPE<65520>, POWER>(); paths<TEST_TYPE<720720>, POWER>(); paths<TEST_TYPE<768>, POWER>(); paths<TEST_TYPE<1000>, POWER>();}
+#endif
+#if PART(9)
+template<> void sweep<9>() {
+    // 2^k + 1: the product by one signed fold (k = 2, 4, 31; 8 and 16 above). Primes below 65 reduce exponents from 64.
+    paths<TEST_TYPE<5>, POWER>(); paths<TEST_TYPE<17>, POWER | ROOT>(); paths<TEST_TYPE<2147483649U>, POWER>();
+    // 2^k - 1: the product by one fold (k = 21), a 64-bit source by two folds from k = 22 (22, 31, 32).
+    paths<TEST_TYPE<2097151>, 0>(); paths<TEST_TYPE<4194303>, 0>(); paths<TEST_TYPE<2147483647>, POWER | ROOT>(); paths<TEST_TYPE<4294967295U>, POWER>();}
+#endif
+#endif
+#endif
+#if PART(1)
 [[gnu::cold]] inline void sweeps() {
 #if TEST_DYNAMIC
     using M = TEST_TYPE<731>;
@@ -1656,64 +1810,17 @@ template<ulng P, ulng E> void fixedRoot() {
     batchRoots(); batchRootState(); batchPromise();
 #endif
 #elif TEST_FORM
-    // The lazy product's range below 2^62 and its end, both sides of 2^63, the fold moduli of the canonical type, composites, and tiny moduli.
-    paths<TEST_TYPE<998244353>, ALL>(); paths<TEST_TYPE<4294967311ULL>, ALL>(); paths<TEST_TYPE<2305843009213693951ULL>, ALL>(); paths<TEST_TYPE<4611686018427387847ULL>, POWER | ROOT>();
-    paths<TEST_TYPE<9223372036854775783ULL>, POWER | ROOT>(); paths<TEST_TYPE<9223372036854775837ULL>, ALL>(); paths<TEST_TYPE<18446744069414584321ULL>, POWER | ROOT>();
-    paths<TEST_TYPE<18446744073709551557ULL>, ALL>(); paths<TEST_TYPE<18446744073709551615ULL>, POWER | READ>(); paths<TEST_TYPE<4179340454199820289ULL>, ROOT>();
-    paths<TEST_TYPE<1>, POWER>(); paths<TEST_TYPE<3>, POWER | ROOT>(); paths<TEST_TYPE<7>, ALL>(); paths<TEST_TYPE<999999999999999999ULL>, POWER>(); paths<TEST_TYPE<2047>, POWER>(); paths<TEST_TYPE<18446744030759878681ULL>, POWER>(); // the last: (2^32 - 5)^2
-    paths<TEST_TYPE<262139>, 0>(); paths<TEST_TYPE<65535>, 0>(); paths<TEST_TYPE<65541>, 0>(); // the inverse tables' bounds: the last prime below 262144, composites on both sides of 65536
-    // The exponent reduction's in-line class (order 64): its last prime 61, the composite 65, the first prime outside, 67; small odd composites;
-    // a product of two primes near 2^32 that the factoring's first constant does not split.
-    paths<TEST_TYPE<61>, POWER>(); paths<TEST_TYPE<65>, POWER>(); paths<TEST_TYPE<67>, POWER>(); paths<TEST_TYPE<15>, POWER>(); paths<TEST_TYPE<3465>, POWER>(); paths<TEST_TYPE<18446471593152139981ULL>, POWER>();
+    sweep<6>(); sweep<7>(); sweep<8>();
     // Runs of ones on top of the exponent: alone, above zeros, above a mixed tail; lazy products below 2^62, exact ones above.
     fixedRoot<4611686018427387847ULL, 4611686018427387847ULL / 4 + 1>(); fixedRoot<998244353, (ulng(1) << 40) - 1>(); fixedRoot<2305843009213693951ULL, ((ulng(1) << 20) - 1) << 9>();
     fixedRoot<4294967311ULL, ((ulng(1) << 17) - 1) << 7 | 0x53>(); fixedRoot<18446744073709551557ULL, 18446744073709551557ULL / 4 + 1>(); fixedRoot<7, 0xFFFF>();
     fareyStatic<TEST_TYPE<998244353>>();
 #elif TEST_WIDE
-    primality(); jacobiSymbols(); reciprocals(); selectors(); lambdaCheck();
-    paths<TEST_TYPE<998244353>, POWER>(); paths<TEST_TYPE<469762049>, POWER | ROOT>(); paths<TEST_TYPE<4294967291>, POWER | ROOT>();
-    paths<TEST_TYPE<4294967311ULL>, ALL>(); paths<TEST_TYPE<1000000000000000000ULL>, POWER | READ>(); paths<ModInt61, ALL>();
-    paths<TEST_TYPE<18446743979220271189ULL>, POWER>(); paths<TEST_TYPE<18446744030759878681ULL>, POWER>(); paths<TEST_TYPE<9223156534167466489ULL>, POWER>(); // composites the factoring works hardest on: (2^32 - 5)(2^32 - 17), (2^32 - 5)^2, three primes below 2^21
-    // The exponent reduction's in-line class (order 64): its last prime 61, the composite 65, the first prime outside, 67; small and smooth
-    // composites on both sides of it (720720: lambda 60 and exponent 4, order 64; 768: 64 and 8; 1000: 100 and 3); moduli the factoring's
-    // first constant does not split (two primes near 2^32; twice a prime square).
-    paths<TEST_TYPE<61>, POWER>(); paths<TEST_TYPE<65>, POWER>(); paths<TEST_TYPE<67>, POWER>(); paths<TEST_TYPE<10>, POWER>(); paths<TEST_TYPE<24>, POWER>(); paths<TEST_TYPE<720720>, POWER>();
-    paths<TEST_TYPE<768>, POWER>(); paths<TEST_TYPE<1000>, POWER>(); paths<TEST_TYPE<18446471593152139981ULL>, POWER>(); paths<TEST_TYPE<18445886908789087442ULL>, POWER>();
-    paths<TEST_TYPE<6814407600ULL>, POWER>(); // 2^4 * 3^2 * 5^2 * 7 * 11 * 13 * 31 * 61: an even modulus from 2^32 in the in-line class (lambda 60, exponent 4)
-    paths<TEST_TYPE<8589934583ULL>, POWER>(); paths<TEST_TYPE<1099511627776ULL>, POWER>(); // 2^33 - 9: the two-word reduction's first modulus class past 2^32; 2^40: the mask of a wide power of two
-    paths<TEST_TYPE<4179340454199820289ULL>, ROOT>(); paths<TEST_TYPE<9223372036854775783ULL>, POWER | ROOT>(); paths<TEST_TYPE<18446744073709551557ULL>, ALL>();
-    // A long reciprocal in [2^31, 2^32), a power of two, the fold moduli 2^64 - 2^32 + 1 and 2^62 - 57, the top bit set.
-    paths<TEST_TYPE<2147751449>, POWER | ROOT>(); paths<TEST_TYPE<2147483648>, POWER>(); paths<TEST_TYPE<18446744069414584321ULL>, ALL>();
-    paths<TEST_TYPE<4611686018427387847ULL>, POWER | READ>(); paths<TEST_TYPE<9223372036854775837ULL>, POWER>();
-    // Even moduli: below 2^32, the top of the word, 3 * 2^62, and the power of two 2^63.
-    paths<TEST_TYPE<4000000000ULL>, POWER>(); paths<TEST_TYPE<18446744073709551614ULL>, POWER>(); paths<TEST_TYPE<13835058055282163712ULL>, 0>(); paths<TEST_TYPE<9223372036854775808ULL>, POWER>();
-    // 2^k - 1 at both ends of the folded range (k = 33, 62) and above it (k = 63); a modulus in [128, 256), which an unsigned char reaches once.
-    paths<TEST_TYPE<8589934591ULL>, 0>(); paths<TEST_TYPE<4611686018427387903ULL>, POWER>(); paths<TEST_TYPE<9223372036854775807ULL>, 0>(); paths<TEST_TYPE<251>, 0>();
-    // 2^k + 1 below 2^32: the product by one signed fold (k = 2, 4, 8, 16, 31); k = 32 lies outside it. Primes below 65 reduce exponents from 64.
-    paths<TEST_TYPE<5>, POWER>(); paths<TEST_TYPE<17>, POWER | ROOT>(); paths<TEST_TYPE<257>, POWER>(); paths<TEST_TYPE<65537>, POWER | ROOT>(); paths<TEST_TYPE<2147483649ULL>, POWER>(); paths<TEST_TYPE<4294967297ULL>, POWER>();
-    // 2^k - 1 below 2^33: the product by one fold (k = 2, 21), construction by two folds from k = 22 (22, 31, 32).
-    paths<TEST_TYPE<3>, 0>(); paths<TEST_TYPE<2097151>, 0>(); paths<TEST_TYPE<4194303>, 0>(); paths<TEST_TYPE<2147483647>, POWER | ROOT>(); paths<TEST_TYPE<4294967295ULL>, 0>();
-    // Classes of rem64: three selects that all fire (in [2^61, 2^62)), the truncated reciprocal, two selects that both fire.
-    paths<TEST_TYPE<2426651614336243095ULL>, 0>(); paths<TEST_TYPE<1000000000000000003ULL>, 0>(); paths<TEST_TYPE<4887592781629299611ULL>, 0>();
-    // The inverse tables on a 64-bit word: primes below 262144 (2, 13, the last one) and the first above, composites on both sides of 65536.
-    paths<TEST_TYPE<2>, POWER>(); paths<TEST_TYPE<13>, POWER>(); paths<TEST_TYPE<262139>, 0>(); paths<TEST_TYPE<262147>, 0>(); paths<TEST_TYPE<65535>, 0>(); paths<TEST_TYPE<65541>, 0>();
+    internals();
+    sweep<6>(); sweep<7>(); sweep<8>(); sweep<9>(); sweep<10>(); sweep<11>(); sweep<12>();
     lifts<1, 5, 6, 10, 11, 20, 21, 31, 32, 40, 41, 62, 63>(); fareyStatic<TEST_TYPE<998244353>>();
 #else
-    paths<TEST_TYPE<1>, POWER>(); paths<TEST_TYPE<2>, POWER | ROOT>(); paths<TEST_TYPE<3>, ROOT>(); paths<TEST_TYPE<7>, 0>(); paths<TEST_TYPE<128>, POWER>(); paths<TEST_TYPE<2147483648>, POWER>();
-    paths<mint, ALL>(); paths<TEST_TYPE<469762049>, ROOT>(); paths<TEST_TYPE<2147483693>, ROOT>(); paths<TEST_TYPE<4294967291>, ALL>();
-    // Root tables of one window (2-parts 2^8, 2^9, 2^16) and of two (2^30, top bit set); primes on both sides of the inverse table's bound 262144.
-    paths<TEST_TYPE<257>, POWER | ROOT>(); paths<TEST_TYPE<7681>, ROOT>(); paths<TEST_TYPE<65537>, POWER | ROOT>(); paths<TEST_TYPE<3221225473>, POWER | ROOT>();
-    paths<TEST_TYPE<262139>, 0>(); paths<TEST_TYPE<262147>, 0>(); paths<TEST_TYPE<1000000>, POWER>(); paths<TEST_TYPE<4294967294U>, POWER>(); paths<TEST_TYPE<67591>, POWER>(); // 257 * 263: both primes inside one batch of the factoring // the last two: even, not a power of two
-    paths<TEST_TYPE<65534>, 0>(); paths<TEST_TYPE<65535>, 0>(); paths<TEST_TYPE<65541>, 0>(); paths<TEST_TYPE<3221225472U>, POWER>(); // composites on both sides of 65536; 3 * 2^30: the swapped loop divides first
-    paths<TEST_TYPE<251>, 0>(); // in [128, 256): an unsigned char reaches the modulus once
-    // The exponent reduction's in-line class (order 64): its last prime 61, the composite 65, the first prime outside, 67; small and smooth
-    // composites on both sides of it (720720: lambda 60 and exponent 4, order 64; 768: 64 and 8; 1000: 100 and 3).
-    paths<TEST_TYPE<61>, POWER>(); paths<TEST_TYPE<65>, POWER>(); paths<TEST_TYPE<67>, POWER>(); paths<TEST_TYPE<6>, POWER>(); paths<TEST_TYPE<10>, POWER>(); paths<TEST_TYPE<12>, POWER>();
-    paths<TEST_TYPE<100>, POWER>(); paths<TEST_TYPE<65520>, POWER>(); paths<TEST_TYPE<720720>, POWER>(); paths<TEST_TYPE<768>, POWER>(); paths<TEST_TYPE<1000>, POWER>();
-    // 2^k + 1: the product by one signed fold (k = 2, 4, 31; 8 and 16 above). Primes below 65 reduce exponents from 64.
-    paths<TEST_TYPE<5>, POWER>(); paths<TEST_TYPE<17>, POWER | ROOT>(); paths<TEST_TYPE<2147483649U>, POWER>();
-    // 2^k - 1: the product by one fold (k = 21), a 64-bit source by two folds from k = 22 (22, 31, 32).
-    paths<TEST_TYPE<2097151>, 0>(); paths<TEST_TYPE<4194303>, 0>(); paths<TEST_TYPE<2147483647>, POWER | ROOT>(); paths<TEST_TYPE<4294967295U>, POWER>();
+    sweep<6>(); sweep<7>(); sweep<8>(); sweep<9>();
     lifts<1, 2, 5, 6, 10, 11, 20, 21, 30, 31>(); fareyStatic<mint>();
     if (test_mode != "quick") { fareyStatic<TEST_TYPE<4294967291>>(); }
 #endif
@@ -1816,7 +1923,7 @@ int main(int argc, char **argv) {
 #if TEST_WIDE
     mods.insert(mods.end(), {4294967296ULL, 2305843009213693951ULL, 9223372036854775808ULL, 18446744069414584321ULL, 18446744073709551557ULL, 18446744073709551615ULL});
 #endif
-    for (ulng m : mods) { if (usable(m)) { dispatch(m, []<typename M>() { verifyMod<M>(); }); } }
+    verifyAll(mods);
 #if TEST_WIDE && !TEST_DYNAMIC
     inPlace<TEST_TYPE<9223372036854775783ULL>>(); // a prime just below 2^63: the largest class whose difference keeps its sign in the word
 #endif
@@ -1831,3 +1938,4 @@ int main(int argc, char **argv) {
 #endif
     sweeps();
     cout << "PASS all C++ features seed=" << test_seed << " mode=" << test_mode << '\n';}
+#endif

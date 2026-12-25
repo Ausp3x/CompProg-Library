@@ -136,7 +136,8 @@ class Builder:
     ``_00_memory_cap.py --quiet`` in a scope of its own, once the memory gate finds its peak free on the machine, so as many
     heavy compiles run at once as measured memory allows, of this and of every other session, and the limit of a compile
     leaves out its time in that queue. ccache starts the compiler through it (its prefix command), so a cached unit
-    reserves nothing. A mutant's test (``fail_fast``), a run with the gate or the scopes off and a build directory with a
+    reserves nothing. While a run of another session waits there, a session keeps two such compiles running or queued (``--build``), and
+    the tester reserves the memory of its runs once its builds are done (``_00_memory_cap.runs``). A mutant's test (``fail_fast``), a run with the gate or the scopes off and a build directory with a
     space in its path keep the compile inside the cap, as a lighter compile always is.
     """
 
@@ -150,13 +151,15 @@ class Builder:
         capped = os.environ.get("CP_MEMORY_CAPPED", "")
         self.budget = int(capped) - 400 if capped.isdigit() else 1 << 40
         self.launcher, self.gated = None, 0
+        self.light = 0  # MB the compiles inside the cap declared at once (build_all)
+        self.keys: dict[str, str] = {}  # label of a heavy compile -> the .run-stats.json key it records its peak under (06-compare.py)
 
     def outside(self, need: int | None) -> bool:
         """Whether a compile of ``need`` MB runs in a scope of its own, admitted by the memory gate."""
         return bool(need and need >= HEAVY_MB and not fail_fast() and " " not in str(self.directory)
                     and _00_memory_gate.store() is not None and _00_memory_cap.available())
 
-    def _gated(self, command: list[str], need: int) -> tuple[list[str], dict[str, str], str]:
+    def _gated(self, command: list[str], need: int, key: str = "") -> tuple[list[str], dict[str, str], str]:
         """``command`` with its compiler behind the gate, the environment for it and the file that reads ``wait`` while it queues."""
         with self.cond:
             self.gated += 1
@@ -164,13 +167,13 @@ class Builder:
             if self.launcher is None:  # ccache splits its prefix command at spaces: a script whose path has none
                 self.launcher = self.directory / ".gate"
                 self.launcher.write_text(f'#!/bin/sh\nexec {shlex.quote(sys.executable)} {shlex.quote(str(TEST_DIR / "_00_memory_cap.py"))} '
-                                         '--quiet --time 0 --mb "$CP_BUILD_MB" --need "$CP_BUILD_NEED" -- "$@"\n')
+                                         '--quiet --build --time 0 --mb "$CP_BUILD_MB" --need "$CP_BUILD_NEED" ${CP_BUILD_KEY:+--key "$CP_BUILD_KEY"} -- "$@"\n')
                 self.launcher.chmod(0o755)
         if os.environ.get("CP_TEST_COVERAGE") == "1":  # an instrumented compile (07-checks.py --coverage): 3,181 MB measured against 2,500 declared
             need, mb = need * 3 // 2, 2 * need + 512
         else:
             mb = need + max(512, need // 4)
-        env = dict(self.env, CP_BUILD_MB=str(mb), CP_BUILD_NEED=str(need), CP_MEMORY_GATE_STATE=state)
+        env = dict(self.env, CP_BUILD_MB=str(mb), CP_BUILD_NEED=str(need), CP_BUILD_KEY=key, CP_MEMORY_GATE_STATE=state)
         if Path(command[0]).name == "ccache":
             return command, dict(env, CCACHE_PREFIX=str(self.launcher)), state
         return [str(self.launcher), *command], env, state
@@ -179,7 +182,7 @@ class Builder:
         start = time.monotonic()
         try:
             if self.outside(need):
-                command, env, state = self._gated(command, need)
+                command, env, state = self._gated(command, need, self.keys.get(label, ""))
                 result = timed_run(label, command, cwd=cwd, env=env, text=True, capture_output=True, timeout=timeout,
                                    encoding="utf-8", errors="replace", queue=state)
             else:
@@ -208,20 +211,35 @@ class Builder:
     def link(self, label: str, options: list[str], objects: list[str], output: str | Path, timeout: int) -> None:
         self._run([*self.compiler, *options, *objects, "-o", str(output)], label, timeout, ROOT)
 
-    def build(self, label: str, options: list[str], sources: list, output: str | Path, timeout: int, need: int | None = None) -> float:
-        """Compile and link ``sources`` into ``output``; returns the seconds taken, the memory queue of a compile of ``need`` MB included."""
-        start, objects = time.monotonic(), [f"{output}-{k}.o" for k in range(len(sources))]
-        for source, obj in zip(sources, objects):
-            self.compile_unit(label, options, source, obj, timeout, need)
-        self.link(label, options, objects, output, timeout)
+    def build(self, label: str, options: list[str], sources: list, output: str | Path, timeout: int, need: int | None = None,
+              admit: bool = False) -> float:
+        """Compile and link ``sources``, each a path or a (path, its further options) pair, into ``output``; returns the seconds its
+        compiles and link took, the memory queue of a compile of ``need`` MB included. The units compile in order, or with
+        ``admit`` at once, each holding an admission of its own (``build_all``)."""
+        units = [source if isinstance(source, tuple) else (source, []) for source in sources]
+        objects = [f"{output}-{k}.o" for k in range(len(units))]
+
+        def unit(k: int) -> float:
+            with self.admitted(0 if self.outside(need) else need or 0) if admit else contextlib.nullcontext():
+                start = time.monotonic()
+                self.compile_unit(label + (f" unit {k + 1} of {len(units)}" if len(units) > 1 else ""), [*options, *units[k][1]], units[k][0], objects[k], timeout, need)
+                return time.monotonic() - start
+        if admit and len(units) > 1:
+            with ThreadPoolExecutor(len(units)) as pool:
+                seconds = sum(pool.map(unit, range(len(units))))
+        else:
+            seconds = sum(map(unit, range(len(units))))
+        start = time.monotonic()
+        with self.admitted(0) if admit else contextlib.nullcontext():
+            self.link(label, options, objects, output, timeout)
         for obj in objects:  # a build directory is often memory (tmpfs): a sanitized object is as large as its binary
             Path(obj).unlink(missing_ok=True)
         if trace := os.environ.get("CP_TEST_TRACE"):
-            record = dict(output=self.name(output), sources=[Path(source).name for source in sources], digest=digest(output),
+            record = dict(output=self.name(output), sources=[Path(source).name for source, _ in units], digest=digest(output),
                           lines=lines_of(output, os.environ["CP_TEST_TRACE_LINES"]) if os.environ.get("CP_TEST_TRACE_LINES") else None)
             with TRACE_LOCK, open(trace, "a") as sink:
                 sink.write(json.dumps(record) + "\n")
-        return time.monotonic() - start
+        return seconds + time.monotonic() - start
 
     def name(self, output: str | Path) -> str:
         """A build's name in a trace and in CP_TEST_FIRST: its output from the build directory, the same in every run."""
@@ -246,16 +264,17 @@ class Builder:
 
     def build_all(self, builds: list[tuple[str, str, list[str], list, str | Path, int, int]]) -> dict[str, float]:
         """Run ``(name, label, options, sources, output, timeout, MB)`` builds at once: those below ``HEAVY_MB`` within the cap
-        in force, the others as the machine's memory admits them (class docstring); returns the seconds per name and raises
+        in force, the others as the machine's memory admits them (class docstring), ``MB`` being what one unit needs, since the
+        units of a build compile at once too; returns the seconds per name (summed over its units) and raises
         the first failure in ``builds`` order once all have ended. Fail-fast (``fail_fast``): each build waits until
         ``ready`` meets its output, and its seconds count where it runs (``report``)."""
         if fail_fast():
             for name, label, options, sources, output, timeout, _ in builds:
                 PENDING[str(output)] = functools.partial(self.build, label, options, sources, output, timeout)
             return {build[0]: 0.0 for build in builds}
-        def one(name: str, label: str, options: list[str], sources: list, output: str | Path, timeout: int, need: int) -> float:
-            with self.admitted(0 if self.outside(need) else need):
-                return self.build(label, options, sources, output, timeout, need)
+        def one(_: str, label: str, options: list[str], sources: list, output: str | Path, timeout: int, need: int) -> float:
+            return self.build(label, options, sources, output, timeout, need, admit=True)
+        self.light = max(self.light, min(self.budget, sum(len(sources) * need for _, _, _, sources, *_, need in builds if not self.outside(need))))
         futures = _await(lambda pool: [pool.submit(one, *build) for build in builds])
         return {build[0]: future.result() for build, future in zip(builds, futures)}
 
@@ -269,6 +288,7 @@ class Builder:
             for _, job, *_ in sorted(jobs, key=lambda entry: not any(self.name(output) in first for output in (entry[2] if len(entry) > 2 else ()))):
                 job()
             return
+        _00_memory_cap.runs(self.light)
         output, errors = _JobOutput(sys.stdout, len(jobs)), []
 
         def one(k: int, need: int, job) -> None:
@@ -307,9 +327,52 @@ def fail_fast() -> bool:
 
 
 def coverage_run() -> bool:
-    """True under the coverage run (``07-checks.py --coverage`` sets ``CP_TEST_COVERAGE=1``): a tester builds no sanitized
-    configuration then, since those reach no line the checked build misses (05-testing.md, Coverage; user decision 2026-12-20)."""
+    """True under the coverage run (``07-checks.py --coverage`` sets ``CP_TEST_COVERAGE=1``), which builds fewer
+    configurations: ``sanitized_builds`` and ``covering``."""
     return os.environ.get("CP_TEST_COVERAGE") == "1"
+
+
+def sanitized_builds(mode: str, compiler: list[str]) -> bool:
+    """Whether a tester builds its sanitized configurations: not in quick mode, not under the coverage run, whose checked build
+    reaches every line they do (user decision 2026-12-20), and not on ``g++-14``, whose own findings all came from its optimized
+    build while the same tests keep their sanitizers on ``g++`` (user decision 2026-12-24; 05-testing.md, Coverage, Builds)."""
+    if mode == "quick" or coverage_run():
+        return False
+    if any(Path(word).name == "g++-14" for word in compiler):
+        print("NOTE no sanitized build on g++-14: the run on g++ holds them (05-testing.md, Coverage, Builds)", flush=True)
+        return False
+    return True
+
+
+BUILD_MACROS = {"NDEBUG", "_GLIBCXX_DEBUG", "_GLIBCXX_ASSERTIONS", "__OPTIMIZE__"}
+
+
+def build_tied(tester: str | Path) -> bool:
+    """Whether the checks of a Python tester depend on the build: a C++ test file of its number, or a test file one includes,
+    names a macro of BUILD_MACROS, or the tester runs a check on its optimized binary alone."""
+    tester = Path(tester).resolve()
+    if re.search(r"""(?:==|!=)\s*["']optimized|\bin\s*[(\[{]?[^)\]}\n]*["']optimized|["']optimized[\w-]*["']\s*(?:==|!=|(?:not\s+)?in\b)""", tester.read_text(errors="replace")):
+        return True
+    number = tester.name.split("-")[0]
+    seen, todo = set(), [p for p in tester.parent.iterdir() if p.suffix in (".cpp", ".hpp") and p.name.startswith(number + "-")]
+    while todo:
+        path = Path(os.path.normpath(todo.pop()))
+        if path in seen or not path.is_file() or not path.is_relative_to(TEST_DIR):
+            continue
+        seen.add(path)
+        tokens = [token for token, *_ in cpp_tokens(path.read_text(errors="replace"))]
+        if not BUILD_MACROS.isdisjoint(tokens):
+            return True
+        todo += [path.parent / token[1:-1] for before, token in zip(tokens, tokens[1:]) if before == "include" and token[0] == '"']
+    return False
+
+
+def covering(variants: list[tuple], tester: str | Path) -> list[tuple]:
+    """``variants`` ((name, ...) each) without the optimized scalar build under the coverage run, when the checked build makes
+    the same checks (``build_tied``) and so reaches the same lines (user decision 2026-12-24; 05-testing.md, Coverage)."""
+    if not coverage_run() or build_tied(tester):
+        return variants
+    return [v for v in variants if v[0] not in ("optimized", "optimized-scalar")]
 
 
 TOKEN = re.compile(r'''(?P<skip>//[^\n]*|/\*.*?\*/|\\\n|\s+)|(?:u8|[uUL])?R"(?P<d>[^(\s]*)\(.*?\)(?P=d)"|(?:u8|[uUL])?"(?:\\.|[^"\\\n])*"'''

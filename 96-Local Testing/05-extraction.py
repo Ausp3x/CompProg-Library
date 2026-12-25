@@ -51,6 +51,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
 import _00_memory_cap  # noqa: E402
+import _00_memory_gate  # noqa: E402
 from _00_cpp_test_runner import cache_env, cached  # noqa: E402
 
 _spec = importlib.util.spec_from_file_location('extraction_grab', ROOT / '09-Contest Testing/10-grab.py')
@@ -514,29 +515,26 @@ def scratch(ix, tester, files, base):
 
 
 def run_tester(path, timeout):
-    """(exit code, output tail, seconds) of the tester's quick run; its time in the memory queue, which its gate writes
-    to CP_MEMORY_GATE_STATE, counts neither against timeout nor in the seconds."""
+    """(exit code, output tail, seconds) of the tester's quick run; the time it or a compile of it waits in the
+    memory queue (_00_memory_gate.queued()) counts neither against timeout nor in the seconds."""
     env = {k: v for k, v in os.environ.items() if k != 'CP_MEMORY_CAPPED'}
-    with tempfile.TemporaryDirectory(prefix='cp-extraction-queue-') as d:
-        state = Path(d) / 'state'
-        env.update(CP_TEST_MODE='quick', CP_TEST_PREFLIGHT='0', CP_MEMORY_GATE_STATE=str(state))
-        start = last = time.monotonic()
-        queued = 0.0
-        with subprocess.Popen([sys.executable, str(path), '--mode', 'quick'], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                              text=True, env=env, stdin=subprocess.DEVNULL) as p:
-            while True:
-                try:
-                    out, err = p.communicate(timeout=min(1.0, max(0.01, start + queued + timeout - time.monotonic())))
-                    return p.returncode, (out + err)[-3000:], time.monotonic() - start - queued
-                except subprocess.TimeoutExpired:
-                    now = time.monotonic()
-                    with contextlib.suppress(OSError):
-                        queued += (now - last) * (state.read_text() == 'wait')
-                    last = now
-                    if now - start - queued >= timeout:
-                        p.kill()
-                        p.communicate()
-                        return -1, f'timeout after {timeout} s outside the memory queue', now - start - queued
+    env.update(CP_TEST_MODE='quick', CP_TEST_PREFLIGHT='0')
+    start = last = time.monotonic()
+    queued = 0.0
+    with subprocess.Popen([sys.executable, str(path), '--mode', 'quick'], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                          text=True, env=env, stdin=subprocess.DEVNULL) as p:
+        while True:
+            try:
+                out, err = p.communicate(timeout=min(1.0, max(0.01, start + queued + timeout - time.monotonic())))
+                return p.returncode, (out + err)[-3000:], time.monotonic() - start - queued
+            except subprocess.TimeoutExpired:
+                now = time.monotonic()
+                queued += (now - last) * _00_memory_gate.queued(p.pid)
+                last = now
+                if now - start - queued >= timeout:
+                    p.kill()
+                    p.communicate()
+                    return -1, f'timeout after {timeout} s outside the memory queue', now - start - queued
 
 
 def check_testers(ix, a, work):

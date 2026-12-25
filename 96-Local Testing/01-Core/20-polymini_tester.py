@@ -7,7 +7,7 @@ namespace and the three width aliases; then builds and runs the optimized
 (-DNDEBUG) and checked scalar configurations, plus AVX2/FMA/BMI2 when the CPU
 has them (the mini has no ISA path, the build exercises the compared Poly
 kernels), of the C++ oracle with a second translation unit. Full and stress add
-ASan/UBSan scalar; checked scalar runs the --invalid precondition probes;
+ASan/UBSan scalar (not on g++-14); checked scalar runs the --invalid precondition probes;
 stress repeats every configuration --rounds times with consecutive seeds
 (sanitized builds run the full-mode lists). Oracles are schoolbook products and
 long division, naive DFT, series recurrences, power sums, Lagrange, Horner
@@ -29,7 +29,7 @@ import tempfile
 import time
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import _00_memory_cap
-from _00_cpp_test_runner import Builder, coverage_run, cpu_runs, timed_run, x86, x86_only
+from _00_cpp_test_runner import Builder, covering, cpu_runs, sanitized_builds, timed_run, x86, x86_only
 
 _00_memory_cap.ensure()
 
@@ -145,10 +145,11 @@ def main() -> int:
     else:
         reason = "requested --scalar-only" if args.scalar_only else "CPU lacks AVX2/FMA/BMI2/PCLMUL" if x86(compiler) else "target is not x86-64"
         report("SKIP", f"AVX2/FMA/BMI2/PCLMUL execution: {reason}")
-    if args.mode != "quick" and not coverage_run():
+    if sanitized_builds(args.mode, compiler):
         variants.append(("sanitized-scalar", ["-O2", "-g", "-D_GLIBCXX_ASSERTIONS", "-fno-omit-frame-pointer",
                                               "-fsanitize=address,undefined", "-fno-sanitize-recover=all",
                                               "-no-pie", *scalar]))
+    variants = covering(variants, __file__)
     report("RUN", f"PolyMini mode={args.mode} seed={args.seed}; independent schoolbook/DFT/recurrence/Lagrange/brute-force oracles")
     start = time.monotonic()
     try:

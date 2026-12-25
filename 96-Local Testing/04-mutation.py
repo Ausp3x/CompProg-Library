@@ -1015,7 +1015,7 @@ def main(argv=None):
     r.add_argument('--sample', type=int, default=50, help='a campaign tests a seeded sample of at most this many of the mutants '
                    'in its scope, a fifth high, half medium, the rest low (default 50; 0: all)')
     r.add_argument('--workdir', help='campaign directory to create or resume (default: a new temporary directory, kept)')
-    m = sub.add_parser('sample', help="a package's mutation sample of one header (07-checks.py stage)")
+    m = sub.add_parser('sample', help="a mutation sample of one header, run only when the user asks")
     m.add_argument('header', help='library header (relative to the repository root or the working directory, or absolute)')
     m.add_argument('--workdir', help='campaign directory kept between runs (default: a temporary one, deleted)')
     m.add_argument('--budget', type=float, default=480, help='minutes (default 480)')

@@ -168,3 +168,4 @@ Search aliases (SUP24, grab --find): Berlekamp–Massey 算法, 快速数论变�
 - 2026-11-10: SUP25 test speed: builds moved to the shared ccache `Builder`, compile limit raised; inputs and checks unchanged; the runs above passed.
 - 2026-11-22: `/finish C03` reran the quick suite as a consumer of the committed `05-modint.hpp`; passed.
 - 2026-12-19: C16 changed the tester's extraction of `ModIntMini` (now an alias of `modintmini_detail::Static`); full mode passed (4 configurations, 220 s).
+- 2026-12-25: SUP48: the tester divided into eight units took 359 s of full mode alone on the machine with an empty cache instead of 276 s, so it stays one source of two translation units; `sanitized` builds on `g++-14` cut (user decision 2026-12-24).

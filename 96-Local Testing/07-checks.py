@@ -15,11 +15,13 @@ untracked. Changed files: those that differ from that merge base or from HEAD, u
   Testing; user decision 2026-12-21). A header whose comment-stripped tokens differ only in printing code and access
   labels from the newest commit whose blob its evidence covers (printing_base), with its Lite form unchanged, first runs
   `<stem> printing`, 06-compare.py same --printing against that commit: when it passes (identical or printing only) the
-  coverage stage prints SKIP and its `Machine code` line goes into the evidence, and when it does not (a NOTE, no
-  failure) it runs (05-testing.md, Coverage; user decision 2026-12-20). A header that with its Lite form holds the blocks
+  coverage stage prints SKIP and its `Machine code` line goes into the evidence, and when it does not (a NOTE) the
+  coverage stage prints HELD with the functions that differ, the other stages run, and the run ends incomplete (exit 1)
+  with the command that starts the held stage (05-testing.md, Coverage; user decisions 2026-12-20, 2026-12-24). A header that with its Lite form holds the blocks
   of the newest commit whose blobs its evidence covers, in another order, spacing, labels or comments (moved_base), and
   whose tester is unchanged, first runs `<stem> moved`, 06-compare.py same --moved against that commit, in the same way:
-  when it passes, its tester's stages and the coverage stage print SKIP (user decision 2026-12-23);
+  when it passes, its tester's stages and the coverage stage print SKIP (user decision 2026-12-23), and when it does not,
+  the tests run and the coverage stage is held;
 - `<stem> overview` per library header whose document has an Overview, per such document that changed, and per header whose
   pieces another document's copy list takes; one stage `every overview` over all documents when the template or debug header
   changed: 09-overview.py check, the rules of the document, its examples and copy lists compiled and run (05-testing.md, Overview Checks);
@@ -28,10 +30,11 @@ untracked. Changed files: those that differ from that merge base or from HEAD, u
   notebook-selected operation grab prints in more than 88 lines, printing and blank lines not counted, has a Lite form or a note;
 - for a package id or a changed library file, 08-migration.py --check: no file the package owns or the change touches has
   conversion or spelling work left (user decision 2026-12-20; its Lite forms are the extraction lite stages);
-- 02-integration.py, with --sanitizers when a target lies in 01-Core;
+- 02-integration.py, with --sanitizers when a target lies in 01-Core, apart from the fixtures of the 01-Core testers this
+  run takes in full mode, which sanitize them themselves (--sanitized-by; user decision 2026-12-24);
 - quick mode of every other unchanged tester one of whose C++ files includes a target, directly or through other headers,
   or whose Python text (its own, or a `_NN_*.py` module's it names) names a header that does, for a source it generates;
-- full mode of every other changed tester and of every 00-Tools tester whose docstring names a changed script;
+- full mode of every other changed tester (its entry, a C++ file or a module of its own: edited() of _00_inputs.py) and of every 00-Tools tester whose docstring names a changed script;
 - 03-workspace.py --check, 03-consistency.py and its --braces on the C++ targets;
 - each --also stage, a shell command run from the tree root (a compile inside it goes through _00_memory_cap.py).
 
@@ -46,11 +49,13 @@ the stages run with the test modules they import), as far as git tracks or would
 name matches; --list prints the commands and runs nothing. Exit 1 when a stage fails or --only matches none.
 
 --coverage HEADER (05-testing.md, Coverage): each of the header's testers in full mode (seed 1) without its sanitized
-builds (CP_TEST_COVERAGE=1, coverage_run() of _00_cpp_test_runner.py), built twice through
-compiler wrappers this command writes: `g++ --coverage -fkeep-inline-functions` read by the gcov of the same version for
-lines never executed and for function bodies with no counter in any build (a template or member no test instantiates),
+builds and, where its checks do not depend on the build, without its optimized scalar one (CP_TEST_COVERAGE=1,
+sanitized_builds() and covering() of _00_cpp_test_runner.py), built twice through
+compiler wrappers this command writes: `g++ -O1 --coverage` read by the gcov of the same version for
+lines never executed and for function bodies with no counter in any build (an inline function no test calls, a template or member none instantiates),
 and `clang++ -O1 -fprofile-instr-generate -fcoverage-mapping` (no -g, sanitizers or -Werror) merged by llvm-profdata
-and read by llvm-cov of clang's version for branches with an outcome never taken, both restricted to the header's own
+and read by llvm-cov of clang's version for branches with an outcome never taken (summed over a function's instantiations;
+regions of one function that share a source range, such as a macro's uses, stay apart), both restricted to the header's own
 lines and its Lite form's, each listed apart. A tester clang cannot build (a compile g++ passed) prints `SKIP ... clang++ could not build` with clang's errors,
 and gcov's branch arcs stand in. A Python module (08-Python) runs its testers under `python3 -m trace --count --missing --file`
 (CPython; --file sums the testers' counts) for its lines never reached. The listing and every command go to the log and to <logs>/coverage-<stem>.txt;
@@ -90,7 +95,7 @@ sys.path.insert(0, str(ROOT / '00-Guidelines/13-Plan'))
 sys.path.insert(0, str(ROOT / TESTS))
 import _00_layout  # noqa: E402
 from _00_cpp_test_runner import cpp_tokens, printing_tokens  # noqa: E402
-from _00_inputs import closure, includers, users, watched  # noqa: E402, F401
+from _00_inputs import closure, edited, includers, users, watched  # noqa: E402, F401
 
 
 def core_full(target):
@@ -205,9 +210,10 @@ def printing_base(root, header):
     return base if now != old and rest(now) == rest(old) else None
 
 
-def stages(root, targets, changed, also=(), logs=Path('logs'), package=None):
+def stages(root, targets, changed, also=(), logs=Path('logs'), package=None, only=''):
     """[(name, command, environment, after)] in the order of the docstring: after is None, the name of the stage it waits
-    for, or (that name, True) for a stage skipped when that one passed (one waiting for a skipped stage is skipped too); `package` joins the changed library files in its migration stage."""
+    for, or (that name, True) for a stage skipped when that one passed (one waiting for a skipped stage is skipped too); `package` joins the changed library files in its migration stage,
+    and `only` (--only) the choice of the fixtures integration leaves to testers: main() keeps the stages it matches."""
     import plan
     py, out = sys.executable, []
     add = lambda name, command, env=None, after=None: out.append((name, command, env or {}, after))
@@ -216,13 +222,14 @@ def stages(root, targets, changed, also=(), logs=Path('logs'), package=None):
     short = lambda t: Path(t).name.removesuffix('_tester.py')
     cpp = [x for x in targets if x.endswith('.hpp')]
     proof = {}  # header -> the stage that proves its change moves or prints only
+    rewritten = edited(root, changed)
     for x in dict.fromkeys(map(header_of, cpp)):
         stem = Path(x).stem
         tester = f'{TESTS}{Path(x).parent.name}/{stem}_tester.py'
         if not LIBRARY.fullmatch(x) or not (root / tester).is_file():
             continue
         same = lambda kind, base: [py, TESTS + '06-compare.py', 'same', x, f'--{kind}', '--base', base, '--tester', tester]
-        if not any(p.startswith(tester.removesuffix('_tester.py')) for p in changed) and (base := moved_base(root, x)):  # moved only: proved, tests and coverage skip
+        if tester not in rewritten and (base := moved_base(root, x)):  # moved only: proved, tests and coverage skip
             proof[x] = f'{stem} moved'
             add(proof[x], same('moved', base))
         elif base := printing_base(root, x):  # printing only: proved, coverage skips
@@ -241,7 +248,7 @@ def stages(root, targets, changed, also=(), logs=Path('logs'), package=None):
     for x in dict.fromkeys(map(header_of, targets)):  # a Lite form is covered in its header's stage
         stem = Path(x).stem
         if LIBRARY.fullmatch(x) or MODULE_PATH.fullmatch(x):
-            add(f'{stem} coverage', [py, TESTS + '07-checks.py', '--coverage', x, '--logs', str(logs)], None, (proof[x], True) if x in proof else None)
+            add(f'{stem} coverage', [py, TESTS + '07-checks.py', '--coverage', x, '--logs', str(logs)], None, (proof[x], True, True) if x in proof else None)
     for name, arg in overviews(root, list(map(header_of, targets)), changed):
         add(f'{name} overview', [py, TESTS + '09-overview.py', 'check', *arg])
     for x in dict.fromkeys(map(header_of, cpp)):  # a Lite form's cap is checked with its header's row
@@ -254,11 +261,16 @@ def stages(root, targets, changed, also=(), logs=Path('logs'), package=None):
     lib = [p for p in changed if re.match(r'0[1-8]-[^/]+/', p)]  # library files, not root files such as 01-prompts.md
     if package or lib:  # the conversion and spelling work the package owns or the change touches is done (user decision 2026-12-20)
         add('migration', [py, TESTS + '08-migration.py', '--check', *filter(None, [package]), *(['--changed', *lib] if lib else [])])
-    add('integration', [py, TESTS + '02-integration.py', *(['--sanitizers'] if any(x.startswith('01-Core/') for x in targets) else [])])
     scripts = [re.compile(rf'(?<![\w-]){re.escape(Path(p).stem)}(?![\w-])') for p in changed if p.endswith('.py') and not p.endswith('_tester.py')]
     names = lambda t: any(s.search(ast.get_docstring(ast.parse((root / t).read_text(errors='replace'))) or '') for s in scripts)
     whole = sorted({t for t in map(lambda q: str(q.relative_to(root)), (root / TESTS / '00-Tools').glob('*_tester.py')) if names(t)}
-                   | {p for p in changed if p.startswith(TESTS) and p.endswith('_tester.py') and (root / p).is_file()} - set(own))
+                   | rewritten - set(own))
+    # the Core testers of this run in full mode sanitize their own fixtures (user decision 2026-12-24), but one that a `moved` stage may skip
+    core = sorted({Path(t).name[:2] for t in {*own, *whole} if t.startswith(TESTS + '01-Core/') and (root / '01-Core' / f'{short(t)}.hpp').is_file()
+                   and not proof.get(header_of(owner.get(t, '')), '').endswith(' moved')
+                   and re.search(only, f'{short(t)} {"whole" if t in whole else "full g++"}')})
+    add('integration', [py, TESTS + '02-integration.py', *(['--sanitizers', *(['--sanitized-by', ','.join(core)] if core else [])]
+                                                          if any(x.startswith('01-Core/') for x in targets) else [])])
     for t in sorted(users(root, cpp) - set(own) - set(whole)):
         add(f'{short(t)} quick', [py, t, '--mode', 'quick', '--seed', '1'])
     for t in whole:
@@ -278,6 +290,9 @@ def stages(root, targets, changed, also=(), logs=Path('logs'), package=None):
     return out
 
 
+LOG_NAME = r'[^\w.+-]+'  # what a stage's name loses in its log's
+
+
 def fingerprint(root, paths):
     """{path: SHA-256 of its bytes, or None when it is missing}."""
     out = {}
@@ -289,22 +304,41 @@ def fingerprint(root, paths):
     return out
 
 
-def run(root, plan_, logs, jobs):
-    """Run the stages, at most ``jobs`` at once and each after the stage it waits for; print a line per stage and the totals. True when all passed."""
+def differing(log):
+    """What a failed printing or moved stage found, from its log: the functions or blocks that differ, at most eight named, else its last line."""
+    lines = log.read_text(errors='replace').splitlines()
+    names = list(dict.fromkeys(l.strip() for l in lines if re.match(r'    (?!\.\.\. )\S', l)))
+    if not names:
+        return next((l for l in reversed(lines) if l.strip() and not l.startswith('MEMORY ')), 'no output')
+    return f'{len(names)} found to differ: ' + '; '.join(n[:160] for n in names[:8]) + (' ...' if len(names) > 8 else '')
+
+
+def run(root, plan_, logs, jobs, again=''):
+    """Run the stages, at most ``jobs`` at once and each after the stage it waits for; print a line per stage and the totals. True when all
+    passed. A stage after (stage, True) is skipped when that one passed; after (stage, True, True) it is also held when that one
+    failed (user decision 2026-12-24: the cause first, before hours of coverage): the run is then incomplete, and ends with the
+    command, ``again`` with the stage's name, that starts it."""
     logs.mkdir(parents=True, exist_ok=True)
-    ended, results, skipped, running, lock, begun = {name: threading.Event() for name, *_ in plan_}, {}, {}, set(), threading.Lock(), time.monotonic()
+    ended, results, skipped, held, running, lock, begun = {name: threading.Event() for name, *_ in plan_}, {}, {}, [], set(), threading.Lock(), time.monotonic()
 
     def one(name, command, env, after):
-        after, skip = after if isinstance(after, tuple) else (after, False)
+        after, skip, hold = (*after, False)[:3] if isinstance(after, tuple) else (after, False, False)
         if after in ended:
             ended[after].wait()
-        log, start = logs / (re.sub(r'[^\w.+-]+', '_', name) + '.log'), time.monotonic()
+        log, start = logs / (re.sub(LOG_NAME, '_', name) + '.log'), time.monotonic()
         if after in skipped or skip and results.get(after, (1,))[0] == 0:
             skipped[name] = why = skipped.get(after, after)  # the stage that proved the change moves or prints only
             only = 'moves only' if why.endswith(' moved') else 'prints only'
             log.write_text(f'SKIP {name}: {why} passed, the change {only}; its Machine code lines go into the evidence\n')
             results[name] = (0, 0.0, 0.0, 0.0)
             print(f'SKIP {name}: {why} passed ({only}) log={log}', flush=True)
+            ended[name].set()
+            return
+        if hold and results.get(after, (0,))[0]:
+            held.append(name)
+            log.write_text(f'HELD {name}: {after} failed\n')
+            results[name] = (0, 0.0, 0.0, 0.0)
+            print(f'HELD {name}: {after} failed, {differing(logs / (re.sub(LOG_NAME, "_", after) + ".log"))}', flush=True)
             ended[name].set()
             return
         with slots, open(log, 'wb') as sink:
@@ -338,18 +372,20 @@ def run(root, plan_, logs, jobs):
             event.set()
         raise
     failed = [name for name, *_ in plan_ if results[name][0] and name not in deciding]
-    print(f'{"FAIL" if failed else "PASS"} {len(plan_) - len(failed)} of {len(plan_)} stages passed in {time.monotonic() - begun:.0f}s wall; '
+    print(f'{"FAIL" if failed else "HELD" if held else "PASS"} {len(plan_) - len(failed) - len(held)} of {len(plan_)} stages passed in {time.monotonic() - begun:.0f}s wall; '
           f'stages together wall={sum(r[1] for r in results.values()):.0f}s compile={sum(r[2] for r in results.values()):.0f}s run={sum(r[3] for r in results.values()):.0f}s'
-          + (f'; failed: {", ".join(failed)}' if failed else ''), flush=True)
-    return not failed
+          + (f'; failed: {", ".join(failed)}' if failed else '') + (f'; held: {", ".join(held)}' if held else ''), flush=True)
+    for name in held:
+        print(f'  find why the code differs; if the difference is real, start the stage: {again} --only {shlex.quote(f"^{name}$")}', flush=True)
+    return not failed and not held
 
 
-def checked(root, plan_, targets, logs, jobs):
+def checked(root, plan_, targets, logs, jobs, again=''):
     """run() between two hashings of the files watched() names; True when every stage passed and no file changed."""
     files = watched(root, plan_, targets)
     before = fingerprint(root, files)
     print(f'HASH {len(files)} files the stages build or read', flush=True)
-    ok = run(root, plan_, logs, jobs)
+    ok = run(root, plan_, logs, jobs, again)
     moved = [f for f, h in fingerprint(root, files).items() if h != before[f]]
     for f in moved:
         print(f'FAIL changed during the run: {f}', flush=True)
@@ -374,13 +410,14 @@ def matching(names, want, flag='--version'):
 
 
 GCC_WRAPPER = '''#!/bin/bash
-# covg++ (07-checks.py --coverage): g++ --coverage -fkeep-inline-functions (an inline function no test calls keeps its
-# counters) and -Wno-error last (the instrumentation makes GCC warn falsely inside libstdc++, -Wuninitialized at -O1 under
-# _GLIBCXX_DEBUG; the testers' own builds keep -Werror); after a build its notes files (.gcno) are copied under $GCOV_PREFIX
-# beside the counts (.gcda) its binaries write, since the tester deletes its build directory.
-out=; prev=
-for a in "$@"; do [ "$prev" = -o ] && out=$a; prev=$a; done
-{gxx} --coverage -fkeep-inline-functions "$@" -Wno-error
+# covg++ (07-checks.py --coverage): g++ --coverage at -O1 in place of -O2 and -O3 (the counters go in before the optimizer)
+# and -Wno-error last (the instrumentation makes GCC warn falsely inside libstdc++; the testers' own builds keep -Werror);
+# after a build its notes files (.gcno) are copied under $GCOV_PREFIX beside the counts (.gcda) its binaries write, since
+# the tester deletes its build directory. Without -fkeep-inline-functions, an inline function no test calls has no counter
+# and stands under UNEMITTED; with it the builds of 07-modint took ten times as long and more (user decision 2026-12-25).
+out=; prev=; args=()
+for a in "$@"; do [ "$prev" = -o ] && out=$a; prev=$a; case "$a" in -O2|-O3|-Ofast) args+=(-O1);; *) args+=("$a");; esac; done
+{gxx} --coverage "${{args[@]}}" -Wno-error
 code=$?
 if [ $code = 0 ] && [ -n "$out" ] && [ -n "$GCOV_PREFIX" ]; then
     src=$(dirname "$(realpath -m "$out")")
@@ -392,7 +429,9 @@ CLANG_WRAPPER = '''#!/bin/bash
 # covclang++ (07-checks.py --coverage): clang++ with source-based coverage at -O1 in place of -O2 and -O3, without -g,
 # sanitizers, -Werror or warnings (none changes a source-based count); answers -dumpversion as g++ does (testers ask for
 # GCC 14 or later), copies each linked binary under $CP_COV_BIN (the tester deletes its build directory) and appends a
-# failed compile or link to $CP_COV_FAILS (a -fsyntax-only probe may fail by design).
+# failed compile or link to $CP_COV_FAILS (a -fsyntax-only probe may fail by design; one killed at the memory cap, 137
+# or a part of it reported killed, says
+# nothing about what clang can build and fails the stage).
 case "$1" in -dumpversion|-dumpfullversion) exec {gxx} "$1";; esac
 unit=; syntax=; out=; prev=; args=()
 for a in "$@"; do
@@ -403,7 +442,7 @@ err=$(mktemp)
 {clang} -fprofile-instr-generate -fcoverage-mapping -fconstexpr-steps=2000000000 -w -Qunused-arguments "${{args[@]}}" 2> "$err"
 code=$?
 cat "$err" >&2
-if [ $code != 0 ] && [ -z "$syntax" ] && [ -n "$CP_COV_FAILS" ]; then {{ printf 'COMMAND %s\\n' "$*"; head -n 20 "$err"; }} >> "$CP_COV_FAILS"; fi
+if [ $code != 0 ] && [ $code != 137 ] && ! grep -q 'unable to execute command: Killed' "$err" && [ -z "$syntax" ] && [ -n "$CP_COV_FAILS" ]; then {{ printf 'COMMAND %s\\n' "$*"; head -n 20 "$err"; }} >> "$CP_COV_FAILS"; fi
 rm -f "$err"
 if [ $code = 0 ] && [ -z "$unit" ] && [ -z "$syntax" ] && [ -n "$out" ] && [ -x "$out" ] && [ -n "$CP_COV_BIN" ]; then
     d=$(mktemp -d "$CP_COV_BIN/XXXXXX") && cp "$out" "$d/"
@@ -434,6 +473,23 @@ def bodies(text):
             stack.append(m.start() if outer and head else None)
         elif stack and (start := stack.pop()) is not None:
             out.append((code.count('\n', 0, start) + 1, code.count('\n', 0, m.start()) + 1))
+    return out
+
+
+def regions(functions, ours):
+    """{(file, line, column, end line, end column, j, n): [times true, times false]} of the branch regions in llvm-cov's function
+    records, each summed over a function's instantiations: the j-th of the n regions a function has at one source range (the
+    operands of an assertion, a macro's uses) stays apart from the others, so none hides an outcome another never takes."""
+    out = {}
+    for f in functions:
+        spots = {}
+        for ls, cs, le, ce, t, fl, file, *_ in f['branches']:
+            if g := ours(f['filenames'][file]):
+                spots.setdefault((g, ls, cs, le, ce), []).append((t, fl))
+        for spot, counts in spots.items():
+            for j, (t, fl) in enumerate(counts, 1):
+                v = out.setdefault((*spot, j, len(counts)), [0, 0])
+                v[0], v[1] = v[0] + t, v[1] + fl
     return out
 
 
@@ -496,7 +552,7 @@ class Coverage:
         for name, text in (('covg++', GCC_WRAPPER.format(gxx=shlex.quote(gxx))), ('covclang++', CLANG_WRAPPER.format(gxx=shlex.quote(gxx), clang=shlex.quote(clang)))):
             (bin_ / name).write_text(text)
             (bin_ / name).chmod(0o755)
-        self.say(f'NOTE covg++ runs `{gxx} --coverage -fkeep-inline-functions` (g++ {full}); covclang++ runs `{clang} -fprofile-instr-generate -fcoverage-mapping '
+        self.say(f'NOTE covg++ runs `{gxx} --coverage` at -O1 (g++ {full}); covclang++ runs `{clang} -fprofile-instr-generate -fcoverage-mapping '
                  f'-fconstexpr-steps=2000000000 -w -Qunused-arguments` at -O1 without -g, sanitizers or -Werror (clang {cv}); both are in {bin_}')
         data, prof, bins, fails = work / 'gcda', work / 'prof', work / 'clbin', work / 'clang-failures.txt'
         for d in (data, prof, bins):
@@ -530,11 +586,11 @@ class Coverage:
         self.say(f'COMMAND lines: cd <each counts directory under {data}> && {gcov} -b -c --json-format --stdout <counts file>  (per line of {" and ".join(self.files)}, summed over the builds)')
         for f in self.files:
             never = sorted(n for g, n in counts if g == f and counts[g, n] == 0)
-            self.say(f'LINES g++ {full} --coverage, gcov {full}: {sum(g == f for g, _ in counts)} lines of {f} with a counter in {builds} builds, {len(never)} never executed')
+            self.say(f'LINES g++ {full} --coverage, gcov {full}: {sum(g == f for g, _ in counts)} lines of {f} with a counter in {builds} object files, {len(never)} never executed')
             self.rows([f'  {n}: {self.text(f, n)}' for n in never])
             dark = [(a, b) for a, b in bodies('\n'.join(self.source[f])) if not any((f, n) in counts for n in range(a, b + 1))]
             self.say(f'UNEMITTED g++ {full}: {len(dark)} function bodies of {f} with no counter in any build (no test calls or instantiates them, '
-                     f'or they run only in constant evaluation)')
+                     f'they run only in constant evaluation, or inlining leaves nothing of them)')
             self.rows([f'  {a}-{b}: {self.text(f, a)}' for a, b in dark])
         if skipped:
             reason = fails.read_text(errors='replace').strip().splitlines()
@@ -561,20 +617,16 @@ class Coverage:
                 self.say(f'FAIL llvm-cov export {b}: {r.stderr[-300:]}')
                 ok = False
                 continue
-            mine = {}  # summed over the instantiations of this binary; the merged profile already sums the binaries' runs, so binaries take the maximum
-            for f in json.loads(r.stdout)['data'][0]['files']:
-                if g := self.ours(f['filename'], str(self.root)):
-                    for ls, cs, le, ce, t, fl, *_ in f['branches']:
-                        v = mine.setdefault((g, ls, cs, le, ce), [0, 0])
-                        v[0], v[1] = v[0] + t, v[1] + fl
-            for k, (t, fl) in mine.items():
+            mine = regions(json.loads(r.stdout)['data'][0]['functions'], lambda name: self.ours(name, str(self.root)))
+            for k, (t, fl) in mine.items():  # the merged profile already sums the binaries' runs, so binaries take the maximum
                 v = branches.setdefault(k, [0, 0])
                 v[0], v[1] = max(v[0], t), max(v[1], fl)
         for f in self.files:
             one_sided = [(k, v) for k, v in sorted(branches.items()) if k[0] == f and (not v[0] or not v[1])]
             self.say(f'BRANCHES clang++ {cv} -O1 source-based coverage, llvm-cov {cv}: {sum(k[0] == f for k in branches)} branches of {f} in {len(binaries)} binaries, '
                      f'{len(one_sided)} with an outcome never taken')
-            self.rows([f'  {ls}:{cs} true={t} false={fl}  {self.text(f, ls, cs, ce if ls == le else None)}' for (_, ls, cs, le, ce), (t, fl) in one_sided])
+            self.rows([f'  {ls}:{cs}{f" ({j} of {n} here)" if n > 1 else ""} true={t} false={fl}  {self.text(f, ls, cs, ce if ls == le else None)}'
+                       for (_, ls, cs, le, ce, j, n), (t, fl) in one_sided])
         return ok
 
     def python(self, testers, work):
@@ -641,15 +693,16 @@ def main(argv=None):
     targets = list(dict.fromkeys([*found, *changed_headers(ROOT, changed)]))
     key = a.key or 'headers-' + hashlib.sha256('\0'.join(sorted(a.headers)).encode()).hexdigest()[:8]
     logs = (a.logs or Path.home() / '.cache/cp-checks' / key).resolve()
-    plan_ = [s for s in stages(ROOT, targets, changed, a.also, logs, None if a.headers else a.key) if not a.only or re.search(a.only, s[0])]
+    plan_ = [s for s in stages(ROOT, targets, changed, a.also, logs, None if a.headers else a.key, a.only or '') if not a.only or re.search(a.only, s[0])]
     if not plan_:
         raise SystemExit(f'--only {a.only!r}: no stage matches')
     if a.list:
         for name, command, env, after in plan_:
             print(f'{name}: {" ".join(f"{k}={v}" for k, v in env.items())}{" " if env else ""}{shlex.join(command)}'
-                  + (f'  (skipped if {after[0]} passes)' if isinstance(after, tuple) else f'  (after {after})' if after else ''))
+                  + (f'  (skipped if {after[0]} passes{", held if it fails" if len(after) > 2 else ""})' if isinstance(after, tuple) else f'  (after {after})' if after else ''))
         return 0
-    return 0 if checked(ROOT, plan_, targets, logs, a.jobs) else 1
+    again = shlex.join(['python3', '96-Local Testing/07-checks.py', *([a.key] if a.key else ['--headers', *a.headers])])
+    return 0 if checked(ROOT, plan_, targets, logs, a.jobs, again) else 1
 
 
 if __name__ == '__main__':

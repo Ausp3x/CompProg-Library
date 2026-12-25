@@ -3563,6 +3563,11 @@ class Synthetic(Base):
         doc.write_text(doc.read_text() + '\n' + since('2026-11-19', second) + '\n')
         r, _ = self.gaps('C07', role='maintainer')
         self.assertEqual(part(r.stdout, record), ['01-Core/Docs/13-matrix.md: comparison of 2026-11-19 is current; rows changed since the full gate of 2026-11-17 timed again'])
+        (core / '13-matrix.hpp').write_text('m fixed\n')
+        doc.write_text(whole + '\n' + since('2026-11-18', first).replace('2 passes and one more over 1 rows', '0 passes').replace(', 4 rows, ', ', 0 rows, ') + '\n')
+        r, _ = self.gaps('C07', role='maintainer')
+        self.assertEqual(part(r.stdout, record), ['01-Core/Docs/13-matrix.md: comparison of 2026-11-18 is current; rows changed since the full gate of 2026-11-17 timed again'], 'a gate with nothing to time')
+        (core / '13-matrix.hpp').write_text('m fixed twice\n')
         doc.write_text(whole + '\n' + since('2026-11-19', second) + '\n')  # its base holds the fixed header, not the gated one
         r, _ = self.gaps('C07', role='maintainer')
         self.assertEqual(part(r.stdout, record), ['01-Core/Docs/13-matrix.md: comparison of 2026-11-19 is current; NOT THE FULL GATE (only the rows changed since x): '

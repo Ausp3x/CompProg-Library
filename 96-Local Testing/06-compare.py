@@ -79,7 +79,7 @@ CORE = '01-Core'
 FLAGS = {'scalar': ['-O2'], 'isa': ['-O2', '-mavx2', '-mbmi2', '-mfma'], 'layout': ['-O2', '-falign-functions=64', '-falign-loops=32']}
 GATE = {'native': ['-O2', '-march=native', '-mno-avx512f']}  # with --gate on the deciding compiler: the judges' -march=native without AVX-512 (user decision 2026-11-30)
 COMPILERS = 'g++-15'  # the deciding compiler (03-cpp.md, Toolchain and Judges): speed is measured on it alone (05-testing.md, Benchmarks)
-BUILD_MB = 6800  # measured 2026-11-26: one -O2 build of the modint rig peaks at 6.4 GB (scalar) and 6.6 GB (ISA) on g++-15
+BUILD_MB = 6800  # what a rig's build without a recorded peak reserves (build_mb()): one -O2 build of the modint rig, the largest, peaks at 6.4 GB (scalar) and 6.6 GB (ISA) on g++-15 (2026-11-26)
 OWN_MB = 4096  # what an unrecorded run reserves beside its builds, which reserve their own: the modint rig records 3,558 MB on g++-15
 LAYOUT = ' layout'  # the build that only tells code placement from a real difference: no judged build
 SHUFFLE = ' shuffle'  # a judged build linked by ld.lld with its sections shuffled under a seed (--shuffle): placement, no judged build
@@ -260,6 +260,24 @@ def gm(values):
     return math.exp(sum(map(math.log, values)) / len(values))
 
 
+def build_mb(a, builder, label, rig, compiler, build, kind='build'):
+    """MB the gate admits a build of the rig by: --build-mb, else its peak in .run-stats.json with need_of()'s margin, else BUILD_MB;
+    at least HEAVY_MB, so that it keeps a scope of its own, which records the peak under the build's key."""
+    name = rig.relative_to(ROOT).as_posix() if rig.is_relative_to(ROOT) else str(rig)
+    builder.keys[label] = key = f'{kind} {name} {compiler} {build.split(SHUFFLE)[0]}'
+    peak = _00_memory_gate.stats(key)[0]
+    return a.build_mb or (max(HEAVY_MB, _00_memory_gate.need_of(peak, 1 << 40)) if peak else BUILD_MB)
+
+
+def comparison_line(c, rows, over, loss):
+    """The line a gate leaves for the evidence document, from its log's conditions."""
+    only = f'only the rows changed since {c["since"]}, ' if c.get('since') else f'only the rows matching {c["filter"]}, ' if c.get('filter') else ''
+    return (f'Comparison: {c["date"]}, rig {c["rig"]} {c["rig_blob"][:12]}, base {c["base"][:12]}, headers '
+            + ' '.join(f'{n} {b[:12]}' for n, b in c['headers'].items()) + ', '
+            + ', '.join(f'{k} {v}' for k, v in c['compilers'].items()) + f', CPU {c["cpu"]}, {c["passes"]} passes' + (f' and one more over {c["recheck"]} rows' if c.get('recheck') else '') + ', '
+            f'{only}{rows} rows, {over} losing over {loss:.0%}.')
+
+
 def summary(log, against, loss, top):
     """Lines: per side and build the geometric mean and counts, then the rows losing in a judged build and the rows a
     compiler's scalar and layout builds disagree on."""
@@ -287,13 +305,7 @@ def summary(log, against, loss, top):
             if found:
                 lines.append(f'  {label} ({len(found)}): ' + ', '.join(
                     f'{r} {"/".join(f"{ratios[b][r]:.2f}" for b in shown)}' for _, r, shown in found[:top]) + (' ...' if len(found) > top else ''))
-    c = log['conditions']
-    only = f'only the rows changed since {c["since"]}, ' if c.get('since') else f'only the rows matching {c["filter"]}, ' if c.get('filter') else ''
-    lines.append(f'Comparison: {c["date"]}, rig {c["rig"]} {c["rig_blob"][:12]}, base {c["base"][:12]}, headers '
-                 + ' '.join(f'{n} {b[:12]}' for n, b in c['headers'].items()) + ', '
-                 + ', '.join(f'{k} {v}' for k, v in c['compilers'].items()) + f', CPU {c["cpu"]}, {c["passes"]} passes' + (f' and one more over {c["recheck"]} rows' if c.get('recheck') else '') + ', '
-                 f'{only}{len(data[(against, builds[0])])} rows, {over} losing over {loss:.0%}.')
-    return lines
+    return [*lines, comparison_line(log['conditions'], len(data[(against, builds[0])]), over, loss)]
 
 
 FRAME = re.compile(r'\s*\.(cfi_|file\b|loc\b|ident\b|section\b|text\b|data\b|bss\b|globl\b|weak\b|type\b|size\b|p2align\b|align\b|hidden\b|local\b)|# \d+ "|\s*$')  # directives and the line marker before and after an inline assembly statement
@@ -374,13 +386,17 @@ def differing(a, rig, compiler, tmp, refs=None):
         export(a.since, since)
     builder, found = Builder(cxx, tmp, failure=Failure), {}
 
+    label = lambda name, build: f'assembly {name} {compiler} {build}'
+    mb = {build: build_mb(a, builder, label('work', build), rig, compiler, build, 'assembly') for build in builds}
+    builder.keys.update({label('since', build): builder.keys[label('work', build)] for build in builds})
+
     def one(name, inc, build):
         out = tmp / f'{name}-{build}.s'
-        builder.compile_unit(f'assembly {name} {compiler} {build}', ['-std=gnu++20', *builds[build], '-S', f'-fmacro-prefix-map={inc}={CORE}', '-I', str(inc), '-I', str(ROOT / CORE),
-                                                                       '-I', str(Path(__file__).resolve().parent)], rig, out, a.timeout, a.build_mb)
+        builder.compile_unit(label(name, build), ['-std=gnu++20', *builds[build], '-S', f'-fmacro-prefix-map={inc}={CORE}', '-I', str(inc), '-I', str(ROOT / CORE),
+                                                                       '-I', str(Path(__file__).resolve().parent)], rig, out, a.timeout, mb[build])
         found[(name, build)] = symbols(out, refs.setdefault(build, {}) if refs is not None and name == 'work' else None)
         out.unlink()
-    builder.concurrently([(0 if builder.outside(a.build_mb) else a.build_mb, functools.partial(one, name, inc, build)) for build in builds for name, inc in (('since', since), ('work', ROOT / CORE))])
+    builder.concurrently([(0 if builder.outside(mb[build]) else mb[build], functools.partial(one, name, inc, build)) for build in builds for name, inc in (('since', since), ('work', ROOT / CORE))])
     differ, count = {}, {}
     for build in builds:
         old, new = found[('since', build)], found[('work', build)]
@@ -852,12 +868,18 @@ def run(a):
                 for name, inc, macros in sides:
                     binary = tmp / f'{name}-{k}-{build}'
                     binaries[(name, f'{compiler} {build}')] = binary
-                    jobs.append((binary.name, f'build {name} {compiler} {build}', ['-std=gnu++20', *flags, *macros, '-I', str(inc), '-I', str(ROOT / CORE),
-                                                                                   '-I', str(Path(__file__).resolve().parent)], [rig], binary, a.timeout, a.build_mb))
+                    label = f'build {name} {compiler} {build}'
+                    jobs.append((binary.name, label, ['-std=gnu++20', *flags, *macros, '-I', str(inc), '-I', str(ROOT / CORE),
+                                                                                   '-I', str(Path(__file__).resolve().parent)], [rig], binary, a.timeout, build_mb(a, builder, label, rig, compiler, build)))
             builder.build_all(jobs)
             for job in jobs:
                 ready(job[4])
             print(f'built {len(jobs)} binaries with {compiler} {versions[compiler]}', flush=True)
+        rel = lambda p: str(p.relative_to(ROOT)) if p.is_relative_to(ROOT) else str(p)
+        conditions = {'rig': rel(rig), 'rig_blob': git('hash-object', str(rig)).strip(), 'base': commit,
+                      'headers': {n: git('hash-object', str(ROOT / CORE / n)).strip() for n in closure(rig, ROOT / CORE)},
+                      'compilers': versions, 'cpu': cpu_model(), 'passes': passes, 'filter': a.filter, 'core': a.core,
+                      'sides': {n: [rel(d) if n != 'base' else a.base, m] for n, d, m in sides}, 'shuffle': seeds}
         filters, since = [a.filter], a.since
         if a.since:
             refs, rows, stray = {}, set(), []
@@ -867,17 +889,13 @@ def run(a):
                 found, loose = affected(roots(binaries[('work', f'{compilers[0]} {build}')], a.timeout), refs[build], [s for s, where in differ.items() if build in where])
                 rows, stray = rows | found, stray + [s for s in loose if s not in stray]
             print(f'since {a.since}: {len(differ)} symbols differ, {len(rows)} rows run their code' + (f'; every row counts, since no row reaches or follows {", ".join(plain(stray)[:5])}: the full gate runs' if stray else ''), flush=True)
-            if not rows:
+            if not rows:  # nothing to time: the line alone, which keeps the record of the gate before it current (gaps.py)
+                print(comparison_line({'date': datetime.date.today().isoformat(), **conditions, 'passes': 0, 'since': a.since}, 0, 0, a.loss))
                 return
             if stray:
                 since = None  # every row in one process per binary, as the full gate times them
             else:
                 filters = filters_of(rows)
-        rel = lambda p: str(p.relative_to(ROOT)) if p.is_relative_to(ROOT) else str(p)
-        conditions = {'rig': rel(rig), 'rig_blob': git('hash-object', str(rig)).strip(), 'base': commit,
-                      'headers': {n: git('hash-object', str(ROOT / CORE / n)).strip() for n in closure(rig, ROOT / CORE)},
-                      'compilers': versions, 'cpu': cpu_model(), 'passes': passes, 'filter': a.filter, 'core': a.core,
-                      'sides': {n: [rel(d) if n != 'base' else a.base, m] for n, d, m in sides}, 'shuffle': seeds}
         blobs = {n: {h: git('hash-object', str(d / h)).strip() for h in closure(rig, d)} for n, d, m in sides}
         progress = Progress(out.with_name(out.name + '.part'), json.loads(json.dumps([conditions, blobs, a.gate, a.recheck, a.against, filters, 'third pass: whole binaries'])))
         try:
@@ -992,7 +1010,7 @@ def options():
     m.add_argument('--top', type=int, default=40, help='differing functions listed per build')
     for p in (r, c, m):
         p.add_argument('--compilers', default=os.environ.get('CP_COMPARE_COMPILERS', COMPILERS), help=f'deciding compiler first (default {COMPILERS})')
-        p.add_argument('--build-mb', type=int, default=BUILD_MB, help=f'expected peak of one build in MB (default {BUILD_MB}, the modint rig): the memory gate admits each build by it')
+        p.add_argument('--build-mb', type=int, help=f'expected peak of one build of the rig in MB, by which the memory gate admits it (default: its recorded peak and a margin, else {BUILD_MB}, the modint rig\'s)')
         p.add_argument('--timeout', type=int, default=1800, help='seconds per build and per binary run')
     for p in (r, s, t):
         p.add_argument('--against', default='base', help='the side the others are divided by (default base)')
@@ -1014,7 +1032,7 @@ def variant():
 def own():
     """What an unrecorded run reserves: OWN_MB, or None (its cap) when its builds stay inside the cap (Builder.outside())."""
     a = options()
-    apart = a.build_mb >= HEAVY_MB and not fail_fast() and ' ' not in tempfile.gettempdir()
+    apart = (a.build_mb or BUILD_MB) >= HEAVY_MB and not fail_fast() and ' ' not in tempfile.gettempdir()
     return OWN_MB if apart else None
 
 
@@ -1034,7 +1052,7 @@ def main():
         else:
             print('\n'.join(summary(json.loads(a.log.read_text()), a.against, a.loss, a.top)))
     except Failure as error:
-        print(f'FAIL {error}')
+        print(f'FAIL {error}' + ('\nthe rig may have outgrown its recorded peak: give its size with --build-mb' if 'FAIL memory cap' in str(error) else ''))
         return 1
     return 0
 

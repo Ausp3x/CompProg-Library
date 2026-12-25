@@ -22,7 +22,7 @@ import tempfile
 import time
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import _00_memory_cap
-from _00_cpp_test_runner import Builder, coverage_run, cpu_runs, timed_run, x86, x86_only
+from _00_cpp_test_runner import Builder, covering, cpu_runs, sanitized_builds, timed_run, x86, x86_only
 
 _00_memory_cap.ensure()
 
@@ -107,12 +107,13 @@ def main() -> int:
     else:
         reason = "requested --scalar-only" if args.scalar_only else "CPU lacks AVX2/POPCNT" if x86(compiler) else "target is not x86-64"
         report("SKIP", f"AVX2/POPCNT execution: {reason}")
-    if args.mode != "quick" and not coverage_run():
+    if sanitized_builds(args.mode, compiler):
         sanitizer = ["-O1", "-g", "-D_GLIBCXX_ASSERTIONS", "-fno-omit-frame-pointer",
                      "-fsanitize=address,undefined", "-fno-sanitize-recover=all", "-no-pie"]
         variants.append(("sanitized-scalar", [*sanitizer, *scalar]))
         if accelerated:
             variants.append(("sanitized-avx2-popcnt", [*sanitizer, *vector]))
+    variants = covering(variants, __file__)
     scope = "counts-and-value-operators-only" if args.counts_only else "all-features"
     report("RUN", f"Bitset mode={args.mode} seed={args.seed} scope={scope}; independent byte-per-bit oracle")
     start = time.monotonic()

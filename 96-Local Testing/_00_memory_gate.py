@@ -32,6 +32,13 @@ it runs, every run but its own descendants waits. A nested run that breaks a wai
 exclusive waiter, which waits for busy runs itself. Code from before this rule in another checkout sees its entry (an
 extra key `excl`) as an ordinary reservation.
 
+A heavy compile (`held(..., build=True)`: Builder's, `--build`) carries the session that started it (session()). While a run of
+another session waits for memory, two of a session's compiles (BUILDS) keep their places, running or queued; the others stand
+back: they start behind every waiter that came meanwhile, and only a session that runs more compiles
+waits for them (user decision 2026-12-24). While a timed run waits, which starts only once every running tester has ended,
+the compiles of those testers know no limit; nor do those of a timed run itself, for whose end everyone waits. A tester that compiles in such
+scopes first reserves what its own scope needs until then and names its `whole` need, by which alone it passes an older waiter; it
+reserves the rest once its builds are done (`_00_memory_cap.runs()`).
 The user's hold on timed runs (user decision 2026-12-24): `python3 _00_memory_gate.py hold` lets no exclusive run of any session
 start until `release`, or until a logout or restart clears $XDG_RUNTIME_DIR; without an argument the command prints whether
 they are held, and all three print the timed runs running and waiting. A timed run already running ends as usual, runs inside
@@ -44,7 +51,7 @@ checkout takes it for stale and lets its ordinary runs pass; its timed runs do n
 
 Environment: CP_MEMORY_GATE (the reservations file, default $XDG_RUNTIME_DIR/cp-memory-gate.json; `0` turns the gate
 off), CP_MEMORY_GATE_RESERVE_MB (default 2048), CP_MEMORY_GATE_STATE (a file the first held() of a process writes `wait`
-to while queued and `run` after, so a caller's timeout can leave out the queue: 05-extraction.py testers), CP_RUN_STATS
+to while queued and `run` after, so a caller's timeout can leave out the queue: a compile of Builder), CP_RUN_STATS
 (the recorded peaks, default `.run-stats.json` in this folder of the main checkout, which every linked worktree shares
 (user decision 2026-11-26); tests point it at a temporary file).
 """
@@ -68,6 +75,7 @@ POLL = 1.0
 STALE = 30  # seconds after which a waiter that stopped polling (stopped, hung) no longer holds its place
 SMALL_MB = 1024  # a run needing at most this starts past older waiters while measured memory covers it (decide)
 SMALL_ROOM_MB = 2048  # the MB such runs of other lineages may hold at once, so that the waiters they pass lose a bounded amount
+BUILDS = 2  # heavy compiles a session keeps running or queued while a run of another session waits (decide)
 SWAP_MB = 4096  # free swap (at most the swap's size) below which the margin grows by what is missing (swap_short)
 LOCK_WAIT = 10.0  # seconds a lock's holder may do nothing before the run goes on without it: far above a locked section's time
 LOCK_POLL = 0.005
@@ -96,6 +104,11 @@ def store():
     if where == '0':
         return None
     return Path(where) if where else Path(os.environ.get('XDG_RUNTIME_DIR') or tempfile.gettempdir()) / 'cp-memory-gate.json'
+
+
+def session():
+    """Who runs this process, for BUILDS: its Claude Code session, else its checkout (a person's terminals, CI)."""
+    return os.environ.get('CLAUDE_CODE_SESSION_ID') or str(HERE.parent)
 
 
 def hold_file(path):
@@ -316,7 +329,13 @@ def decide(free, me, entries, grows, mine, above=lambda e: (), used=lambda e: 0,
     now, needs at most SMALL_MB, the small runs of other lineages already running leave it room within SMALL_ROOM_MB,
     and the oldest waiter does not fit now (one that does goes next), so that a short job never queues behind a chain of
     heavy ones for memory that is free (user decision 2026-12-02). As small runs may follow each other without end, the oldest
-    waiter that fits with RESERVE_MB alone starts, with a WARNING, once only small runs run beside it."""
+    waiter that fits with RESERVE_MB alone starts, with a WARNING, once only small runs run beside it. A tester that reserves the
+    memory of its runs later (`whole`) passes an older waiter only if its whole need fits now, and is small only by that need.
+
+    admit is None for a heavy compile that stands back: while a run of another session waits (one that stands back itself counts
+    only for a session that runs more compiles than that one's), BUILDS older or running compiles of its own session are enough, and it goes behind every waiter (wait()). While an exclusive run waits, a compile inside a
+    running reservation never stands back: that run starts only when the reservation ends. Nor does one inside a running
+    exclusive run, for whose end everyone waits."""
     now = me.get('beat', me['since']) if now is None else now
     keep = RESERVE_MB if keep is None else keep
     beat = lambda e: e.get('beat', e['since'])
@@ -338,6 +357,13 @@ def decide(free, me, entries, grows, mine, above=lambda e: (), used=lambda e: 0,
     fits = spare is None or spare >= me['need']
     ahead = [e for e in waiting if order(e) < order(me)]
     alone = [e for e in waiting if e.get('excl')]
+    whole = lambda e: max(e['need'], e.get('whole', 0))
+    builds = lambda by: sum(bool(e.get('build')) and e.get('by') == by for e in running)
+    if me.get('build') and not (inside and (alone or timed & set(mine))) and any(
+            e.get('by') != me.get('by') and not (e.get('back') and builds(me.get('by')) <= builds(e.get('by'))) for e in waiting):
+        ours = [e for e in [*running, *ahead] if e.get('build') and e.get('by') == me.get('by') and not e.get('back')]
+        if len(ours) >= BUILDS:
+            return None, f'{BUILDS} compiles of this session run or queue while another session waits'
     if any(e.get('excl') for e in others):
         return False, 'an exclusive (timed) run holds the machine'
     if me.get('excl'):  # runs whose exclusive descendant waits are idle until it ends; older exclusive runs go first
@@ -350,15 +376,15 @@ def decide(free, me, entries, grows, mine, above=lambda e: (), used=lambda e: 0,
     if not inside and any(order(w) < order(me) for w in alone):
         return False, 'an exclusive (timed) run waits ahead of it'
     first = min(ahead, key=order, default=None)
-    small = (me['need'] <= SMALL_MB and me['need'] + sum(e['need'] for e in others if e['need'] <= SMALL_MB) <= SMALL_ROOM_MB
+    small = (whole(me) <= SMALL_MB and whole(me) + sum(whole(e) for e in others if whole(e) <= SMALL_MB and not e.get('part')) <= SMALL_ROOM_MB
              and first and spare is not None and spare < first['need'])
-    if not inside and first and not (fits and spare is not None and (small or me.get('secs', 0) > 0 and now + me['secs'] <=
+    if not inside and first and not (fits and spare is not None and spare >= whole(me) and (small or me.get('secs', 0) > 0 and now + me['secs'] <=
                                      shadow(spare, first, [e for e in running if e['pid'] not in above(first)], grows, used, now))):
         return False, ''
     if fits:
         return True, ''
     short = f'{free} MB available, {me["need"]} MB needed and {keep} MB kept free'
-    if others and not ahead and spare + keep - RESERVE_MB >= me['need'] and all(e['need'] <= SMALL_MB for e in others):
+    if others and not ahead and spare + keep - RESERVE_MB >= me['need'] and all(whole(e) <= SMALL_MB for e in others):
         return True, f'{short}; only small runs hold it back, so it runs now with {RESERVE_MB} MB kept free'
     if not others:
         held = f'{len(running)} ancestor run(s) hold reservations' if running else 'no other gated run is running'
@@ -449,14 +475,32 @@ def mark(state, word):
             Path(state).write_text(word)
 
 
+def queued(pid):
+    """Whether pid or a process below it waits in the gate (05-extraction.py testers leaves that time out of a tester's limit)."""
+    path = store()
+    waiting = {e['pid'] for e in load(path) if e['state'] == 'wait'} if path else ()
+    if not waiting:
+        return False
+    parent = {c: p for p, cs in children().items() for c in cs}
+    return any(p == pid or pid in lineage(p, parent) for p in waiting)
+
+
 def look(path, me):
     """What a poll reads before it takes the lock, since the walk of /proc is most of its time: (MemAvailable, {pid: parent pid},
     {pid: MB its run holds} of the running reservations, margin()). A run admitted after it is missing from the third and
-    counts with its whole need."""
-    runs = {e['pid'] for e in load(path) if e['state'] == 'run' and e['pid'] != me['pid']}
+    counts with its whole need. A `part` (held()) runs in the scope its supervisor's reservation measures: it holds only what
+    that scope holds beyond the supervisor's need, so that the two together count each MB once."""
+    running = {e['pid']: e for e in load(path) if e['state'] == 'run' and e['pid'] != me['pid']}
+    runs = set(running)
     tree = children()
     parent = {c: p for p, cs in tree.items() for c in cs}
-    return available(), parent, {pid: usage(pid, tree, runs - {pid}) for pid in runs}, margin(parent, runs)
+    used = {pid: usage(pid, tree, runs - {pid}) for pid in runs}
+    for pid in runs:
+        if running[pid].get('part') and (above := lineage(pid, parent) & runs):
+            whole = max(above, key=lambda p: len(lineage(p, parent)))  # the nearest
+            used[pid] = max(0, used[whole] - running[whole]['need'])
+            used[whole] -= used[pid]
+    return available(), parent, used, margin(parent, runs)
 
 
 def wait(path, me, label, out, until=None, state=None):
@@ -476,6 +520,9 @@ def wait(path, me, label, out, until=None, state=None):
             admit, text = decide(free, me, entries, lambda e: max(0, e['need'] - used.get(e['pid'], 0)), mine,
                                  lambda e: lines[e['pid']], lambda e: used.get(e['pid'], 0), keep=keep, hold=hold_file(path).exists())
             me['state'] = 'run' if admit else 'wait'
+            me.pop('back', None)
+            if admit is None:  # behind every waiter, those of code from before this rule included
+                me['since'], me['back'] = me['beat'], True
             if admit:
                 me['admit'] = me['beat']
             if text == HOLD:
@@ -503,17 +550,20 @@ def wait(path, me, label, out, until=None, state=None):
 
 
 @contextlib.contextmanager
-def held(need, label, out=sys.stderr, until=None, secs=0, exclusive=False):
+def held(need, label, out=sys.stderr, until=None, secs=0, exclusive=False, build=False, whole=0, part=False):
     """Wait for admission of a run needing need MB and expected to take secs seconds (0: unknown), hold its reservation
     while the block runs, then release it; an ordinary need of 0 or less, or the gate turned off, passes at once. With
-    exclusive (a timed run) it also waits until it can run alone (decide()), whatever its need. Yields whether it was
+    exclusive (a timed run) it also waits until it can run alone (decide()), whatever its need. build marks a heavy compile, which
+    may stand back for other sessions, whole the MB a run will need once its builds are done, when more than need, and part a
+    reservation inside the scope of the one above it, which it extends (_00_memory_cap.runs(), look()). Yields whether it was
     admitted: False only when the time.monotonic() deadline until passed in the queue, and the caller then skips its run."""
     path, state = store(), os.environ.pop('CP_MEMORY_GATE_STATE', None)
     if path is None or (need <= 0 and not exclusive):
         yield True
         return
     me = {'pid': os.getpid(), 'start': (stat(os.getpid()) or (0, 0))[1], 'need': max(0, int(need)), 'label': label, 'state': 'wait',
-          'since': time.monotonic(), 'secs': secs, **({'excl': True} if exclusive else {})}
+          'since': time.monotonic(), 'secs': secs, 'by': session(), **({'excl': True} if exclusive else {}), **({'build': True} if build else {}),
+          **({'whole': int(whole)} if whole > need else {}), **({'part': True} if part else {})}
     patience = limit = None
     try:
         try:

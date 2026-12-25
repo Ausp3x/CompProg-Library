@@ -74,6 +74,23 @@ def users(root, headers):
     return {t for p in reach if p.startswith(TESTS) and re.match(r'_?\d+[-_]', Path(p).name) and (t := tester(p))} | generating(root, reach)
 
 
+def edited(root, changed):
+    """The testers a changed file belongs to: a tester itself, one with the number of a changed C++ file beside it (benchmarks
+    and comparison rigs apart), and one that names a changed module of its own folder (`_07_modint_test_runner.py`)."""
+    out = set()
+    for p in map(Path, changed):
+        if not str(p).startswith(TESTS):
+            continue
+        beside = [t for t in (root / p).parent.glob('*_tester.py')]
+        if p.name.endswith('_tester.py'):
+            out |= {p for t in beside if t.name == p.name}
+        elif p.suffix in ('.hpp', '.cpp', '.h') and not re.search(r'_(benchmark|compare)$', p.stem) and (number := re.match(r'\d+-', p.name)):
+            out |= {t.relative_to(root) for t in beside if t.name.startswith(number[0])}
+        elif p.suffix == '.py' and MODULE.fullmatch(p.stem):
+            out |= {t.relative_to(root) for t in beside if p.stem in MODULE.findall(t.read_text(errors='replace'))}
+    return set(map(str, out))
+
+
 def watched(root, plan_, targets):
     """The paths from the root of every file the stages build or read (docstring), for the hash check: files git tracks or
     would track, so the interpreter and the logs a benchmark writes beside its tester are not watched."""

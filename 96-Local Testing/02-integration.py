@@ -28,6 +28,8 @@ def options():
     """The command line: --sanitizers and --jobs."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--sanitizers', action='store_true')
+    parser.add_argument('--sanitized-by', default=[], type=lambda text: text.split(','), metavar='NN,...',
+                        help='with --sanitizers: numbers of the 01-Core testers run in full mode beside this run, whose fixtures they sanitize')
     parser.add_argument('-j', '--jobs', type=int, default=os.cpu_count() or 1, help='parallel builds (default: logical CPUs; 1 is sequential)')
     args = parser.parse_args()
     if args.jobs < 1: parser.error('--jobs must be positive')
@@ -37,7 +39,7 @@ def options():
 def variant():
     """What the run's peak depends on, for its .run-stats.json key: --jobs, --sanitizers and the compiler."""
     a = options()
-    return f"--jobs {a.jobs}{' --sanitizers' if a.sanitizers else ''} {' '.join(compiler_command())}"
+    return f"--jobs {a.jobs}{' --sanitizers' if a.sanitizers else ''}{' --sanitized-by ' + ','.join(a.sanitized_by) if a.sanitized_by else ''} {' '.join(compiler_command())}"
 
 
 _00_memory_cap.ensure(mb=8192, variant=variant)
@@ -55,6 +57,8 @@ WINDOWS_FLAGS = ['-static', '-Wl,--stack=268435456', '-Wa,-mbig-obj']  # Codefor
 SANITIZED = {'07-modint64_cases.cpp': 6912, '07-montmodint64_cases.cpp': 4736, '07-modint32_cases.cpp': 3968, '19-poly_tester.cpp': 3072,
              '20-polymini_tester.cpp': 2816, '08-modintmini_tester.cpp': 2624, '07-dynmodint64_cases.cpp': 1792,
              '02-debug_tester.cpp': 1792}
+# Fixtures --sanitized-by never leaves out: 09-infint_tester.py sanitizes with INFINT_SCRATCH_HEAP, so only the build here sanitizes the arena.
+SANITIZED_HERE = {'09-infint_tester.cpp'}
 WINDOWS = {'07-modint64_cases.cpp': 3456, '07-montmodint64_cases.cpp': 2304, '07-modint32_cases.cpp': 2048, '19-poly_tester.cpp': 1920}
 SCRATCH = Path.home() / '.cache/cp-integration'  # on disk: in a RAM-backed /tmp the objects and GCC's temporary assembly count against the cap
 # The static 07-modint fixtures, which build inverse tables at compile time: their compiles have 1800 s, sanitized and Windows (uncached
@@ -235,7 +239,12 @@ def main():
                                limit=1800 if source.name in STATIC_MODINT else 600, tools=(cached(mingw), mingw))
                 tasks.append((WINDOWS.get(source.name, HEAVY), *built[1:]))
         if args.sanitizers:
+            elsewhere = [s.name for s in core_sources() if s.name[:2] in args.sanitized_by and s.name not in SANITIZED_HERE]
+            if elsewhere:
+                print(f'NOTE sanitized by their own testers, not here: {", ".join(elsewhere)}')
             for source in core_sources():
+                if source.name in elsewhere:
+                    continue
                 output=build/source.stem
                 second=source.with_name(source.stem+'_tu.cpp')
                 units=[source]+([second] if second.is_file() else [])

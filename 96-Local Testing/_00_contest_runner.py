@@ -12,7 +12,7 @@ import sys
 import tempfile
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _00_memory_cap
-from _00_cpp_test_runner import Builder, coverage_run, _clock, compiler_command, cpu_runs, scaled, timed_run, timing
+from _00_cpp_test_runner import Builder, _clock, compiler_command, covering, cpu_runs, sanitized_builds, scaled, timed_run, timing
 
 _00_memory_cap.ensure()
 
@@ -76,7 +76,7 @@ def main(stem, invalid, oracle=None, extra=(), timeout=720, checked='-D_GLIBCXX_
     compiler = compiler_command()
     limit = scaled(timeout)
     variants = [('optimized', ['-O2', '-DNDEBUG']), ('checked', ['-O0' if args.mode == 'quick' else '-O1', '-g', checked])]
-    if (args.mode != 'quick' or 'ASan-UBSan' in args.configuration) and not coverage_run():
+    if 'ASan-UBSan' in args.configuration or sanitized_builds(args.mode, compiler):
         variants.append(('ASan-UBSan', ['-O1', '-g', '-D_GLIBCXX_ASSERTIONS',
                          '-fsanitize=address,undefined', '-fno-sanitize-recover=all',
                          '-fno-omit-frame-pointer', '-fno-pie', '-no-pie']))
@@ -85,6 +85,7 @@ def main(stem, invalid, oracle=None, extra=(), timeout=720, checked='-D_GLIBCXX_
             variants.append(('native', ['-O2', '-DNDEBUG', '-march=native']))
         else:
             print(f'SKIP {stem} native: the CPU or target lacks FMA', flush=True)
+    variants = covering(variants, sys.modules['__main__'].__file__)
     if args.configuration != ['all']:
         variants = [(label, flags) for label, flags in variants if label in args.configuration]
     env = dict(os.environ, ASAN_OPTIONS='detect_leaks=1:halt_on_error=1',

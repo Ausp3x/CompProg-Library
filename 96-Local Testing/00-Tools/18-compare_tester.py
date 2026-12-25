@@ -31,6 +31,7 @@ the gate's native build is a judged build, so a row slower only there is `losing
 run builds every side in the three flag sets, writes the log, prints the summary; show prints it again; a slowed side
 loses; --only, --filter; --gate adds the native build, takes two passes by default and records its rechecked rows; a
 missing compiler fails with the tool's name -> test_e2e, test_e2e_missing_tool;
+a build reserves --build-mb, else its recorded peak with a margin (at least HEAVY_MB), else BUILD_MB, and names the key it records under -> test_build_mb;
 the passes alone hold the memory gate's exclusive reservation (need 0, `<rig> counters`), the builds none -> test_exclusive_passes;
 a symbol's digest ignores label numbers, alignment, section and unwind directives, the line marker of an inline assembly statement and the line an assertion passes, and
 changes with an instruction, a jump target, a referenced constant's content, an object's data or a common block's size;
@@ -48,7 +49,7 @@ related to none; the function at each row's --where offset from the symbol table
 triage: families of operation and class of type with their spans, the layout build left out, --top, the rows new, gone
 and grown against --previous, the Mixed rows means under --headline, the command line -> test_triage;
 run --gate --since times the rows that run differing code and no other, says so in its Comparison line, writes no log
-when nothing differs, and is refused with --filter, with --only without work and without --gate -> test_e2e_since;
+and only a Comparison line of 0 rows when nothing differs, and is refused with --filter, with --only without work and without --gate -> test_e2e_since;
 a gate builds scalar, ISA and native, no layout build -> test_e2e.
 the gate's third pass runs whole every binary of a build with a row over the bound, and the log keeps every cycle count a row
 read, one a pass -> test_measure, test_recheck, test_e2e;
@@ -297,6 +298,21 @@ class Compare(unittest.TestCase):
         self.assertEqual(lines[6], '  layout (2): T|f 1.00/1.10, T|e 1.10/1.00', 'the scalar build and its shuffled link disagree')
         self.assertEqual([CMP.judged(b) for b in ('g scalar', 'g isa shuffle3', 'g layout', 'g native')], [True, False, False, True])
 
+    def test_build_mb(self):
+        """A rig's build reserves its own recorded peak, not the modint rig's (follow-up on SUP48, 2026-12-24)."""
+        rig, stats = ROOT / '96-Local Testing/01-Core/08-modintmini_compare.cpp', self.tmp / 'stats.json'
+        builder, a = argparse.Namespace(keys={}), argparse.Namespace(build_mb=None)
+        key = 'build 96-Local Testing/01-Core/08-modintmini_compare.cpp g++-15 isa'
+        stats.write_text(json.dumps({key: [2000, 9.0], key.replace('isa', 'scalar'): [400, 3.0], 'assembly /x/r.cpp g++ isa': [9000, 1.0]}))
+        size = lambda build, rig=rig, cxx='g++-15', kind='build': CMP.build_mb(a, builder, f'label {build}', rig, cxx, build, kind)
+        with unittest.mock.patch.object(CMP._00_memory_gate, 'STATS', stats):
+            self.assertEqual((size('isa'), size('isa shuffle2'), size('scalar'), size('native')), (2264, 2264, CMP.HEAVY_MB, CMP.BUILD_MB),
+                             'recorded, a shuffled link of it, too small to leave the cap, not recorded')
+            self.assertEqual(size('isa', Path('/x/r.cpp'), 'g++', 'assembly'), 9964, 'a peak above BUILD_MB counts whole')
+            self.assertEqual((builder.keys['label isa shuffle2'], builder.keys['label isa']), (key, 'assembly /x/r.cpp g++ isa'))
+            a.build_mb = 1500
+            self.assertEqual(size('isa'), 1500, 'given')
+
     def test_builds_of(self):
         self.assertEqual(CMP.builds_of(False), CMP.FLAGS)
         self.assertEqual(list(CMP.builds_of(True)), ['scalar', 'isa', 'native'])
@@ -469,7 +485,7 @@ class Compare(unittest.TestCase):
         """The tool on a gate file of its own: its exclusive passes would otherwise wait for every other gated run of the
         machine, and this tester's reservation already covers its builds."""
         return subprocess.run([sys.executable, str(TOOL), *args], capture_output=True, text=True, timeout=900,
-                              env=dict(os.environ, CP_MEMORY_GATE=str(self.tmp / 'gate.json')))
+                              env=dict(os.environ, CP_MEMORY_GATE=str(self.tmp / 'gate.json'), CP_RUN_STATS=str(self.tmp / 'stats.json')))
 
     def test_exclusive_passes(self):
         """The passes, and only they, hold the gate's exclusive reservation (user decision 2026-11-26)."""
@@ -753,6 +769,10 @@ class Compare(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn('0 symbols differ, 0 rows run their code\n', r.stdout)
         self.assertFalse(out.exists(), 'nothing to time: no log')
+        self.assertEqual(sum(x.startswith('Comparison: ') and f', 0 passes, only the rows changed since {ROOT / "01-Core"}, 0 rows, 0 losing over 3%.' in x for x in r.stdout.splitlines()), 1)
+        kept = json.loads((self.tmp / 'stats.json').read_text()) if (self.tmp / 'stats.json').is_file() else {}
+        if CMP._00_memory_cap.available():
+            self.assertTrue(any(k.startswith(f'build {rig} ') for k in kept), f'the builds record their peaks: {sorted(kept)}')
         (since / '01-template.hpp').write_text((ROOT / '01-Core/01-template.hpp').read_text() + '#define BIAS 2\n')
         r = self.run_tool('run', str(rig), '--compilers', cxx, '--gate', '--since', str(since), '--build-mb', '1500', '--core', '0', '--out', str(out))
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)

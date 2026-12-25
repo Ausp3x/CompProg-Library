@@ -25,10 +25,15 @@ uncapped invocation becomes a small supervisor:
    the pre-flight's and the main scope's, which the scope's first process writes to CP_MEMORY_PEAK) and seconds in
    ``.run-stats.json``, unless 01-run.py started it (CP_RUN_STATS_OWNER), which records its own runs, or the main scope
    wrote no peak (a run that took results from _00_cpp_test_runner.py's result cache).
+7. A tester whose heavy compiles run in scopes of their own (``Builder.build_all``) reserves only the memory its own scope
+   needs until they are done, recorded under its key and ``builds``, and the rest of its need when its runs start (runs();
+   user decision 2026-12-24), so that it holds none for runs whose compiles still queue. Without that record it reserves BUILDS_MB.
 
-Ad-hoc probes and benchmarks: ``python3 _00_memory_cap.py [--mb N] [--need N] [--alone] [--quiet] [--time S] -- <command> [args...]``.
+Ad-hoc probes and benchmarks: ``python3 _00_memory_cap.py [--mb N] [--need N] [--key NAME] [--alone] [--build] [--quiet] [--time S] -- <command> [args...]``.
 ``--quiet`` prints nothing of its own unless the cap killed something, so a compiler run through it keeps its output
 (``_00_cpp_test_runner.Builder`` runs a heavy compile this way, outside its tester's cap, with ``--time 0``, its caller timing it).
+``--build`` marks a heavy compile, of which a session keeps two running or queued while another session waits (_00_memory_gate.py).
+``--key`` names the `.run-stats.json` record a passing run adds its peak and seconds to (06-compare.py: a rig's builds).
 A command none of whose words names a tester, a benchmark driver or another entry point (ENTRY_SUFFIXES, ENTRY_NAMES), such as
 a scratch binary, runs under a time limit of ``--time`` seconds (default TIME_LIMIT; 0 none, 05-testing.md, Memory Safety):
 past it the command and every process it started are killed, a FAIL line names the limit and the exit status is 124, as
@@ -40,7 +45,8 @@ main cap and records its peak under a key of its own, reserving half the cap bef
 CP_MEMORY_SUPERVISOR (the supervisor's pid) marks the scope's first process until lead() takes it, CP_MEMORY_OOM_ADJ the
 oom_score_adj the outermost reporter had, CP_MEMORY_NEED the MB the run was to reserve (_00_memory_gate.loose() reads
 it when no reservation covers the scope), CP_MEMORY_REPORTED a reporter around the entry point (without it, as in a scope
-capped() makes alone, ensure() reports at exit), CP_MEMORY_PEAK the file the reporter writes the peak to unless the entry
+capped() makes alone, ensure() reports at exit), CP_MEMORY_BUILDS and CP_MEMORY_RUNS the record of a tester's need while it
+compiles and the MB its runs add with the time they are expected to end (ensure() takes both from the environment), CP_MEMORY_PEAK the file the reporter writes the peak to unless the entry
 point marked it unrecorded() (ensure() takes it from the environment).
 Without a systemd user manager the run continues uncapped and says so.
 """
@@ -65,8 +71,10 @@ MAIN_MB = int(os.environ.get('CP_TEST_MEMORY_MB', '4096'))
 PREFLIGHT_MB = int(os.environ.get('CP_TEST_PREFLIGHT_MB', '2048'))
 ENTRY_SUFFIXES = ('_tester.py', '_benchmark.py')
 ENTRY_NAMES = ('02-integration.py', '06-compare.py')  # entry points without a tester or benchmark suffix
+BUILDS_MB = 2048  # what a tester without a record of its need while it compiles reserves for it: 112 to 1,293 MB measured on 2026-12-24
 TIME_LIMIT = 600  # seconds of a command line run that names no entry point (--time; user decision 2026-11-29)
 _available = None
+BUILDS = None  # (the .run-stats.json key of the need while compiling, '' in the pre-flight, the MB runs() still has to reserve, when they should end), until runs()
 PEAK_FILE = None  # where report() writes the scope's peak for its supervisor (CP_MEMORY_PEAK), or unrecorded() 'none'
 
 
@@ -174,6 +182,22 @@ def unrecorded():
     PEAK_FILE = None
 
 
+def runs(light=0):
+    """Called by a tester whose heavy compiles are done and whose runs start (Builder.concurrently): record what its scope needed until
+    now, at least the ``light`` MB its compiles inside the cap declared, and reserve the rest of its need until it ends."""
+    global BUILDS
+    if BUILDS is None:
+        return
+    (key, more, end), BUILDS = BUILDS, None
+    if key and (stats := cgroup_stats()):
+        with contextlib.suppress(OSError):
+            _00_memory_gate.remember({key: [max(stats[0] >> 20, light, 1), 0]})
+    if more:
+        reservation = _00_memory_gate.held(more, f'{Path(sys.argv[0]).name} runs', secs=max(1, end - time.monotonic()) if end else 0, part=True)
+        reservation.__enter__()
+        atexit.register(reservation.__exit__, None, None, None)
+
+
 def report():
     """The scope's MEMORY line and, unless the entry point marked it unrecorded(), its peak in PEAK_FILE."""
     stats = cgroup_stats()
@@ -220,12 +244,22 @@ def mode_of(argv, honours_env):
     return ('full', 'env') if honours_env else (None, 'env')
 
 
-def honours_mode_env(main):
-    """True when the entry point or a shared runner it imports reads CP_TEST_MODE."""
+def texts(main):
+    """[(file name, text)] of the entry point and of the shared runners it imports."""
     text = main.read_text()
     runners = re.findall(r'^from (_\w*runner\w*) import', text, re.M)
-    return 'CP_TEST_MODE' in text or any('CP_TEST_MODE' in (d / (r + '.py')).read_text()
-                                          for r in runners for d in (main.parent, main.parent.parent) if (d / (r + '.py')).is_file())
+    return [(main.name, text), *((p.name, p.read_text()) for r in runners for d in (main.parent, main.parent.parent) if (p := d / (r + '.py')).is_file())]
+
+
+def honours_mode_env(main):
+    """True when the entry point or a shared runner it imports reads CP_TEST_MODE."""
+    return any('CP_TEST_MODE' in text for _, text in texts(main))
+
+
+def builds_first(main):
+    """True for a tester of a library folder that makes its builds at once (Builder.build_all) and then runs them (concurrently)."""
+    return main.name.endswith('_tester.py') and bool(re.match(r'0[1-7]-', main.parent.name)) and any(
+        'build_all(' in text and 'concurrently(' in text for name, text in texts(main) if name != '_00_cpp_test_runner.py')
 
 
 def sigkill_note(code, peak='MEMORY unknown'):
@@ -327,22 +361,27 @@ def entry(command):
     return any(Path(a).name.endswith(ENTRY_SUFFIXES) or Path(a).name in ENTRY_NAMES for a in command)
 
 
-def supervise(command, mode=None, source='env', label=None, need=None, key=None, alone=False, quiet=False, limit=0):
+def supervise(command, mode=None, source='env', label=None, need=None, key=None, alone=False, quiet=False, limit=0, build=False, builds=None):
     """Run command under the pre-flight (when mode is full/stress) and main caps and a time limit of limit seconds (0: none), once the memory gate admits need MB
     (default: the main cap; _00_memory_gate.py), alone when `alone` (an exclusive reservation); return its exit status. With key (its .run-stats.json key) a passing run
     adds its peak and seconds to its record (_00_memory_gate.remember()), unless 01-run.py started it (CP_RUN_STATS_OWNER), which
-    records its own runs. quiet keeps the gate's WAIT and ADMIT lines and the scope's MEMORY line unprinted."""
+    records its own runs. quiet keeps the gate's WAIT and ADMIT lines and the scope's MEMORY line unprinted. build marks a heavy compile; builds, the
+    key of a tester's need while it compiles, makes it reserve that first (BUILDS_MB unrecorded) and the rest when its runs start (runs())."""
     label = label or Path(command[1] if len(command) > 1 else command[0]).name
     secs = _00_memory_gate.stats(key)[1]  # read before 01-run.py's mark drops the key, so its suites backfill too
     key = None if os.environ.pop('CP_RUN_STATS_OWNER', None) else key  # popped: entries this run starts record themselves
     peaks = [] if key else None
+    need = MAIN_MB if need is None else need
+    builds = builds if available() else None  # without scopes its runs could not reserve the rest
+    peak = _00_memory_gate.stats(builds)[0]
+    first = need if not builds else _00_memory_gate.need_of(peak, need) if peak else min(BUILDS_MB, need)
     with contextlib.ExitStack() as stack:
         out = stack.enter_context(open(os.devnull, 'w')) if quiet else sys.stderr
-        stack.enter_context(_00_memory_gate.held(MAIN_MB if need is None else need, label, out=out, secs=secs, exclusive=alone))
+        stack.enter_context(_00_memory_gate.held(first, label, out=out, secs=secs, exclusive=alone, build=build, whole=need))
         start = time.monotonic()
-        os.environ['CP_MEMORY_NEED'] = str(MAIN_MB if need is None else need)  # read from the scope when no reservation covers it (_00_memory_gate.loose())
+        os.environ['CP_MEMORY_NEED'] = str(need)  # read from the scope when no reservation covers it (_00_memory_gate.loose())
         try:
-            code = capped_run(command, mode, source, label, peaks, limit)
+            code = capped_run(command, mode, source, label, peaks, limit, (builds, need - first, secs and start + secs) if builds else None)
         finally:
             del os.environ['CP_MEMORY_NEED']
         seconds = round(time.monotonic() - start, 1)
@@ -354,11 +393,13 @@ def supervise(command, mode=None, source='env', label=None, need=None, key=None,
     return code
 
 
-def capped_run(command, mode, source, label, peaks=None, limit=0):
+def capped_run(command, mode, source, label, peaks=None, limit=0, builds=None):
     """The capped run of supervise(), each scope's command run by a reporter(); peaks, when a list, gets the pre-flight's and
-    the main scope's peaks in MB."""
+    the main scope's peaks in MB; builds is the key and the MB each scope's runs() records and
+    reserves, and when the run is expected to end (0: unknown)."""
     signal.signal(signal.SIGINT, lambda *_: None)  # the child's group gets the signal too: wait for its own cleanup
-    base, scope = dict(os.environ), available()
+    base, scope = {k: v for k, v in os.environ.items() if k not in ('CP_MEMORY_BUILDS', 'CP_MEMORY_RUNS')}, available()
+    later = lambda cap, key: dict(CP_MEMORY_BUILDS=key, CP_MEMORY_RUNS=f'{min(builds[1], cap)} {builds[2]}') if builds and scope else {}
     if not scope:
         print(f'WARNING {label}: no systemd user scope; running WITHOUT a memory cap', file=sys.stderr, flush=True)
     mark = lambda mb: str(mb) if scope else 'none'
@@ -366,7 +407,7 @@ def capped_run(command, mode, source, label, peaks=None, limit=0):
         base['CP_MEMORY_SUPERVISOR'] = str(os.getpid())
     bound = dict(preexec_fn=parent_death(signal.SIGUSR2)) if scope else {}
     if mode in ('full', 'stress') and os.environ.get('CP_TEST_PREFLIGHT', '1') != '0':
-        quick, env = list(command), dict(base, CP_MEMORY_CAPPED=mark(PREFLIGHT_MB), CP_TEST_MODE='quick')
+        quick, env = list(command), dict(base, CP_MEMORY_CAPPED=mark(PREFLIGHT_MB), CP_TEST_MODE='quick', **later(PREFLIGHT_MB, ''))  # its smaller need is not recorded
         if source == 'argv':
             quick = ['quick' if i and is_mode_flag(command[i - 1]) and '=' not in command[i - 1]
                      else command[i].split('=', 1)[0] + '=quick' if is_mode_flag(a) and '=' in a else a
@@ -386,7 +427,7 @@ def capped_run(command, mode, source, label, peaks=None, limit=0):
         timings = [l if l.startswith('TIMING ') else 'OVERHALF pre-flight quick ' + l.removeprefix('OVERHALF ')  # for 01-run.py's NOTEs
                    for l in result.stdout.splitlines() if l.startswith(('TIMING ', 'OVERHALF '))]
         print('\n'.join([f'PREFLIGHT {label}: quick passed, {peak}', *timings]), flush=True)
-    env = dict(base, CP_MEMORY_CAPPED=mark(MAIN_MB))
+    env = dict(base, CP_MEMORY_CAPPED=mark(MAIN_MB), **later(MAIN_MB, builds and builds[0]))
     if scope and peaks is not None:
         fd, env['CP_MEMORY_PEAK'] = tempfile.mkstemp(prefix='cp-peak-')
         os.close(fd)
@@ -415,11 +456,13 @@ def ensure(force=False, mb=None, need=None, variant=None, own=None):
     under its key followed by them too. ``own`` is what an unrecorded run reserves instead of its cap when its heavy builds
     run in scopes and reservations of their own (Builder.outside()), so that they do not count twice.
     """
-    global MAIN_MB, PEAK_FILE
+    global MAIN_MB, PEAK_FILE, BUILDS
     if mb and 'CP_TEST_MEMORY_MB' not in os.environ:
         MAIN_MB = mb
     if os.environ.get('CP_MEMORY_CAPPED'):  # inside the cap
         PEAK_FILE = os.environ.pop('CP_MEMORY_PEAK', None) or PEAK_FILE  # for unrecorded(); processes this one starts do not see it
+        later, rest = os.environ.pop('CP_MEMORY_BUILDS', None), os.environ.pop('CP_MEMORY_RUNS', '')
+        BUILDS = BUILDS if later is None else (later, *map(float, rest.split()))
         if not os.environ.pop('CP_MEMORY_REPORTED', None) and os.environ['CP_MEMORY_CAPPED'] != 'none':
             skip_core_dumps()  # a scope capped() made without a reporter (merge_pr.py's sandbox): this process reports
             atexit.unregister(report)
@@ -443,20 +486,23 @@ def ensure(force=False, mb=None, need=None, variant=None, own=None):
     key = _00_memory_gate.key(mode, main, v) if recorded else None
     need = need if need is not None else _00_memory_gate.recorded(mode, main, MAIN_MB, v, own if own and available() else None) if key else MAIN_MB  # a record only under a key it writes
     raise SystemExit(supervise([sys.executable, str(main), *sys.argv[1:]], mode, source, main.name, need, key,
-                               main.name.endswith('_benchmark.py')))
+                               main.name.endswith('_benchmark.py'), builds=f'{key} builds' if key and builds_first(main) else None))
 
 
 if __name__ == '__main__':
     args = sys.argv[1:]
-    usage = 'usage: _00_memory_cap.py [--mb N] [--need N] [--alone] [--quiet] [--time S] -- <command> [args...]'
-    need, alone, quiet, limit = None, False, False, None
-    while args and (args[0] in ('--alone', '--quiet') or args[0].split('=', 1)[0] in ('--mb', '--need', '--time')):
-        if args[0] in ('--alone', '--quiet'):
-            alone, quiet, args = alone or args[0] == '--alone', quiet or args[0] == '--quiet', args[1:]
+    usage = 'usage: _00_memory_cap.py [--mb N] [--need N] [--key NAME] [--alone] [--build] [--quiet] [--time S] -- <command> [args...]'
+    need, limit, key, on = None, None, None, set()
+    while args and (args[0] in ('--alone', '--build', '--quiet') or args[0].split('=', 1)[0] in ('--mb', '--need', '--time', '--key')):
+        if args[0] in ('--alone', '--build', '--quiet'):
+            on.add(args.pop(0))
             continue
         flag, (value, args) = args[0].split('=', 1)[0], (args[0].split('=', 1)[1], args[1:]) if '=' in args[0] else ((args[1:2] or [''])[0], args[2:])
+        if flag == '--key' and value:  # the .run-stats.json key a passing run records its peak under
+            key = value
+            continue
         if not value.isdigit() or (flag == '--mb' and int(value) < 16):
-            raise SystemExit(usage + '\n--mb needs an integer of at least 16, --need and --time a nonnegative integer')
+            raise SystemExit(usage + '\n--mb needs an integer of at least 16, --need and --time a nonnegative integer, --key a name')
         if flag == '--mb':
             MAIN_MB = int(value)
         elif flag == '--time':
@@ -469,7 +515,7 @@ if __name__ == '__main__':
         raise SystemExit(usage)
     os.environ.pop('CP_MEMORY_CAPPED', None)
     os.environ.pop('CP_MEMORY_QUIET', None)
-    if quiet:
+    if '--quiet' in on:
         os.environ['CP_MEMORY_QUIET'] = '1'
     limit = (0 if entry(args) else TIME_LIMIT) if limit is None else limit
-    raise SystemExit(supervise(args, None, 'env', Path(args[0]).name, need, alone=alone, quiet=quiet, limit=limit))
+    raise SystemExit(supervise(args, None, 'env', Path(args[0]).name, need, key, alone='--alone' in on, quiet='--quiet' in on, limit=limit, build='--build' in on))

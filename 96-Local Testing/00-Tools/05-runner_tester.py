@@ -9,7 +9,7 @@ discovers only the fake suites and keeps its .run-stats.json there.
 Every test queues in its own gate file (CP_MEMORY_GATE in its fixture, reserve 0), never the machine's.
 quick: output identity at -j 1 and -j 4, first-failure status, rerun alone, the jobs bound, parallel() budget and rerun,
 forwarding() handler restore, gate decide(), need_of()/recorded() and held(), --filter implying --no-integration, the
-coverage scaling of a heavy compile's gate and its untimed launcher (test_gated_coverage), _result_key() with reads, and the
+coverage scaling of a heavy compile's gate, its untimed launcher and the key it records its peak under (test_gated_coverage), _result_key() with reads, and the
 contest runner's state()/reads() (clock, random_device and file reads in the include closure; fixture hashes), and sigkill_note()'s three wordings.
 full: every test, including a later task stopped after its result restarting without a NOTE, signals, a SIGKILL of the runner alone
 ending its suites and the integration stage (test_runner_killed), a signal landing as that stage starts
@@ -54,6 +54,11 @@ scope, SKIP without one), and 01-run.py merging its records beside another write
 The margin (2026-12-22): swap_short() and loose() on fake /proc and cgroup files, both added in the shared file only; simulated
 sessions side by side (test_gate_sessions); /proc read outside the lock; a slow but working lock holder waited for; the need
 an unrecorded comparison reserves for itself (test_gate_variant_keys).
+The queue limit (2026-12-24): of a session's heavy compiles two keep their places while a run of another session waits, the others stand
+back behind every waiter (test_gate_builds_decide, and two real ones in test_gate_builds_stand_back); a tester reserves its need while
+it compiles first, passes an older waiter only by its whole need, and reserves the rest when its runs start (test_gate_whole_decide,
+test_gate_runs_later, which testers in test_gate_builds_first, and a real tester run twice in test_gate_runs_later_e2e); both
+reservations of a tester count its scope once (test_gate_runs_count_once), and a limit leaves out what waits below it (test_gate_queued).
 Exclusive runs (full and quick; user decision 2026-11-26): decide() for an exclusive entry (it waits for running runs
 other than its ancestors and those idle below a waiting exclusive run, passes older ordinary waiters, never older
 exclusive ones unless it runs inside a running exclusive run; a stale one holds no place; its WARNING when memory is short) and for others beside it (a running one
@@ -105,8 +110,9 @@ MODE, SEED, ROUNDS = 'full', 42, 6
 QUICK = {'test_order_identity', 'test_first_failure_status', 'test_retry_alone', 'test_jobs_bound',
          'test_parallel_budget', 'test_parallel_rerun_alone', 'test_forwarding_restores_handlers', 'test_gate_decide',
          'test_gate_need_and_recorded', 'test_gate_held', 'test_gate_nested_decide', 'test_gate_small_decide', 'test_gate_backfill', 'test_gate_stats_keys', 'test_gate_exclusive',
-         'test_gate_hold_decide', 'test_gate_hold_queue', 'test_gate_hold_lock',
-         'test_filter_skips_integration', 'test_gated_coverage', 'test_result_key_reads', 'test_contest_cache_state', 'test_sigkill_note'}
+         'test_gate_hold_decide', 'test_gate_hold_queue', 'test_gate_hold_lock', 'test_gate_builds_decide', 'test_gate_whole_decide', 'test_gate_runs_later',
+         'test_gate_runs_count_once', 'test_gate_queued',
+         'test_filter_skips_integration', 'test_gated_coverage', 'test_result_key_reads', 'test_contest_cache_state', 'test_sigkill_note', 'test_builds_by_run', 'test_build_units_at_once'}
 SUITE = r'''import json, os, signal, sys, time
 d, env = os.environ['RT_DIR'], os.environ
 if P.get('deaf'): signal.signal(signal.SIGINT, signal.SIG_IGN)
@@ -819,6 +825,16 @@ class Integration(Base):
                 run('-j', '1')
             self.assertIn(f'Required workspace snapshot missing: {template}; run', str(caught.exception), 'the missing one alone')
             template.write_text(text)
+        light = lambda: (patch.object(INTEGRATION, 'PRAGMA_COMPILERS', ()), patch.object(INTEGRATION, 'core_full_fixtures', dict))  # neither changes here
+        with light()[0], light()[1]:
+            out, calls = run('--sanitizers', '--sanitized-by', '01,07', '-j', '4', ccache='ok')
+        built = lambda name: any('-fsanitize=address,undefined' in c and f'/{name} -o ' in c for c in calls)
+        self.assertEqual((built('01-t_tester.cpp'), built('01-t_tester_tu.cpp'), built('03-p_tester.cpp')), (False, False, True), "a full-mode tester's fixture is not sanitized twice")
+        self.assertIn('NOTE sanitized by their own testers, not here: 01-t_tester.cpp\n', out)
+        with light()[0], light()[1], patch.object(INTEGRATION, 'SANITIZED_HERE', {'01-t_tester.cpp'}):
+            out, calls = run('--sanitizers', '--sanitized-by', '01', '-j', '4', ccache='ok')
+        self.assertEqual((built('01-t_tester.cpp'), 'NOTE sanitized by' in out), (True, False), 'a fixture only integration sanitizes as built stays')
+        self.assertTrue(INTEGRATION.SANITIZED_HERE <= real, 'the exceptions name real fixtures')
         out, calls = run('-j', '2', ccache='broken')
         self.assertIn('SKIP ccache:', out)
         probed = {tuple(CPP.compiler_command())} | {(c,) for c in installed} | ({(INTEGRATION.MINGW,)} if windows else set())
@@ -1045,6 +1061,34 @@ if '-c' in a:
             CPP._ccache_prefix.cache_clear()
             CPP.Builder(compiler, self.root).build_all(self.builds(5))
         self.assertEqual(overlap(self.intervals(spans)), 2, 'never more builds than CPUS')
+
+    def test_build_units_at_once(self):
+        """The units of one build compile at once in ``build_all``, each with its own admission, a (path, options) source with its
+        further options; ``build`` alone compiles them in order; a failure names its unit, the first in order."""
+        def run(call, cap, failing=()):
+            shutil.rmtree(self.root / 'spans', ignore_errors=True)
+            compiler, spans = self.fake_compiler(0.3, failing)
+            fake = Path(compiler[0])
+            fake.write_text(fake.read_text().replace("if '-c' in a:\n", f"if '-c' in a:\n    open({str(self.root / 'args')!r}, 'a').write(' '.join(a) + chr(10))\n"))
+            (self.root / 'args').write_text('')
+            with patch.object(CPP.shutil, 'which', lambda name: None), patch.dict(os.environ, {'CP_MEMORY_CAPPED': cap}):
+                CPP._ccache_prefix.cache_clear()
+                result = call(CPP.Builder(compiler, self.root))
+            return result, overlap(self.intervals(spans)), sorted((self.root / 'args').read_text().splitlines())
+        units = [('u.cpp', [f'-DPART={k}']) for k in range(1, 5)] + ['tu.cpp']
+        spec = lambda need: [('b', 'build b', ['-O2'], units, str(self.root / 'o'), 60, need)]
+        seconds, together, args = run(lambda b: b.build_all(spec(100)), 'none')
+        self.assertEqual(together, min(5, CPP.CPUS))
+        self.assertGreaterEqual(seconds['b'], 5 * 0.3, 'the seconds of every unit')
+        self.assertEqual([(re.findall(r'-DPART=\d', a), a.split(' -c ')[1].split()[0]) for a in args if '-DPART' in a], [([f'-DPART={k}'], 'u.cpp') for k in range(1, 5)])
+        self.assertEqual([a.split(' -c ')[1].split()[0] for a in args if '-DPART' not in a], ['tu.cpp'])
+        self.assertTrue(all('-O2' in a.split() for a in args))
+        self.assertEqual(run(lambda b: b.build_all(spec(300)), '1000')[1], 2, 'a budget of 600 MB holds two units of 300')
+        self.assertEqual(run(lambda b: b.build('b', [], units, str(self.root / 'o'), 60), 'none')[1], 1, 'build alone: one at a time')
+        with self.assertRaises(CPP.TestFailure) as caught:
+            run(lambda b: b.build_all(spec(100)), 'none', ['u.cpp', 'tu.cpp'])
+        self.assertIn('build b unit 1 of 5:', str(caught.exception))
+        self.assertEqual(sorted(p.name for p in self.root.glob('o-*.o')), [], 'the fake writes no object and none is left')
 
     def test_build_outside_the_cap(self):
         """A compile declared at HEAVY_MB or more runs in a scope of its own behind the memory gate: directly, and as ccache's
@@ -1286,7 +1330,7 @@ def job(k):
         except Exception:
             pass
 if sys.argv[1] == 'builds':
-    b.build_all([(f'b{{k}}', 'build', [], [f'u{{k}}.cpp'], {str(self.root)!r} + f'/o{{k}}', 60, 1) for k in range(6)])
+    b.build_all([(f'b{{k}}', 'build', [], [f'u{{k}}.cpp', (f'v{{k}}.cpp', ['-DPART=1'])], {str(self.root)!r} + f'/o{{k}}', 60, 1) for k in range(6)])
 else:
     b.concurrently([(1, functools.partial(job, k)) for k in range(5)])
 """
@@ -1423,7 +1467,48 @@ int main(int argc, char **argv) {
             with patch.dict(os.environ, CP_TEST_COVERAGE=flag):
                 command, env, state = builder._gated(['g++', '-c', 'x.cpp'], 2048)
             self.assertEqual((command[1:], env['CP_BUILD_NEED'], env['CP_BUILD_MB']), (['g++', '-c', 'x.cpp'], *want), flag)
-        self.assertIn(' --quiet --time 0 --mb ', Path(command[0]).read_text())
+        self.assertIn(' --quiet --build --time 0 --mb ', Path(command[0]).read_text())
+        self.assertEqual((env['CP_BUILD_KEY'], builder._gated(['g++'], 2048, 'build r.cpp g++')[1]['CP_BUILD_KEY']), ('', 'build r.cpp g++'))
+        if not _00_memory_cap.available():
+            print('SKIP recording a compile\'s peak: no memory scope here', flush=True)
+            return
+        records = self.root / 'stats.json'
+        for key, code in (('', 0), ('build r.cpp g++', 0), ('build failing', 3)):  # the launcher, on a command in place of a compiler
+            env = dict(os.environ, CP_BUILD_MB='300', CP_BUILD_NEED='20', CP_BUILD_KEY=key, CP_RUN_STATS=str(records), CP_MEMORY_GATE=str(self.root / 'gate.json'))
+            env = {k: v for k, v in env.items() if k not in ('CP_MEMORY_CAPPED', 'CP_RUN_STATS_OWNER')}
+            self.assertEqual(subprocess.run([command[0], 'sh', '-c', f'exit {code}'], env=env, timeout=60).returncode, code)
+        self.assertEqual(list(json.loads(records.read_text())), ['build r.cpp g++'], 'a passing compile with a key records its peak, no other')
+
+    def test_builds_by_run(self):
+        """sanitized_builds(): full and stress on g++, neither quick, the coverage run nor g++-14 (with a NOTE). covering(): the
+        coverage run leaves out the optimized scalar build unless a test file of the tester's number, one it includes or the
+        tester's own optimized-only check ties the checks to the build; comments, strings and library headers do not."""
+        def sanitized(mode, compiler, **env):
+            with patch.dict(os.environ, {'CP_TEST_COVERAGE': '0', **env}), contextlib.redirect_stdout(io.StringIO()) as out:
+                return CPP.sanitized_builds(mode, compiler), out.getvalue().startswith('NOTE no sanitized build on g++-14')
+        self.assertEqual([sanitized(m, ['g++']) for m in ('quick', 'full', 'stress')], [(False, False), (True, False), (True, False)])
+        self.assertEqual([sanitized(m, c) for m, c in (('full', ['g++-14']), ('stress', ['ccache', '/usr/bin/g++-14']), ('quick', ['g++-14']), ('full', ['g++-15']))],
+                         [(False, True), (False, True), (False, False), (True, False)])
+        self.assertEqual(sanitized('full', ['g++'], CP_TEST_COVERAGE='1'), (False, False))
+        here = self.root / '96-Local Testing/02-X'
+        here.mkdir(parents=True)
+        (self.root / 'lib.hpp').write_text('#ifdef NDEBUG\n#endif\n')
+        (here.parent / '00-shared.hpp').write_text('#pragma once\n')
+        tester, cpp = here / '001-a_tester.py', here / '001-a_tester.cpp'
+        plain = '#include "../00-shared.hpp"\n#include "../../lib.hpp"\n// NDEBUG\nconst char *s = "NDEBUG";\n'
+        variants = [('optimized-scalar', []), ('checked-scalar', []), ('optimized-avx2', []), ('optimized', []), ('native', [])]
+        def names(py='', text=plain, shared='#pragma once\n', other='', flag='1'):
+            tester.write_text(py); cpp.write_text(text); (here.parent / '00-shared.hpp').write_text(shared); (here / '002-b_tester.cpp').write_text(other)
+            with patch.object(CPP, 'TEST_DIR', self.root / '96-Local Testing'), patch.dict(os.environ, CP_TEST_COVERAGE=flag):
+                return [v[0] for v in CPP.covering(variants, tester)]
+        every = [v[0] for v in variants]
+        self.assertEqual(names(), ['checked-scalar', 'optimized-avx2', 'native'])
+        self.assertEqual(names(flag='0'), every, 'outside the coverage run nothing is left out')
+        self.assertEqual(names(other='#ifdef NDEBUG\n#endif\n'), ['checked-scalar', 'optimized-avx2', 'native'], "another tester's file")
+        for tied in (dict(text=plain + '#ifdef NDEBUG\n#endif\n'), dict(text=plain + '#if defined(_GLIBCXX_DEBUG)\n#endif\n'), dict(shared='#ifdef _GLIBCXX_ASSERTIONS\n#endif\n'),
+                     dict(py="if binary.name == 'optimized':\n    pass\n"), dict(py='if name != "optimized-scalar": pass\n'),
+                     *(dict(py=f'if {c}: pass\n') for c in ("name in {'checked', 'optimized'}", "name not in ['optimized-scalar']", "'optimized' in name", "'optimized' == name"))):
+            self.assertEqual(names(**tied), every, tied)
 
     def test_result_key_reads(self):
         """reads joins the key: the same run with other fixture contents misses, and no reads is the key it always was."""
@@ -1511,6 +1596,9 @@ int main(int argc, char **argv) {
         for call, want in (("main('01-t', [])", ['optimized', 'checked']), ("main('01-t', [], native=True)", ['optimized', 'checked'] + ['native'] * fma)):
             r = self.contest(tester, call, '--mode', 'full', env={'CP_TEST_COVERAGE': '1'})
             self.assertEqual((r.returncode, ran(r)), (0, want), ('the coverage run builds no sanitizer', r.stderr))
+        tester.with_suffix('.cpp').write_text('int main() { return 0; }\n')
+        r = self.contest(tester, "main('01-t', [], native=True)", '--mode', 'full', env={'CP_TEST_COVERAGE': '1'})
+        self.assertEqual((r.returncode, ran(r)), (0, ['checked'] + ['native'] * fma), ('checks that name no build macro need no optimized build', r.stderr))
 
     def test_contest_runner_warnings_are_errors(self):
         tester = self.contest_tree()
@@ -2314,7 +2402,7 @@ class Gate(Base):
         with GATE.held(100, 'lbl', out=out):
             inside = json.loads(self.path.read_text())
         self.assertEqual(inside, [dict(pid=os.getpid(), start=start_time(os.getpid()), need=100, label='lbl', state='run', since=inside[0]['since'],
-                                       beat=inside[0]['beat'], secs=0, admit=inside[0]['beat'])])
+                                       beat=inside[0]['beat'], secs=0, by=GATE.session(), admit=inside[0]['beat'])])
         self.assertTrue(abs(inside[0]['since'] - time.monotonic()) < 60 and inside[0]['since'] <= inside[0]['beat'] <= time.monotonic(),
                         'arrival and polls on CLOCK_MONOTONIC (time.monotonic())')
         with GATE.held(100, 'lbl', out=out, secs=12.5):
@@ -2479,7 +2567,7 @@ class Gate(Base):
         records its peak, here in a temporary .run-stats.json (CP_RUN_STATS), never the real one."""
         main, calls = LT / rel, []
         with patch.dict(os.environ), patch.object(sys.modules['__main__'], '__file__', str(main)), \
-                patch.object(_00_memory_cap, 'supervise', lambda *a: calls.append(a[1:3]) or 0):
+                patch.object(_00_memory_cap, 'supervise', lambda *a, builds: calls.append(a[1:3]) or 0):
             os.environ.pop('CP_MEMORY_CAPPED', None)
             for env, argv in (('full', []), ('stress', []), (None, []), ('full', ['--mode', 'quick']), ('quick', ['--mode=stress'])):
                 os.environ.pop('CP_TEST_MODE', None)
@@ -2563,7 +2651,7 @@ class Gate(Base):
     def test_gate_supervise_and_ensure_need(self):
         seen, needs = [], []
 
-        def capped_run(command, mode, source, label, peaks, limit=0):
+        def capped_run(command, mode, source, label, peaks, limit=0, builds=None):
             seen.append((label, [(e['need'], e['state'], e['label']) for e in GATE.load(self.path)]))
             needs.append(os.environ['CP_MEMORY_NEED'])
             return 5
@@ -2582,7 +2670,7 @@ class Gate(Base):
         calls = []
         with patch.dict(os.environ), patch.object(sys.modules['__main__'], '__file__', str(main)), \
                 patch.object(GATE, 'STATS', lt / '.run-stats.json'), patch.object(GATE, 'HERE', lt), patch.object(_00_memory_cap, 'MAIN_MB', 3000), \
-                patch.object(_00_memory_cap, 'supervise', lambda *a: calls.append(a) or 3):
+                patch.object(_00_memory_cap, 'supervise', lambda *a, builds: calls.append((*a, builds)) or 3):
             os.environ.pop('CP_MEMORY_CAPPED', None)
             for argv, need in ((['--mode', 'full'], None), (['--mode', 'quick'], None), (['--mode', 'full'], 0), (['--mode', 'full'], 55)):
                 with patch.object(sys, 'argv', [str(main), *argv]), self.assertRaises(SystemExit) as stop:
@@ -2592,24 +2680,24 @@ class Gate(Base):
         bench.write_text("os.environ.get('CP_TEST_MODE')\n")
         with patch.dict(os.environ), patch.object(sys.modules['__main__'], '__file__', str(bench)), \
                 patch.object(GATE, 'STATS', lt / '.run-stats.json'), patch.object(GATE, 'HERE', lt), patch.object(_00_memory_cap, 'MAIN_MB', 3000), \
-                patch.object(_00_memory_cap, 'supervise', lambda *a: calls.append(a) or 3):
+                patch.object(_00_memory_cap, 'supervise', lambda *a, builds: calls.append((*a, builds)) or 3):
             os.environ.pop('CP_MEMORY_CAPPED', None)
             with patch.object(sys, 'argv', [str(bench), '--mode', 'full']), self.assertRaises(SystemExit):
                 _00_memory_cap.ensure()
         self.assertEqual(calls.pop(), ([sys.executable, str(bench), '--mode', 'full'], 'full', 'argv', 'x_benchmark.py', 3000,
-                                       'full 00-Tools/x_benchmark.py', True), 'a benchmark: its key, alone')
+                                       'full 00-Tools/x_benchmark.py', True, None), 'a benchmark: its key, alone')
         integration = lt / '02-integration.py'  # an entry point that is no tester or benchmark, without a variant: its cap, no key
         integration.write_text("os.environ.get('CP_TEST_MODE')\n")
         (lt / '.run-stats.json').write_text(json.dumps({'full 00-Tools/x_tester.py': [1000, 2.0], 'full 02-integration.py': [100, 1.0]}))
         with patch.dict(os.environ), patch.object(sys.modules['__main__'], '__file__', str(integration)), \
                 patch.object(GATE, 'STATS', lt / '.run-stats.json'), patch.object(GATE, 'HERE', lt), patch.object(_00_memory_cap, 'MAIN_MB', 3000), \
-                patch.object(_00_memory_cap, 'supervise', lambda *a: calls.append(a) or 3):
+                patch.object(_00_memory_cap, 'supervise', lambda *a, builds: calls.append((*a, builds)) or 3):
             os.environ.pop('CP_MEMORY_CAPPED', None)
             with patch.object(sys, 'argv', [str(integration), '--mode', 'full']), self.assertRaises(SystemExit):
                 _00_memory_cap.ensure()
-        self.assertEqual(calls.pop(), ([sys.executable, str(integration), '--mode', 'full'], 'full', 'argv', '02-integration.py', 3000, None, False),
+        self.assertEqual(calls.pop(), ([sys.executable, str(integration), '--mode', 'full'], 'full', 'argv', '02-integration.py', 3000, None, False, None),
                          'a record under no key it writes is never read')
-        self.assertEqual(calls, [([sys.executable, str(main), '--mode', m], m, 'argv', 'x_tester.py', n, k, False)
+        self.assertEqual(calls, [([sys.executable, str(main), '--mode', m], m, 'argv', 'x_tester.py', n, k, False, None)
                                  for m, n, k in (('full', 1164, 'full 00-Tools/x_tester.py'), ('quick', 3000, 'quick 00-Tools/x_tester.py'),
                                                  ('full', 0, None), ('full', 55, None))],
                          'the recorded need (11/10 of 1000 plus 64), the cap when unrecorded, or the given one; the key to record '
@@ -2619,13 +2707,13 @@ class Gate(Base):
             (lt / '.run-stats.json').write_text(json.dumps({'full 00-Tools/x_tester.py': [1000, 2.0], 'full 00-Tools/x_tester.py coverage': [record, 2.0]}))
             with patch.dict(os.environ, CP_TEST_COVERAGE='1'), patch.object(_00_memory_cap, 'available', lambda: scopes), patch.object(sys.modules['__main__'], '__file__', str(main)), \
                     patch.object(GATE, 'STATS', lt / '.run-stats.json'), patch.object(GATE, 'HERE', lt), patch.object(_00_memory_cap, 'MAIN_MB', 3000), \
-                    patch.object(_00_memory_cap, 'supervise', lambda *a: calls.append(a) or 3), patch.object(sys, 'argv', [str(main), '--mode', 'full']):
+                    patch.object(_00_memory_cap, 'supervise', lambda *a, builds: calls.append((*a, builds)) or 3), patch.object(sys, 'argv', [str(main), '--mode', 'full']):
                 os.environ.pop('CP_MEMORY_CAPPED', None)
                 os.environ.pop('CP_TEST_MEMORY_MB', None) if given is None else os.environ.update(CP_TEST_MEMORY_MB=given)
                 with self.assertRaises(SystemExit):
                     _00_memory_cap.ensure()
             self.assertEqual(calls.pop(), ([sys.executable, str(main), '--mode', 'full'], 'full', 'argv', 'x_tester.py', want,
-                                           'full 00-Tools/x_tester.py coverage', False), (given, scopes, record))
+                                           'full 00-Tools/x_tester.py coverage', False, None), (given, scopes, record))
 
     def test_gate_cli_time(self):
         """--time: a command naming no entry point runs under TIME_LIMIT seconds (a copy with 1 s here), killed past it with
@@ -2661,14 +2749,14 @@ class Gate(Base):
             self.assertEqual((r.returncode, r.stdout.splitlines()[:1]), (0, ['done']), f'{args}: {r.stderr}')
 
     def test_gate_cli_need(self):
-        usage = 'usage: _00_memory_cap.py [--mb N] [--need N] [--alone] [--quiet] [--time S] -- <command> [args...]'
-        bad = usage + '\n--mb needs an integer of at least 16, --need and --time a nonnegative integer'
+        usage = 'usage: _00_memory_cap.py [--mb N] [--need N] [--key NAME] [--alone] [--build] [--quiet] [--time S] -- <command> [args...]'
+        bad = usage + '\n--mb needs an integer of at least 16, --need and --time a nonnegative integer, --key a name'
         env = {k: v for k, v in os.environ.items() if k not in ('CP_MEMORY_CAPPED', 'CP_TEST_MEMORY_MB')}
         cli = lambda *args, **extra: subprocess.run([sys.executable, LT / '_00_memory_cap.py', *args], capture_output=True, text=True,
                                                     timeout=60, env=dict(env, **extra))
         for args in (['--need'], ['--need', '-1', '--', 'true'], ['--need=x', '--', 'true'], ['--need=', '--', 'true'],
                      ['--mb', '64', '--need', '1.5', '--', 'true'], ['--need', '5', '--mb', '15', '--', 'true'], ['--mb=8', '--need=1', '--', 'true'],
-                     ['--time', '-1', '--', 'true'], ['--time=1.5', '--', 'true']):
+                     ['--time', '-1', '--', 'true'], ['--time=1.5', '--', 'true'], ['--key'], ['--key=', '--', 'true']):
             r = cli(*args)
             self.assertEqual((r.returncode, r.stderr.strip(), r.stdout), (1, bad, ''), args)
         r = cli('--need', '5', '--mb', '64')
@@ -2716,6 +2804,235 @@ class Gate(Base):
         self.assertEqual(d(6000, e(10, 5.0, need=300), chain), (False, ''), 'the waiter ahead fits now: it goes next')
         self.assertEqual(d(5999, e(10, 5.0, need=300), chain), (True, ''), 'one MB short for it: the small run passes')
         self.assertEqual(d(5000, e(10, 5.0, need=300, excl=True), chain), (False, ''), 'an exclusive run still waits for the running one')
+
+    def test_gate_builds_decide(self):
+        """While a run of another session waits, two heavy compiles of a session keep their places, the older and running ones; the
+        others stand back (None). One that stands back is none of the two, and a waiting run only for a session running more compiles."""
+        e = lambda pid, since, state='wait', by='a', need=1500, grow=0, **more: dict(pid=pid, since=since, state=state, by=by, need=need, grow=grow, **more)
+        b = lambda pid, since, state='wait', by='a', **more: e(pid, since, state, by, build=True, **more)
+        d = lambda me, *others: GATE.decide(50000, me, [*others, me], lambda x: x['grow'], set())[0]
+        other, mine = e(90, 9.0, by='b'), [b(1, 1.0, 'run'), b(2, 2.0, 'run')]
+        self.assertEqual(d(b(3, 3.0), *mine), True, 'nobody else waits')
+        self.assertEqual(d(b(3, 3.0), *mine, e(90, 0.5, 'run', 'b')), True, 'another session runs, but none waits')
+        self.assertEqual(d(b(3, 3.0), *mine, e(90, 9.0)), True, 'its own session waits')
+        self.assertIsNone(d(b(3, 3.0), *mine, other), 'two run')
+        self.assertIsNone(d(b(3, 3.0), mine[0], b(2, 2.0), other), 'one runs and one older queues')
+        self.assertEqual(d(b(3, 3.0), mine[0], b(4, 4.0), other), True, 'a younger one of its own does not count')
+        self.assertEqual(d(b(3, 3.0), mine[0], b(2, 2.0, back=True), other), False, 'nor one that stands back: it queues behind that one')
+        self.assertEqual(d(b(3, 3.0), mine[0], b(2, 2.0, 'run', 'c'), other), True, 'nor one of a third session')
+        back, theirs = b(90, 9.0, by='b', back=True), lambda n: [b(91 + k, 1.0, 'run', 'b') for k in range(n)]
+        self.assertEqual(d(b(3, 3.0), *mine, *theirs(2), back), True, 'a compile of another session that stands back does not count beside as many running ones of that session')
+        self.assertIsNone(d(b(3, 3.0), *mine, *theirs(1), back), 'but it holds back the session that runs more')
+        self.assertIsNone(d(b(3, 3.0), *mine, b(4, 2.5, 'run'), *theirs(2), back), 'however many both run')
+        self.assertIsNone(d(b(3, 3.0), *mine, {k: v for k, v in other.items() if k != 'by'}), 'an entry of older code: another session')
+        timed = e(90, 9.0, by='b', excl=True)
+        self.assertIsNone(d(b(3, 3.0), *mine, timed), 'a timed run waits, and the compile is inside no running run')
+        nested = lambda *others: GATE.decide(50000, me, [*others, me], lambda x: x['grow'], {50})[0]
+        me, tester = b(3, 3.0), e(50, 0.1, 'run')
+        self.assertEqual(nested(tester, *mine, timed, e(91, 9.5, by='c')), True, 'inside a running tester, whose end the timed run waits for: no limit')
+        self.assertIsNone(nested(tester, *mine, e(91, 9.5, by='c')), 'without a timed run the limit holds there too')
+        held = e(50, 0.1, 'run', excl=True)
+        self.assertEqual(nested(held, *mine, e(91, 9.5, by='c')), True, 'inside a running timed run, for whose end the others wait: no limit')
+        self.assertIsNone(d(b(3, 3.0), {**held, 'by': 'c'}, *mine, e(91, 9.5, by='c')), 'beside the timed run of another session it holds')
+        self.assertEqual(d(e(3, 3.0), *mine, other), True, 'no heavy compile: no limit')
+        self.assertEqual(d(b(3, 40.0, beat=40.0), *mine, e(90, 1.0, by='b', beat=9.0)), True, 'a stale waiter holds no place')
+
+    def test_gate_builds_stand_back(self):
+        """Real entries: with two compiles of this session running and a run of another one waiting, a third goes behind that run and
+        says so in its entry; it starts once the other run is gone."""
+        sleeper = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'])
+        self.addCleanup(lambda: (sleeper.kill(), sleeper.wait()))
+        gate, now = self.root / 'back.json', time.monotonic()
+        entry = lambda pid, since, state, by, **more: dict(pid=pid, start=GATE.stat(pid)[1], need=5, label='x', state=state, since=since, secs=0, by=by, beat=now + 1000, **more)
+        ours = [entry(p, now - 50, 'run', 'me', build=True) for p in (os.getpid(), os.getppid())]
+        other = entry(sleeper.pid, now - 5, 'wait', 'you')
+        gate.write_text(json.dumps([*ours, other]))
+        env = {k: v for k, v in os.environ.items() if k not in ('CP_MEMORY_CAPPED', 'CP_TEST_MEMORY_MB')}
+        p = subprocess.Popen([sys.executable, LT / '_00_memory_cap.py', '--build', '--mb', '64', '--need', '5', '--', 'true'],
+                             env=dict(env, CP_MEMORY_GATE=str(gate), CLAUDE_CODE_SESSION_ID='me'), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        third, deadline = {}, time.monotonic() + 30
+        while not third.get('back') and time.monotonic() < deadline:
+            time.sleep(0.05)
+            third = next((e for e in json.loads(gate.read_text()) if e.get('label') == 'true'), {})
+        self.assertEqual((third.get('back'), third.get('build'), third.get('by'), third['state'], third['since'] > other['since']), (True, True, 'me', 'wait', True))
+        with GATE.locked(gate):
+            GATE.save(gate, json.dumps([e for e in json.loads(gate.read_text()) if e['pid'] != sleeper.pid]))
+        out = p.communicate(timeout=60)[0]
+        self.assertEqual(p.returncode, 0, out)
+        self.assertIn('WAIT true: 2 compiles of this session run or queue while another session waits', out)
+        self.assertIn('ADMIT true: after', out)
+
+    def test_gate_whole_decide(self):
+        """A tester that reserves the memory of its runs later passes an older waiter only if its whole need fits, and is small by that need."""
+        e = lambda pid, since, state='wait', need=0, grow=0, **more: dict(pid=pid, since=since, state=state, need=need, grow=grow, **more)
+        d = lambda spare, me, *others: GATE.decide(spare + GATE.RESERVE_MB, me, [*others, me], lambda x: x['grow'], set(), now=5.0)[0]
+        running, head = e(30, 1.0, 'run', 8000, 0, secs=100, admit=0.0), e(20, 2.0, need=6000)
+        self.assertEqual(d(2000, e(10, 5.0, need=300), running, head), True, 'a small run passes')
+        self.assertEqual(d(2000, e(10, 5.0, need=300, whole=7000), running, head), False, 'a tester that will need 7000 MB does not')
+        self.assertEqual(d(5000, e(10, 5.0, need=300, whole=4000, secs=10), running, head), True, 'backfill: its whole need fits and it ends in time')
+        self.assertEqual(d(3999, e(10, 5.0, need=300, whole=4000, secs=10), running, head), False, 'its whole need is one MB short')
+        self.assertEqual(d(500, e(10, 5.0, need=300, whole=7000), running), True, 'nobody ahead: it starts with what its compiles need')
+        self.assertEqual(d(5000, e(10, 5.0, need=1000), running, head, e(31, 1.5, 'run', 200, whole=7000)), True, 'a running tester is no small run of the room')
+        self.assertEqual(d(5000, e(10, 5.0, need=1000), running, head, e(31, 1.5, 'run', 200, whole=1024), e(32, 1.6, 'run', 200)), False, 'one whose whole need is small is')
+        tester = e(31, 1.5, 'run', 200, whole=900)
+        self.assertEqual(d(5000, e(10, 5.0, need=1000), running, head, tester, e(32, 1.6, 'run', 700, part=True)), True, "a tester's runs are in its whole need")
+        self.assertEqual(d(5000, e(10, 5.0, need=1000), running, head, tester, e(32, 1.6, 'run', 700)), False, 'a run of its own counts beside it')
+
+    def test_gate_runs_later(self):
+        """supervise(builds=key): without a record BUILDS_MB first, with one that need first and the rest named to the run;
+        capped_run() hands both scopes the rest within their caps, the pre-flight without the key; runs() records and reserves once."""
+        seen = []
+
+        def capped_run(command, mode, source, label, peaks, limit=0, builds=None):
+            timed.append((time.monotonic(), builds))
+            seen.append(([(e['need'], e.get('whole'), e['label']) for e in GATE.load(self.path)], os.environ['CP_MEMORY_NEED'], builds and builds[:2]))
+            return 5
+        stats, timed, scopes = self.root / 'later.json', [], [True]
+        with patch.object(_00_memory_cap, 'capped_run', capped_run), patch.object(GATE, 'STATS', stats), patch.object(_00_memory_cap, 'available', lambda: scopes[0]):
+            _00_memory_cap.supervise(['x', 'y'], 'full', 'argv', 'a', 3000, 'k', builds='k builds')
+            stats.write_text(json.dumps({'k builds': [100, 0]}))
+            _00_memory_cap.supervise(['x', 'y'], 'full', 'argv', 'a', 3000, 'k', builds='k builds')
+            stats.write_text(json.dumps({'k builds': [9000, 0]}))
+            _00_memory_cap.supervise(['x', 'y'], 'full', 'argv', 'a', 3000, 'k', builds='k builds')
+            stats.write_text(json.dumps({'k builds': [100, 0]}))
+            scopes[0] = False
+            _00_memory_cap.supervise(['x', 'y'], 'full', 'argv', 'a', 3000, 'k', builds='k builds')
+            stats.write_text(json.dumps({'k': [9000, 500.0]}))
+            scopes[0], untimed = True, list(timed)
+            _00_memory_cap.supervise(['x', 'y'], 'full', 'argv', 'a', 3000, 'k', builds='k builds')
+        seen.pop()
+        (at, (*_, end)), timed = timed[-1], untimed
+        self.assertTrue(490 < end - at <= 500, 'the recorded seconds, from the start of the run')
+        self.assertEqual(seen, [([(2048, 3000, 'a')], '3000', ('k builds', 952)), ([(174, 3000, 'a')], '3000', ('k builds', 2826)), ([(3000, None, 'a')], '3000', ('k builds', 0)),
+                                ([(3000, None, 'a')], '3000', None)], 'without scopes nothing could reserve the rest: the whole need at once')
+        self.assertTrue(all(b is None or b[2] == 0 for *_, b in timed), 'no record of its seconds: no end')
+        envs = []
+        with patch.object(_00_memory_cap, 'available', lambda: True), patch.object(_00_memory_cap, 'PREFLIGHT_MB', 2048), patch.object(_00_memory_cap, 'MAIN_MB', 4096), \
+                patch.object(_00_memory_cap, 'forwarding', lambda command, env, **kw: envs.append((env.get('CP_MEMORY_BUILDS'), env.get('CP_MEMORY_RUNS'))) or subprocess.CompletedProcess(command, 0, '', '')), \
+                patch.dict(os.environ, CP_MEMORY_BUILDS='of an outer run', CP_MEMORY_RUNS='9', CP_TEST_PREFLIGHT='1'), contextlib.redirect_stdout(io.StringIO()):
+            _00_memory_cap.capped_run(['x', '--mode', 'full'], 'full', 'argv', 'a', None, 0, ('k builds', 2826, 12.5))
+            _00_memory_cap.capped_run(['x', '--mode', 'full'], 'full', 'argv', 'a')
+        self.assertEqual(envs, [('', '2048 12.5'), ('k builds', '2826 12.5'), (None, None), (None, None)])
+        exits, entries = [], lambda: [(e['need'], e['label'], e.get('part'), round(e['secs'], -1)) for e in GATE.load(self.path)]
+        with patch.object(_00_memory_cap, 'cgroup_stats', lambda: (300 << 20, 0)), patch.object(_00_memory_cap.atexit, 'register', lambda f, *a: exits.append((f, a))), \
+                patch.object(GATE, 'STATS', stats), patch.object(sys, 'argv', ['a/x_tester.py']):
+            for key, more, light, record, left in (('one', 0, 0, 300, 0), ('two', 2826, 500, 500, 400), ('', 7, 0, None, 0)):
+                with patch.object(_00_memory_cap, 'BUILDS', (key, more, left and time.monotonic() + left)):
+                    _00_memory_cap.runs(light)
+                    held = entries()
+                    _00_memory_cap.runs(light)
+                    self.assertEqual((held, entries()), ([(more, 'x_tester.py runs', True, left)] if more else [], held), 'reserved once')
+                self.assertEqual(json.loads(stats.read_text()).get(key, [None])[0], record, key)
+                for f, a in exits:
+                    f(*a)
+                exits.clear()
+                self.assertEqual(entries(), [], 'released at the end')
+        calls = []
+        with patch.object(_00_memory_cap, 'runs', calls.append), contextlib.redirect_stdout(io.StringIO()):
+            for needs, want in (((100, 200), [500]), ((CPP.HEAVY_MB, 100, 200), [500]), ((CPP.HEAVY_MB,), [0])):  # two units a build
+                builder = CPP.Builder(['g++'], self.root)
+                with patch.object(builder, 'outside', lambda need: bool(need and need >= CPP.HEAVY_MB)), patch.object(builder, 'build', lambda *a, **k: 0.0):
+                    builder.budget = 500
+                    builder.build_all([(str(k), 'b', [], ['u', 'v'], self.root / f'o{k}', 9, need) for k, need in enumerate(needs)])
+                    builder.concurrently([(1, lambda: None)])
+                self.assertEqual(calls, want, needs)
+                calls.clear()
+
+    def test_gate_runs_count_once(self):
+        """The reservation of a tester and the one its runs() adds measure one scope: together they may grow by both needs less what the
+        scope holds, count that once, and stay a pair of their own beside another tester's."""
+        def look(held, first=309, more=523):
+            entry = lambda pid, need, **k: dict(pid=pid, start=0, need=need, state='run', since=1.0, **k)
+            entries = [entry(10, first), entry(12, more, part=True), entry(20, 100), entry(22, 50, part=True)]
+            tree = {1: [10, 20], 10: [11], 11: [12], 12: [13], 20: [21], 21: [22]}
+            usage = {10: held, 12: 346, 20: 120, 22: 7}  # the whole scope, and the part's own processes in it
+            with patch.object(GATE, 'load', lambda path: entries), patch.object(GATE, 'children', lambda: tree), patch.object(GATE, 'usage', lambda pid, *_: usage[pid]), \
+                    patch.object(GATE, 'margin', lambda *_: 0), patch.object(GATE, 'available', lambda: 0):
+                used = GATE.look(self.path, {'pid': 99})[2]
+            self.assertEqual((used[20], used[22]), (100, 20))
+            return used[10], used[12], sum(max(0, e['need'] - used[e['pid']]) for e in entries[:2])
+        self.assertEqual(look(531), (309, 222, 301))  # measured on 08-modintmini
+        self.assertEqual(look(200), (200, 0, 632))
+        self.assertEqual(look(309), (309, 0, 523))
+        self.assertEqual(look(900), (309, 591, 0), 'past both needs: nothing left to grow, and all of it freed at the end')
+
+    def test_gate_queued(self):
+        """queued(): the process or one below it waits in the gate; a running entry, one of another tree and the gate turned off do not count."""
+        entry = lambda pid, state: dict(pid=pid, start=0, need=1, state=state, since=1.0)
+        for entries, want in (([], False), ([entry(12, 'wait')], True), ([entry(10, 'wait')], True), ([entry(12, 'run')], False), ([entry(20, 'wait')], False),
+                              ([entry(12, 'run'), entry(13, 'wait')], True)):
+            with patch.object(GATE, 'load', lambda path: entries), patch.object(GATE, 'children', lambda: {1: [10, 20], 10: [11], 11: [12, 13]}):
+                self.assertEqual(GATE.queued(10), want, entries)
+                with patch.dict(os.environ, CP_MEMORY_GATE='0'):
+                    self.assertFalse(GATE.queued(10))
+
+    def test_gate_builds_first(self):
+        """builds_first(): a tester of a library folder whose text or runner makes its builds at once and then runs them; ensure() names its key."""
+        lt = self.root.resolve() / 'first'
+        both, only = 'b.build_all(x)\nb.concurrently(y)\n', 'b.concurrently(y)\n'
+        files = {'01-Core/01-a_tester.py': both, '01-Core/02-b_tester.py': 'from _02_b_runner import main\n', '01-Core/_02_b_runner.py': both, '01-Core/01-a_benchmark.py': both,
+                 '02-X/001-c_tester.py': 'from _00_contest_runner import main\n', '_00_contest_runner.py': only, '00-Tools/03-d_tester.py': both,
+                 '01-Core/04-e_tester.py': 'from _00_cpp_test_runner import Builder\nb.build_all(x)\n', '_00_cpp_test_runner.py': both}
+        for name, text in files.items():
+            (lt / name).parent.mkdir(parents=True, exist_ok=True)
+            (lt / name).write_text(text)
+        self.assertEqual([n for n in files if _00_memory_cap.builds_first(lt / n)], ['01-Core/01-a_tester.py', '01-Core/02-b_tester.py'])
+        real = [t.name for t in sorted((LT / '01-Core').glob('*_tester.py')) if _00_memory_cap.builds_first(t)]
+        self.assertIn('07-modint_tester.py', real)
+        self.assertNotIn('02-debug_tester.py', real, 'its runner runs its binaries in order')
+        calls, main = [], lt / '01-Core/01-a_tester.py'
+        with patch.dict(os.environ), patch.object(sys.modules['__main__'], '__file__', str(main)), patch.object(GATE, 'HERE', lt), patch.object(sys, 'argv', [str(main), '--mode', 'full']), \
+                patch.object(_00_memory_cap, 'supervise', lambda *a, builds: calls.append(builds) or 3):
+            os.environ.pop('CP_MEMORY_CAPPED', None)
+            for need in (None, 55):
+                with self.assertRaises(SystemExit):
+                    _00_memory_cap.ensure(need=need)
+        self.assertEqual(calls, ['full 01-Core/01-a_tester.py builds', None], 'a given need is reserved as it is')
+
+    def test_gate_runs_later_e2e(self):
+        """A real tester with one heavy compile, run twice: its first run reserves its whole need; its second one only what the first recorded
+        for its compiles, and the rest while its runs run."""
+        if not _00_memory_cap.available(): self.skipTest('SKIP: no systemd user scope')
+        lt = self.root / 'lt'
+        (lt / '01-Core').mkdir(parents=True)
+        for name in ('_00_memory_cap.py', '_00_memory_gate.py', '_00_cpp_test_runner.py'):
+            shutil.copy(LT / name, lt / name)
+        gate, seen, tester = self.root / 'e2e.json', self.root / 'seen', lt / '01-Core/01-x_tester.py'
+        probe = self.root / 'g++'  # the compiler notes what is reserved while it runs
+        probe.write_text(f'#!/bin/sh\ncase "$*" in *" -c "*) cat {shlex.quote(str(gate))} >> {shlex.quote(str(seen))}; echo >> {shlex.quote(str(seen))};; esac\nexec {shlex.quote(shutil.which(CPP.compiler_command()[0]))} "$@"\n')
+        probe.chmod(0o755)
+        tester.write_text(f"""import os, sys, tempfile
+from pathlib import Path
+sys.path.insert(0, {str(lt)!r})
+import _00_memory_cap
+_00_memory_cap.ensure(mb=1500)
+from _00_cpp_test_runner import Builder
+os.environ.get('CP_TEST_MODE')
+def job():
+    with open({str(seen)!r}, 'a') as f: f.write(Path({str(gate)!r}).read_text() + chr(10))
+with tempfile.TemporaryDirectory() as d:
+    (Path(d) / 'u.cpp').write_text('int main() {{ return 0; }}')
+    b = Builder([{str(probe)!r}], d)
+    b.build_all([('u', 'u', ['-std=gnu++20'], [Path(d) / 'u.cpp'], Path(d) / 'u', 120, 1024)])
+    b.concurrently([(10, job)])
+""")
+        env = {k: v for k, v in os.environ.items() if k not in ('CP_MEMORY_CAPPED', 'CP_TEST_MEMORY_MB', 'CP_RUN_STATS_OWNER')}
+        env |= dict(CP_MEMORY_GATE=str(gate), CP_RUN_STATS=str(self.root / 'e2e-stats.json'), CCACHE_DISABLE='1')
+        for run in range(2):
+            seen.unlink(missing_ok=True)
+            if run:  # a need far above what a compile leaves in the scope, as a suite with heavy runs has
+                stats = json.loads((self.root / 'e2e-stats.json').read_text())
+                self.assertEqual(sorted(stats), ['quick 01-Core/01-x_tester.py', 'quick 01-Core/01-x_tester.py builds'])
+                stats['quick 01-Core/01-x_tester.py'] = [1200, 1.0]
+                (self.root / 'e2e-stats.json').write_text(json.dumps(stats))
+                first = GATE.need_of(stats['quick 01-Core/01-x_tester.py builds'][0], 1384)
+            r = subprocess.run([sys.executable, str(tester), '--mode', 'quick'], env=env, capture_output=True, text=True, timeout=120)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            compiling, running = ([(e['label'], e['need']) for e in json.loads(l)] for l in seen.read_text().splitlines())
+            name = '01-x_tester.py'
+            own = lambda entries: [e for e in entries if e[0].startswith(name)]
+            self.assertEqual((own(compiling), own(running)), (([(name, 1500)],) * 2) if not run else ([(name, first)], [(name, first), (f'{name} runs', 1384 - first)]))
+            self.assertEqual(json.loads(gate.read_text()), [], 'all released')
 
     def test_gate_nested_decide(self):
         """SUP34: a run inside a running ancestor's reservation needs its whole need beside it (a recorded peak covers only
@@ -3025,7 +3342,7 @@ class Gate(Base):
             scopes = kw.pop('scopes', True)  # whether builds run in scopes of their own: else they stay inside the cap, reserved whole
             with patch.dict(os.environ, {'CXX': 'g++-14'}), patch.object(sys.modules['__main__'], '__file__', str(main)), \
                     patch.object(sys, 'argv', [str(main), *argv]), patch.object(GATE, 'stats', lambda k: (seen.get(k, 0), 0)), \
-                    patch.object(_00_memory_cap, 'supervise', lambda *a: calls.append(a[4:6]) or 0), patch.object(_00_memory_cap, 'MAIN_MB', 8192), \
+                    patch.object(_00_memory_cap, 'supervise', lambda *a, builds: calls.append(a[4:6]) or 0), patch.object(_00_memory_cap, 'MAIN_MB', 8192), \
                     patch.object(_00_memory_cap, 'available', lambda: scopes):
                 os.environ.pop('CP_MEMORY_CAPPED', None)
                 with self.assertRaises(SystemExit):
@@ -3037,7 +3354,7 @@ class Gate(Base):
             with patch.object(sys, 'argv', argv), patch.dict(os.environ, CP_TEST_FAIL_FAST=env), patch.object(tempfile, 'gettempdir', lambda: folder):
                 self.assertEqual(compare.own(), want, (argv, env, folder))
         with patch.dict(os.environ), patch.object(sys.modules['__main__'], '__file__', str(LT / '02-integration.py')), \
-                patch.object(sys, 'argv', ['02-integration.py', '-j', '0']), patch.object(_00_memory_cap, 'supervise', lambda *a: self.fail('capped')), \
+                patch.object(sys, 'argv', ['02-integration.py', '-j', '0']), patch.object(_00_memory_cap, 'supervise', lambda *a, builds: self.fail('capped')), \
                 contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as bad:
             os.environ.pop('CP_MEMORY_CAPPED', None)
             _00_memory_cap.ensure(variant=INTEGRATION.variant)
@@ -3135,7 +3452,7 @@ class Gate(Base):
         stats, seen, code = self.root / 'stats.json', [], [0]
         stats.write_text(json.dumps({'full x': [100, 7.5], 'full z': [10, 4.0]}))
 
-        def capped_run(command, mode, source, label, peaks, limit=0):
+        def capped_run(command, mode, source, label, peaks, limit=0, builds=None):
             seen.append(([e.get('secs') for e in GATE.load(self.path)], peaks is not None, 'CP_RUN_STATS_OWNER' in os.environ))
             if peaks is not None:
                 peaks += [40, 90]

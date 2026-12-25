@@ -2780,15 +2780,20 @@ class Shared(Base):
 
 class Harness(Base):
     def test_harness_run_tester_queue(self):
-        """run_tester leaves out a tester's time in the memory queue (its gate writes `wait` to CP_MEMORY_GATE_STATE, then
-        `run`): 5 s queued and 0.3 s running pass a 3 s timeout, which leaves a loaded machine time to start Python, and the
+        """run_tester leaves out the time a tester, or a compile below it, waits in the memory queue (an entry of the
+        gate's file): 5 s queued, by a child after the tester's own admission, and 0.3 s running pass a 3 s timeout, which leaves a loaded machine time to start Python, and the
         seconds count the run alone; 6 s running without a queue fail it."""
         queued, slow = self.tmp / 'q_tester.py', self.tmp / 's_tester.py'
-        queued.write_text('import os, pathlib, sys, time\nstate = pathlib.Path(os.environ["CP_MEMORY_GATE_STATE"])\n'
-                          'state.write_text("wait"); time.sleep(5); state.write_text("run"); time.sleep(0.3)\n'
+        gate = self.tmp / 'gate.json'
+        queued.write_text('import json, os, pathlib, subprocess, sys, time\n'
+                          f'sys.path.insert(0, {str(ROOT / "96-Local Testing")!r})\nimport _00_memory_gate as g\n'
+                          'child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(5)"])\n'
+                          'entry = lambda pid, state: dict(pid=pid, start=g.stat(pid)[1], need=1, state=state, since=1.0)\n'
+                          f'pathlib.Path({str(gate)!r}).write_text(json.dumps([entry(os.getpid(), "run"), entry(child.pid, "wait")]))\n'
+                          'child.wait(); time.sleep(0.3)\n'
                           'print("done", os.environ["CP_TEST_MODE"], sys.argv[1:], flush=True)\n')
         slow.write_text('import time\ntime.sleep(6)\n')
-        with concurrent.futures.ThreadPoolExecutor() as pool:
+        with patch.dict(os.environ, CP_MEMORY_GATE=str(gate)), concurrent.futures.ThreadPoolExecutor() as pool:
             (code, out, secs), late = pool.map(H.run_tester, (queued, slow), (3, 3))
         self.eq((code, out), (0, "done quick ['--mode', 'quick']\n"))
         self.true(secs < 3, secs=secs)

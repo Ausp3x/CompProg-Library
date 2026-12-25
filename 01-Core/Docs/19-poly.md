@@ -363,3 +363,4 @@ Search aliases (SUP24, grab --find): FPS (formal power series); CZT (chirp z-tra
 - 2026-11-07: SUP24 added the search aliases and their Chinese names; no code or test change.
 - 2026-11-10: SUP25 test speed: builds moved to the shared ccache `Builder`, compile limit raised; inputs and checks unchanged; the runs above passed.
 - 2026-11-22: `/finish C03` reran the quick suite as a consumer of the committed `05-modint.hpp`; passed.
+- 2026-12-25: SUP48: the tester divided into nine units took 873 s of full mode alone on the machine with an empty cache instead of 505 s, so it stays one source of two translation units; `sanitized` builds on `g++-14` cut (user decision 2026-12-24).
