@@ -122,7 +122,8 @@ members, an out-of-line member definition calling a member unqualified, a defaul
 ShortestPathResult::relax; access labels kept only above a kept member and
 all in a whole struct; debugView hooks kept with a pruned struct, uncounted by counted and the CLI's line count, with
 the member and label only a hook needs; a stream << with the protected helper only it names and their label uncounted, a
-shift << counted; a namespace-scope struct two Lite forms define alike printed once, in names,
+shift << counted; the hooks and stream << of nested structs, at any depth, uncounted with a function or protected helper only they call, a
+friend shift << and a line a hook shares with other code counted, and no struct kept for its nested hook; a namespace-scope struct two Lite forms define alike printed once, in names,
 --into and bundles, with the members either copy keeps, and a free operator they share likewise; differing copies and
 non-Lite copies printed twice; a type the forms share inside a namespace block printed in one block, no empty shell,
 counted alike; group labels never printed, with `#line` still right; a qualified ns::f keeping f's block, never the empty nearest earlier block) -> test_namespace_blocks,
@@ -1686,6 +1687,84 @@ protected:
 };
 inline int useSp() { return (Sp{} << 1).get(); }
 """
+NEST_HPP = """#pragma once
+#include <iostream>
+#include "../01-Core/01-template.hpp"
+
+inline int nestShown(int v) { return v * 3; }
+struct Ne {
+    struct Item {
+        struct Tag {
+            int t = 1;
+            // describes t
+            template<typename O>
+            friend void debugView(const Tag &g, O &out) { out("t", g.shown()); }
+
+        protected:
+            int shown() const { return t; }
+        };
+        int v = 2;
+        Tag tag{};
+        friend int operator<<(const Item &i, const Tag &g) { return i.v << g.t; }
+        friend std::ostream &operator<<(std::ostream &os, const Item &i) { return os << i.v; }
+
+        template<typename O>
+        friend void debugView(const Item &i, O &out) {
+            out("v", nestShown(i.v));
+            debugView(i.tag, out);
+        }
+    };
+    Item item;
+    int unusedNe() const { return 0; }
+};
+inline int useNe() { Ne n; return n.item << n.item.tag; }
+inline int slotShown(int s) { return s + 1; }
+struct Nf {
+    struct Slot {
+        int s = 9;
+        template<typename O>
+        friend void debugView(const Slot &x, O &out) { out("s", slotShown(x.s)); }
+    } slots[2];
+};
+struct No {
+    struct In { int a = 1; template<typename O> friend void debugView(const In &x, O &out) { out("a", x.a); } };
+    In in;
+};
+struct Np {
+    struct Cell {
+        int c = 3;
+        int twice() const { return c * 2; }
+        template<typename O>
+        friend void debugView(const Cell &x, O &out) { out("c", x.shown()); }
+
+    protected:
+        int shown() const { return c + 1; }
+    };
+    Cell cell;
+};
+struct Nq {
+    struct Cell {
+        int c = 3;
+        int twice() const { return used() * 2; }
+        template<typename O>
+        friend void debugView(const Cell &x, O &out) { out("c", x.used() + x.shown()); }
+
+    protected:
+        int used() const { return c; }
+        int shown() const { return c + 1; }
+    };
+    Cell cell;
+};
+struct Nv {
+    int a = 6;
+    template<typename O>
+    friend void debugView(const Nv &d, O &out) { out("a", d.a); }
+};
+struct Nw : Nv {
+    template<typename O>
+    friend void debugView(const Nw &d, O &out) { debugView(static_cast<const Nv &>(d), out); }
+};
+"""
 POINT_LITE = """struct PointLite {
     lng x, y;
     PointLite operator-(PointLite o) const { return {x - o.x, y - o.y}; }
@@ -1725,7 +1804,7 @@ inline int lbTwo() { return 2; }
 '''
 R5_FILES = {
     f'{R5_DS}/27-labels.hpp': LITE_HEAD + LABELS,
-    f'{R5_DS}/20-blocks.hpp': BLOCKS_HPP, f'{R5_DS}/21-look.hpp': LOOK_HPP, f'{R5_DS}/22-acc.hpp': ACC_HPP, f'{R5_DS}/23-view.hpp': VIEW_HPP, f'{R5_DS}/26-sp.hpp': SP_HPP,
+    f'{R5_DS}/20-blocks.hpp': BLOCKS_HPP, f'{R5_DS}/21-look.hpp': LOOK_HPP, f'{R5_DS}/22-acc.hpp': ACC_HPP, f'{R5_DS}/23-view.hpp': VIEW_HPP, f'{R5_DS}/26-sp.hpp': SP_HPP, f'{R5_DS}/28-nest.hpp': NEST_HPP,
     f'{R5_GEO}/01-seg_lite.hpp': LITE_HEAD + POINT_LITE + '\ninline lng segLite(PointLite a, PointLite b, PointLite c) { return (b - a).cross(c - a); }\n',
     f'{R5_GEO}/02-hull_lite.hpp': LITE_HEAD + POINT_LITE + '\ninline lng hullLite(PointLite a, PointLite b) { return (b - a).x + a.cross(b); }\n',
     f'{R5_GEO}/03-dot_lite.hpp': LITE_HEAD + POINT_LITE + '\ninline lng dotLite(PointLite a, PointLite b) { return a.dot(b); }\n',
@@ -2218,6 +2297,21 @@ class Restructure(Base):
         self.eq(G.counted(self.ix, *G.roots_for(self.ix, ['useSp'], self.root)), len([l for l in out3.splitlines() if l.strip()]) - len(printing), out=out3,
                 what='a stream <<, a protected helper only it names and its label count nothing; the shift << counts')
         self.run_with(out3, 'int main() { std::cout << Sp{} << "\\n"; printf("%d\\n", useSp()); }\n', '20\n8\n')
+        out7 = G.grab(['useNe'], self.root, self.ix)
+        nest = NEST_HPP.split('\n')[4:]
+        self.eq([l for l in out7.split('\n') if l], ['#include <iostream>'] + [l for l in nest[:nest.index('inline int slotShown(int s) { return s + 1; }')] if l and 'unusedNe' not in l],
+                what='a nested struct stays whole, its hooks and what they call included')
+        self.eq((G.counted(self.ix, *G.roots_for(self.ix, ['useNe'], self.root)), G.counted(self.ix, *G.roots_for(self.ix, ['Ne'], self.root))), (13, 13), out=out7,
+                what='the hooks and the stream << of nested structs, at any depth, and a function only they call count nothing; a friend shift << counts')
+        self.run_with(out7, 'struct O { void operator()(const char *n, int v) { printf("%s=%d\\n", n, v); } };\n'
+                            'int main() { O o; debugView(Ne{}.item, o); std::cout << Ne{}.item << std::endl; printf("%d\\n", useNe()); }\n', 'v=6\nt=1\n2\n4\n')
+        self.eq([G.counted(self.ix, *G.roots_for(self.ix, [n], self.root)) for n in ('Nf', 'No', 'Np', 'Nq')], [6, 5, 8, 10],
+                what='what only the hook of a struct declared with its field calls counts nothing; a line a hook shares with other code counts; '
+                     'a protected helper only the hook calls and its label count nothing, one another member calls counts with its label')
+        out9 = G.grab(['No'], self.root, self.ix)
+        self.true('struct Nf' not in out9 and 'struct Ne' not in out9, out=out9, what='nested hooks of two structs are no overload set')
+        out8 = G.grab(['Nw'], self.root, self.ix)
+        self.true('struct Nv' in out8 and 'struct Ne' not in out8, out=out8, what='a call of debugView keeps no struct for its nested hook')
         self.run_with(out, 'struct O { void operator()(const char *n, int v) { printf("%s=%d\\n", n, v); } };\n'
                            'int main() { O o; debugView(Dv{}, o); printf("%d\\n", useDv()); }\n', 'a=1\n1\n')
         bin_dir = self.tmp / 'bin'
@@ -2699,7 +2793,7 @@ class Cache(Base):
         graph = G.library(self.fx)
         G._ANALYSIS.clear()
         base = G.key(self.fx, graph, A)
-        for name, value in (('PROTOCOL', G.PROTOCOL | {'zz'}), ('EXCLUDED', G.EXCLUDED + ('x.hpp',)), ('CONFIGS', {'scalar': []}),
+        for name, value in (('PROTOCOL', G.PROTOCOL | {'zz'}), ('HOOK', 'zz'), ('EXCLUDED', G.EXCLUDED + ('x.hpp',)), ('CONFIGS', {'scalar': []}),
                             ('DIRECTIVE', re.compile(r'\s*#\s*(if)\b')), ('SYSTEM_INCLUDE', re.compile(r'\s*#\s*import\b')),
                             ('RESERVED', G.RESERVED | {'zz'}), ('KEYWORDS', G.KEYWORDS | {'zz'}), ('IDENT', re.compile(r'[A-Za-z]\w*'))):
             G._ANALYSIS.clear()

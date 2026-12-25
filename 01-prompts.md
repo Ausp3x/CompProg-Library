@@ -4,7 +4,7 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 
 <!-- plan:begin -->
 
-**Next:** `/package SUP40` in `claude --agent contest-session --effort high`: Restructure R5: grab output and Lite selection.
+**Next:** `/package C03` in `claude --agent core-session --effort high`: 01-Core — modint.
 
 `[ ]` planned, `[-]` in progress, `[x]` verified, `[!]` verified with open follow-ups. Each line: **id** (model, size): label, the command of a step, open follow-ups and the open prerequisites it waits for. `plan.py show <id>` gives the brief.
 
@@ -36,9 +36,8 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 
 ### Support
 
-38 of 51 verified, 19 with work left; the first 8 in order (`plan.py status support` lists all):
+38 of 51 verified, 18 with work left; the first 8 in order (`plan.py status support` lists all):
 
-- [!] **SUP40** (opus, M): Restructure R5: grab output and Lite selection; 1 follow-up(s).
 - [ ] **SUP43** (opus, M): Python debug and __repr__; waits for PY49.
 - [!] **SUP20** (opus, M): Mutation testing of the testers; 2 follow-up(s).
 - [!] **SUP21** (opus, L): Mutation testing in every package; 3 follow-up(s).
@@ -46,6 +45,7 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 - [ ] **SUP02** (opus, S): Whole-library test-runner, aggregate and build integration audit.
 - [ ] **SUP04** (opus, M): Curated notebook, contest notes and printable-build audit; 2 follow-up(s).
 - [ ] **SUP09** (opus, L): Site articles and practice lists: 01-Core; 1 follow-up(s).
+- [ ] **SUP10** (opus, XL): Site articles and practice lists: 02-Data Structures.
 
 ### Research
 

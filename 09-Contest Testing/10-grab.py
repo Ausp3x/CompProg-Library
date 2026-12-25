@@ -129,7 +129,7 @@ def analysis_id() -> str:
         if ci:
             ci.conf.lib.clang_getClangVersion.restype = ci._CXString  # bindings before clang 23 leave it int (Ubuntu 26.04)
         version = ci._CXString.from_result(ci.conf.lib.clang_getClangVersion()) if ci else 'none'
-        consts = repr((sorted(PROTOCOL), EXCLUDED, CONFIGS, DIRECTIVE.pattern, SYSTEM_INCLUDE.pattern, sorted(RESERVED), sorted(KEYWORDS), IDENT.pattern))
+        consts = repr((sorted(PROTOCOL), HOOK, EXCLUDED, CONFIGS, DIRECTIVE.pattern, SYSTEM_INCLUDE.pattern, sorted(RESERVED), sorted(KEYWORDS), IDENT.pattern))
         _ANALYSIS.append(version + consts + SOURCES)
     return _ANALYSIS[0]
 
@@ -186,6 +186,7 @@ def analyze(root: str, header: str, flags: list[str]) -> tuple[list[dict], list[
     lines = Path(path).read_bytes().split(b'\n')
     tokens, spots, place = [], [], {}  # the header's tokens without comments, directives and `#if 0` text, their spans and the index at each start
     bodies = set()  # where the function bodies met so far end
+    viewed = set()  # the units in nested structs (views), whose references no unit around them takes
 
     def tokenize(unit):
         last = skip = 0  # the last line of the token before and of the directive before
@@ -303,7 +304,7 @@ def analyze(root: str, header: str, flags: list[str]) -> tuple[list[dict], list[
         """Collect references inside c into unit, skipping children that are units of their own (inner); an unresolved
         unqualified name counts as a member name only inside a struct (inside), since elsewhere it names none."""
         for ch in c.get_children():
-            if ch.hash in inner:
+            if ch.hash in inner or ch.hash in viewed:
                 continue
             kind = ch.kind
             if kind.is_reference() or kind.is_expression():
@@ -328,9 +329,20 @@ def analyze(root: str, header: str, flags: list[str]) -> tuple[list[dict], list[
                     unit['refs'].add((str(Path(f).relative_to(root)), r.location.line, r.location.column))
             references(ch, unit, inner, inside)
 
+    def views(c):
+        """The members of struct c, itself a member, that may be printing or hold it: structs, access labels, debugView
+        hooks, `operator<<` friends and what stands under `protected:`."""
+        helpers = False
+        for ch in c.get_children():
+            if ch.kind == K.CXX_ACCESS_SPEC_DECL:
+                helpers = ch.access_specifier == ci.AccessSpecifier.PROTECTED
+            if ch.kind not in SKIP and (helpers or ch.kind in TYPES or ch.kind == K.CXX_ACCESS_SPEC_DECL or ch.kind == K.FRIEND_DECL and any(
+                    x.spelling in (HOOK, 'operator<<') and x.is_definition() for x in ch.get_children())):
+                yield ch
+
     def add(c, parent, depth, qual):
         name = c.spelling
-        member = parent is not None and units[parent]['kind'] == 'type'
+        member = parent is not None and units[parent]['kind'] != 'ns'
         if c.kind == K.FRIEND_DECL:
             inner = next((x for x in c.get_children() if x.kind in (K.FUNCTION_DECL, K.FUNCTION_TEMPLATE)), None)
             defined = inner is not None and (inner.is_definition() or [t.spelling for t in c.get_tokens()][-2:] == ['=', 'default'])
@@ -373,6 +385,9 @@ def analyze(root: str, header: str, flags: list[str]) -> tuple[list[dict], list[
         units.append(unit)
         me = len(units) - 1
         if unit['kind'] == 'leaf':
+            for x in views(c) if c.kind in TYPES else ():  # units of their own, so that printing() finds them
+                viewed.add(x.hash)
+                add(x, me, depth + 1, [*qual, name])
             references(c, unit, set(), member or unit.get('method', False))
             code = ' '.join(t.spelling for t in c.get_tokens() if t.kind != ci.TokenKind.COMMENT) if c.kind == K.UNEXPOSED_DECL else ''
             if code.startswith('template'):  # a variable template (pattern unexposed)
@@ -571,11 +586,12 @@ class Index:
         self.closures = {h: set(closure(self.graph, h)) for h in self.graph}
         self.attached = [i for i, u in enumerate(self.units) if u['attach'] and u['kind'] != 'ns']
         self.labels = {i for i, u in enumerate(self.units) if u['kind'] == 'leaf' and not u['name'] and u['parent'] is not None
-                       and self.units[u['parent']]['kind'] == 'type' and ACCESS.match(self.line(i))}  # `protected:`
+                       and self.units[u['parent']]['kind'] != 'ns' and ACCESS.match(self.line(i))}  # `protected:`
         self._lines: dict[str, dict[int, list[int]]] = {}
         self._targets: dict[int, list[int]] = {}
         self._aliases: dict[str, dict[str, str]] | None = None
         self._printing: set[int] | None = None
+        self._shown: dict[str, set[int]] | None = None
 
     def covering(self, header: str) -> dict[int, list[int]]:
         """Line -> units of header whose extent covers it (built once per header)."""
@@ -851,7 +867,7 @@ def home(ix: Index, i: int) -> tuple:
     nowhere (`def`, an out-of-line class member's definition, which comes with its declaration)."""
     U = ix.units
     p = U[i]['parent']
-    if p is not None and U[p]['kind'] == 'type':
+    if p is not None and U[p]['kind'] != 'ns':
         return ('in', p)
     if U[i]['attach'] == 'owner' and any(U[a]['kind'] == 'type' or (U[a]['parent'] is not None and U[U[a]['parent']]['kind'] == 'type')
                                          for a in ix.anchors(i)):
@@ -963,7 +979,7 @@ def select(ix: Index, roots: list[int], member_names: set[str] | None = None, vi
                 if j in kept:
                     continue
                 p = U[j]['parent']
-                if p is not None and U[p]['kind'] == 'type':  # a member: named unqualified only inside a struct, or a
+                if p is not None and U[p]['kind'] != 'ns':  # a member: named unqualified only inside a struct, or a
                     if p in kept and (ix.units[j].get('friend') or any(c is None or ix.inside(c) for c in callers)):  # hidden friend by ADL
                         keep(j)
                 elif U[j]['attach'] != 'owner' and U[j]['header'] in seen and findable(ix, j, n, callers, kept):
@@ -1053,18 +1069,22 @@ def copies(ix: Index, kept: set[int]) -> dict[int, int]:
 
 def printing(ix: Index) -> set[int]:
     """The printing units (03-cpp.md, Printing): debugView hooks, stream `operator<<` (an ostream named in its head) and
-    each member under `protected:` that printing names and no other unit names."""
+    each member under `protected:` that printing names and no other unit names, with the labels above only such members
+    in a nested struct."""
     if ix._printing is None:
         U = ix.units
         head = lambda i: ' '.join(ix.text(U[i]['header'])[U[i]['ext'][0] - 1:U[i]['ext'][2]]).split('{', 1)[0]
         found = {i for i, u in enumerate(U) if u['name'] == HOOK or u['name'] == 'operator<<' and 'ostream' in head(i)}
-        helpers = set()
+        helpers, under = set(), {}
         for t, u in enumerate(U):
-            label = None
-            for c in sorted(u['children'], key=lambda c: U[c]['ext'][:2]) if u['kind'] == 'type' else ():
+            label = at = None
+            for c in sorted(u['children'], key=lambda c: U[c]['ext'][:2]) if u['kind'] != 'ns' else ():
                 if c in ix.labels:
-                    label = ix.line(c).strip()
-                elif label and label.startswith('protected') and U[c]['name'] and c not in found:
+                    label, at = ix.line(c).strip(), c
+                    continue
+                if at is not None and u['kind'] == 'leaf':
+                    under.setdefault(at, set()).add(c)
+                if label and label.startswith('protected') and U[c]['name'] and c not in found:
                     helpers.add(c)
         named, aimed = {}, {}
         for j, v in enumerate(U):
@@ -1077,19 +1097,30 @@ def printing(ix: Index) -> set[int]:
         while grew:
             more = {c for c in helpers - found if users[c] and users[c] <= found}
             found, grew = found | more, bool(more)
-        ix._printing = found
+        ix._printing = found | {l for l, cs in under.items() if cs <= found}
     return ix._printing
 
 
 def counted(ix: Index, roots: list[int], partial: list[int] = ()) -> int:
     """How many lines grab prints for roots, blank lines, printing units (printing()), the comments above them and what only
     they need not counted (03-cpp.md, Printing; the Lite cap and trigger, Lite Forms; user decision 2026-12-23)."""
-    lines, shown = select(ix, roots, partial=partial, hooks=False), {}
-    for i in printing(ix):
-        h = ix.units[i]['header']
-        sl, el = own_lines(ix, i, ix.text(h))
-        shown.setdefault(h, set()).update(range(sl, el + 1))
+    lines, shown = select(ix, roots, partial=partial, hooks=False), printing_lines(ix)
     return sum(1 for l in render(ix, {h: ls - shown.get(h, set()) for h, ls in lines.items()}).splitlines() if l.strip())
+
+
+def printing_lines(ix: Index) -> dict[str, set[int]]:
+    """Header -> the lines that hold only printing units (printing()) and comments."""
+    if ix._shown is None:
+        left: dict[str, dict[int, bytes]] = {}  # each line of a printing unit without it
+        for i in printing(ix):
+            h, (sl, sc, el, ec) = ix.units[i]['header'], ix.units[i]['ext']
+            text, rest = ix.text(h), left.setdefault(ix.units[i]['header'], {})
+            for l in range(own_lines(ix, i, text)[0], el + 1):
+                s = rest.get(l, text[l - 1].encode())  # libclang columns count bytes
+                a, b = sc - 1 if l == sl else 0, ec - 1 if l == el else len(s)
+                rest[l] = s[:a] + b' ' * (b - a) + s[b:]
+        ix._shown = {h: {l for l, s in rest.items() if not s.split(b'//')[0].strip(b' \t;')} for h, rest in left.items()}
+    return ix._shown
 
 
 def own_lines(ix: Index, i: int, text: list[str]) -> tuple[int, int]:
