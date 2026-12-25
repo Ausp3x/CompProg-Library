@@ -65,7 +65,7 @@ struct SparseTable {
     friend ostream &operator<<(ostream &os, const SparseTable &a) {
         for (int i = 0; i < a.n; ++i) { os << (i ? " " : "") << a.v[0][i]; }
         return os;}
-    template<class Out> friend void debugView(const SparseTable &a, Out &out) { out(a.v); }
+    template<typename Out> friend void debugView(const SparseTable &a, Out &out) { out(a.v); }
 };
 
 // S: O(rows * cols * log(rows + 1) * log(cols + 1)); U: NA; Q: O(1); M: O(rows * cols * log(rows + 1) * log(cols + 1))
@@ -108,7 +108,7 @@ struct SparseTable2D {
             os << (x ? "\n" : "");
             for (int y = 0; y < a.cols; ++y) { os << (y ? " " : "") << a.v[0][x * a.cols + y]; }}
         return os;}
-    template<class Out> friend void debugView(const SparseTable2D &a, Out &out) {
+    template<typename Out> friend void debugView(const SparseTable2D &a, Out &out) {
         vector<vector<S>> g(a.rows);
         for (int x = 0; x < a.rows && a.cols; ++x) { g[x].assign(a.v[0].begin() + x * a.cols, a.v[0].begin() + (x + 1) * a.cols); }
         out(g);}

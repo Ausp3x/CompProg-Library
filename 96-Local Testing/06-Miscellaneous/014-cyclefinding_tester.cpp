@@ -9,7 +9,7 @@ void check(bool ok, string_view what) {
     if (!ok) {
         cerr << "FAIL seed=" << test_seed << " smallest known reproducer=" << context
              << " operation=" << what << " expected=true actual=false\n"; std::exit(1);}}
-template<class T> void checkEqual(const T &actual, const T &expected, string_view what) {
+template<typename T> void checkEqual(const T &actual, const T &expected, string_view what) {
     ++checks;
     if (actual != expected) {
         cerr << "FAIL seed=" << test_seed << " smallest known reproducer=" << context
@@ -23,7 +23,7 @@ string show(const vector<int> &successor, int start) {
     string text = "start=" + std::to_string(start) + " successor=[";
     for (int x : successor) { text += std::to_string(x) + ','; }
     return text + ']';}
-template<class T, class F, class Equal = std::equal_to<T>>
+template<typename T, typename F, typename Equal = std::equal_to<T>>
 CycleResult<T> runCycle(bool brent, T start, F &&next, ulng budget, Equal equal = Equal{}) {
     ++runs;
     if (brent) { return brentCycle(std::move(start), std::forward<F>(next), budget, std::move(equal)); }

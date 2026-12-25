@@ -7,7 +7,7 @@
 
 // S: O(n * log(n + 1)), O(n) for bytes or a moved SuffixArray; U: NA; Q: O(1); M: O(n), O(n * log(n + 1)) for its rmq
 // D: n < 2^30, a string is T = int with its bytes unsigned
-template<class T = int> requires std::is_integral_v<T>
+template<typename T = int> requires std::is_integral_v<T>
 struct SuffixTree {
     struct Node {
         // l = the first rank in index.sa of the suffixes below; r = past the last; depth = the length of the string
@@ -17,7 +17,7 @@ struct SuffixTree {
 
         friend ostream &operator<<(ostream &os, const Node &u) {
             return os << u.l << ' ' << u.r << ' ' << u.depth << ' ' << u.parent << ' ' << u.end;}
-        template<class Out> friend void debugView(const Node &u, Out &out) {
+        template<typename Out> friend void debugView(const Node &u, Out &out) {
             out("l", u.l); out("r", u.r); out("depth", u.depth); out("parent", u.parent); out("end", u.end);}
     };
     SuffixArray<T> index;
@@ -251,7 +251,7 @@ struct SuffixTree {
     friend ostream &operator<<(ostream &os, const SuffixTree &t) {
         for (int v = 0; v < int(t.nodes.size()); ++v) { os << (v ? "\n" : "") << t.nodes[v]; }
         return os;}
-    template<class Out> friend void debugView(const SuffixTree &t, Out &out) {
+    template<typename Out> friend void debugView(const SuffixTree &t, Out &out) {
         vector<int> level(t.nodes.size());
         for (int v = 0; v < int(t.nodes.size()); ++v) {
             if (v) { level[v] = level[t.nodes[v].parent] + 1; }

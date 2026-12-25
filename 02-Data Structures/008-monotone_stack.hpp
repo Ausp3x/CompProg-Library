@@ -81,7 +81,7 @@ struct HistogramRectangle {
     // T: O(1); M: O(1)
     friend ostream &operator<<(ostream &os, const HistogramRectangle &a) {
         return os << a.area << ' ' << a.l << ' ' << a.r << ' ' << a.height;}
-    template<class Out> friend void debugView(const HistogramRectangle &a, Out &out) {
+    template<typename Out> friend void debugView(const HistogramRectangle &a, Out &out) {
         out("area", a.area); out("l", a.l); out("r", a.r); out("height", a.height);}
 };
 
@@ -93,7 +93,7 @@ struct BinaryRectangle {
     // T: O(1); M: O(1)
     friend ostream &operator<<(ostream &os, const BinaryRectangle &a) {
         return os << a.area << ' ' << a.top << ' ' << a.left << ' ' << a.bottom << ' ' << a.right;}
-    template<class Out> friend void debugView(const BinaryRectangle &a, Out &out) {
+    template<typename Out> friend void debugView(const BinaryRectangle &a, Out &out) {
         out("area", a.area); out("top", a.top); out("left", a.left); out("bottom", a.bottom); out("right", a.right);}
 };
 

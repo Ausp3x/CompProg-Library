@@ -95,7 +95,7 @@ namespace {
             return best;}
     };
 
-    template<class T>
+    template<typename T>
     bool samePartition(const vector<T> &ids, const vector<string> &keys) {
         map<T, string> a; map<string, T> b;
         for (int i = 0; i < int(ids.size()); ++i) {
@@ -128,34 +128,34 @@ namespace {
         return res;}
 
     // Each operation of the header, its Lite form on the adjacency lists of the same tree required equal on every call.
-    template<class G>
+    template<typename G>
     vector<vector<int>> lists(const G &g) {
         vector<vector<int>> adj(g.n);
         for (int u = 0; u < g.n; ++u) { for (int a : g[u]) { adj[u].push_back(g.arcs[a].to); }}
         return adj;}
     bool lite_runs = true;  // false on the large shapes the checked and sanitized builds leave to the header alone
-    template<class T, class F>
+    template<typename T, typename F>
     T agreed(T full, F lite, const string &operation) {
         if (lite_runs) { check(full == lite(), operation + "Lite equals the header"); }
         return full;}
-    template<class G>
+    template<typename G>
     vector<int> classes(const G &g, int root) {
         return agreed(rootedTreeClassification(g, root), [&] { return rootedTreeClassificationLite(lists(g), root); }, "rootedTreeClassification");}
-    template<class G>
+    template<typename G>
     vector<ulng> hashes(const G &g, int root, ulng s) {
         return agreed(rootedTreeHash(g, root, s), [&] { return rootedTreeHashLite(lists(g), root, s); }, "rootedTreeHash");}
-    template<class G>
+    template<typename G>
     vector<int> orbits(const G &g) { return agreed(allRootsClassification(g), [&] { return allRootsClassificationLite(lists(g)); }, "allRootsClassification"); }
-    template<class G, class H>
+    template<typename G, typename H>
     vector<int> rootedMap(const G &g, int r, const H &h, int s) {
         return agreed(rootedTreeIsomorphism(g, r, h, s), [&] { return rootedTreeIsomorphismLite(lists(g), r, lists(h), s); }, "rootedTreeIsomorphism");}
-    template<class G, class H>
+    template<typename G, typename H>
     vector<int> unrootedMap(const G &g, const H &h) {
         return agreed(unrootedTreeIsomorphism(g, h), [&] { return unrootedTreeIsomorphismLite(lists(g), lists(h)); }, "unrootedTreeIsomorphism");}
-    template<class G>
+    template<typename G>
     string canon(const G &g, int root = -1) {
         return agreed(treeCanonicalString(g, root), [&] { return treeCanonicalStringLite(lists(g), root); }, "treeCanonicalString");}
-    template<class M, class G>
+    template<typename M, typename G>
     M automorphisms(const G &g, int root = -1) {
         return agreed(automorphismCount<M>(g, root), [&] { return automorphismCountLite<M>(lists(g), root); }, "automorphismCount");}
 

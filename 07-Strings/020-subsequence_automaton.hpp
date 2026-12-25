@@ -2,11 +2,11 @@
 #include "../01-Core/01-template.hpp"
 
 namespace subsequence_detail {
-    template<class C> auto key(C c) {
+    template<typename C> auto key(C c) {
         if constexpr (std::is_same_v<C, char>) { return uint8_t(c); }
         else { return c; }}
-    template<class C> bool fits(C c, int sigma) { return std::cmp_greater_equal(key(c), 0) && std::cmp_less(key(c), sigma); }
-    template<class T> T add(T a, T b) {
+    template<typename C> bool fits(C c, int sigma) { return std::cmp_greater_equal(key(c), 0) && std::cmp_less(key(c), sigma); }
+    template<typename T> T add(T a, T b) {
         if constexpr (std::is_integral_v<T>) { return a > std::numeric_limits<T>::max() - b ? std::numeric_limits<T>::max() : T(a + b); }
         else { return a + b; }}
 } // namespace subsequence_detail
@@ -19,8 +19,8 @@ template<bool DENSE> struct BasicSubsequenceAutomaton {
     vector<vector<int>> pos;
 
     BasicSubsequenceAutomaton() = default;
-    template<class S> explicit BasicSubsequenceAutomaton(const S &s, int size = 256) { build(s, size); }
-    template<class S> void build(const S &s, int size = 256) {
+    template<typename S> explicit BasicSubsequenceAutomaton(const S &s, int size = 256) { build(s, size); }
+    template<typename S> void build(const S &s, int size = 256) {
         assert(s.size() < INT_MAX && size >= 1);
         assert(std::ranges::all_of(s, [&](auto c) { return subsequence_detail::fits(c, size); }));
         n = int(s.size()); sigma = size;
@@ -60,12 +60,12 @@ template<bool DENSE> struct BasicSubsequenceAutomaton {
         else {
             int r = rank(i, c);
             return r ? pos[c][r - 1] : -1;}}
-    template<class C> int step(int state, C c) const {
+    template<typename C> int step(int state, C c) const {
         assert(0 <= state && state <= n + 1);
         if (state > n || !subsequence_detail::fits(c, sigma)) { return n + 1; }
         return next(state, int(subsequence_detail::key(c))) + 1;}
     // T: O(m) dense, O(m * log(n)) sparse; t is a subsequence of text[l, r), r = -1 means n.
-    template<class P> bool isSubsequence(const P &t, int l = 0, int r = -1) const {
+    template<typename P> bool isSubsequence(const P &t, int l = 0, int r = -1) const {
         if (r == -1) { r = n; }
         assert(0 <= l && l <= r && r <= n);
         int state = l;
@@ -73,7 +73,7 @@ template<bool DENSE> struct BasicSubsequenceAutomaton {
         return state <= r;}
 
     // T: O(n), M: O(n); res[i] = distinct subsequences of text[i, n), empty included; integral T saturates, other T is a ring.
-    template<class T = lng> vector<T> countDistinctSubsequences() const {
+    template<typename T = lng> vector<T> countDistinctSubsequences() const {
         vector<T> res(n + 2, T(0));
         res[n] = T(1);
         for (int i = n - 1; i >= 0; --i) {
@@ -114,7 +114,7 @@ template<bool DENSE> struct BasicSubsequenceAutomaton {
             i = next(i, c) + 1;}
         return res;}
     // T: O(n + m + S + r), r = pairs (i, j) with text[i] = t[j], M: O(m + S); index tuples, integral T saturates, other T is a ring.
-    template<class T = lng, class P> T countSubsequenceOccurrences(const P &t) const {
+    template<typename T = lng, typename P> T countSubsequenceOccurrences(const P &t) const {
         assert(t.size() < INT_MAX);
         int m = int(t.size());
         vector<T> dp(m + 1, T(0));

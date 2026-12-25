@@ -252,17 +252,17 @@ void verifyFarthest(const vector<point> &cloud) {
 // Printing (05-testing.md, Coverage): `<<` text and the hooks through ViewRecorder, a Lite point (no stream <<)
 // by a derived recorder as its coordinates.
 struct WideRecorder : ViewRecorder {
-    template<class T> static void put(std::ostream &os, const T &v) {
+    template<typename T> static void put(std::ostream &os, const T &v) {
         if constexpr (requires { v.begin(); }) {
             os << '{'; int i = 0;
             for (const auto &x : v) { os << (i++ ? ", " : ""); put(os, x); }
             os << '}';}
         else if constexpr (requires { v.x; v.y; } && !requires { os << v; }) { put(os, v.x); os << ' '; put(os, v.y); }
         else { show(os, v); }}
-    template<class T> void operator()(const char *name, const T &v) { text << name << ": "; put(text, v); text << '\n'; }
+    template<typename T> void operator()(const char *name, const T &v) { text << name << ": "; put(text, v); text << '\n'; }
 };
-template<class T> string viewWide(const T &x) { WideRecorder r; debugView(x, r); return r.text.str(); }
-template<class T> concept Writable = requires(std::ostream &os, const T &x) { os << x; };
+template<typename T> string viewWide(const T &x) { WideRecorder r; debugView(x, r); return r.text.str(); }
+template<typename T> concept Writable = requires(std::ostream &os, const T &x) { os << x; };
 static_assert(Writable<ConvexDiameter> && Writable<ConvexWidthApprox> && Writable<CaliperBoxApprox> && Writable<ConvexCalipers>);
 void printing() {
     phase = "printing"; input.clear();

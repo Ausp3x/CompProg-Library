@@ -3258,6 +3258,11 @@ class Synthetic(Base):
         `lite blob` lines alone."""
         head = 'Coverage records of changed headers'
         facts = lambda: self.section((self.root / f'.claude/finish/{self.key}.facts.txt').read_text(), head)
+        n = '07-Strings/02-n.hpp'  # on master before the branch starts, without a record
+        (self.root / n).parent.mkdir(parents=True, exist_ok=True)
+        (self.root / n).write_text('template<class T> T same(T x) { return x; }\n')
+        git(self.root, 'add', n)
+        git(self.root, 'commit', '-q', '-m', 'landed header')
         self.gaps('ST01', role='maintainer', branch='feature')
         self.assertEqual(facts(), ['(none)'])
         files = {'07-Strings/01-s.hpp': True, '01-Core/13-matrix.hpp': True, '01-Core/14-matrixmini.hpp': True, '08-Python/01-p.py': True,
@@ -3309,6 +3314,16 @@ class Synthetic(Base):
             self.gaps('ST01', role='maintainer')
             self.assertEqual(facts(), want, kind)
             doc(lite).write_text(text)
+        # a header of master without any record whose template keyword alone changed: an identical line against master's blob is
+        # enough, a printing-only one is not, nor an identical one once the header holds new code, which no test need call
+        old, respelled = blob(n), 'template<typename T>\nT same(T x) { return x; }\n'
+        for verdict, base, text, missing in (('printing only', old, respelled, True), ('identical', 'ffffffffffff', respelled, True),
+                                             ('identical', old, respelled + 'template<typename T> T fresh(T x) { return x; }\n', True),
+                                             ('identical', old, respelled, False)):
+            (self.root / n).write_text(text)
+            doc(n).write_text(f'Machine code (2026-12-24, header blob `{blob(n)}`, base blob `{base}`): {verdict} against abc, 2 builds\n')
+            self.gaps('ST01', role='maintainer')
+            self.assertEqual(any(l.startswith(n) for l in facts()), missing, f'{verdict} against {base}: {text}')
 
     def test_gaps_sweep_rows(self):
         """gaps.py sweep_rows on a synthetic duplicates.md: a package's own section whole (table header and rule rows apart), of

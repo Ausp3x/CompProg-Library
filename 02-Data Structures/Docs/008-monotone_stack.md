@@ -444,6 +444,8 @@ The move of 2026-12-24 (SUP51), the stage `008-monotone_stack moved`; the line n
 
 Machine code (2026-12-24, header blob `5518a6be25c8`, base blob `c306d67fde2a`): identical against 2b2b72bd86e9, 3 builds, 1115 functions identical, 0 printing functions differ, g++-15 15.3.0
 
+Machine code (2026-12-25, header blob `bfbb2b820c16`, base blob `5518a6be25c8`): identical against ed5217f1f54a, 3 builds, 1115 functions identical, 0 printing functions differ, g++-15 15.3.0
+
 ## Sources
 
 References inspected on 2026-09-27; the DS02 rows on 2026-11-12 ([00-sources.md](00-sources.md#fetched-2026-11-12-ds02-sweep)).

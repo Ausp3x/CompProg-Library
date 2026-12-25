@@ -96,6 +96,8 @@ python3 '96-Local Testing/02-integration.py'
 python3 '96-Local Testing/03-consistency.py'
 ```
 
+Machine code (2026-12-25, header blob `18064929f503`, base blob `d1523f65c647`): identical against ed5217f1f54a, 3 builds, 954 functions identical, 0 printing functions differ, g++-15 15.3.0
+
 ## Benchmarks
 
 The [benchmark driver](<../../96-Local Testing/04-Graphs/019-max_flow_benchmark.py>) writes `019-max_flow_benchmark.json`, which git ignores. Conditions (2026-10-10): i9-11900H on a shared machine, GCC 16.2.1, `-O2 -DNDEBUG`, seed 20260927; one checked warm-up run, then 5 samples per engine, small networks repeated 2,000 times per sample; network construction included, input generation excluded. Every timed result equals the Dinic value, which is certified once by an equal-capacity residual cut. The reference is a minimal recursive ACL-style Dinic in the driver (BFS from `s`, multi-push DFS from `t`). Every engine uses O(n + m) arcs.

@@ -408,7 +408,7 @@ namespace {
                 check(next.eraseOne(x) == want, "offline eraseOne");}
             offlineHistories(next, a, universe, cmp, left - 1, history + char('a' + action));}}
     // Runs the full type over every Order, and the Lite form (plain <) over Order{} alone; make(universe, cmp) builds a set.
-    template<template<typename...> class Set, typename Make>
+    template<template<typename...> typename Set, typename Make>
     void offlineTests(std::mt19937_64 &rng, Make make, bool lite) {
         string tag = lite ? "lite" : "offline";
         int depth = mode == "quick" ? 2 : mode == "full" ? 3 : 4;
@@ -624,7 +624,7 @@ namespace {
 
     // OrderedMultiSetOffline and its Lite form: << on the full type alone (the Lite form keeps only the hook), empty and
     // with repeated keys, numbers and strings.
-    template<template<typename...> class Set> void offlinePrinting(const string &tag) {
+    template<template<typename...> typename Set> void offlinePrinting(const string &tag) {
         context = tag + " printing";
         Set<lng> o(vector<lng>{4, 1, 9}), none(vector<lng>{4}); o.insert(4); o.insert(1); o.insert(4);
         Set<string> w(vector<string>{"b", "a"}); w.insert("b"); w.insert("a");

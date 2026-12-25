@@ -22,7 +22,7 @@ inline void nttLite(vector<ulng> &a, bool inverse) {
     ulng k = inverse ? P - (P - 1) / n : 1;
     for (ulng &x : a) { x = x * k % P; }}
 // D: m = rows[0].size() in [1, 2^22]; E: hit(i) for sum(rows[r][j] * value(r, i + j)) = 0, until it is true
-template<class G, class H> void correlateLite(vector<vector<ulng>> rows, int from, int to, G value, H hit) {
+template<typename G, typename H> void correlateLite(vector<vector<ulng>> rows, int from, int to, G value, H hit) {
     int m = int(rows[0].size());
     assert(m <= 1 << 22);
     if (to - from < m || m > 1 << 22) { return; } // guard
@@ -39,7 +39,7 @@ template<class G, class H> void correlateLite(vector<vector<ulng>> rows, int fro
         for (int i = m - 1; i < cnt; ++i) {
             if (!sum[i] && hit(l + i - m + 1)) { return; }}}}
 // D: codes in [0, S], -1 for any, m = p.size() in [1, 2^22]; E: hit(i) for p fitting t[i, i + m), until it is true
-template<class H> void exactLite(const vector<int> &t, const vector<int> &p, int S, int from, int to, H hit) {
+template<typename H> void exactLite(const vector<int> &t, const vector<int> &p, int S, int from, int to, H hit) {
     int bits = std::bit_width(uint(S));
     vector<vector<ulng>> rows(bits + 2, vector<ulng>(p.size()));
     for (int j = 0; j < int(p.size()); ++j) {
@@ -52,7 +52,7 @@ template<class H> void exactLite(const vector<int> &t, const vector<int> &p, int
 
 // T: O((n + m) * log(m + 1)); M: O(n + m)
 // D: n = text.size(), m = pattern.size() <= 2^22; R: the i, ascending, where pattern fits text[i, i + m), wrong rarely
-template<class S>
+template<typename S>
 vector<int> wildcardMatchLite(const S &text, const S &pattern, typename S::value_type wildcard, ulng seed) {
     constexpr ulng P = 998244353;
     int n = int(text.size()), m = int(pattern.size());
@@ -75,7 +75,7 @@ vector<int> wildcardMatchLite(const S &text, const S &pattern, typename S::value
     return res;}
 // T: O((n + m) * log(m + 1) * log(K + 1)); M: O(n + m * log(K + 1))
 // D: as wildcardMatchLite, K = the number of distinct symbols of pattern; R: as wildcardMatchLite, never a wrong i
-template<class S> vector<int> wildcardMatchDeterministicLite(const S &text, const S &pattern, typename S::value_type wildcard) {
+template<typename S> vector<int> wildcardMatchDeterministicLite(const S &text, const S &pattern, typename S::value_type wildcard) {
     vector<typename S::value_type> a(pattern.begin(), pattern.end());
     sort(a.begin(), a.end());
     a.erase(unique(a.begin(), a.end()), a.end());

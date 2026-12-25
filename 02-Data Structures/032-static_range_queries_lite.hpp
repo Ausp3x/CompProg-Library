@@ -23,7 +23,7 @@ struct PersistentRangeMexLite {
             else { t = rc[t]; lo = m; }}
         return last[t] < l ? lo : hi;}
 
-    template<class Out> friend void debugView(const PersistentRangeMexLite &a, Out &out) {
+    template<typename Out> friend void debugView(const PersistentRangeMexLite &a, Out &out) {
         vector<int> res(a.n);
         for (int r = 1; r <= a.n; ++r) { res[r - 1] = a.mex(0, r); }
         out(res);}
@@ -65,7 +65,7 @@ struct RangeMajorityLite {
         res = std::move(c.first);
         return true;}
 
-    template<class Out> friend void debugView(const RangeMajorityLite &a, Out &out) {
+    template<typename Out> friend void debugView(const RangeMajorityLite &a, Out &out) {
         vector<T> res;
         for (int i = 0; i < a.n; ++i) { res.push_back(a.votes[a.n + i].first); }
         out(res);}

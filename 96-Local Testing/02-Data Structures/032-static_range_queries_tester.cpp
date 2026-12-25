@@ -99,12 +99,12 @@ namespace {
         return m;}
 
     // The majority type under test: RangeMajority runs every operation, RangeMajorityLite majority alone.
-    template<template<class> class RM> constexpr bool FULL_RM = std::is_same_v<RM<int>, RangeMajority<int>>;
-    template<template<class> class RM> const string rmTag = FULL_RM<RM> ? "" : "lite ";
+    template<template<typename> typename RM> constexpr bool FULL_RM = std::is_same_v<RM<int>, RangeMajority<int>>;
+    template<template<typename> typename RM> const string rmTag = FULL_RM<RM> ? "" : "lite ";
     template<typename P> const string pTag = std::is_same_v<P, PersistentRangeMex> ? "" : "lite ";
 
     // Every operation of T on one array; xs are the count probes, allT tries every threshold 1..len+1.
-    template<template<class> class RM = RangeMajority, typename T>
+    template<template<typename> typename RM = RangeMajority, typename T>
     void generic(const vector<T> &a, const vector<pair<int, int>> &qs, const vector<T> &xs, bool allT) {
         constexpr bool full = FULL_RM<RM>;
         int n = int(a.size());
@@ -152,7 +152,7 @@ namespace {
             expect(p.mex(l, r), want, [&] { return pTag<P> + "PersistentRangeMex.mex(" + show(l) + "," + show(r) + ")"; });}}
 
     // Literal majority and mex answers, on the full types and the Lite forms alike.
-    template<template<class> class RM, typename P>
+    template<template<typename> typename RM, typename P>
     void handLiterals() {
         vector<int> a{3, 1, 3, 3, 2, 1};
         RM<int> m(a);
@@ -171,7 +171,7 @@ namespace {
             checkEqual(p.mex(mq[j].first, mq[j].second), wantM[j], pTag<P> + "persistent mex literal " + show(mq[j]));}}
 
     // Empty arrays and ranges, singletons, and mex values beyond 32 bits or the sign bit, on the full types and the Lite forms alike.
-    template<template<class> class RM, typename P>
+    template<template<typename> typename RM, typename P>
     void edgeCases() {
         checkEqual(P(vector<int>{}).mex(0, 0), 0, pTag<P> + "persistent n=0");
         RM<int> m0(vector<int>{});
@@ -245,7 +245,7 @@ namespace {
         return qs;}
 
     // All arrays over cand[1], cand[3], cand[5] of length <= maxN, all (l, r), count probes at all seven sorted candidates, every threshold.
-    template<typename T, template<class> class RM = RangeMajority>
+    template<typename T, template<typename> typename RM = RangeMajority>
     void exhaustive(const vector<T> &cand, int maxN) {
         vector<T> alpha{cand[1], cand[3], cand[5]};
         for (int n = 0; n <= maxN; ++n) {
@@ -369,7 +369,7 @@ namespace {
         if (roundsOverride >= 0) { return roundsOverride; }
         return mode == "quick" ? quickR : mode == "full" ? fullR : SLOW ? stressR / 8 : stressR;}
 
-    template<typename T, template<class> class RM = RangeMajority>
+    template<typename T, template<typename> typename RM = RangeMajority>
     void randomGeneric(Rng &rng, int r, int maxN) {
         for (int profile = 0; profile < PROFILES; ++profile) {
             for (int s = 0; s < r; ++s) {
@@ -445,7 +445,7 @@ namespace {
         return res;}
 
     // Profiles: 0 ten values, 1 n values, 2 one value at 60% plus 1000 others, 3 runs over sqrt(n) values. Sorted alphabet with gaps >= 2, so id order is value order.
-    template<template<class> class RM = RangeMajority>
+    template<template<typename> typename RM = RangeMajority>
     void scaleGeneric(Rng &rng, int n, int q, int profile, int samples) {
         constexpr bool full = FULL_RM<RM>;
         context = rmTag<RM> + "scaleGeneric n=" + show(n) + " q=" + show(q) + " profile=" + show(profile) + " seed=" + show(seed);

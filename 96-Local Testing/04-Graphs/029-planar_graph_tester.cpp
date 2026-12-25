@@ -34,16 +34,16 @@ namespace {
         return s;}
     string str(lng x) { return std::to_string(x); }
     string str(int x) { return std::to_string(x); }
-    template<class T>
+    template<typename T>
     string str(const vector<T> &v) {
         string s = "[";
         for (int i = 0; i < int(v.size()) && i < 64; ++i) { s += (i ? "," : "") + str(v[i]); }
         return s + (v.size() > 64 ? ",...]" : "]");}
-    template<class A, class B>
+    template<typename A, typename B>
     void eq(const A &actual, const B &expected, const string &operation) {
         ++checks;
         if (!(actual == expected)) { throw std::runtime_error(context + " operation=" + operation + " expected=" + str(expected) + " actual=" + str(actual)); }}
-    template<class T>
+    template<typename T>
     void eq(const vector<T> &actual, const vector<T> &expected, const string &operation) {
         ++checks;
         if (actual == expected) { return; }
@@ -186,7 +186,7 @@ namespace {
                 if (at[a] % 2 == 0) { res.flow[at[a] / 2] = c.flow[a]; }}
             return res;}
     };
-    template<class P>
+    template<typename P>
     void compare(const P &e, const Graph &g, const Oracle &o, const vector<int> &outer) {
         eq(e.n, g.n, "n"); eq(e.m, int(g.edges.size()), "m"); eq(e.components, o.components, "components");
         eq(int(e.arcs.size()), int(g.arcs.size()), "arcs.size()");
@@ -200,7 +200,7 @@ namespace {
         check(chi <= 2 * o.components && (2 * o.components - chi) % 2 == 0, "eulerCharacteristic = 2 * components - 2 * genus, genus >= 0");
         eq(e.genus, o.genus, "genus per component (oracle orbit counts)");
         eq(2 * std::accumulate(e.genus.begin(), e.genus.end(), 0), 2 * e.components - e.eulerCharacteristic(), "2 * sum(genus) = 2 * components - eulerCharacteristic");}
-    template<class P>
+    template<typename P>
     void sameEmbedding(const P &a, const PlanarEmbedding &b, const string &operation) {
         check(a.n == b.n && a.m == b.m && a.components == b.components && a.first == b.first && a.next == b.next && a.prev == b.prev, operation);
         check(a.face == b.face && a.component == b.component && a.outer == b.outer && a.faces == b.faces && a.genus == b.genus, operation);}
@@ -226,7 +226,7 @@ namespace {
             for (int i = 0; i < m; ++i) {
                 auto x = d.edges[i];
                 if (fails(x.u == o.face[2 * i] && x.v == o.face[2 * i + 1] && x.w == g.edges[i].w)) { check(false, "dualGraph edge " + str(i) + " joins face[2e], face[2e+1] with weight w"); }}}}
-    template<class P>
+    template<typename P>
     void verifyDualTree(const P &e, const Graph &g, const Oracle &o) {
         int n = g.n, m = int(g.edges.size()), k = int(o.faces.size());
         verifyDual(e, g, o);
@@ -243,7 +243,7 @@ namespace {
         eq(int(want.tree.size()), n - o.components, "|tree| = n - components");
         eq(int(want.cotree.size()), k - o.components, "|cotree| = faces - components");
         eq(int(want.leftover.size()), 2 * o.components - e.eulerCharacteristic(), "|leftover| = 2 * genus");}
-    template<class P>
+    template<typename P>
     void verifyCommon(const P &e, const Graph &g, const Oracle &o) {
         for (int u = 0; u < g.n; ++u) {
             for (int v = 0; v < g.n; ++v) {
@@ -270,7 +270,7 @@ namespace {
         MaxFlow<lng> mf(g.n);
         for (int i = 0; i < int(g.edges.size()); ++i) { mf.addEdge(g.edges[i].u, g.edges[i].v, capOf(g, cap, 2 * i), capOf(g, cap, 2 * i + 1)); }
         return mf.flow(s, t);}
-    template<class P>
+    template<typename P>
     void verifyCut(P &e, const Graph &g, const vector<lng> &cap, int s, int t, lll expected) {
         int n = g.n, m = int(g.edges.size()), k = int(g.arcs.size());
         auto res = e.planarMinCutDual(s, t, cap); ++cut_queries;
@@ -307,7 +307,7 @@ namespace {
         for (int v = 0; v < n; ++v) {
             lll want = v == s ? expected : v == t ? -expected : lll(0);
             if (fails(net[v] == want)) { eq(net[v], want, op() + " net flow out of vertex " + str(v) + " flow=" + str(res.flow)); }}}
-    template<class P>
+    template<typename P>
     void verifyDisconnected(P &e, const Graph &g, const vector<lng> &cap, int s, int t) {
         auto res = e.planarMinCutDual(s, t, cap); ++cut_queries;
         if (fails(res.value == 0 && res.arcs.empty() && res.flow == vector<lng>(g.edges.size(), 0))) { check(false, "planarMinCutDual(" + str(s) + "," + str(t) + ") disconnected gives value 0, no arcs, zero flow"); }}
@@ -320,7 +320,7 @@ namespace {
             else { res[1][a] = rng() % 3 ? lng(rng() % 6) : 0; }}
         return res;}
     // All ordered pairs: brute min cut when they share a face in a genus-0 component, the zero answer when disconnected.
-    template<class P>
+    template<typename P>
     void verifyCutsBrute(P &e, const Graph &g, const Oracle &o, std::mt19937_64 &rng) {
         vector<vector<char>> share(g.n, vector<char>(g.n));
         for (int s = 0; s < g.n; ++s) {
@@ -584,7 +584,7 @@ namespace {
             verifyLite(g, rng, true);
             ++cases;}
         cout << "PASS random rotations of multigraphs with loops n<=7 m<=10 rounds=" << rounds << " (orbits, genus, CSR, commonFace, dual, tree-cotree; brute cuts on " << genus0_rotations << " genus-0 rotations and in the genus-0 components of " << mixed_rotations << " mixed-genus rotations)\n";}
-    template<class P>
+    template<typename P>
     void verifyCutsFlow(P &e, const Graph &g, std::mt19937_64 &rng, int pairs, lng cmax) {
         int k = int(g.arcs.size());
         for (auto [s, t] : facePairs(rng, g, e, pairs)) {

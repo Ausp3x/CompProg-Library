@@ -3,7 +3,7 @@
 
 // T: O(n); M: O(r)
 // D: n <= INT_MAX, max_count >= 0; E: runs = the r maximal runs {symbol, count}; N: false if a count > max_count
-template<class S> requires std::equality_comparable<typename S::value_type> && std::copy_constructible<typename S::value_type>
+template<typename S> requires std::equality_comparable<typename S::value_type> && std::copy_constructible<typename S::value_type>
 bool runLengthEncode(const S &s, vector<pair<typename S::value_type, lng>> &runs,
                      lng max_count = std::numeric_limits<lng>::max()) {
     assert(s.size() <= INT_MAX && max_count >= 0);
@@ -19,7 +19,7 @@ bool runLengthEncode(const S &s, vector<pair<typename S::value_type, lng>> &runs
 
 // T: O(r); M: O(1)
 // D: r = runs.size() <= INT_MAX, max_size >= 0; E: size = n = the total count; N: false if a count <= 0 or n > max_size
-template<class T>
+template<typename T>
 bool runLengthSize(const vector<pair<T, lng>> &runs, lng &size, lng max_size = std::numeric_limits<lng>::max()) {
     assert(runs.size() <= INT_MAX && max_size >= 0);
     lng n = 0;
@@ -30,7 +30,7 @@ bool runLengthSize(const vector<pair<T, lng>> &runs, lng &size, lng max_size = s
     return true;}
 // T: O(r); M: O(r)
 // D: as runLengthSize; E: spans[i] = the decoded positions [l, r) of runs[i]; N: false as runLengthSize, no spans
-template<class T>
+template<typename T>
 bool runLengthSpans(const vector<pair<T, lng>> &runs, vector<pair<lng, lng>> &spans,
                     lng max_size = std::numeric_limits<lng>::max()) {
     lng n;
@@ -46,7 +46,7 @@ bool runLengthSpans(const vector<pair<T, lng>> &runs, vector<pair<lng, lng>> &sp
 
 // T: O(r + n); M: O(n)
 // D: as runLengthSize; E: s = the n decoded symbols; N: false as runLengthSize or n > s.max_size(), s empty
-template<class S>
+template<typename S>
 bool runLengthDecode(const vector<pair<typename S::value_type, lng>> &runs, S &s, int max_size = INT_MAX) {
     s.clear();
     lng n;
@@ -57,13 +57,13 @@ bool runLengthDecode(const vector<pair<typename S::value_type, lng>> &runs, S &s
 
 // S: O(1), O(n) for a sequence; U: O(1) amortized; Q: O(1); M: O(r)
 // D: a sequence of n <= INT_MAX symbols, r = the most runs held so far
-template<class T> requires std::equality_comparable<T> && std::copy_constructible<T> struct RunLengthEncoder {
+template<typename T> requires std::equality_comparable<T> && std::copy_constructible<T> struct RunLengthEncoder {
     vector<pair<T, lng>> runs;
     // n = the sum of the counts
     lng n = 0;
 
     RunLengthEncoder() = default;
-    template<class S> requires std::same_as<typename S::value_type, T>
+    template<typename S> requires std::same_as<typename S::value_type, T>
     explicit RunLengthEncoder(const S &s) : n(lng(s.size())) { runLengthEncode(s, runs); }
 
     lng length() const { return n; }
@@ -88,6 +88,6 @@ template<class T> requires std::equality_comparable<T> && std::copy_constructibl
     friend ostream &operator<<(ostream &os, const RunLengthEncoder &a) {
         for (int i = 0; i < int(a.runs.size()); ++i) { os << (i ? " " : "") << a.runs[i].first << ' ' << a.runs[i].second; }
         return os;}
-    template<class Out> friend void debugView(const RunLengthEncoder &a, Out &out) { out("runs", a.runs); out("n", a.n); }
+    template<typename Out> friend void debugView(const RunLengthEncoder &a, Out &out) { out("runs", a.runs); out("n", a.n); }
 };
-template<class S> RunLengthEncoder(const S &) -> RunLengthEncoder<typename S::value_type>;
+template<typename S> RunLengthEncoder(const S &) -> RunLengthEncoder<typename S::value_type>;

@@ -9,7 +9,7 @@ void check(bool ok, const string &what) {
     if (!ok) {
         cerr << "FAIL seed=" << test_seed << " smallest known reproducer=" << context
              << " operation=" << what << " expected=true actual=false\n"; std::exit(1);}}
-template<class T, class U> void checkEqual(const T &actual, const U &expected, const string &what) {
+template<typename T, typename U> void checkEqual(const T &actual, const U &expected, const string &what) {
     ++checks;
     if (!(actual == expected)) {
         cerr << "FAIL seed=" << test_seed << " smallest known reproducer=" << context

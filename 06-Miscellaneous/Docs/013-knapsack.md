@@ -80,6 +80,8 @@ Conditions: Intel Core i9-11900H, Linux x86-64, GNU++20, GCC 16.2.1 and GCC 14.4
 | 2026-11-26 (MI16) | `python3 '96-Local Testing/03-consistency.py'` | no errors |
 | 2026-10-23 (MI18/MI34) | `python3 '96-Local Testing/06-Miscellaneous/013-knapsack_benchmark.py'` | PASS, 48 comparisons, peak 333 MB |
 
+Machine code (2026-12-25, header blob `9059440d8441`, base blob `fe973c8f8dd2`): identical against ed5217f1f54a, 3 builds, 1410 functions identical, 0 printing functions differ, g++-15 15.3.0
+
 ## Benchmarks
 
 The [driver](<../../96-Local Testing/06-Miscellaneous/013-knapsack_benchmark.py>) and its git-ignored `013-knapsack_benchmark.json` (2026-10-23): GCC 16.2.1 GNU++20 `-O2 -DNDEBUG`, i9-11900H, fixed seed, one warmup and five rotating-order repetitions. Capacities 16, 512 and 4096 with 12, 48 and 48 item types; weights 1–23 (1–3 in a small-weight corpus); values -50–150; 0/1, bounded 1–32 or unlimited multiplicities; both trace settings. Timing covers DP allocation, every exact query, one full-capacity at-most query, optional reconstruction and destruction; reference generation and full output and witness verification are untimed.

@@ -115,6 +115,8 @@ MI02 `/finish` runs: Intel Core i9-11900H, GCC 16.2.1 and GCC 14.4.1 (`CXX=g++-1
 | 2026-11-17 | `python3 '96-Local Testing/05-extraction.py' testers --filter 004-compression_tester` | PASS, quick run on the extracted build (11 names) |
 | 2026-11-17 | `python3 '96-Local Testing/02-integration.py' --sanitizers` | PASS, 192 standalone and aggregate headers (with the new `059-permutation_orders.hpp` and `060-permutation_problems.hpp`), scalar and available AVX2 multi-TU builds, workspace, sanitizer self-tests, rerun on the final headers; `MEMORY peak=2703MB` |
 
+Machine code (2026-12-25, header blob `1c1d1d09b1af`, base blob `6a098dde6d62`): identical against ed5217f1f54a, 3 builds, 1761 functions identical, 0 printing functions differ, g++-15 15.3.0
+
 ## Benchmarks
 
 `96-Local Testing/06-Miscellaneous/004-compression_benchmark.py`, 2026-11-17, on the final header (load average about 3 from tests on other cores): Intel Core i9-11900H, GCC 16.2.1, `-std=gnu++20 -O2 -DNDEBUG -falign-functions=64 -falign-loops=32`, seed 1. Input: n `lng` keys uniform in `[-span/2, span/2)` from `mt19937_64`, one key flipped per call so no call repeats, each output folded into a printed checksum. User-mode cycles per call from `perf stat`: median of 5 runs minus the input-only baseline, divided by the calls (3 to 18,832 per run). `encode` is `CoordinateCompression<lng>(a)` plus `encode(a)`, the sorting form of `compressCounting`; `stableRanks` is the sorting form of `stableRanksCounting`.

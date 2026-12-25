@@ -80,14 +80,14 @@ Lists lists(const Graph &g) {
     Lists res(g.n);
     for (auto e : g.edges) { res[e.u].push_back({e.v, e.w}); res[e.v].push_back({e.u, e.w}); }
     return res;}
-template<class Tree>
+template<typename Tree>
 Tree build(const Graph &g, bool maximum) {
     if constexpr (std::is_same_v<Tree, KruskalReconstruction>) { return Tree(g, maximum); }
     else { return Tree(lists(g), maximum); }}
 BottleneckResult unlite(const BottleneckResult &r, int, int) { return r; }
 BottleneckResult unlite(pair<bool, lng> r, int u, int v) { return {r.first, u == v, r.second, -1}; }
 // Tree = KruskalReconstruction or its Lite form, which numbers no edges and breaks ties by (w, u, v)
-template<class Tree>
+template<typename Tree>
 void reconstruction(const Graph &g, const Oracle &oracle, bool maximum) {
     constexpr bool FULL = std::is_same_v<Tree, KruskalReconstruction>;
     Tree tree = build<Tree>(g, maximum);
@@ -196,7 +196,7 @@ SpanningForest unlite(const Graph &g, vector<tuple<int, int, lng>> es) {
         require(found, "Lite forest edge is an unused source edge");
         res.edges.push_back(id); res.weight += lll(w); --res.components;}
     return res;}
-template<class G>
+template<typename G>
 SpanningForest linear(const G &g, bool maximum, ulng s) { return maximum ? kargerKleinTarjanMaximum(g, s) : kargerKleinTarjan(g, s); }
 vector<SpanningForest> liteForests(const Graph &g, const Lists &adj, bool maximum, ulng s) {
     if (maximum) { return {unlite(g, kargerKleinTarjanMaximumLite(adj, s)), unlite(g, kruskalMaximumLite(adj)), unlite(g, boruvkaMaximumLite(adj))}; }
@@ -393,7 +393,7 @@ void samples() {
     same(kruskalComponentsMaximum(make(5, {{0, 1, 10}, {0, 2, 9}, {1, 2, 7}, {3, 4, 3}}), 5 - 3)->weight, 22, "three heaviest edges without a cycle");
     for (int n : {0, 1}) { same(minimumCompleteGraphWeight(Graph(n)), 0, "trivial complete graph"); same(minimumCompleteGraphWeightLite(Lists(n)), 0, "Lite trivial complete graph"); }}
 // The queries of one tree against walks up its parents, on random nodes, thresholds at, below and above its weights, and sizes.
-template<class Tree>
+template<typename Tree>
 void climbs(const Graph &g, bool maximum, std::mt19937_64 &rng) {
     Tree tree = build<Tree>(g, maximum); int count = int(tree.child.size());
     for (int i = 0; i < 60; ++i) {
@@ -494,7 +494,7 @@ void heavyFilter(const string &mode) {
     require(kept > count && dropped > count, "both filter outcomes occur");
     std::cout << "PASS F-heavy filter against forest walks cases=" << count << " kept=" << kept << " dropped=" << dropped << '\n';}
 using Matrix = vector<vector<lng>>;
-template<class Solve>
+template<typename Solve>
 void ultrametric(const Matrix &d, bool want, Solve solve) {
     int n = int(d.size()); auto tree = solve(d);
     require(tree.has_value() == want, "ultrametric or none", std::to_string(want), std::to_string(tree.has_value()));

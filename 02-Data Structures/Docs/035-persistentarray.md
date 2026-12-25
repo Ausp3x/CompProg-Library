@@ -205,6 +205,8 @@ The move of 2026-12-24 (SUP51), the stage `035-persistentarray moved`; the line 
 
 Machine code (2026-12-24, header blob `700042e89b04`, base blob `e28195d330c4`): identical against 2b2b72bd86e9, 3 builds, 799 functions identical, 0 printing functions differ, g++-15 15.3.0
 
+Machine code (2026-12-25, header blob `bf3f505c58b4`, base blob `700042e89b04`): identical against ed5217f1f54a, 3 builds, 799 functions identical, 0 printing functions differ, g++-15 15.3.0
+
 ## Sources
 
 Fetched 2026-10-17 by the completeness sweep ([00-sources.md](00-sources.md#fetched-2026-10-17-ds30ds31ds03ds51-sweep)); the implementation was written from the contract.

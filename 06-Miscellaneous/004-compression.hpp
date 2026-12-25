@@ -81,7 +81,7 @@ struct PointCompression {
         os << p.xs << '\n' << p.ys << '\n';
         for (int i = 0; i < int(p.ids.size()); ++i) { os << (i ? " " : "") << p.ids[i].first << ' ' << p.ids[i].second; }
         return os;}
-    template<class Out> friend void debugView(const PointCompression &p, Out &out) {
+    template<typename Out> friend void debugView(const PointCompression &p, Out &out) {
         out("xs", p.xs); out("ys", p.ys); out("ids", p.ids);}
 };
 // T: O(n * log(n + 1)); M: O(n)
@@ -120,7 +120,7 @@ struct EncounterCompression {
     void clear() { ids.clear(); values.clear(); }
 
     friend ostream &operator<<(ostream &os, const EncounterCompression &e) { return compression_detail::print(os, e.values); }
-    template<class Out> friend void debugView(const EncounterCompression &e, Out &out) { out(e.values); }
+    template<typename Out> friend void debugView(const EncounterCompression &e, Out &out) { out(e.values); }
 };
 
 // S: O(1); U: O(1) expected amortized; Q: O(1) expected; M: O(n)
@@ -145,5 +145,5 @@ struct HashedEncounterCompression {
     void clear() { ids.clear(); values.clear(); }
 
     friend ostream &operator<<(ostream &os, const HashedEncounterCompression &e) { return compression_detail::print(os, e.values); }
-    template<class Out> friend void debugView(const HashedEncounterCompression &e, Out &out) { out(e.values); }
+    template<typename Out> friend void debugView(const HashedEncounterCompression &e, Out &out) { out(e.values); }
 };

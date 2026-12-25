@@ -77,7 +77,7 @@ Expected longestOracle(const Graph &g, const vector<int> &sources) {
     for (int s : sources) { visit(visit, s, uint(1) << s, 0); }
     return out;}
 
-template<class G>
+template<typename G>
 void validateCycle(const G &g, const CycleWitness &cycle, bool negative) {
     require(!cycle.arcs.empty(), "expected cycle, actual empty");
     require(cycle.vertices.size() == cycle.arcs.size() + 1, "cycle sizes");
@@ -89,7 +89,7 @@ void validateCycle(const G &g, const CycleWitness &cycle, bool negative) {
         require(0 <= a && a < int(g.arcs.size()), "cycle arc index");
         auto e = g.arcs[a]; require(e.from == u && e.to == v, "cycle arc orientation"); weight += e.w;}
     if (negative) { require(weight < 0, "cycle expected negative, actual=" + decimal(weight)); }}
-template<class G>
+template<typename G>
 void validateResult(const G &g, const vector<int> &sources, const ShortestPathResult &out,
                     const Expected &expected, bool hops = false) {
     require(int(out.dist.size()) == g.n && int(out.reachable.size()) == g.n && int(out.negative.size()) == g.n
@@ -157,7 +157,7 @@ void checkLite(const Graph &g, const vector<int> &sources, const ShortestPathRes
     for (int v = 0; v < g.n; ++v) { require(!r.finite(v) || r.dist[v] == full.dist[v], "Lite distance vertex=" + std::to_string(v)); }}
 
 // Cells: the smallest center at minimum Floyd distance; tree arcs stay inside one cell and are tight.
-template<class G>
+template<typename G>
 void checkVoronoi(const G &g, const vector<int> &centers, const FloydOracle &oracle) {
     auto res = voronoiCells(g, centers); validateResult(g, centers, res.paths, oracle.from(centers));
     require(int(res.center.size()) == g.n, "voronoi dimensions");
@@ -178,7 +178,7 @@ void checkVoronoi(const G &g, const vector<int> &centers, const FloydOracle &ora
         require(res.paths.path(g, v).vertices.front() == best, "voronoi path origin vertex=" + std::to_string(v));}}
 
 // Ball: Floyd membership, nondecreasing distance order from the center, inducedSubgraph and brute-force edge set.
-template<class G>
+template<typename G>
 void checkEgo(const G &g, const FloydOracle &oracle) {
     for (int c = 0; c < g.n; ++c) {
         vector<lll> radii = {0, lll(1) << 100};
@@ -279,7 +279,7 @@ void checkDagLongest(const Graph &g, bool acyclic, bool variants) {
     if (variants) { CsrGraph csr(g); validate(csr, dagLongestPath(csr)); }}
 
 // The dispatcher's result equals the engine its weights select, field by field.
-template<class G>
+template<typename G>
 void checkDispatch(const G &g, const vector<int> &sources, const Expected &expected, bool nonnegative, bool binary) {
     auto any = shortestPaths(g, sources); validateResult(g, sources, any, expected);
     auto engine = !nonnegative ? bellmanFord(g, sources) : binary ? zeroOneBfs(g, sources) : dijkstra(g, sources);
@@ -582,19 +582,19 @@ void adjacencyInputs() {
     cout << "PASS adjacency inputs: weighted and unweighted lists, one vertex, repeated runs, beyond INF64, relax helper\n";}
 
 // Printing (05-testing.md, Coverage): a record field with a hook of its own reads [name: value, ...].
-template<class T> void put(std::ostream &os, const T &v);
+template<typename T> void put(std::ostream &os, const T &v);
 struct FieldList {
     std::ostringstream text;
     int k = 0;
-    template<class T> void operator()(const char *name, const T &v) { text << (k++ ? ", " : "") << name << ": "; put(text, v); }
+    template<typename T> void operator()(const char *name, const T &v) { text << (k++ ? ", " : "") << name << ": "; put(text, v); }
 };
-template<class T> void put(std::ostream &os, const T &v) {
+template<typename T> void put(std::ostream &os, const T &v) {
     if constexpr (requires(FieldList &f) { debugView(v, f); }) { FieldList f; debugView(v, f); os << '[' << f.text.str() << ']'; }
     else { ViewRecorder::show(os, v); }}
 struct RecordView : ViewRecorder {
-    template<class T> void operator()(const char *name, const T &v) { text << name << ": "; put(text, v); text << '\n'; }
+    template<typename T> void operator()(const char *name, const T &v) { text << name << ": "; put(text, v); text << '\n'; }
 };
-template<class T> string viewRecord(const T &x) { RecordView r; debugView(x, r); return r.text.str(); }
+template<typename T> string viewRecord(const T &x) { RecordView r; debugView(x, r); return r.text.str(); }
 void printing() {
     context = "printing"; ++cases;
     Graph g(3, true); g.addEdge(0, 1, 5);

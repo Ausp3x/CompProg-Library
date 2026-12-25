@@ -11,7 +11,7 @@ template<int S = 0, unsigned char BASE = 0> struct BasicTrieLite {
         // terminal = the copies of the word that ends here; pass = the copies with it as a prefix
         lng terminal = 0, pass = 0;
 
-        template<class Out> friend void debugView(const Node &u, Out &out) {
+        template<typename Out> friend void debugView(const Node &u, Out &out) {
             out("next", u.next); out("terminal", u.terminal); out("pass", u.pass);}
     };
     vector<Node> nodes{Node{}};
@@ -74,7 +74,7 @@ template<int S = 0, unsigned char BASE = 0> struct BasicTrieLite {
             free.push_back(path[i]);}
         return true;}
     // R: false if visit stopped it; E: visit(length, copies) for each word that is a prefix of q, until it is false
-    template<class F> bool forEachPrefixOf(string_view q, F &&visit) const {
+    template<typename F> bool forEachPrefixOf(string_view q, F &&visit) const {
         for (int i = 0, u = 0;; ++i) {
             if (nodes[u].terminal && !visit(i, nodes[u].terminal)) { return false; }
             if (i == int(q.size()) || (u = step(u, q[i])) < 0) { return true; }}}
@@ -84,7 +84,7 @@ template<int S = 0, unsigned char BASE = 0> struct BasicTrieLite {
         forEachPrefixOf(q, [&](int len, lng) { res = len; return true; });
         return res;}
 
-    template<class Out> friend void debugView(const BasicTrieLite &t, Out &out) {
+    template<typename Out> friend void debugView(const BasicTrieLite &t, Out &out) {
         vector<tuple<int, int, string>> stack{{0, 0, "root"}};
         while (!stack.empty()) {
             auto [u, depth, label] = stack.back();

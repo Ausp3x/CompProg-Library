@@ -12,13 +12,13 @@ struct EulerTrailResult {
     // T: O(m); M: O(1)
     friend ostream &operator<<(ostream &os, const EulerTrailResult &r) {
         return graph_detail::writeLines(os, r.exists, r.vertices, r.edges, r.arcs);}
-    template<class Out> friend void debugView(const EulerTrailResult &r, Out &out) {
+    template<typename Out> friend void debugView(const EulerTrailResult &r, Out &out) {
         out("exists", r.exists); out("vertices", r.vertices); out("edges", r.edges); out("arcs", r.arcs);}
 };
 
 namespace eulerian_detail {
     // R: the arcs out of each vertex by increasing head, {} unless lexicographic
-    template<class G>
+    template<typename G>
     vector<vector<int>> sortedArcs(const G &g, bool lexicographic) {
         vector<vector<int>> res(lexicographic ? g.n : 0);
         for (int u = 0; u < int(res.size()); ++u) {
@@ -27,7 +27,7 @@ namespace eulerian_detail {
         return res;}
 
     // D: a trail of all edges s reaches starts at s; R: that trail; E: next and used pass its arcs and edges
-    template<class G>
+    template<typename G>
     EulerTrailResult hierholzer(const G &g, int s, const vector<vector<int>> &sorted, vector<int> &next, vector<uint8_t> &used) {
         auto arc = [&](int u, int i) { return sorted.empty() ? g[u][i] : sorted[u][i]; };
         vector<pair<int, int>> path{{s, -1}}; EulerTrailResult out;
@@ -48,7 +48,7 @@ namespace eulerian_detail {
 
 // T: O(n + m), O(n + m * log(m + 1)) for lexicographic; M: O(n + m)
 // D: start = -1 for the least valid; R: a trail of all edges, the least vertices if lexicographic; N: exists = false
-template<class G = Graph>
+template<typename G = Graph>
 EulerTrailResult eulerianTrail(const G &g, int start = -1, bool lexicographic = false) {
     assert(-1 <= start && start < g.n);
     if (!g.n) { return {}; }
@@ -79,7 +79,7 @@ EulerTrailResult eulerianTrail(const G &g, int start = -1, bool lexicographic = 
 
 // T: O(n + m); M: O(n + m)
 // D: undirected g; R: an arc per edge, abs(in - out) = degree mod 2 at every vertex
-template<class G = Graph>
+template<typename G = Graph>
 vector<int> eulerianOrientation(const G &g) {
     assert(!g.directed);
     vector<int> arcs(g.edges.size(), -1), next(g.n), degree(g.n);
@@ -94,7 +94,7 @@ vector<int> eulerianOrientation(const G &g) {
 
 // T: O(n + m * alpha(n)), O(n + m * (alpha(n) + log(m + 1))) for lexicographic; M: O(n + m)
 // D: alpha = the inverse Ackermann function; R: eulerianTrail per component with edges, by increasing least vertex
-template<class G = Graph>
+template<typename G = Graph>
 vector<EulerTrailResult> eulerianTrails(const G &g, bool lexicographic = false) {
     auto dsu = graphComponents(g);
     vector<int> degree(g.n), odd(g.n), start(g.n, -1), least, next(g.n);
@@ -117,7 +117,7 @@ vector<EulerTrailResult> eulerianTrails(const G &g, bool lexicographic = false) 
 
 // T: O(n + m * alpha(n)); M: O(n + m)
 // D: undirected g, alpha = the inverse Ackermann function; R: the fewest trails that use every edge once
-template<class G = Graph>
+template<typename G = Graph>
 vector<EulerTrailResult> minimumTrailDecomposition(const G &g) {
     assert(!g.directed);
     int m = int(g.edges.size()); auto dsu = graphComponents(g); Graph h(g.n);
@@ -140,7 +140,7 @@ vector<EulerTrailResult> minimumTrailDecomposition(const G &g) {
 
 // T: O(n + m * alpha(n)); M: O(n + m)
 // D: undirected g, start = -1 for any, alpha = the inverse Ackermann function; R: fewest new edges for an Euler circuit
-template<class G = Graph>
+template<typename G = Graph>
 vector<pair<int, int>> eulerianAugmentation(const G &g, int start = -1) {
     assert(!g.directed && -1 <= start && start < g.n);
     auto dsu = graphComponents(g);

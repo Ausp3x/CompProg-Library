@@ -2,7 +2,7 @@
 #include "../01-Core/01-template.hpp"
 
 // D: char as unsigned; R: {codes in [0, k), ordered as the symbols of s, k}
-template<class S> pair<vector<int>, int> codesLite(const S &s) {
+template<typename S> pair<vector<int>, int> codesLite(const S &s) {
     using C = typename S::value_type;
     if constexpr (std::is_same_v<C, char>) { return {vector<int>((const uint8_t *)s.data(), (const uint8_t *)s.data() + s.size()), 256}; }
     vector<C> a(s.begin(), s.end());
@@ -59,7 +59,7 @@ inline vector<int> lcpArrayLite(const vector<int> &s, const vector<int> &sa) {
 
 // S: O(n * log(n + 1)); U: NA; Q: O(1); M: O(n * log(n + 1))
 // D: S = string or a vector of integers, n = its size < INT_MAX, char as unsigned
-template<class S> struct SuffixArrayLite {
+template<typename S> struct SuffixArrayLite {
     S text;
     // sa[i] = the start of the i-th least nonempty suffix; rank[sa[i]] = i; lcp[i] = lce(sa[i], sa[i + 1])
     vector<int> sa, rank, lcp;
@@ -85,13 +85,13 @@ template<class S> struct SuffixArrayLite {
         int h = std::bit_width(uint(b - a)) - 1;
         return min(rmq[h][a], rmq[h][b - (1 << h)]);}
 
-    template<class Out> friend void debugView(const SuffixArrayLite &a, Out &out) {
+    template<typename Out> friend void debugView(const SuffixArrayLite &a, Out &out) {
         out("text", a.text); out("sa", a.sa); out("rank", a.rank); out("lcp", a.lcp);}
 };
 
 // T: O(m * log(n + 1)); M: O(1)
 // D: m = pattern.size(), sa = the suffix array of text; R: {l, r}, sa[l, r) = the occurrences, l = r if none
-template<class S> pair<int, int> patternRangeLite(const S &text, const vector<int> &sa, const S &pattern) {
+template<typename S> pair<int, int> patternRangeLite(const S &text, const vector<int> &sa, const S &pattern) {
     int n = int(text.size()), m = int(pattern.size());
     auto key = [](auto c) {
         if constexpr (std::is_same_v<decltype(c), char>) { return uint8_t(c); }
@@ -105,7 +105,7 @@ template<class S> pair<int, int> patternRangeLite(const S &text, const vector<in
     return {bound(false), bound(true)};}
 // T: O((n + m) * log(n + m + 1)), O(n + m) for char; M: O(n + m)
 // D: n + m < INT_MAX - 1, S as SuffixArrayLite; R: {start in a, start in b, length}, the least, leftmost; N: {0, 0, 0}
-template<class S> tuple<int, int, int> longestCommonSubstringLite(const S &a, const S &b) {
+template<typename S> tuple<int, int, int> longestCommonSubstringLite(const S &a, const S &b) {
     S ab = a;
     ab.insert(ab.end(), b.begin(), b.end());
     auto [codes, k] = codesLite(ab);

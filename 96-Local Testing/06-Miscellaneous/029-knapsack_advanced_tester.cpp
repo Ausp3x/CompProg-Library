@@ -29,13 +29,13 @@ string show(lll x) {
     return string(s.rbegin(), s.rend());}
 string show(lng x) { return show(lll(x)); }
 string show(int x) { return show(lll(x)); }
-template<class T> requires requires(T a) { a.val(); } string show(T x) { return show(lll(x.val())); }
+template<typename T> requires requires(T a) { a.val(); } string show(T x) { return show(lll(x.val())); }
 string show(const Item &x) { return "{" + show(x.weight) + "," + show(x.value) + "," + show(x.count) + "}"; }
 string show(const Item2 &x) { return "{" + show(x.weight1) + "," + show(x.weight2) + "," + show(x.value) + "," + show(x.count) + "}"; }
-template<class A, class B> string show(const pair<A, B> &p);
-template<class T> string show(const vector<T> &a);
-template<class A, class B> string show(const pair<A, B> &p) { return "(" + show(p.first) + "," + show(p.second) + ")"; }
-template<class T> string show(const vector<T> &a) {
+template<typename A, typename B> string show(const pair<A, B> &p);
+template<typename T> string show(const vector<T> &a);
+template<typename A, typename B> string show(const pair<A, B> &p) { return "(" + show(p.first) + "," + show(p.second) + ")"; }
+template<typename T> string show(const vector<T> &a) {
     string s = "[";
     for (const auto &x : a) { s += show(x) + ","; }
     return s + "]";}
@@ -44,7 +44,7 @@ void fail(const char *what, const string &want, const string &got) {
          << " expected=" << want << " actual=" << got << '\n';
     std::exit(1);}
 void check(bool ok, const char *what) { ++checks; if (!ok) { fail(what, "true", "false"); } }
-template<class A> void same(const A &got, const A &want, const char *what) { ++checks; if (!(got == want)) { fail(what, show(want), show(got)); } }
+template<typename A> void same(const A &got, const A &want, const char *what) { ++checks; if (!(got == want)) { fail(what, show(want), show(got)); } }
 int pick(int quick, int full, int stress) { return mode == "quick" ? quick : mode == "full" ? full : stress; }
 lng num(lng r) { return lng(gen() % ulng(2 * r + 1)) - r; }
 int randomCount() {
@@ -62,7 +62,7 @@ Item randomItem(int cap, lng r, bool zero_one = false) {
     return x;}
 
 // Every multiplicity vector of weight <= cap; unless exact, a zero-weight item with count above 3 tries only 0 and count, enough for the linear max oracles.
-template<class F> void enumerate(const vector<Item> &items, lng cap, F f, bool exact = false) {
+template<typename F> void enumerate(const vector<Item> &items, lng cap, F f, bool exact = false) {
     int n = int(items.size());
     auto go = [&](auto &&go, int i, lll w, lll v) -> void {
         if (i == n) { f(w, v); return; }
@@ -313,7 +313,7 @@ void treeCases() {
     same(treeKnapsack(deep, parent, items), star, "treeKnapsack star");
     cout << "PASS treeKnapsack rounds=" << rounds << " (enumeration n < 12, merge oracle n < 60), path n=" << n << " W=" << cap << ", forest n=" << m << ", caterpillar spine=" << spine << " and star leaves=" << leaves << " W=" << deep << "\n";}
 
-template<class T> vector<T> naiveCounts(int cap, const vector<Item> &items) {
+template<typename T> vector<T> naiveCounts(int cap, const vector<Item> &items) {
     vector<T> ways(cap + 1, T(0)); ways[0] = T(1);
     for (const auto &x : items) {
         if (!x.count) { continue; }
@@ -327,7 +327,7 @@ template<class T> vector<T> naiveCounts(int cap, const vector<Item> &items) {
         ways = std::move(next);}
     return ways;}
 // Running sums along each residue class, O(W) per item.
-template<class T> vector<T> slidingCounts(int t, const vector<Item> &items) {
+template<typename T> vector<T> slidingCounts(int t, const vector<Item> &items) {
     vector<T> ways(t + 1, T(0)), next(t + 1, T(0)); ways[0] = T(1);
     for (const auto &x : items) {
         if (!x.count) { continue; }
@@ -342,7 +342,7 @@ template<class T> vector<T> slidingCounts(int t, const vector<Item> &items) {
             if (span <= j) { next[j] = T(next[j] - ways[j - int(span)]); }}
         swap(ways, next);}
     return ways;}
-template<class T> void removableRun(int cap, int ops) {
+template<typename T> void removableRun(int cap, int ops) {
     RemovableKnapsackCounts<T> counts(cap);
     vector<Item> cur;
     for (int op = 0; op < ops; ++op) {
@@ -355,7 +355,7 @@ template<class T> void removableRun(int cap, int ops) {
             counts.add(x); cur.push_back(x);}
         context = "RemovableKnapsackCounts capacity=" + show(cap) + " current items=" + show(cur);
         same(counts.ways, naiveCounts<T>(cap, cur), "RemovableKnapsackCounts after add or remove");}}
-template<class T> void fpsCase(int t, const vector<Item> &items) {
+template<typename T> void fpsCase(int t, const vector<Item> &items) {
     ++cases;
     context = "knapsackCountsFps t=" + show(t) + " items=" + show(items);
     auto want = naiveCounts<T>(t, items);
@@ -399,7 +399,7 @@ vector<vector<lll>> naiveKth(int cap, const vector<Item> &items, int k, bool dis
             next[j] = all;}
         dp.swap(next);}
     return dp;}
-template<class T> vector<pair<lll, T>> naiveOptimal(int cap, const vector<Item> &items) {
+template<typename T> vector<pair<lll, T>> naiveOptimal(int cap, const vector<Item> &items) {
     vector<pair<lll, T>> dp(cap + 1, {0, T(1)});
     for (const auto &x : items) {
         auto next = dp;

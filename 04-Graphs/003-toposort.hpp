@@ -15,7 +15,7 @@ struct TopologicalResult {
     // T: O(n); M: O(1)
     friend ostream &operator<<(ostream &os, const TopologicalResult &r) {
         return graph_detail::writeLines(os, r.acyclic, r.order, r.cycle, r.unique);}
-    template<class Out> friend void debugView(const TopologicalResult &r, Out &out) {
+    template<typename Out> friend void debugView(const TopologicalResult &r, Out &out) {
         out("acyclic", r.acyclic); out("order", r.order); out("cycle", r.cycle); out("unique", r.unique);}
 };
 
@@ -29,13 +29,13 @@ struct GenerationsResult {
     // T: O(n); M: O(1)
     friend ostream &operator<<(ostream &os, const GenerationsResult &r) {
         return graph_detail::writeLines(os, r.acyclic, r.layers, r.cycle);}
-    template<class Out> friend void debugView(const GenerationsResult &r, Out &out) {
+    template<typename Out> friend void debugView(const GenerationsResult &r, Out &out) {
         out("acyclic", r.acyclic); out("layers", r.layers); out("cycle", r.cycle);}
 };
 
 namespace toposort_detail {
     // D: order = a topological order of g, or fewer than n vertices when g has a cycle; R: its result
-    template<class G = Graph>
+    template<typename G = Graph>
     TopologicalResult ordered(const G &g, vector<int> order) {
         if (int(order.size()) != g.n) { return {false, {}, dfsForest(g).cycle}; }
         vector<int> pos(g.n); vector<char> linked(g.n);
@@ -46,7 +46,7 @@ namespace toposort_detail {
         return {true, std::move(order), {}, unique};}
 
     // R: the Kahn order that takes the maximum ready vertex under cmp first, fewer than n vertices when g has a cycle
-    template<class G, class C>
+    template<typename G, typename C>
     vector<int> kahnHeap(const G &g, C cmp) {
         vector<int> degree = inDegrees(g), ready, order;
         for (int u = 0; u < g.n; ++u) { if (!degree[u]) { ready.push_back(u); }}
@@ -62,7 +62,7 @@ namespace toposort_detail {
 
 // T: O(n + m); M: O(n)
 // D: directed g
-template<class G = Graph>
+template<typename G = Graph>
 TopologicalResult topologicalSort(const G &g) {
     assert(g.directed);
     vector<int> degree = inDegrees(g), order;
@@ -75,21 +75,21 @@ TopologicalResult topologicalSort(const G &g) {
 
 // T: O(m + n * log(n + 1)); M: O(n)
 // D: directed g; R: the lexicographically smallest order
-template<class G = Graph>
+template<typename G = Graph>
 TopologicalResult topologicalSortSmallest(const G &g) {
     assert(g.directed);
     return toposort_detail::ordered(g, toposort_detail::kahnHeap(g, std::greater<int>{}));}
 
 // T: O(m + n * log(n + 1)); M: O(n)
 // D: directed g; R: the lexicographically largest order
-template<class G = Graph>
+template<typename G = Graph>
 TopologicalResult topologicalSortLargest(const G &g) {
     assert(g.directed);
     return toposort_detail::ordered(g, toposort_detail::kahnHeap(g, std::less<int>{}));}
 
 // T: O(m + n * log(n + 1)); M: O(n + m)
 // D: directed g; R: the order of the lexicographically smallest position array (vertex 0 earliest, then vertex 1, ...)
-template<class G = Graph>
+template<typename G = Graph>
 TopologicalResult topologicalSortEarliest(const G &g) {
     assert(g.directed);
     auto order = toposort_detail::kahnHeap(g.reverse(), std::less<int>{});
@@ -98,7 +98,7 @@ TopologicalResult topologicalSortEarliest(const G &g) {
 
 // T: O(n + m); M: O(n)
 // D: directed g; R: the reverse finishing order of dfsForest(g)
-template<class G = Graph>
+template<typename G = Graph>
 TopologicalResult topologicalSortDfs(const G &g) {
     assert(g.directed);
     auto traversal = dfsForest(g);
@@ -108,7 +108,7 @@ TopologicalResult topologicalSortDfs(const G &g) {
 
 // T: O(n + m); M: O(n)
 // D: directed g
-template<class G = Graph>
+template<typename G = Graph>
 GenerationsResult topologicalGenerations(const G &g) {
     auto topo = topologicalSort(g);
     if (!topo.acyclic) { return {false, {}, std::move(topo.cycle)}; }
@@ -122,7 +122,7 @@ GenerationsResult topologicalGenerations(const G &g) {
 
 // T: O(n + m + limit * n) expected; M: O(n + m + limit * n)
 // D: directed g, limit >= 0; R: min(limit, their number) distinct topological orders, empty for a cyclic g
-template<class G = Graph>
+template<typename G = Graph>
 vector<vector<int>> allTopologicalSorts(const G &g, int limit) {
     assert(limit >= 0);
     vector<vector<int>> res;

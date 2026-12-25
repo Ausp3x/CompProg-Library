@@ -3,11 +3,11 @@
 #include "012-sais.hpp"
 
 namespace lyndon_detail {
-    template<class S> auto at(const S &s, int i) {
+    template<typename S> auto at(const S &s, int i) {
         if constexpr (std::is_same_v<std::decay_t<decltype(s[0])>, char>) { return uint8_t(s[i]); }
         else { return s[i]; }}
     // R: the cuts of the Lyndon factorization of s[l, n), l and n included
-    template<class S> vector<int> cuts(const S &s, int l) {
+    template<typename S> vector<int> cuts(const S &s, int l) {
         int n = int(s.size());
         vector<int> res{l};
         for (int i = l; i < n;) {
@@ -21,10 +21,10 @@ namespace lyndon_detail {
 
 // T: O(n); M: O(n)
 // D: n = s.size() < INT_MAX, char as unsigned; R: the cuts 0 = c[0] < ... < c[k] = n of the Lyndon factorization
-template<class S> vector<int> duval(const S &s) { assert(s.size() < INT_MAX); return lyndon_detail::cuts(s, 0); }
+template<typename S> vector<int> duval(const S &s) { assert(s.size() < INT_MAX); return lyndon_detail::cuts(s, 0); }
 // T: O(n); M: O(1)
 // D: as duval; R: the length of the longest Lyndon prefix, 0 for the empty string
-template<class S> int longestLyndonPrefix(const S &s) {
+template<typename S> int longestLyndonPrefix(const S &s) {
     assert(s.size() < INT_MAX);
     int n = int(s.size()), j = 1, k = 0;
     while (j < n && !(lyndon_detail::at(s, j) < lyndon_detail::at(s, k))) {
@@ -33,17 +33,17 @@ template<class S> int longestLyndonPrefix(const S &s) {
     return n ? j - k : 0;}
 // T: O(n); M: O(1)
 // D: as duval; R: whether s is nonempty and less than each of its proper suffixes
-template<class S> bool isLyndon(const S &s) { return !s.empty() && longestLyndonPrefix(s) == int(s.size()); }
+template<typename S> bool isLyndon(const S &s) { return !s.empty() && longestLyndonPrefix(s) == int(s.size()); }
 // T: O(n); M: O(n)
 // D: s Lyndon, n >= 2; R: the i for which s[i, n) is the longest proper Lyndon suffix
-template<class S> int standardFactorization(const S &s) {
+template<typename S> int standardFactorization(const S &s) {
     assert(s.size() >= 2 && isLyndon(s));
     auto c = lyndon_detail::cuts(s, 1);
     return c[c.size() - 2];}
 
 // T: O(n * log(n + 1)), O(n) for bytes; M: O(n)
 // D: as duval; R: res[i] = the length of the longest Lyndon prefix of s[i, n)
-template<class S> vector<int> lyndonArray(const S &s) {
+template<typename S> vector<int> lyndonArray(const S &s) {
     assert(s.size() < INT_MAX);
     using C = decltype(lyndon_detail::at(s, 0));
     int n = int(s.size()), upper = 255;
@@ -78,7 +78,7 @@ struct LyndonTree {
             for (int i = 0; i < int(a->size()); ++i) { os << (i ? " " : "") << (*a)[i]; }
             line = "\n";}
         return os;}
-    template<class Out> friend void debugView(const LyndonTree &t, Out &out) {
+    template<typename Out> friend void debugView(const LyndonTree &t, Out &out) {
         out("l", t.l); out("r", t.r); out("left", t.left); out("right", t.right); out("roots", t.roots);}
 };
 // T: O(n); M: O(n)
@@ -113,7 +113,7 @@ inline vector<int> suffixFactorization(const vector<int> &lambda, int i) {
 
 // S: O(1); U: O(1) amortized; Q: O(out); M: O(n)
 // D: T totally ordered, n = s.size() < INT_MAX
-template<class T = int> struct IncrementalLyndon {
+template<typename T = int> struct IncrementalLyndon {
     vector<T> s;
     // mn[m] = the length of the least nonempty suffix of s[0, m)
     vector<int> mn{0};
@@ -147,7 +147,7 @@ template<class T = int> struct IncrementalLyndon {
     friend ostream &operator<<(ostream &os, const IncrementalLyndon &a) {
         for (int m = 0; m < a.size(); ++m) { os << (m ? " " : "") << a.s[m]; }
         return os;}
-    template<class Out> friend void debugView(const IncrementalLyndon &a, Out &out) { out("s", a.s); out("mn", a.mn); }
+    template<typename Out> friend void debugView(const IncrementalLyndon &a, Out &out) { out("s", a.s); out("mn", a.mn); }
 };
 
 // T: O(n); M: O(1)
@@ -162,7 +162,7 @@ inline bool nextLyndonWord(vector<int> &w, int n, int k) {
     return true;}
 // T: O(n + out); M: O(n)
 // D: out = the Lyndon words over [0, k) of length <= n; E: f(w) for each in order, those of length n alone if exact
-template<class F> void lyndonWords(int n, int k, F f, bool exact = false) {
+template<typename F> void lyndonWords(int n, int k, F f, bool exact = false) {
     assert(n >= 0 && k >= 0);
     for (vector<int> w{0}; n > 0 && k > 0;) {
         if (!exact || int(w.size()) == n) { f(std::as_const(w)); }

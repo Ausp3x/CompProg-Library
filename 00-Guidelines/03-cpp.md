@@ -124,7 +124,7 @@ paths:
   - A new function that these rules leave open goes at the end of its group *(judged)*.
 - Spacing (user decision 2026-12-23): exactly one blank line separates two declarations at file scope or in a detail namespace. None separates overloads of one name, a type from the alias or deduction guide after it, or one-line aliases, constants, variables, and forward declarations that follow each other. A label has two blank lines above it at file scope, one in a struct, and always one below.
 - Attach `*` and `&` to the name: `T *p`, `T &x`, `T &operator+=(const T &o)`.
-- Template parameters are declared with `typename`, never `class`, template template parameters included (`template<template<typename> typename W, typename T>`; user decision 2026-12-24); SUP52 converts the headers written before.
+- Template parameters are declared with `typename`, never `class`, template template parameters included (`template<template<typename> typename W, typename T>`; user decision 2026-12-24). The validator checks it on `01`–`07` and the C++ files of `96-Local Testing`; `07-modint.hpp` follows with SUP36.
 - Casts: functional `T(x)` when unambiguous; `static_cast` otherwise; never hide a narrowing with a cast. Comparing a signed index with an unsigned size is acceptable when the bound is justified.
 - Named lambdas: `auto f = [&](args) -> T { ... };` with the return type only when deduction is ambiguous. Recursive lambdas take `auto &&f` first and call `f(f, ...)`.
 - Prefer `std::midpoint(l, r)` where its rounding fits. Constant factors first: `2 * n`, `32 * k`.

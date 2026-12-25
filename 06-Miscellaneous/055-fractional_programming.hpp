@@ -4,7 +4,7 @@
 
 // T: O(log(A * B + 2) * oracle); M: O(1)
 // D: q > 0, p / q <= the optimum, oracle(p, q) = {N, D} of top q * N - p * D, abs(N) <= A, 0 < D <= B; R: an optimum
-template<class F>
+template<typename F>
 pair<lng, lng> dinkelbach(F oracle, lng p, lng q) {
     assert(q > 0);
     for (int calls = 1;; ++calls) {
@@ -26,7 +26,7 @@ struct FractionalSelection {
         os << s.num << ' ' << s.den;
         for (int i : s.items) { os << ' ' << i; }
         return os;}
-    template<class Out> friend void debugView(const FractionalSelection &s, Out &out) {
+    template<typename Out> friend void debugView(const FractionalSelection &s, Out &out) {
         out("num", s.num); out("den", s.den); out("items", s.items);}
 };
 

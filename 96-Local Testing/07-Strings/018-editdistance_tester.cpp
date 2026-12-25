@@ -30,7 +30,7 @@ struct Scoring {
 };
 
 // Oracle 1: every alignment (column path from (0, 0) to (n, m)) by explicit enumeration.
-template<class F> void alignments(int n, int m, F &&visit) {
+template<typename F> void alignments(int n, int m, F &&visit) {
     Columns cols;
     auto go = [&](auto &&self, int i, int j) -> void {
         if (i == n && j == m) { visit(cols); return; }
@@ -45,7 +45,7 @@ bool validColumns(const Columns &cols, int n, int m) {
         if (x >= 0 && x != i++) { return false; }
         if (y >= 0 && y != j++) { return false; }}
     return i == n && j == m;}
-template<class S> lng unitCost(const S &a, const S &b, const Columns &cols) {
+template<typename S> lng unitCost(const S &a, const S &b, const Columns &cols) {
     lng res = 0;
     for (auto [x, y] : cols) { res += x < 0 || y < 0 || !(a[x] == b[y]); }
     return res;}
@@ -109,7 +109,7 @@ int osaRecursive(const string &a, const string &b) {
         return res;};
     return f(f, 0, 0);}
 // Oracle 4: textbook prefix-table DPs for larger inputs (themselves validated against oracles 1 and 2).
-template<class S> int tableLevenshtein(const S &a, const S &b) {
+template<typename S> int tableLevenshtein(const S &a, const S &b) {
     int n = int(a.size()), m = int(b.size());
     vector<vector<int>> d(n + 1, vector<int>(m + 1));
     for (int i = 0; i <= n; ++i) {
@@ -124,12 +124,12 @@ lng tableNw(string_view a, string_view b, const Scoring &sc) {
             if (!i || !j) { d[i * w + j] = sc.gap * (i + j); }
             else { d[i * w + j] = max({d[(i - 1) * w + j] + sc.gap, d[i * w + j - 1] + sc.gap, d[(i - 1) * w + j - 1] + sc(a[i - 1], b[j - 1])}); }}}
     return d[n * w + m];}
-template<class S> void checkUnitWitness(const S &a, const S &b, const pair<int, Columns> &w, int distance, const string &op) {
+template<typename S> void checkUnitWitness(const S &a, const S &b, const pair<int, Columns> &w, int distance, const string &op) {
     check(validColumns(w.second, int(a.size()), int(b.size())), op + " columns valid");
     expectEqual(w.first, distance, op + " distance");
     expectEqual(unitCost(a, b, w.second), distance, op + " columns cost");}
 // Unit-cost operations that must all equal the Levenshtein distance.
-template<class S> void unitFamily(const S &a, const S &b, int expected, bool witness = true) {
+template<typename S> void unitFamily(const S &a, const S &b, int expected, bool witness = true) {
     int n = int(a.size()), m = int(b.size());
     expectEqual(levenshtein(a, b), expected, "levenshtein");
     expectEqual(myersBitVector(a, b), expected, "myersBitVector");

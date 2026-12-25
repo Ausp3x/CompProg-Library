@@ -123,21 +123,21 @@ struct AhoCorasick {
         return true;}
 
     // T: O(V) combine calls, M: O(V) returned; value[u] folds u, then its proper suffix states nearest first, root once.
-    template<class T, class F> vector<T> suffixAggregate(vector<T> value, F &&combine) const {
+    template<typename T, typename F> vector<T> suffixAggregate(vector<T> value, F &&combine) const {
         checkState(0);
         assert(value.size() == nodes.size());
         for (int u : order) {
             if (u) { value[u] = combine(value[u], value[nodes[u].link]); }}
         return value;}
-    template<class F> bool outputs(int u, F &&visit) const {
+    template<typename F> bool outputs(int u, F &&visit) const {
         for (int v = u; v >= 0; v = nodes[v].out) {
             for (int id : nodes[v].ids) {
                 if (!visit(id)) { return false; }}}
         return true;}
     // T: O(out + 1), M: O(1); IDs ending at u, longest first, duplicates in ID order; visit(id) -> bool, false cancels.
-    template<class F> bool forEachOutput(int u, F &&visit) const { checkState(u); return outputs(u, visit); }
+    template<typename F> bool forEachOutput(int u, F &&visit) const { checkState(u); return outputs(u, visit); }
     // T: scan + O(out), M: O(1); visit(id, l, r) -> bool for every match [l,r) by increasing r, then output order.
-    template<class F> bool forEachMatch(string_view text, F &&visit) const {
+    template<typename F> bool forEachMatch(string_view text, F &&visit) const {
         checkState(0);
         assert(text.size() < INT_MAX);
         for (int u = 0, r = 0;; u = next(u, uint8_t(text[r++]))) {

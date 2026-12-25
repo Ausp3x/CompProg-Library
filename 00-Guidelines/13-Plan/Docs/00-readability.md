@@ -45,7 +45,7 @@ In the file, a group starts like this:
 
 // T: O(n + m * log(m + 1)); M: O(n + m)
 // D: g undirected; R: sum over connected u < v of the greatest minimum edge of a u-v path, ...
-template<class G = Graph>
+template<typename G = Graph>
 lll pathMinimumSumAllPairs(const G &g) { ... }
 ```
 

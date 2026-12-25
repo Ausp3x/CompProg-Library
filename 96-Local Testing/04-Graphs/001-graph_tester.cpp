@@ -20,7 +20,7 @@ void describe(int n, bool directed, const Edges &edges) {
     context = "n=" + std::to_string(n) + " directed=" + std::to_string(directed) + " edges=";
     for (auto [u, v, w] : edges) {
         context += "(" + std::to_string(u) + "," + std::to_string(v) + "," + std::to_string(w) + ")";}}
-template<class G>
+template<typename G>
 void storage(const G &g, int n, bool directed, const Edges &edges) {
     require(g.n == n && g.directed == directed, "vertex count/direction");
     int m = int(edges.size()), multiple = directed ? 1 : 2;
@@ -65,7 +65,7 @@ Edges listed(const Graph &g) {
     for (auto e : g.edges) { res.emplace_back(e.u, e.v, e.w); }
     return res;}
 // Independent oracles: incidence counting, filtered edge lists, relabelled endpoints and a pair map.
-template<class G>
+template<typename G>
 void lineOracle(const G &g, bool directed, const Edges &edges) {
     // Exact sequence: directed, (i, j) for each i, then each j leaving head(i), both by ID; undirected, per vertex x
     // its incident IDs (a loop once) in ID order, and (inc[j], inc[i]) for each i, then each j < i.
@@ -82,7 +82,7 @@ void lineOracle(const G &g, bool directed, const Edges &edges) {
     storage(line, m, directed, listed(line));
     for (auto e : line.edges) { require(e.w == 1, "line graph unit weights"); got.push_back({e.u, e.v}); }
     require(got == want, "line graph exact edge sequence", std::to_string(want.size()), std::to_string(got.size()));}
-template<class G>
+template<typename G>
 void inducedOracle(const G &g, int n, bool directed, const Edges &edges, const vector<int> &vs) {
     vector<int> pos(n, -1), want;
     for (int i = 0; i < int(vs.size()); ++i) { pos[vs[i]] = i; }
@@ -98,7 +98,7 @@ void inducedOracle(const G &g, int n, bool directed, const Edges &edges, const v
     for (int i = 0; i < int(sub.edge.size()); ++i) {
         auto [u, v, w] = edges[sub.edge[i]]; auto e = sub.graph.edges[i];
         require(e.u == pos[u] && e.v == pos[v] && e.w == w, "induced edge keeps orientation/weight under relabelling");}}
-template<class G>
+template<typename G>
 void simplifyOracle(const G &g, int n, bool directed, const Edges &edges) {
     map<pair<int, int>, pair<lng, int>> best;
     for (int id = 0; id < int(edges.size()); ++id) {
@@ -140,7 +140,7 @@ Matrix multiplicity(int n, bool directed, const Edges &edges) {
         if (!directed && u != v) { ++res[v][u]; }}
     return res;}
 // Product adjacency identity: count((u, x) -> (v, y)) = f(u, x, v, y) from the factors' multiplicity matrices.
-template<class F>
+template<typename F>
 void productIdentity(const string &operation, const Graph &got, int nb, F f) {
     auto have = multiplicity(got.n, got.directed, listed(got));
     for (int p = 0; p < got.n; ++p) {
@@ -151,7 +151,7 @@ void productIdentity(const string &operation, const Graph &got, int nb, F f) {
                     std::to_string(want), std::to_string(have[p][q]));}}}
     ++checks;}
 // Unary operations against adjacency matrices, Floyd hop distances and filtered edge lists.
-template<class G>
+template<typename G>
 void transforms(const G &g, int n, bool directed, const Edges &edges, std::mt19937_64 &rng) {
     int m = int(edges.size()); auto adjacent = multiplicity(n, directed, edges);
     vector<int> in(n);
@@ -229,7 +229,7 @@ void transforms(const G &g, int n, bool directed, const Edges &edges, std::mt199
         for (int i = 0; i < int(vs.size()); ++i) { want.emplace_back(vs[i], vs[(i + 1) % vs.size()], w); }
         same("addPath/addStar/addCycle", h, n, directed, want);}}
 // Products, joins and unions of a and b (independent spec sequences plus adjacency identities).
-template<class A, class B>
+template<typename A, typename B>
 void productOracles(const A &a, int na, const Edges &ea, const B &b, int nb, const Edges &eb, bool directed) {
     auto id = [&](int u, int x) { return u * nb + x; };
     auto ma = multiplicity(na, directed, ea), mb = multiplicity(nb, directed, eb);
@@ -303,7 +303,7 @@ vector<char> matchedIn(const Edges &a, const Edges &b, bool directed) {
         int &count = left[key(u, v)]; res.push_back(count > 0);
         if (count > 0) { --count; }}
     return res;}
-template<class A, class B>
+template<typename A, typename B>
 void setOracles(const A &a, const Edges &ea, const B &b, const Edges &eb, int n, bool directed) {
     auto ka = matchedIn(ea, eb, directed), kb = matchedIn(eb, ea, directed);
     auto pick = [](const Edges &es, const vector<char> &matched, bool want) {
@@ -332,7 +332,7 @@ Graph build(int n, bool directed, const Edges &edges) {
     Graph res(n, directed);
     for (auto [u, v, w] : edges) { res.addEdge(u, v, w); }
     return res;}
-template<class G>
+template<typename G>
 void binaries(const G &g, int n, bool directed, const Edges &edges, std::mt19937_64 &rng) {
     for (int round = 0; round < factor_rounds; ++round) {
         int nh = int(rng() % 4); auto eh = randomEdges(nh, int(rng() % 5), rng); Graph h = build(nh, directed, eh);
@@ -347,7 +347,7 @@ void binaries(const G &g, int n, bool directed, const Edges &edges, std::mt19937
         else { eh.emplace_back(int(rng() % uint(n)), int(rng() % uint(n)), lng(rng() % 9) - 4); }}
     Graph h = build(n, directed, eh);
     setOracles(g, edges, h, eh, n, directed); setOracles(h, eh, g, edges, n, directed); setOracles(g, edges, g, edges, n, directed);}
-template<class G>
+template<typename G>
 void utilities(const G &g, int n, bool directed, const Edges &edges, std::mt19937_64 &rng) {
     lineOracle(g, directed, edges); simplifyOracle(g, n, directed, edges);
     transforms(g, n, directed, edges, rng); binaries(g, n, directed, edges, rng);
@@ -384,7 +384,7 @@ void builders(int n, bool directed, const Edges &edges, std::mt19937_64 &rng) {
     for (auto [u, v, w] : want) { ones.emplace_back(u, v, 1); }
     storage(Graph::fromAdjacency(adj, directed), n, directed, want);
     storage(Graph::fromAdjacency(unit, directed), n, directed, ones);}
-template<class G, class H>
+template<typename G, typename H>
 void identical(const G &g, const H &h) {
     require(g.n == h.n && g.directed == h.directed && g.arcs.size() == h.arcs.size(), "snapshot shape");
     for (int a = 0; a < int(g.arcs.size()); ++a) {
@@ -394,7 +394,7 @@ void identical(const G &g, const H &h) {
     for (int u = 0; u < g.n; ++u) {
         vector<int> a(g[u].begin(), g[u].end()), b(h[u].begin(), h[u].end());
         require(a == b, "snapshot exact adjacency order");}}
-template<class G>
+template<typename G>
 G added(int n, bool directed, const Edges &edges) {
     G g(n, directed);
     for (int i = 0; i < int(edges.size()); ++i) {
@@ -495,7 +495,7 @@ void fixtures() {
     require(view.vertex == vector<int>({0, 1, 2}) && view.edge.empty() && view.graph.n == 3, "restrictedView duplicates");
     std::cout << "PASS named fixtures: subdivision, products, complement, power, Mycielskian, corona, rooted, join, set operations\n";}
 // read as V sees it: exactly the records of want, the number after them left in the stream.
-template<class G, class V>
+template<typename G, typename V>
 void readCase(const string &text, int n, const Edges &want, bool directed, bool weights, int base) {
     std::istringstream in(text); auto g = G::read(in, n, int(want.size()), directed, weights, base);
     storage(V(g), n, directed, want); int tail = 0; in >> tail;
@@ -614,7 +614,7 @@ struct SizedGraph {
     SizedGraph(int n, vector<GraphEdge> edges = {}) : n(n), edges(std::move(edges)) {}
 };
 // Runs f in a child limited to 1 GiB of address space: a result size at its bound must pass every assertion and fail only to allocate.
-template<class F>
+template<typename F>
 void acceptedBound(const string &name, F f) {
     std::cout.flush(); std::cerr.flush();
     pid_t pid = fork();
@@ -649,7 +649,7 @@ void expectAssertion(const char *want) {
     probe_err = dup(2); dup2(fds[1], 2); probe_pipe = fds[0]; probe_want = want;
     std::signal(SIGABRT, probeAbort);}
 // The probes Graph and GraphLite share ("lite-" before the name).
-template<class G>
+template<typename G>
 void storageProbes(const string &probe) {
     G g(2); std::istringstream empty;
     if (probe == "negative-size") { G bad(-1); }

@@ -152,6 +152,10 @@ python3 '96-Local Testing/02-integration.py' --sanitizers  # PASS, 163 standalon
 python3 '96-Local Testing/01-run.py' --mode quick --filter 07-Strings --seed 20261019 --no-integration  # PASS, 24 suites
 ```
 
+Machine code (2026-12-25, header blob `123036b48de8`, base blob `9dc00a9f5ca6`): identical against ed5217f1f54a, 3 builds, 2613 functions identical, 0 printing functions differ, g++-15 15.3.0
+
+Machine code (2026-12-25, lite blob `fc6d4397c8e0`, base blob `e39a0c66b3f4`): identical against ed5217f1f54a, 3 builds, 2613 functions identical, 0 printing functions differ, g++-15 15.3.0
+
 ## Benchmarks
 
 Driver: [011-suffixtree_benchmark.py](<../../96-Local Testing/07-Strings/011-suffixtree_benchmark.py>) with [011-suffixtree_benchmark.cpp](<../../96-Local Testing/07-Strings/011-suffixtree_benchmark.cpp>), run as `python3 '96-Local Testing/07-Strings/011-suffixtree_benchmark.py' --reps 5` on 2026-10-19: seed 20261019, `-std=gnu++20 -O2 -DNDEBUG`, GCC 16.2.1, i9-11900H, load average 1.2 to 1.3 from other sessions, MEMORY peak=428MB; one warmup plus five repetitions, medians in ms; every method's checksum agrees.

@@ -12,15 +12,15 @@ void expectEqual(int actual, int expected, const string &op) {
     ++checks; if (actual == expected) { return; }
     cerr << "FAIL seed=" << test_seed << " smallest known reproducer=" << context
          << " operation=" << op << " expected=" << expected << " actual=" << actual << '\n'; std::exit(1);}
-template<class S> bool palindrome(const S &s, int l, int r) {
+template<typename S> bool palindrome(const S &s, int l, int r) {
     while (l < r) { if (!(s[l++] == s[--r])) { return false; } }
     return true;}
-template<class S> bool palindromeUnder(const S &s, int l, int r, bool flip) {
+template<typename S> bool palindromeUnder(const S &s, int l, int r, bool flip) {
     for (--r; l < r; ++l, --r) {
         if (!(flip ? lng(s[r]) == (lng(s[l]) ^ 1) : s[l] == s[r])) { return false; }}
     return true;}
 // Direct interval enumeration (no mirrored-radius recurrence); a complement involution checks only even radii.
-template<class S> void expectRadii(const S &s, const Manacher &radii, bool flip) {
+template<typename S> void expectRadii(const S &s, const Manacher &radii, bool flip) {
     int n = int(s.size());
     vector<int> odd(n), even(n + 1), ending(n), starting(n);
     for (int l = 0; l <= n; ++l) {
@@ -44,7 +44,7 @@ template<class S> void expectRadii(const S &s, const Manacher &radii, bool flip)
         expectEqual(e[i], ending[i], tag + "longestEnding r=" + std::to_string(i));
         expectEqual(b[i], starting[i], tag + "longestStarting l=" + std::to_string(i));}
     check(int(e.size()) == n && int(b.size()) == n, tag + "per-position sizes");}
-template<class S> void verify(const S &s) {
+template<typename S> void verify(const S &s) {
     ++cases;
     int n = int(s.size());
     Manacher radii(s);

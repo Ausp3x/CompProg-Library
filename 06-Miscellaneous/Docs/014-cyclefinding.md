@@ -93,6 +93,8 @@ Conditions: Intel Core i9-11900H, Linux x86-64, GNU++20, CPython 3.14, GCC 16.2.
 | 2026-10-08 (MI17) | `python3 '96-Local Testing/02-integration.py' --sanitizers` | PASS, 102 standalone and aggregate headers, scalar and AVX2 multi-TU, workspace, sanitizers |
 | 2026-10-08 (MI17) | `python3 '96-Local Testing/03-consistency.py'` | no errors |
 
+Machine code (2026-12-25, header blob `3ef30dcc14e5`, base blob `cdb81402458c`): identical against ed5217f1f54a, 3 builds, 384 functions identical, 0 printing functions differ, g++-15 15.3.0
+
 ## Benchmarks
 
 The [benchmark driver](<../../96-Local Testing/06-Miscellaneous/014-cyclefinding_benchmark.py>) and its local, git-ignored `014-cyclefinding_benchmark.json` (2026-10-08, GCC 16.2.1, GNU++20, `-O2 -DNDEBUG`, i9-11900H) passed 80 workload and method comparisons.

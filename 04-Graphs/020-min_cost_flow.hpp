@@ -3,7 +3,7 @@
 #include "../01-Core/01-template.hpp"
 
 // S: O(n), U: O(1) amortized addEdge, O(p) addConvexEdge, Q: O(1) edge, O(m) edges, M: O(n + m + q); p pieces, q all convex pieces.
-template<class Cap = lng, class Cost = lng>
+template<typename Cap = lng, typename Cost = lng>
 struct MinCostFlow {
     static_assert(std::numeric_limits<Cap>::is_integer && std::numeric_limits<Cap>::is_signed);
     static_assert(std::numeric_limits<Cost>::is_integer && std::numeric_limits<Cost>::is_signed);

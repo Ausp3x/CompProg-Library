@@ -134,6 +134,10 @@ Intel Core i9-11900H, Linux x86-64, GCC 16.2.1 and GCC 14.4.1 (`CXX=g++-14`), GN
 
 The most oracle calls any `dinkelbach` run needed in these tests was 7.
 
+Machine code (2026-12-25, header blob `8dadee647d78`, base blob `f75d5ec89798`): identical against ed5217f1f54a, 3 builds, 847 functions identical, 0 printing functions differ, g++-15 15.3.0
+
+Machine code (2026-12-25, lite blob `a5c44bfe56bb`, base blob `7e8f6626ee25`): identical against ed5217f1f54a, 3 builds, 847 functions identical, 0 printing functions differ, g++-15 15.3.0
+
 ## Benchmarks
 
 The [benchmark driver](<../../96-Local Testing/06-Miscellaneous/055-fractional_programming_benchmark.py>) writes the git-ignored `055-fractional_programming_benchmark.json`. Run 2026-10-24: GCC 16.2.1, GNU++20, `-O2 -DNDEBUG`, i9-11900H, one warmup and 5 timed repetitions in alternating order, peak 335 MB. It compares `zeroOneFractionalSelect` with the engine it replaced (Dinkelbach from the first `k` items over an `std::nth_element` oracle with index tie-breaks, kept in the driver) on 45 workloads: `n ∈ {10^3, 10^5, 10^6}`, `k ∈ {1, n/2, n - 1}` and five families (random: `a < 10^6`, `b <= 1000`; wide: `|a| < 2^40`, `b <= 2^20`; duplicates: `a <= 4`, `b <= 3`; concurrent: `a = 7b - 5`; tangent: 28 tangents `b = 2^(j+2)`, `a = b * (2^30 - 2^j)` after `n - 28` fillers `(0, 2^30)`). Every result has `k` sorted distinct items with matching sums and the same ratio from both engines and every seed; the first per workload also passes the zero-optimum certificate.

@@ -199,11 +199,11 @@ namespace {
             int u = rnd(n);
             one(u, o.pick(u), t, t < reroots);}}
 
-    template<class A>
+    template<typename A>
     concept Acted = requires { typename A::F; };
 
     // TreeMonoid against naive values: ops random set/get/pathFold (both directions)/subtreeFold (tin order)/maxPath/pathApply/subtreeApply.
-    template<bool C, class A, class G, class Gen, class GenF, class Eq, class Mk>
+    template<bool C, typename A, typename G, typename Gen, typename GenF, typename Eq, typename Mk>
     void suite(const char *name, const G &g, const Oracle &o, bool edges, A mon, Gen gen, GenF genF, Eq eq, Mk mk, int ops) {
         using S = typename A::S;
         constexpr bool SEARCH = !std::is_same_v<Mk, std::nullptr_t>;
@@ -270,7 +270,7 @@ namespace {
         context = base;}
 
     // Legacy TreeEdgePainting (paint/unpaint an edge by id, count painted edges from u up to an ancestor) as edge-mode Sum set + pathFold.
-    template<class G>
+    template<typename G>
     void treeEdgePainting(const G &g, const Oracle &o, int ops) {
         int n = o.n, m = int(o.child.size());
         if (!m) { return; }
@@ -298,7 +298,7 @@ namespace {
     auto eqGain = [](const Gain::S &x, const Gain::S &y) { return x.mn == y.mn && x.mx == y.mx && x.best == y.best; };
 
     // Every TreeMonoid configuration on one forest in one mode; value bound V keeps sums and prefix sums below 2^62.
-    template<class G>
+    template<typename G>
     void monoidSuites(const G &g, const Oracle &o, bool edges, lng V, int ops) {
         int n = max(1, o.n);
         lng A = min(V, lng(1000000000));
@@ -348,7 +348,7 @@ namespace {
         checkEq(f.maxPath(1, 1, [](lng s) { return s >= 4; }), 1, "maxPath isolated vertex");
         cases += 5;}
 
-    template<class G>
+    template<typename G>
     void forestCase(const Graph &raw, const G &g, int root, lng V, int ops, int q) {
         Oracle o(raw, root);
         HLD h(g, root);

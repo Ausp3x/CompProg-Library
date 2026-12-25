@@ -90,6 +90,8 @@ Conditions: Linux x86-64, Intel Core i9-11900H, GCC 16.2.1 and GCC 14.4.1 (`CXX=
 | 2026-10-13 | `python3 '96-Local Testing/02-integration.py' --sanitizers` | PASS, 136 standalone/aggregate headers, multi-TU, workspace, sanitizers, peak 2737 MB |
 | 2026-10-13 | `python3 '96-Local Testing/03-consistency.py'` | no errors |
 
+Machine code (2026-12-25, header blob `31a7c2667c1f`, base blob `f4b94b526f74`): identical against ed5217f1f54a, 3 builds, 1153 functions identical, 0 printing functions differ, g++-15 15.3.0
+
 ## Benchmarks
 
 The [benchmark driver](<../../96-Local Testing/06-Miscellaneous/034-slope_trick_benchmark.py>) ran on 2026-10-13 (GCC 16.2.1, GNU++20 `-O2 -DNDEBUG`, i9-11900H, shared host), writing its git-ignored `034-slope_trick_benchmark.json`. Each row is one warmup plus five repetitions in rotating order on seeded uniform inputs, and every repetition of every implementation returned the same answer. Medians:

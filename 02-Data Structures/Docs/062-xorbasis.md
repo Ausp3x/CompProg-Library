@@ -148,6 +148,8 @@ python3 '96-Local Testing/02-integration.py'
 python3 '96-Local Testing/03-consistency.py'
 ```
 
+Machine code (2026-12-25, header blob `1fcac8feb578`, base blob `13df285ee96e`): identical against ed5217f1f54a, 3 builds, 953 functions identical, 0 printing functions differ, g++-15 15.3.0
+
 ## Sources
 
 | Source | Actual reading and use |

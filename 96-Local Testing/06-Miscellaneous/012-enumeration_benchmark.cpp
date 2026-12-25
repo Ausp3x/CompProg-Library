@@ -2,7 +2,7 @@
 #include "../../06-Miscellaneous/012-enumeration.hpp"
 
 // Copy of the Algorithm R branch, run on every (n, k).
-template<class F>
+template<typename F>
 bool algorithmR(int n, int k, F &&visit) {
     vector<int> a(k); iota(a.begin(), a.end(), 0);
     auto above = [&](int j) { return j < k ? a[j] : n; };
@@ -25,7 +25,7 @@ bool algorithmR(int n, int k, F &&visit) {
             if (j == k) { return true; }}}}
 
 // Copy of the loopless Bitner-Ehrlich-Reingold branch, run on every (n, k) with k >= 1.
-template<class F>
+template<typename F>
 bool loopless(int n, int k, F &&visit) {
     vector<int> a(k); iota(a.begin(), a.end(), 0);
     vector<char> g(n);

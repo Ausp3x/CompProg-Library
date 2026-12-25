@@ -5,20 +5,20 @@
 
 namespace kbest_detail {
     // T: O(1), M: O(1); heap order: smaller sum under cmp first, ties by the lexicographically smaller array.
-    template<class T, class C, int K>
+    template<typename T, typename C, int K>
     struct Later {
         C cmp;
         bool operator()(const pair<T, array<int, K>> &x, const pair<T, array<int, K>> &y) const {
             return cmp(y.first, x.first) || (!cmp(x.first, y.first) && y.second < x.second);}
     };
     // T: O(1), M: O(1); an empty min-heap of (sum, K-int state) pairs under Later.
-    template<int K, class T, class C>
+    template<int K, typename T, typename C>
     auto frontier(C cmp) {
         return priority_queue<pair<T, array<int, K>>, vector<pair<T, array<int, K>>>, Later<T, C, K>>(Later<T, C, K>{cmp});}
 } // namespace kbest_detail
 
 // T: O((k + 1) * log(k + 2)), M: O(k + 1); a, b sorted under cmp; index pairs of the k smallest a[i] + b[j] (all when fewer), ordered by (sum, i, j).
-template<class T, class C = std::less<>>
+template<typename T, typename C = std::less<>>
 vector<pair<int, int>> kSmallestPairSums(const vector<T> &a, const vector<T> &b, int k, C cmp = {}) {
     assert(k >= 0);
     vector<pair<int, int>> res;
@@ -31,7 +31,7 @@ vector<pair<int, int>> kSmallestPairSums(const vector<T> &a, const vector<T> &b,
     return res;}
 
 // T: O((n + k + 1) * log(n + k + 2)), M: O((n + 1) * log(n + 2) + k); 1 <= min_len <= max_len; ranges [l, r), min_len <= r - l <= max_len, of the k smallest sums, ordered by (sum, l, r).
-template<class T, class C = std::less<>>
+template<typename T, typename C = std::less<>>
 vector<pair<int, int>> kSmallestSubarraySums(const vector<T> &a, int k, int min_len, int max_len, C cmp = {}) {
     int n = int(a.size());
     assert(k >= 0 && 1 <= min_len && min_len <= max_len);
@@ -53,7 +53,7 @@ vector<pair<int, int>> kSmallestSubarraySums(const vector<T> &a, int k, int min_
     return res;}
 
 // S: O(1) per output, U: NA, Q: O(n) subset, M: O(n + k); n elements, k outputs; output e has sorted positions [0, prefix[e]) and the node list from head[e], order maps them to indices, flip complements.
-template<class T>
+template<typename T>
 struct KSmallestSubsets {
     vector<T> sums;
     vector<int> prefix, head, order;
@@ -76,7 +76,7 @@ struct KSmallestSubsets {
 };
 
 // T: O((n + 1) * log(n + 2) + k * log(k + 1)), M: O(n + k); T an ordered group under cmp; the k smallest of the 2^n subset sums, empty set first, ties by discovery.
-template<class T, class C = std::less<>>
+template<typename T, typename C = std::less<>>
 KSmallestSubsets<T> kSmallestSubsetSums(const vector<T> &a, int k, C cmp = {}) {
     int n = int(a.size());
     assert(k >= 0);
@@ -105,7 +105,7 @@ KSmallestSubsets<T> kSmallestSubsetSums(const vector<T> &a, int k, C cmp = {}) {
     return res;}
 
 // T: O((n + 1) * log(n + 2) + k * log(k + 1)), M: O(n + k); m >= 0; the k smallest sums of m-element subsets (none when m > n), ties by discovery.
-template<class T, class C = std::less<>>
+template<typename T, typename C = std::less<>>
 KSmallestSubsets<T> kSmallestFixedSizeSubsetSums(const vector<T> &a, int m, int k, C cmp = {}) {
     int n = int(a.size());
     assert(m >= 0 && k >= 0);
@@ -130,7 +130,7 @@ KSmallestSubsets<T> kSmallestFixedSizeSubsetSums(const vector<T> &a, int m, int 
     return res;}
 
 // S: O(1) per output, U: NA, Q: O(m) choice, M: O(m + k); m lists, k outputs; choice(e)[i] is the element taken from list i: 0 unless a node (sorted list, element, next) from head[e] sets it.
-template<class T>
+template<typename T>
 struct KSmallestChoices {
     vector<T> sums;
     vector<int> head, order;
@@ -145,7 +145,7 @@ struct KSmallestChoices {
 };
 
 // T: O((m + 1) * log(m + 2) + k * log(k + 1)), M: O(m + k); lists sorted under cmp; the k smallest sums taking one element of every list (none if a list is empty), ties by discovery.
-template<class T, class C = std::less<>>
+template<typename T, typename C = std::less<>>
 KSmallestChoices<T> kSmallestSortedListSums(const vector<vector<T>> &lists, int k, C cmp = {}) {
     assert(k >= 0);
     KSmallestChoices<T> res; res.m = int(lists.size());
@@ -176,7 +176,7 @@ KSmallestChoices<T> kSmallestSortedListSums(const vector<vector<T>> &lists, int 
 
 // T: O((k * (n + 1) + 1) * oracle + k * n * log(k * n + 2)), M: O(k * n); oracle(fixed), fixed[i] -1 free or a forced 0/1, returns std::optional{value, 0/1 vector} minimal under cmp or nullopt.
 // The k best solutions (all when fewer) in order, ties by discovery; equal values must be reproducible, as each output is solved again.
-template<class F, class C = std::less<>>
+template<typename F, typename C = std::less<>>
 auto lawlerKBest(int n, int k, F oracle, C cmp = {}) {
     using T = std::decay_t<decltype(oracle(vector<int>())->first)>;
     assert(n >= 0 && k >= 0);

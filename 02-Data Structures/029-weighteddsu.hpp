@@ -54,7 +54,7 @@ struct WeightedDSU {
     friend ostream &operator<<(ostream &os, const WeightedDSU &a) {
         for (int u = 0; u < a.n; ++u) { os << (u ? " " : "") << a.climb(u).first; }
         return os;}
-    template<class Out> friend void debugView(const WeightedDSU &a, Out &out) {
+    template<typename Out> friend void debugView(const WeightedDSU &a, Out &out) {
         vector<int> res, bad;
         vector<S> pot;
         for (int u = 0; u < a.n; ++u) {
@@ -99,7 +99,7 @@ struct ParityDSU {
 
     // T: O(n * log(n)); M: O(1)
     friend ostream &operator<<(ostream &os, const ParityDSU &a) { return os << a.d; }
-    template<class Out> friend void debugView(const ParityDSU &a, Out &out) { debugView(a.d, out); }
+    template<typename Out> friend void debugView(const ParityDSU &a, Out &out) { debugView(a.d, out); }
 };
 
 // S: O(n); U: O(log(n)); Q: O(log(n)); M: O(n + q)
@@ -150,7 +150,7 @@ struct RollbackWeightedDSU : RollbackDSU {
     friend ostream &operator<<(ostream &os, const RollbackWeightedDSU &a) {
         for (int u = 0; u < a.n; ++u) { os << (u ? " " : "") << a.findSet(u); }
         return os;}
-    template<class Out> friend void debugView(const RollbackWeightedDSU &a, Out &out) {
+    template<typename Out> friend void debugView(const RollbackWeightedDSU &a, Out &out) {
         vector<int> res, bad;
         vector<S> pot;
         for (int u = 0; u < a.n; ++u) {

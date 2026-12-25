@@ -98,6 +98,8 @@ python3 '96-Local Testing/02-integration.py' --sanitizers
 python3 '96-Local Testing/03-consistency.py'
 ```
 
+Machine code (2026-12-25, header blob `9f564316cf7c`, base blob `3d0546e1f040`): identical against ed5217f1f54a, 3 builds, 911 functions identical, 0 printing functions differ, g++-15 15.3.0
+
 ## Benchmarks
 
 None required: Contest profile, no threshold. One design measurement chose the union-find inside `compress`. The `compress` calls of a level touch O(m) entries but number O(m), so allocating a Data Structures 01 `DSU` per call and remapping vertex IDs dominates; the header instead restarts a union-find on vertex IDs by a per-call stamp (union by size, path halving).

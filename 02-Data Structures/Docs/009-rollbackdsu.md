@@ -289,6 +289,8 @@ The move of 2026-12-24 (SUP51), the stage `009-rollbackdsu moved`; the line numb
 
 Machine code (2026-12-24, header blob `5cb8e338768e`, base blob `5a6ea97e25d1`): identical against 2b2b72bd86e9, 3 builds, 604 functions identical, 0 printing functions differ, g++-15 15.3.0
 
+Machine code (2026-12-25, header blob `37614171f2c5`, base blob `5cb8e338768e`): identical against ed5217f1f54a, 3 builds, 604 functions identical, 0 printing functions differ, g++-15 15.3.0
+
 ## Sources
 
 Fetched 2026-10-17 by the completeness sweep ([00-sources.md](00-sources.md#fetched-2026-10-17-ds30ds31ds03ds51-sweep)); the implementation was written from the contract.

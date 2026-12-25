@@ -17,7 +17,7 @@ void spin(Clock::duration d) {
 
 // Independent bracket: a query made between q0 and q1 on a timer reset between r0 and r1 sees [q0 - r1, q1 - r0].
 struct Bracket { Clock::duration lo, hi; };
-template<class F>
+template<typename F>
 auto bracket(Clock::time_point r0, Clock::time_point r1, F &&query, Bracket &b) {
     auto q0 = Clock::now();
     auto res = query();

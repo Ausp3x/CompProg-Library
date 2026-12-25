@@ -18,7 +18,7 @@ void expectEqual(lng actual, lng expected, const string &op) {
     std::exit(1);}
 // Brute force on lng keys (bytes as unsigned): Lyndon means nonempty and strictly smaller than every proper suffix.
 using Key = vector<lng>;
-template<class S> Key keys(const S &s) {
+template<typename S> Key keys(const S &s) {
     Key res;
     for (auto c : s) {
         if constexpr (std::is_same_v<decltype(c), char>) { res.push_back(uint8_t(c)); }
@@ -38,7 +38,7 @@ vector<int> bruteCuts(const Key &s, int l, int r) {
     vector<int> res{l};
     while (l < r) { res.push_back(l += bruteLongest(s, l, r)); }
     return res;}
-template<class S> void verify(const S &s) {
+template<typename S> void verify(const S &s) {
     ++cases;
     Key key = keys(s);
     int n = int(key.size());

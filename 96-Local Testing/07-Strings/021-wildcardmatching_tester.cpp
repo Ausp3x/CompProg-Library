@@ -9,7 +9,7 @@
 ulng test_seed = 0;
 lng checks = 0, cases = 0;
 string context;
-template<class A, class B> void expect(const A &actual, const B &expected, const char *op) {
+template<typename A, typename B> void expect(const A &actual, const B &expected, const char *op) {
     ++checks;
     if (actual == expected) { return; }
     cerr << "FAIL seed=" << test_seed << " smallest known reproducer=" << context << " operation=" << op << " expected=";
@@ -20,14 +20,14 @@ template<class A, class B> void expect(const A &actual, const B &expected, const
         for (auto x : actual) { cerr << x << ','; }}
     cerr << '\n';
     std::exit(1);}
-template<class S> string show(const S &s) {
+template<typename S> string show(const S &s) {
     string res;
     for (auto c : s) {
         if constexpr (std::is_same_v<typename S::value_type, char>) { res += c; }
         else { res += std::to_string(c) + ' '; }}
     return res.size() > 120 ? res.substr(0, 120) + "...(" + std::to_string(s.size()) + ")" : res;}
 // Brute wildcard oracle: every start, every position.
-template<class S, class W> vector<int> bruteWildcard(const S &t, const S &p, W w) {
+template<typename S, typename W> vector<int> bruteWildcard(const S &t, const S &p, W w) {
     int n = int(t.size()), m = int(p.size());
     vector<int> res;
     for (int i = 0; i + m <= n; ++i) {
@@ -60,7 +60,7 @@ bool globBacktrack(const string &t, size_t i, const string &p, size_t j, char an
     return i < t.size() && (p[j] == any || p[j] == t[i]) && globBacktrack(t, i + 1, p, j + 1, any, star);}
 lng fallbacks = 0;
 // Counts the cases whose budgeted scan hands the remaining starts to the block convolution.
-template<class S, class W> void checkWildcard(const S &t, const S &p, W w, ulng seed) {
+template<typename S, typename W> void checkWildcard(const S &t, const S &p, W w, ulng seed) {
     ++cases;
     context = "text=" + show(t) + " pattern=" + show(p);
     int n = int(t.size()), m = int(p.size());

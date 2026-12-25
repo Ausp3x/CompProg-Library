@@ -20,7 +20,7 @@ string decimal(lll x) {
     if (negative) { s.push_back('-'); }
     reverse(s.begin(), s.end()); return s;}
 // The message is a string or, on hot paths, a callable built only on failure; the graph and sources are printed only on failure.
-template<class F>
+template<typename F>
 void require(bool ok, const F &message) {
     ++checks;
     if (ok) { return; }
@@ -261,7 +261,7 @@ Expected expect(const Graph &g, const vector<int> &sources, bool pairs) {
     return x;}
 
 // Follows parents with a step bound and checks path(g, v): an oriented walk from a source whose sum, max or min equals dist.
-template<class G>
+template<typename G>
 void checkForest(const G &g, const ShortestPathResult &res, const Expected &x, const string &name, int kind) {
     int n = g.n;
     for (int v = 0; v < n; ++v) {
@@ -284,7 +284,7 @@ void checkForest(const G &g, const ShortestPathResult &res, const Expected &x, c
         require(value == res.dist[v], [&] { return name + " witness value" + at(v) + " dist=" + decimal(res.dist[v]) + " witness=" + decimal(value); });}}
 
 // Sum-weight engine against the oracle; bf, when given, is bellmanFord on the same graph and must agree exactly.
-template<class G>
+template<typename G>
 void checkSum(const G &g, const ShortestPathResult &res, const Expected &x, const string &name, const ShortestPathResult *bf) {
     ++calls[name]; int n = g.n; const auto &o = x.sp;
     require(int(res.dist.size()) == n && int(res.reachable.size()) == n && int(res.negative.size()) == n && int(res.parent.size()) == n
@@ -313,7 +313,7 @@ void checkSum(const G &g, const ShortestPathResult &res, const Expected &x, cons
         require(c.vertices.empty() == bf->negative_cycle.vertices.empty(), name + " negative_cycle presence differs from bellmanFord");}
     checkForest(g, res, x, name, 0);}
 
-template<class G>
+template<typename G>
 void checkBottleneck(const G &g, const ShortestPathResult &res, const vector<lll> &want, const Expected &x, bool maximum, const string &name) {
     ++calls[name]; int n = g.n; lll absent = maximum ? -PATH_INF : PATH_INF;
     require(int(res.dist.size()) == n && int(res.reachable.size()) == n && int(res.negative.size()) == n && res.negative_cycle.vertices.empty(), name + " dimensions");
@@ -322,7 +322,7 @@ void checkBottleneck(const G &g, const ShortestPathResult &res, const vector<lll
         require(!res.reachable[v] || res.dist[v] == want[v], [&] { return name + " dist" + at(v) + " expected=" + decimal(want[v]) + " actual=" + decimal(res.dist[v]); });}
     checkForest(g, res, x, name, maximum ? 2 : 1);}
 
-template<class G>
+template<typename G>
 void checkDag(const G &g, const ShortestPathDag &dag, const Expected &x, const string &name) {
     ++calls["shortestPathDag"]; int n = g.n, finite = 0, good = 0; vector<int> pos(n, -1);
     for (int v = 0; v < n; ++v) { finite += x.sp.state[v] == 1; good += x.sp.state[v] == 1 && !x.bad[v]; }
@@ -337,7 +337,7 @@ void checkDag(const G &g, const ShortestPathDag &dag, const Expected &x, const s
         require(pos[e.from] == -1 || pos[e.to] == -1 || pos[e.from] < pos[e.to], name + " order is not topological on arc " + std::to_string(a));}
     require(dag.acyclic == (good == finite), name + " acyclic");}
 
-template<class G>
+template<typename G>
 void checkCount(const G &g, const PathCountResult &res, const Expected &x, ulng mod, const ShortestPathResult &engine) {
     ++calls["countShortestPaths"]; int n = g.n; const auto &p = res.paths, &q = engine;
     require(p.dist == q.dist && p.reachable == q.reachable && p.negative == q.negative && p.parent == q.parent && p.parent_arc == q.parent_arc
@@ -351,7 +351,7 @@ void checkCount(const G &g, const PathCountResult &res, const Expected &x, ulng 
             + " expected=" + std::to_string(want[v]) + " actual=" + std::to_string(res.count[v]);});}}
 
 // want[v][r] is the rank-r weight or PATH_INF; walks are checked as oriented, from a source, of weight dist; distinct asks rank 1 != rank 0.
-template<class G>
+template<typename G>
 void checkTopTwo(const G &g, const TopTwoPaths &res, const vector<array<lll, 2>> &want, const Expected &x, const string &name, bool distinct) {
     ++calls[name]; int n = g.n;
     require(int(res.dist.size()) == 2 * n && int(res.source.size()) == 2 * n && int(res.parent.size()) == 2 * n && int(res.parent_arc.size()) == 2 * n, name + " dimensions");
@@ -375,7 +375,7 @@ void checkTopTwo(const G &g, const TopTwoPaths &res, const vector<array<lll, 2>>
         if (distinct && walks[1].exists) {
             require(walks[0].vertices.front() != walks[1].vertices.front() || walks[0].arcs != walks[1].arcs, name + " rank 1 repeats the rank 0 walk" + at(v));}}}
 
-template<class G>
+template<typename G>
 void checkTop2(const G &g, const TopTwoPaths &res, const Expected &x) {
     int n = g.n; vector<int> index(n, -1); vector<array<lll, 2>> want(n, {PATH_INF, PATH_INF});
     for (int i = 0; i < int(x.uniq.size()); ++i) { index[x.uniq[i]] = i; }
@@ -392,7 +392,7 @@ void checkTop2(const G &g, const TopTwoPaths &res, const Expected &x) {
         require(t != s && 0 <= t && t < n && index[t] != -1 && x.from[index[t]][v] == want[v][1], "top2Dijkstra rank-1 source" + at(v));}
     checkTopTwo(g, res, want, x, "top2Dijkstra", false);}
 
-template<class G>
+template<typename G>
 void checkSt(const G &g, const StPath &res, int s, int t, lll want, const string &name) {
     ++calls[name]; string where = " s=" + std::to_string(s) + " t=" + std::to_string(t);
     if (want == PATH_INF) { require(!res.path.exists && res.dist == 0 && res.path.vertices.empty() && res.path.arcs.empty(), name + " unreachable" + where); return; }
@@ -411,7 +411,7 @@ lll arbitrary() {
     static const array<lll, 6> pool = {-100, lll(1) << 100, -(lll(1) << 100), 0, lll(LMAX), lll(LMIN)};
     return rng() % 2 ? pool[rng() % pool.size()] : lll(rng() % 41) - 20;}
 
-template<class G>
+template<typename G>
 void checkPairs(const G &g, const Expected &x) {
     int n = g.n;
     for (auto [s, t] : x.pairs) {
@@ -432,7 +432,7 @@ void checkPairs(const G &g, const Expected &x) {
             checkSt(g, aStar(g, s, t, [&](int v) { ++evaluated[v]; return h[v]; }), s, t, want, "aStar"); once(variant ? "random admissible" : "exact");}}}
 
 // Every applicable operation on g (Graph or CsrGraph) against the expectations.
-template<class G>
+template<typename G>
 void checkOn(const G &g, const Expected &x, ulng mod) {
     const auto &src = x.sources; int n = g.n;
     auto bf = bellmanFord(g, src);

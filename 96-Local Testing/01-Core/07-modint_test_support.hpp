@@ -18,7 +18,7 @@ inline TEST_TYPE<810> global_default_product = TEST_TYPE<810>(1000000) * TEST_TY
 inline int global_setup = [] { TEST_TYPE<811>::setMod(17); return 0; }();
 inline TEST_TYPE<811> global_custom_product = TEST_TYPE<811>(1000000) * TEST_TYPE<811>(1000000);
 // Biased construction, Euclid and both power loops during static initialization: every context field is constant-initialized.
-template<class M> M startup() { // (-1) / 3 + 2 * (-2)^1000003: the second power repeats the first one's exponent
+template<typename M> M startup() { // (-1) / 3 + 2 * (-2)^1000003: the second power repeats the first one's exponent
     M r = M(-1) / M(3);
     for (int i = 0; i < 2; i++) { r += pow(M(-2), 1000003); }
     return r;}
@@ -26,7 +26,7 @@ inline TEST_TYPE<810> global_default_startup = startup<TEST_TYPE<810>>();
 inline TEST_TYPE<811> global_custom_startup = startup<TEST_TYPE<811>>();
 #endif
 // The header's protected helpers the fixtures call directly, through a derived struct (03-cpp.md, API Contracts, Access).
-template<class M> struct Open : M { using M::fareyWords; using M::norm; using M::powBlind; using M::rootFixed; };
+template<typename M> struct Open : M { using M::fareyWords; using M::norm; using M::powBlind; using M::rootFixed; };
 inline string context;
 inline ulng test_seed = 20260927;
 inline string test_mode = "quick";
@@ -35,7 +35,7 @@ inline string test_mode = "quick";
          << " input={" << context << "} operation=" << expr << ' ' << detail << '\n';
     std::exit(1);}
 #define REQUIRE(x) do { if (!(x)) { fail(#x, __LINE__, "expected=true actual=false"); } } while (0)
-template<class A, class B> bool differ(A a, B b) {
+template<typename A, typename B> bool differ(A a, B b) {
     if constexpr (std::is_integral_v<A> && std::is_integral_v<B> && !std::is_same_v<A, bool> && !std::is_same_v<B, bool>) { return std::cmp_not_equal(a, b); }
     else { return a != b; }}
 #define EQUAL(a, b) do { auto actual_ = (a); auto expected_ = (b); if (differ(actual_, expected_)) { \
@@ -61,7 +61,7 @@ inline string decimal(ulll x) {
 #define CHECK(a, b) do { ulng got_ = ulng(a), want_ = ulng(b); if (got_ != want_) { failProbe(#a, __LINE__, want_, got_); } } while (0)
 
 // Oracles: plain 128-bit arithmetic on a modulus the optimizer cannot see, schoolbook loops and searches; out of line, one copy each.
-template<class T> constexpr bool SIGNED = std::is_signed_v<T> || std::is_same_v<T, lll>;
+template<typename T> constexpr bool SIGNED = std::is_signed_v<T> || std::is_same_v<T, lll>;
 [[gnu::noipa]] constexpr ulng mulOracle(ulng a, ulng b, ulng m) { return ulng(ulll(a) * b % m); }
 [[gnu::noipa]] constexpr ulng normOracle(bool neg, ulll mag, ulng m) { ulng r = ulng(mag % m); return neg && r ? m - r : r; }
 [[gnu::noinline]] constexpr ulng powOracle(ulng a, ulll e, ulng m) { // square-and-multiply from the top bit down
@@ -89,8 +89,8 @@ template<class T> constexpr bool SIGNED = std::is_signed_v<T> || std::is_same_v<
     ulng r = 0;
     for (char c : digits) { r = ulng((ulll(r) * 10 + ulng(c - '0')) % m); }
     return r;}
-template<class C> C contextIn(const modint_detail::Value<C> &);
-template<class M> using contextOf = decltype(contextIn(std::declval<M>())); // the context a type derives from: its mod() hides the context's word
+template<typename C> C contextIn(const modint_detail::Value<C> &);
+template<typename M> using contextOf = decltype(contextIn(std::declval<M>())); // the context a type derives from: its mod() hides the context's word
 [[gnu::noinline]] inline ulng biasOracle(ulng m) { // the least multiple of m from 2^63 on, m itself when it is one
     if (m >> 63) { return m; }
     ulng r = (ulng(1) << 63) % m;
@@ -119,7 +119,7 @@ inline lll parseSigned(const string &s) {
     if (s[0] == '-') { ulll x = parseWide(s.substr(1)); return -lll(x - 1) - 1; }
     return lll(parseWide(s[0] == '+' ? s.substr(1) : s));}
 
-template<class M> void traits() {
+template<typename M> void traits() {
     using W = decltype(M::mod());
     static_assert(sizeof(M) == sizeof(W));
     static_assert(std::is_standard_layout_v<M> && std::is_trivially_copyable_v<M>);
@@ -146,7 +146,7 @@ template<class M> void traits() {
     if (y.val() <= INT_MAX) { EQUAL(int(y), int(y.val())); }
     if (y.val() <= UINT_MAX) { EQUAL(uint(y), uint(y.val())); }}
 
-template<class M, class T> void construction(T x) {
+template<typename M, typename T> void construction(T x) {
     ulng want;
     if constexpr (std::is_signed_v<T>) {
         lll r = lll(x) % lll(M::mod()); if (r < 0) { r += M::mod(); } want = ulng(r);}
@@ -154,7 +154,7 @@ template<class M, class T> void construction(T x) {
     EQUAL(M(x).val(), want); M a; REQUIRE(&(a = x) == &a); EQUAL(a.val(), want);
     if constexpr (requires { Open<M>::norm(x); }) { EQUAL(Open<M>::norm(x), formOracle(want, M::mod())); }}
 
-template<class M> void constructors() {
+template<typename M> void constructors() {
     construction<M>(false); construction<M>(true);
     construction<M>(std::numeric_limits<char>::min()); construction<M>(std::numeric_limits<char>::max());
     construction<M>(std::numeric_limits<signed char>::min()); construction<M>(std::numeric_limits<unsigned char>::max());
@@ -169,9 +169,9 @@ template<class M> void constructors() {
     construction<M>(-lll(M::mod())); construction<M>(-lll(M::mod()) - 1);}
 
 // val() reads a stored word at the modulus as zero, so every operator result is checked on its word too.
-template<class M> ulng word(M r) { REQUIRE(ulng(r.n) < ulng(M::mod())); return ulng(r.val()); }
+template<typename M> ulng word(M r) { REQUIRE(ulng(r.n) < ulng(M::mod())); return ulng(r.val()); }
 
-template<class M> void pairCase(ulng a, ulng b) {
+template<typename M> void pairCase(ulng a, ulng b) {
     ulng m = M::mod(); M x = a, y = b;
     context = "mod=" + std::to_string(m) + " a=" + std::to_string(a) + " b=" + std::to_string(b);
     ulng add = ulng((ulll(a) + b) % m), sub = ulng((ulll(a) + m - b) % m), mul = ulng(ulll(a) * b % m);
@@ -211,7 +211,7 @@ template<class M> void pairCase(ulng a, ulng b) {
         z = x; z *= z; EQUAL(word(z), mul);
         if (unit) { z = x; z /= z; EQUAL(word(z), 1 % m); }}}
 
-template<class M> void batches() {
+template<typename M> void batches() {
     ulng m = M::mod(); vector<M> out{M(3), M(5)}, empty;
     REQUIRE(batchInv(empty, out)); REQUIRE(out.empty()); REQUIRE(batchInv(out, out)); REQUIRE(out.empty());
     // Both sides of every size at which batchInv changes its chains (BATCH_* in the header), and sizes with every remainder of 2, 4, 8 and 32.
@@ -279,7 +279,7 @@ struct Spaces : SpaceTable, std::ctype<char> {
 };
 // What a stream operation threw: 0 nothing, 1 the stream's failure, 2 the buffer's error. By reference: GCC's Windows target copies a 32-byte
 // closure passed by value under AVX2 with an aligned move to a stack it aligns to 16 bytes only.
-template<class F> int thrown(F &&f) {
+template<typename F> int thrown(F &&f) {
     try { f(); }
     catch (const std::ios_base::failure &) { return 1; }
     catch (const std::runtime_error &) { return 2; }
@@ -300,7 +300,7 @@ inline void arm(std::ios &s, std::ios::iostate mask) { try { s.exceptions(mask);
 // it: streamLocales): states, exceptions, values, the unread input, the put area and the tied stream's flushes agree. Mode 6 changes the
 // locale through ios_base alone: the classification libstdc++ keeps in the stream stays, and the reader goes by it as the library's
 // sentry does; a lookup in the locale itself (TEST_PORTABLE) follows the change.
-template<class M> void streamModel() {
+template<typename M> void streamModel() {
     using W = typename M::Word;
     ulng m = M::mod(); std::mt19937_64 rng(test_seed ^ m ^ 0x606); int count = test_mode == "quick" ? 60 : test_mode == "full" ? 600 : 6000;
     static const std::locale commas(std::locale::classic(), new Spaces(",", "")), lines(std::locale::classic(), new Spaces("", " "));
@@ -378,7 +378,7 @@ template<class M> void streamModel() {
 // The reader's own rule where a locale classes a digit or a sign as white space (user decision 2026-11-21), against a model written out here:
 // leading white space is the locale's; then a sign and every digit belong to the token whatever their class, and any other character of the
 // locale's white space ends it. Both paths: get areas of many sizes, string buffers, noskipws, widths.
-template<class M> void streamLocales() {
+template<typename M> void streamLocales() {
     using W = typename M::Word;
     ulng m = M::mod(); std::mt19937_64 rng(test_seed ^ m ^ 0xa0a); int count = test_mode == "quick" ? 60 : test_mode == "full" ? 600 : 6000;
     static const std::locale locales[] = {std::locale(std::locale::classic(), new Spaces("5", "")), std::locale(std::locale::classic(), new Spaces("-", "")),
@@ -419,7 +419,7 @@ template<class M> void streamLocales() {
 // Every place a token can end against the end of its get area: areas of 1 to 32 bytes, 0 to 8 bytes of white space, then a token of 1 to
 // 26 digits, some behind a sign, and a line break; the last token ends with the input. Then a sign without a digit, nine bytes before
 // the end of the input: failbit, the destination kept and the line break unread.
-template<class M> void streamEdges() {
+template<typename M> void streamEdges() {
     using W = typename M::Word;
     ulng m = M::mod(); std::mt19937_64 rng(test_seed ^ m ^ 0xb0b);
     for (size_t area = 1; area <= 32; area++) {
@@ -443,7 +443,7 @@ struct Grouping : std::numpunct<char> {
     char do_thousands_sep() const override { return '\''; }
     string do_grouping() const override { return "\3"; }
 };
-template<class M> void streamGrouping() {
+template<typename M> void streamGrouping() {
     static const std::locale grouped(std::locale::classic(), new Grouping); ulng m = M::mod();
     for (ulng v : {ulng(0), ulng(999), ulng(1000), ulng(1234567), m - 1, m / 2}) {
         M x = v % m; auto val = x.val(); context = "stream grouping mod=" + std::to_string(m) + " value=" + std::to_string(val);
@@ -453,7 +453,7 @@ template<class M> void streamGrouping() {
             a.str(""); b.str(""); a.setf(base, std::ios::basefield); b.setf(base, std::ios::basefield); a.width(base == std::ios::dec ? 30 : 0); b.width(a.width());
             a << x; b << val; EQUAL(a.str() == b.str(), true); EQUAL(a.str().find('\'') != string::npos, val >= (base == std::ios::dec ? 1000 : base == std::ios::hex ? 4096 : 512));}}}
 
-template<class M> void streams() {
+template<typename M> void streams() {
     ulng m = M::mod();
     for (const string &token : vector<string>{"0", "-0", "+0", "0001", "+0007", "-0007", "18446744073709551615", "-170141183460469231731687303715884105728", string(4096, '9')}) {
         ulng r = 0; bool neg = token[0] == '-';
@@ -510,11 +510,11 @@ inline void printingOf(ulng m, string (*view)(ulng), string (*print)(ulng)) {
         if (std::gcd(q, m) != 1) { continue; }
         ulng x = residueOf(p, q, m);
         same(x, std::to_string(x) + (p >= 0 && q == 1 ? "" : " (" + std::to_string(p) + (q > 1 ? "/" + std::to_string(q) : "") + ")"));}}
-template<class M> void printing() {
+template<typename M> void printing() {
     using W = decltype(M::mod());
     printingOf(M::mod(), [](ulng x) { return viewOf(M::raw(W(x))); }, [](ulng x) { return printOf(M::raw(W(x))); });}
 
-template<class M> void roots() {
+template<typename M> void roots() {
     if (!M::is_prime) { return; }
     ulng m = M::mod();
     if (m <= 199) {
@@ -533,13 +533,13 @@ template<class M> void roots() {
             REQUIRE(trySqrt(M(a), r)); EQUAL(r.val(), std::min(x, x ? m - x : 0)); EQUAL(sqrt(M(a)).val(), r.val());}}}
 
 // Loops over an array, which GCC vectorizes where the operator is a C++ select: every element against the double-width result.
-template<class M> [[gnu::noinline]] void loopInc(M *v, int n) { for (int i = 0; i < n; i++) { ++v[i]; } }
-template<class M> [[gnu::noinline]] void loopDec(M *v, int n) { for (int i = 0; i < n; i++) { --v[i]; } }
-template<class M> [[gnu::noinline]] void loopAdd(M *v, int n) { for (int i = 0; i < n; i++) { v[i] += 5; } }
-template<class M> [[gnu::noinline]] void loopSub(M *v, int n) { for (int i = 0; i < n; i++) { v[i] -= 5; } }
-template<class M> [[gnu::noinline]] void loopAddMax(M *v, int n) { for (int i = 0; i < n; i++) { v[i] += M(-1); } }
-template<class M> [[gnu::noinline]] void loopSubMax(M *v, int n) { for (int i = 0; i < n; i++) { v[i] -= M(-1); } }
-template<class M> void inPlace() {
+template<typename M> [[gnu::noinline]] void loopInc(M *v, int n) { for (int i = 0; i < n; i++) { ++v[i]; } }
+template<typename M> [[gnu::noinline]] void loopDec(M *v, int n) { for (int i = 0; i < n; i++) { --v[i]; } }
+template<typename M> [[gnu::noinline]] void loopAdd(M *v, int n) { for (int i = 0; i < n; i++) { v[i] += 5; } }
+template<typename M> [[gnu::noinline]] void loopSub(M *v, int n) { for (int i = 0; i < n; i++) { v[i] -= 5; } }
+template<typename M> [[gnu::noinline]] void loopAddMax(M *v, int n) { for (int i = 0; i < n; i++) { v[i] += M(-1); } }
+template<typename M> [[gnu::noinline]] void loopSubMax(M *v, int n) { for (int i = 0; i < n; i++) { v[i] -= M(-1); } }
+template<typename M> void inPlace() {
     ulng m = M::mod(); std::mt19937_64 rng(test_seed ^ m ^ 0x1F); vector<ulng> a;
     for (ulng e : {ulng(0), ulng(1), ulng(4), ulng(5), ulng(6), m - 1, m - 2, m - 5, m - 6, m / 2, m / 2 + 1}) { a.push_back(e % m); }
     while (a.size() < 67) { a.push_back(rng() % m); } // two vectors of 32, and a tail
@@ -551,7 +551,7 @@ template<class M> void inPlace() {
     run("++", loopInc<M>, 1 % m); run("--", loopDec<M>, m - 1); run("+= 5", loopAdd<M>, 5 % m); run("-= 5", loopSub<M>, m - 5 % m);
     run("+= -1", loopAddMax<M>, m - 1); run("-= -1", loopSubMax<M>, 1 % m);}
 
-template<class M> void verifyMod() {
+template<typename M> void verifyMod() {
     context = "construction mod=" + std::to_string(M::mod()); traits<M>(); constructors<M>(); streams<M>(); batches<M>();
     ulng m = M::mod();
     using Wide = typename M::Wide;
@@ -575,8 +575,9 @@ template<class M> void verifyMod() {
 #define SOURCES bool, char, signed char, unsigned char, wchar_t, char8_t, char16_t, char32_t, short, unsigned short, int, uint, long, unsigned long, \
     long long, unsigned long long, lll, ulll
 struct Source { bool sign; int bits; };
-template<class... T> vector<Source> sourceList() { return {Source{SIGNED<T>, std::is_same_v<T, bool> ? 1 : int(8 * sizeof(T))}...}; }
-template<class M, class... T> ulng constructAs(int t, ulll p) { // M built from the pattern p held in source type number t
+template<typename... T> vector<Source> sourceList() {
+    return {Source{SIGNED<T>, std::is_same_v<T, bool> ? 1 : int(8 * sizeof(T))}...};}
+template<typename M, typename... T> ulng constructAs(int t, ulll p) { // M built from the pattern p held in source type number t
     ulng r = 0; int i = 0;
     ((i++ == t ? void(r = M(T(p)).val()) : void()), ...);
     return r;}
@@ -585,7 +586,7 @@ inline constexpr ulll POWER_EXPONENTS[] = {0, 1, 2, 3, 4, 5, 7, 8, 9, 15, 16, 17
 inline constexpr lll POWER_NEGATIVES[] = {-1, -2, -16, -17, -4096, LLONG_MIN, std::numeric_limits<lll>::min()};
 // tryInv in constant evaluation, where the header's loops run in C++ alone: small operands, quotients of the modulus and 320 operands of
 // every bit length, units or not.
-template<class M> constexpr bool inverseTable() {
+template<typename M> constexpr bool inverseTable() {
     ulng m = M::mod(), s = m;
     auto ok = [&](ulng a) { ulng want = 0; M r; bool unit = invOracle(a, m, want); return tryInv(M(a), r) == unit && (!unit || r.val() == want); };
     for (ulng d = 1; d <= 120; d++) {
@@ -594,13 +595,13 @@ template<class M> constexpr bool inverseTable() {
         s = s * 6364136223846793005ULL + 1442695040888963407ULL;
         if (!ok((s >> i % 64) % m)) { return false; }}
     return true;}
-template<class M> constexpr bool powerTable() {
+template<typename M> constexpr bool powerTable() {
     ulng m = M::mod();
     for (ulng a : {m - 1, 3 % m, m / 2}) { for (ulll e : POWER_EXPONENTS) { if (pow(M(a), e).val() != powOracle(a, e, m)) { return false; } } }
     for (lll e : POWER_NEGATIVES) { if (pow(M(m - 1), e).val() != powOracle(m - 1, ulll(0) - ulll(e), m)) { return false; } } // m - 1 is its own inverse
     return true;}
 // val() of a result, after its stored word: every operation leaves n in [0, mod), in a form too.
-template<class M> ulng stored(M r) { if (r.n >= M::mod()) { failProbe("stored word below mod", __LINE__, ulng(M::mod()) - 1, ulng(r.n)); } return ulng(r.val()); }
+template<typename M> ulng stored(M r) { if (r.n >= M::mod()) { failProbe("stored word below mod", __LINE__, ulng(M::mod()) - 1, ulng(r.n)); } return ulng(r.val()); }
 enum Part { POWER = 1, ROOT = 2, READ = 4, ALL = 7 };
 struct Ops {
     ulng (*mod)(); ulng (*bias)(); ulng (*last)(); bool (*prime)(); bool direct, fixed; int bytes, parts;
@@ -611,7 +612,7 @@ struct Ops {
     bool (*root)(int, ulng, ulng &); // ROOT: 0 trySqrt into raw(out), 1 sqrt
     bool (*read)(const string &, ulng &, int &); // READ: operator>> into raw(a), then the next int
 };
-template<class M, int PARTS> const Ops &ops() {
+template<typename M, int PARTS> const Ops &ops() {
     using W = typename M::Word;
     if constexpr (StaticModularInt<M>) { static_assert((!(PARTS & POWER) || powerTable<M>()) && (!(PARTS & ROOT) || M::is_prime) && inverseTable<M>()); }
     static const Ops o{
@@ -845,7 +846,7 @@ struct StreamCase { string text; bool ok; ulng want; };
             fail("in >> a", __LINE__, "expected=" + (c.ok ? std::to_string(c.want) : "failbit, destination " + std::to_string(m - 1)) + " actual=" + std::to_string(a) + (good ? "" : " failbit"));}}}
 
 // Every context field setMod owns, against the modulus now set (also the default context before any setMod).
-template<class M> void stateCheck() {
+template<typename M> void stateCheck() {
     using Wide = typename M::Wide; ulng m = M::mod(); probe = {"context after setMod, dividend x", m, false, 0, 0};
     static_assert(!requires { M::MOD; } && !requires { M::BIAS; }); // a dynamic type has no mirror of its modulus: mod() is the only name
     CHECK(M::reduction().mod, m); CHECK(&M::reduction() == &M::reducer, true);
@@ -874,7 +875,7 @@ template<class M> void stateCheck() {
 // static modulus holds every word, in the type's form, 0 where there is none. A dynamic type keeps
 // the pair of each unit it has answered under the modulus now set, except under a power of two, whose lift answers, and for a non-unit from
 // INV_TINY the modulus it was found one under; a planted word comes back: the table answers, not the loops.
-template<class M> void tableInverses() {
+template<typename M> void tableInverses() {
     using W = typename M::Word; ulng m = M::mod(), size = ulng(M::SMALL); probe = {"inverse of x from its table", m, false, 0, 0};
     if constexpr (StaticModularInt<M>) {
         CHECK(size, std::min<ulng>(M::is_prime ? 262144 : 65536, m));
@@ -914,7 +915,7 @@ template<class M> void tableInverses() {
 // quarter of fareyWords, the first one to 1026 at least, and under a prime below 2^22 every residue after three quarters. Then the values at both ends
 // of the tables' domain and around the middle. tables: the modulus is a prime in [2^20, 2^32) or declared one; a composite's build stops at its
 // first divisor, the part built stays exact and the count runs on without another build.
-template<class M> void fareyRun(std::mt19937_64 &rng, bool tables, bool prime, int parts, ulng calls) {
+template<typename M> void fareyRun(std::mt19937_64 &rng, bool tables, bool prime, int parts, ulng calls) {
     using W = typename M::Word; ulng m = M::mod(), size = ulng(M::SMALL), w = Open<M>::fareyWords(m); probe = {"large inverse of x across the Farey builds", m, false, 0, 0};
     auto ask = [&](ulng a) { ulng want = 0; bool unit = invOracle(a, m, want); M x = M::raw(W(a)), y = x; probe.x = a; CHECK(tryInv(x, y), unit); CHECK(y.val(), unit ? want : a); };
     auto done = [&] { return ulng(M::fareyAll) == m ? m : ulng(M::fareyOf) == m ? ulng(M::fareyDone) : 0; };
@@ -937,7 +938,7 @@ template<class M> void fareyRun(std::mt19937_64 &rng, bool tables, bool prime, i
     for (ulng a : {size, size + 1, m - size - 1, m - size, m / 2, m / 2 + 1, m / 3, m - m / 3}) { ask(a); }}
 #if !TEST_DYNAMIC
 // Two parts more, from wherever the fixture's earlier inverses left the tables: the last part's fareyWords >> 9 misses come at 3 calls in 1,000.
-template<class M> void fareyStatic() { std::mt19937_64 rng(test_seed ^ M::mod()); fareyRun<M>(rng, true, true, 2, 16000000); cout << "PASS Farey tables of the static modulus " << M::mod() << '\n'; }
+template<typename M> void fareyStatic() { std::mt19937_64 rng(test_seed ^ M::mod()); fareyRun<M>(rng, true, true, 2, 16000000); cout << "PASS Farey tables of the static modulus " << M::mod() << '\n'; }
 #else
 // The Farey tables of a dynamic modulus: primes at both ends of [2^20, 2^32) and outside it, the first build of the process (the walk over the
 // fractions) and later ones, every part to the table of every residue under the smallest prime, another modulus between (the tables stay their
@@ -984,19 +985,19 @@ template<int... K> void lifts() { (lift<K>(), ...); cout << "PASS " << sizeof...
 
 // A product by a compile-time factor inside functions GCC inlines after its early passes: a = q b + r for a monic b, by schoolbook helpers whose
 // scale is a default argument (the shape GCC 14 to 16 compiled wrongly under the two-test form of Context::below, 2026-11-28).
-template<class M> vector<M> factorTrim(vector<M> a) {
+template<typename M> vector<M> factorTrim(vector<M> a) {
     while (!a.empty() && a.back() == M(0)) { a.pop_back(); }
     return a;}
-template<class M> vector<M> factorMul(const vector<M> &a, const vector<M> &b) {
+template<typename M> vector<M> factorMul(const vector<M> &a, const vector<M> &b) {
     if (a.empty() || b.empty()) { return {}; }
     vector<M> c(a.size() + b.size() - 1);
     for (size_t i = 0; i < a.size(); ++i) { for (size_t j = 0; j < b.size(); ++j) { c[i + j] += a[i] * b[j]; } }
     return c;}
-template<class M> vector<M> factorAdd(vector<M> a, const vector<M> &b, M s = M(1)) {
+template<typename M> vector<M> factorAdd(vector<M> a, const vector<M> &b, M s = M(1)) {
     if (a.size() < b.size()) { a.resize(b.size()); }
     for (size_t i = 0; i < b.size(); ++i) { a[i] += s * b[i]; }
     return factorTrim(a);}
-template<class M> pair<vector<M>, vector<M>> factorDiv(vector<M> a, vector<M> b) {
+template<typename M> pair<vector<M>, vector<M>> factorDiv(vector<M> a, vector<M> b) {
     int n = int(a.size()), m = int(b.size()), k = n - m + 1;
     if (k <= 0 || !m) { return {{}, a}; }
     vector<M> q(k);
@@ -1005,7 +1006,7 @@ template<class M> pair<vector<M>, vector<M>> factorDiv(vector<M> a, vector<M> b)
         for (int j = 0; j + 1 < m; ++j) { a[i + j] -= q[i] * b[j]; }}
     a.resize(m - 1);
     return {q, a};}
-template<class M> void constantFactor() {
+template<typename M> void constantFactor() {
     std::mt19937_64 rng(test_seed ^ ulng(M::mod()));
     for (auto [n, m] : vector<pair<int, int>>{{5, 6}, {6, 3}, {40, 7}}) {
         vector<M> a(n), b(m);
@@ -1015,7 +1016,7 @@ template<class M> void constantFactor() {
         auto [q, r] = factorDiv(a, b);
         REQUIRE(int(r.size()) < m && factorAdd(factorMul(q, b), r) == factorTrim(a));}}
 
-template<class M, int PARTS> void paths() {
+template<typename M, int PARTS> void paths() {
     bool quick = test_mode == "quick"; int count = quick ? 8 : test_mode == "full" ? 200 : 2000; const Ops &o = ops<M, PARTS>();
     if constexpr (!StaticModularInt<M>) { stateCheck<M>(); }
     normSweep(o, 8 * count); ringSweep(o, count); tableInverses<M>(); constantFactor<M>();
@@ -1026,10 +1027,10 @@ template<class M, int PARTS> void paths() {
 
 // Dispatch is deliberately bounded to the declared Python corpus moduli.
 #if TEST_DYNAMIC
-template<class F> void dispatch(ulng m, F &&f) { using M = TEST_TYPE<731>; M::setMod(decltype(M::mod())(m)); f.template operator()<M>(); }
+template<typename F> void dispatch(ulng m, F &&f) { using M = TEST_TYPE<731>; M::setMod(decltype(M::mod())(m)); f.template operator()<M>(); }
 #else
 #define MOD_CASE(P) case P: f.template operator()<TEST_TYPE<P>>(); break
-template<class F> void dispatch(ulng m, F &&f) {
+template<typename F> void dispatch(ulng m, F &&f) {
     switch (m) {
     MOD_CASE(1); MOD_CASE(7); MOD_CASE(17); MOD_CASE(97); MOD_CASE(998244353); MOD_CASE(2147483647); MOD_CASE(4294967291); MOD_CASE(4294967295);
 #if TEST_FORM
@@ -1048,7 +1049,7 @@ template<class F> void dispatch(ulng m, F &&f) {
 #endif
 
 // The C++ forms of += and -=, which on x86-64 run in constant evaluation alone: every pair of the values at both ends and in the middle of [0, m), a - a and a + (m - a) among them.
-template<class T> constexpr bool sumsFold() {
+template<typename T> constexpr bool sumsFold() {
     const ulll m = T::mod();
     for (ulll a : {ulll(0), ulll(1), m / 2, m - 2, m - 1}) {
         for (ulll b : {ulll(0), ulll(1), m / 2, m - 2, m - 1}) {
@@ -1155,7 +1156,7 @@ inline void compileTime() {
 
 // pow from the order on under what setMod knows of the modulus it is given with the hint prm. A prime detected or promised and a power of two
 // reduce the exponent; under a false promise pow is exact below max(m - 1, 64) only, so only those exponents are asked.
-template<class M> void orderPowers(ulng m, int prm) {
+template<typename M> void orderPowers(ulng m, int prm) {
     M::setMod(typename M::Word(m), prm); std::mt19937_64 rng(test_seed ^ m ^ 0x404); context = "pow from the order on mod=" + std::to_string(m) + " prm=" + std::to_string(prm);
     bool sound = prm != 1 || primeWide(m) || std::has_single_bit(m); ulng bound = sound ? ~ulng(0) : std::max<ulng>(m - 1, 64);
     for (ulll e : {ulll(m - 2), ulll(m - 1), ulll(m), ulll(m - 1) * 2, ulll(m / 4), ulll(m / 2), ulll(63), ulll(64), ulll(65), ulll(rng()), ulll(~ulng(0)), ulll(1) << 64, ulll(rng()) << 64 | rng(), ulll(m - 1) << 64, ~ulll(0)}) {
@@ -1166,13 +1167,13 @@ template<class M> void orderPowers(ulng m, int prm) {
 #if TEST_DYNAMIC
 // The Montgomery constants of a dynamic 64-bit word under the odd modulus now set: the canonical type's setMod leaves them (they name `was`),
 // form() fills and returns them, the form's own setMod has filled them. A 32-bit word has no such field.
-template<class M> void formState(ulng was) {
+template<typename M> void formState(ulng was) {
     if constexpr (sizeof(typename M::Word) == 8) {
         ulng m = M::mod(); EQUAL(M::montgomery.mod, TEST_FORM ? m : was);
         const Montgomery64 &f = M::form(); REQUIRE(&f == &M::montgomery); EQUAL(f.mod, m); EQUAL(f.mod * f.inv, ~ulng(0)); EQUAL(f.rsq, ulng((~ulll(0) % m + 1) % m));}}
 // Each reader of the constants fills them at its first call under a new odd modulus: the binary inverse, a Montgomery power, Montgomery batch
 // chains and a square root, under moduli from 2^32 and Mersenne61 (an inverse only: its powers fold).
-template<class M> void lazyForm() {
+template<typename M> void lazyForm() {
     if constexpr (sizeof(typename M::Word) == 8) {
         using W = typename M::Word; std::mt19937_64 rng(test_seed ^ 0xF02);
         const ulng mods[] = {4294967311ULL, 1099511628329ULL, 2305843009213693951ULL, 4611686018427387847ULL, 9223372036854775837ULL, 18446744073709551557ULL, 18446744073709551615ULL};
@@ -1741,7 +1742,7 @@ inline int pseudoprimes() {
 inline void protocol() {
     char op; ulng m;
     while (cin >> op >> m) {
-        dispatch(m, [&]<class M>() {
+        dispatch(m, [&]<typename M>() {
             if (op == 'N') {
                 char sign; string s; cin >> sign >> s; M a, b;
                 if (sign == 's') {
@@ -1771,13 +1772,13 @@ inline void protocol() {
 
 inline constexpr ulng RING = TEST_FORM ? 15 : 4, ZERO_DIVISOR = TEST_FORM ? 3 : 2; // a composite modulus the type takes and a non-unit of it
 inline int death(const string &what) {
-    if (what == "raw") { dispatch(17, []<class M>() { (void)M::raw(17); }); }
-    else if (what == "inverse") { dispatch(RING, []<class M>() { (void)inv(M(ZERO_DIVISOR)); }); }
-    else if (what == "division") { dispatch(RING, []<class M>() { (void)(M(1) / M(ZERO_DIVISOR)); }); }
-    else if (what == "negative-power") { dispatch(RING, []<class M>() { (void)pow(M(ZERO_DIVISOR), -1); }); }
-    else if (what == "root") { dispatch(RING, []<class M>() { M out; (void)trySqrt(M(1), out); }); }
-    else if (what == "legacy-root") { dispatch(RING, []<class M>() { (void)sqrt(M(1)); }); }
-    else if (what == "narrow") { dispatch(4294967295ULL, []<class M>() { (void)int(M(2147483648ULL)); }); }
+    if (what == "raw") { dispatch(17, []<typename M>() { (void)M::raw(17); }); }
+    else if (what == "inverse") { dispatch(RING, []<typename M>() { (void)inv(M(ZERO_DIVISOR)); }); }
+    else if (what == "division") { dispatch(RING, []<typename M>() { (void)(M(1) / M(ZERO_DIVISOR)); }); }
+    else if (what == "negative-power") { dispatch(RING, []<typename M>() { (void)pow(M(ZERO_DIVISOR), -1); }); }
+    else if (what == "root") { dispatch(RING, []<typename M>() { M out; (void)trySqrt(M(1), out); }); }
+    else if (what == "legacy-root") { dispatch(RING, []<typename M>() { (void)sqrt(M(1)); }); }
+    else if (what == "narrow") { dispatch(4294967295ULL, []<typename M>() { (void)int(M(2147483648ULL)); }); }
 #if TEST_DYNAMIC
     else if (what == "zero-modulus") { TEST_TYPE<9>::setMod(0); }
     else if (what == "prime-flag") { TEST_TYPE<9>::setMod(17, 2); }
@@ -1815,7 +1816,7 @@ int main(int argc, char **argv) {
 #if TEST_WIDE
     mods.insert(mods.end(), {4294967296ULL, 2305843009213693951ULL, 9223372036854775808ULL, 18446744069414584321ULL, 18446744073709551557ULL, 18446744073709551615ULL});
 #endif
-    for (ulng m : mods) { if (usable(m)) { dispatch(m, []<class M>() { verifyMod<M>(); }); } }
+    for (ulng m : mods) { if (usable(m)) { dispatch(m, []<typename M>() { verifyMod<M>(); }); } }
 #if TEST_WIDE && !TEST_DYNAMIC
     inPlace<TEST_TYPE<9223372036854775783ULL>>(); // a prime just below 2^63: the largest class whose difference keeps its sign in the word
 #endif

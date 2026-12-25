@@ -70,7 +70,7 @@ struct Fenwick {
         vector<T> b = a.values();
         for (int i = 0; i < a.n; ++i) { os << (i ? " " : "") << b[i]; }
         return os;}
-    template<class Out> friend void debugView(const Fenwick &a, Out &out) { out(a.values()); }
+    template<typename Out> friend void debugView(const Fenwick &a, Out &out) { out(a.values()); }
 
 protected:
     template<typename C>
@@ -115,7 +115,7 @@ struct FenwickTimestamp {
     friend ostream &operator<<(ostream &os, const FenwickTimestamp &a) {
         for (int i = 0; i < a.n; ++i) { os << (i ? " " : "") << a.sum(i, i + 1); }
         return os;}
-    template<class Out> friend void debugView(const FenwickTimestamp &a, Out &out) {
+    template<typename Out> friend void debugView(const FenwickTimestamp &a, Out &out) {
         vector<T> res(a.n);
         for (int i = 0; i < a.n; ++i) { res[i] = a.sum(i, i + 1); }
         out(res);}

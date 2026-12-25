@@ -29,7 +29,7 @@ ulng otherUnitSum(const InfInt &a);
 static void require(bool ok, const std::string &message) { ++checks; if (!ok) { fail(message); } }
 template<typename T> static std::ostream &operator<<(std::ostream &os, const vector<T> &v) { os << '['; for (size_t i = 0; i < v.size(); ++i) { os << (i ? ", " : "") << v[i]; } return os << ']'; }
 template<typename A, typename B> static std::ostream &operator<<(std::ostream &os, const pair<A, B> &p) { return os << '(' << p.first << ", " << p.second << ')'; }
-template<class A, class B> static void expect(const A &actual, const B &expected, const std::string &operation) {
+template<typename A, typename B> static void expect(const A &actual, const B &expected, const std::string &operation) {
     ++checks;
     if (!(actual == expected)) {
         std::ostringstream out; out << operation << "\n expected=" << expected << "\n actual=" << actual;

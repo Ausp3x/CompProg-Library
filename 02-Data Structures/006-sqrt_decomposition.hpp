@@ -45,7 +45,7 @@ struct SqrtDecomp {
     friend ostream &operator<<(ostream &os, const SqrtDecomp &a) {
         for (int i = 0; i < a.n; ++i) { os << (i ? " " : "") << a.v[i]; }
         return os;}
-    template<class Out> friend void debugView(const SqrtDecomp &a, Out &out) { out(a.v); }
+    template<typename Out> friend void debugView(const SqrtDecomp &a, Out &out) { out(a.v); }
 
 protected:
     void pull(int bi) {
@@ -109,7 +109,7 @@ struct SqrtRangeSum {
     friend ostream &operator<<(ostream &os, const SqrtRangeSum &a) {
         for (int i = 0; i < a.n; ++i) { os << (i ? " " : "") << a.get(i); }
         return os;}
-    template<class Out> friend void debugView(const SqrtRangeSum &a, Out &out) { out(a.values()); }
+    template<typename Out> friend void debugView(const SqrtRangeSum &a, Out &out) { out(a.values()); }
 
 protected:
     void apply(int bi, T a, T b) {
@@ -181,7 +181,7 @@ struct SortedBlocks {
     friend ostream &operator<<(ostream &os, const SortedBlocks &a) {
         for (int i = 0; i < a.n; ++i) { os << (i ? " " : "") << a.get(i); }
         return os;}
-    template<class Out> friend void debugView(const SortedBlocks &a, Out &out) { out(a.values()); }
+    template<typename Out> friend void debugView(const SortedBlocks &a, Out &out) { out(a.values()); }
 
 protected:
     template<typename Full, typename Part>
@@ -251,7 +251,7 @@ struct BlockDecomp {
     friend ostream &operator<<(ostream &os, const BlockDecomp &a) {
         for (int bi = 0; bi < int(a.blks.size()); ++bi) { os << (bi ? " " : "") << a.blks[bi]; }
         return os;}
-    template<class Out> friend void debugView(const BlockDecomp &a, Out &out) { out(a.blks); }
+    template<typename Out> friend void debugView(const BlockDecomp &a, Out &out) { out(a.blks); }
 };
 
 // S: O(n); U: O(k + n / k), O(sqrt(n)) amortized for B = 0; Q: O(n / k); M: O(n + 1)
@@ -298,7 +298,7 @@ struct BlockList {
         for (const auto &b : a.blks) {
             for (const auto &x : b) { os << (i++ ? " " : "") << x; }}
         return os;}
-    template<class Out> friend void debugView(const BlockList &a, Out &out) { out(a.blks); }
+    template<typename Out> friend void debugView(const BlockList &a, Out &out) { out(a.blks); }
 
 protected:
     pair<int, int> locate(int i) const {

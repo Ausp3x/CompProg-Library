@@ -3,7 +3,7 @@
 #include "006-bit_operations.hpp"
 
 // T: O(k + 1 + out * (k + 1)), M: O(k); n,k >= 0, lexicographic increasing indices.
-template<class F>
+template<typename F>
 bool forEachCombination(int n, int k, F &&visit) {
     assert(n >= 0 && k >= 0);
     if (k > n) { return true; }
@@ -17,7 +17,7 @@ bool forEachCombination(int n, int k, F &&visit) {
         for (int j = i + 1; j < k; ++j) { a[j] = a[j - 1] + 1; }}}
 
 // T: O(k + 1 + out * (k + 1)), M: O(k); n,k >= 0, nondecreasing lexicographic indices.
-template<class F>
+template<typename F>
 bool forEachMulticombination(int n, int k, F &&visit) {
     assert(n >= 0 && k >= 0);
     if (n <= 0 && k) { return true; }
@@ -32,7 +32,7 @@ bool forEachMulticombination(int n, int k, F &&visit) {
 
 // T: O(k + 1 + out) amortized, O(1) delay when k > 3 * (n - k + 1), M: O(k); n,k >= 0, revolving door order.
 // visit(indices, removed, added), (-1,-1) first.
-template<class F>
+template<typename F>
 bool forEachGrayCombination(int n, int k, F &&visit) {
     assert(n >= 0 && k >= 0);
     if (k > n) { return true; }
@@ -83,7 +83,7 @@ bool forEachGrayCombination(int n, int k, F &&visit) {
             if (j == k) { return true; }}}}
 
 // T: O(n + out), M: O(n); n,k >= 0, visit(bits) with bits[i] = position i + 1 of the cool-lex string (Ruskey-Williams), loopless.
-template<class F>
+template<typename F>
 bool forEachCombinationCoolLex(int n, int k, F &&visit) {
     if (n < 0 || k < 0) { assert(n >= 0 && k >= 0); return true; }
     if (k > n) { return true; }
@@ -102,7 +102,7 @@ bool forEachCombinationCoolLex(int n, int k, F &&visit) {
     return true;}
 
 // T: O(out) amortized, M: O(n); n >= 0, binary order, selected indices DECREASING.
-template<class F>
+template<typename F>
 bool forEachSubset(int n, F &&visit) {
     assert(n >= 0);
     vector<int> a;
@@ -138,7 +138,7 @@ namespace enumeration_detail {
         return 0 <= n && n <= BitOps<U>::W;}
 
     // T: O(k + out), M: O(k); compositions of n into k parts >= lo in lexicographic order, loopless.
-    template<class F>
+    template<typename F>
     bool compositions(int n, int k, int lo, F &&visit) {
         if (n < 0 || k < 0) { assert(n >= 0 && k >= 0); return true; }
         if (lng(k) * lo > n || (!k && n)) { return true; }
@@ -154,14 +154,14 @@ namespace enumeration_detail {
 } // namespace enumeration_detail
 
 // T: O(k + out), M: O(k); n,k >= 0, parts >= 1, lexicographic, loopless.
-template<class F>
+template<typename F>
 bool forEachComposition(int n, int k, F &&visit) { return enumeration_detail::compositions(n, k, 1, visit); }
 // T: O(k + out), M: O(k); n,k >= 0, parts >= 0, lexicographic, loopless.
-template<class F>
+template<typename F>
 bool forEachWeakComposition(int n, int k, F &&visit) { return enumeration_detail::compositions(n, k, 0, visit); }
 
 // T: O(d + out) amortized, M: O(d); d=radices.size(), last digit fastest.
-template<class F>
+template<typename F>
 bool forEachProduct(const vector<int> &radices, F &&visit) {
     auto active = enumeration_detail::activeDigits(radices);
     if (std::find(radices.begin(), radices.end(), 0) != radices.end()) { return true; }
@@ -174,7 +174,7 @@ bool forEachProduct(const vector<int> &radices, F &&visit) {
         ++a[active[j]];}}
 
 // T: O(d + out) amortized, M: O(d); d=radices.size(), visit(digits, changed), changed=-1 first.
-template<class F>
+template<typename F>
 bool forEachGrayProduct(const vector<int> &radices, F &&visit) {
     auto active = enumeration_detail::activeDigits(radices);
     if (std::find(radices.begin(), radices.end(), 0) != radices.end()) { return true; }
@@ -189,12 +189,12 @@ bool forEachGrayProduct(const vector<int> &radices, F &&visit) {
         changed = active[j]; a[changed] += dir[j];}}
 
 // T: O(out), M: O(1); submasks of mask descending; supermasks of mask < 2^n inside the low n bits ascending.
-template<std::unsigned_integral U, class F>
+template<std::unsigned_integral U, typename F>
 bool forEachSubmask(U mask, F &&visit) {
     U sub = mask;
     do { if (!visit(U(sub))) { return false; } } while (BitOps<U>::prevSubmask(sub, mask));
     return true;}
-template<std::unsigned_integral U, class F>
+template<std::unsigned_integral U, typename F>
 bool forEachSupermask(U mask, int n, F &&visit) {
     if (!enumeration_detail::validWidth<U>(n)) { return true; }
     U full = BitOps<U>::lowMask(n), sup = mask;
@@ -203,14 +203,14 @@ bool forEachSupermask(U mask, int n, F &&visit) {
     return true;}
 
 // T: O(popcount(x) + 1), M: O(1); visit(i) for each set bit of x, ascending.
-template<std::unsigned_integral U, class F>
+template<std::unsigned_integral U, typename F>
 bool forEachSetBit(U x, F &&visit) {
     for (; x; x = BitOps<U>::clearLowBit(x)) {
         if (!visit(std::countr_zero(x))) { return false; }}
     return true;}
 
 // T: O(out + 1), M: O(1); ascending k-bit submasks of mask, k >= 0.
-template<std::unsigned_integral U, class F>
+template<std::unsigned_integral U, typename F>
 bool forEachCombinationSubmask(U mask, int k, F &&visit) {
     assert(k >= 0);
     int p = std::popcount(mask);
@@ -225,7 +225,7 @@ bool forEachCombinationSubmask(U mask, int k, F &&visit) {
         sub = U(next | U(mask & BitOps<U>::lowMask(BitOps<U>::select(mask, run - 1))));}}
 
 // T: O(out), M: O(1); ascending masks, 0 <= n <= word width (up to 128).
-template<std::unsigned_integral U = ulng, class F>
+template<std::unsigned_integral U = ulng, typename F>
 bool forEachSubsetMask(int n, F &&visit) {
     if (!enumeration_detail::validWidth<U>(n)) { return true; }
     U last = BitOps<U>::lowMask(n), x = 0;
@@ -235,7 +235,7 @@ bool forEachSubsetMask(int n, F &&visit) {
         ++x;}}
 
 // T: O(out + 1), M: O(1); ascending k-bit masks, 0 <= n <= word width, k >= 0.
-template<std::unsigned_integral U = ulng, class F>
+template<std::unsigned_integral U = ulng, typename F>
 bool forEachCombinationMask(int n, int k, F &&visit) {
     assert(k >= 0);
     if (!enumeration_detail::validWidth<U>(n) || k < 0 || k > n) { return true; }
@@ -245,7 +245,7 @@ bool forEachCombinationMask(int n, int k, F &&visit) {
     return true;}
 
 // T: O(out + 1), M: O(1); k-bit masks below 2^n in cool-lex order (Ruskey-Williams, bit i = string position i + 1), loopless.
-template<std::unsigned_integral U = ulng, class F>
+template<std::unsigned_integral U = ulng, typename F>
 bool forEachCombinationMaskCoolLex(int n, int k, F &&visit) {
     assert(k >= 0);
     if (!enumeration_detail::validWidth<U>(n) || k < 0 || k > n) { return true; }
@@ -259,7 +259,7 @@ bool forEachCombinationMaskCoolLex(int n, int k, F &&visit) {
         x = U(x + U(p & x) - U(d - U(d != 0)));}}
 
 // T: O(out), M: O(1); reflected Gray masks, visit(mask, changed_bit), (0,-1) first.
-template<std::unsigned_integral U = ulng, class F>
+template<std::unsigned_integral U = ulng, typename F>
 bool forEachGrayMask(int n, F &&visit) {
     if (!enumeration_detail::validWidth<U>(n)) { return true; }
     U last = BitOps<U>::lowMask(n), i = 0, x = 0;
@@ -270,13 +270,13 @@ bool forEachGrayMask(int n, F &&visit) {
         changed = std::countr_zero(++i); x = BitOps<U>::flip(x, changed);}}
 
 // T: O(3^n), M: O(1); visit(mask, sub) for sub inside mask < 2^n, masks ascending, submasks descending.
-template<std::unsigned_integral U = ulng, class F>
+template<std::unsigned_integral U = ulng, typename F>
 bool forEachSubmaskPair(int n, F &&visit) {
     return forEachSubsetMask<U>(n, [&](U mask) {
         return forEachSubmask(mask, [&](U sub) { return visit(U(mask), U(sub)); });});}
 
 // T: O(n + out) amortized, M: O(n); parts <= max_part, nonincreasing, reverse lexicographic.
-template<class F>
+template<typename F>
 bool forEachIntegerPartition(int n, int max_part, F &&visit) {
     if (n < 0) { assert(n >= 0); return true; }
     assert(max_part >= (n > 0));
@@ -294,11 +294,11 @@ bool forEachIntegerPartition(int n, int max_part, F &&visit) {
         for (; t >= r; t -= r) { a.push_back(r); }
         if (t) { a.push_back(t); }
         h = int(a.size()) - 1 - (t == 1);}}
-template<class F>
+template<typename F>
 bool forEachIntegerPartition(int n, F &&visit) { return forEachIntegerPartition(n, n, visit); }
 
 // T: O(m + out) amortized, M: O(m); n,m >= 0, exactly m parts, nonincreasing, colexicographic (Knuth Algorithm H).
-template<class F>
+template<typename F>
 bool forEachIntegerPartitionParts(int n, int m, F &&visit) {
     if (n < 0 || m < 0) { assert(n >= 0 && m >= 0); return true; }
     if (m > n || (!m && n)) { return true; }
@@ -317,7 +317,7 @@ bool forEachIntegerPartitionParts(int n, int m, F &&visit) {
         a[0] = s;}}
 
 // T: O(n + out) amortized, M: O(n); n >= 0, restricted growth strings in lexicographic order.
-template<class F>
+template<typename F>
 bool forEachSetPartition(int n, F &&visit) {
     assert(n >= 0);
     vector<int> a(n), top(n);
@@ -329,7 +329,7 @@ bool forEachSetPartition(int n, F &&visit) {
         top[i] = max(top[i - 1], ++a[i]);
         for (int j = i + 1; j < n; ++j) { a[j] = 0; top[j] = top[i]; }}}
 // T: O(n + out) amortized, M: O(n); n,k >= 0, exactly k blocks, restricted growth strings in lexicographic order.
-template<class F>
+template<typename F>
 bool forEachSetPartition(int n, int k, F &&visit) {
     assert(n >= 0 && k >= 0);
     if (k < 0 || k > n || (!k && n)) { return true; }
@@ -351,7 +351,7 @@ bool forEachSetPartition(int n, int k, F &&visit) {
         complete(i);}}
 
 // T: O(n + out) amortized, M: O(n); 0 <= n < INT_MAX, visit(mate), mate[u] = partner or -1 (odd n); lexicographic, unpaired last.
-template<class F>
+template<typename F>
 bool forEachPairing(int n, F &&visit) {
     if (n < 0 || n == INT_MAX) { assert(0 <= n && n < INT_MAX); return true; }
     // Odd n pairs with a phantom element n; a sorted dancing-links list at sentinel m holds the free elements.
@@ -378,7 +378,7 @@ bool forEachPairing(int n, F &&visit) {
             relink(us[d]);}}}
 
 // T: O(n * out) for out = n^(n-2) trees, M: O(n); n >= 1, Pruefer codes lexicographic, visit(edges), (child, parent) toward root n-1.
-template<class F>
+template<typename F>
 bool forEachLabeledTree(int n, F &&visit) {
     assert(n >= 1);
     vector<pair<int, int>> edges(n - 1);

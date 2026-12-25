@@ -5,7 +5,7 @@
 #include "014-lyndon.hpp"
 
 namespace bwt_detail {
-    template<class S> pair<vector<int>, int> ranks(const S &s) {
+    template<typename S> pair<vector<int>, int> ranks(const S &s) {
         assert(s.size() < INT_MAX);
         if constexpr (std::is_same_v<std::decay_t<decltype(s[0])>, char>) {
             vector<int> res(s.size());
@@ -13,7 +13,7 @@ namespace bwt_detail {
             return {res, 256};}
         else { return compressAlphabet(vector<std::decay_t<decltype(s[0])>>(s.begin(), s.end())); }}
     // R: the rows of last by symbol, stable, row d first, d = -1 for none
-    template<class S> vector<int> psi(const S &last, int d) {
+    template<typename S> vector<int> psi(const S &last, int d) {
         auto [r, k] = ranks(last);
         int n = int(r.size());
         vector<int> start(k + 2), res(n);
@@ -21,11 +21,11 @@ namespace bwt_detail {
         for (int c = 0; c <= k; ++c) { start[c + 1] += start[c]; }
         for (int i = 0; i < n; ++i) { res[start[r[i]]++] = i; }
         return res;}
-    template<class S> int find(const S &last, auto sentinel) {
+    template<typename S> int find(const S &last, auto sentinel) {
         int d = int(std::find(last.begin(), last.end(), sentinel) - last.begin());
         assert(d < int(last.size()) && std::count(last.begin(), last.end(), sentinel) == 1);
         return d;}
-    template<class S> S walk(const S &last, const vector<int> &order, int r, int n) {
+    template<typename S> S walk(const S &last, const vector<int> &order, int r, int n) {
         S res(last.begin(), last.begin() + n);
         for (int i = 0; i < n; ++i) { r = order[r]; res[i] = last[r]; }
         return res;}
@@ -33,7 +33,7 @@ namespace bwt_detail {
 
 // T: O(n * log(n + 1)), O(n) for char; M: O(n)
 // D: n = s.size() < 2^30, char as unsigned; R: the starts of the rotations of s, sorted, equal ones ascending
-template<class S> vector<int> sortCyclicRotations(const S &s) {
+template<typename S> vector<int> sortCyclicRotations(const S &s) {
     assert(s.size() < 1 << 30);
     auto [r, k] = bwt_detail::ranks(s);
     int n = int(r.size());
@@ -49,7 +49,7 @@ template<class S> vector<int> sortCyclicRotations(const S &s) {
 
 // T: O(n); M: O(n)
 // D: n < INT_MAX, sa = the suffix array of s; R: as bwt
-template<class S> S bwtFromSuffixArray(const S &s, const vector<int> &sa, typename S::value_type sentinel) {
+template<typename S> S bwtFromSuffixArray(const S &s, const vector<int> &sa, typename S::value_type sentinel) {
     assert(s.size() < INT_MAX && sa.size() == s.size());
     int n = int(s.size());
     S res(n + 1, sentinel);
@@ -59,13 +59,13 @@ template<class S> S bwtFromSuffixArray(const S &s, const vector<int> &sa, typena
     return res;}
 // T: O(n * log(n + 1)), O(n) for char; M: O(n)
 // D: n = s.size() < INT_MAX, sentinel not in s; R: the last column of the sorted rotations of s + sentinel
-template<class S> S bwt(const S &s, typename S::value_type sentinel) {
+template<typename S> S bwt(const S &s, typename S::value_type sentinel) {
     assert(std::find(s.begin(), s.end(), sentinel) == s.end());
     auto [r, k] = bwt_detail::ranks(s);
     return bwtFromSuffixArray(s, sais(r, max(k - 1, 0)), sentinel);}
 // T: as bwt; M: O(n)
 // D: as sortCyclicRotations; R: {the last column of the sorted rotations of s, the first row equal to s, 0 for n = 0}
-template<class S> pair<S, int> bwtPrimary(const S &s) {
+template<typename S> pair<S, int> bwtPrimary(const S &s) {
     auto order = sortCyclicRotations(s);
     int n = int(order.size()), primary = 0;
     S res = s;
@@ -76,39 +76,39 @@ template<class S> pair<S, int> bwtPrimary(const S &s) {
 
 // T: as bwt; M: O(n)
 // D: last.size() < INT_MAX, char as unsigned; R: psi[r] = the row of the r-th least symbol of last, equal ones by row
-template<class S> vector<int> psiMapping(const S &last) { return bwt_detail::psi(last, -1); }
+template<typename S> vector<int> psiMapping(const S &last) { return bwt_detail::psi(last, -1); }
 // T: as bwt; M: O(n)
 // D: sentinel once in last, last.size() < INT_MAX; R: as psiMapping, the sentinel ranked least
-template<class S> vector<int> psiMapping(const S &last, typename S::value_type sentinel) {
+template<typename S> vector<int> psiMapping(const S &last, typename S::value_type sentinel) {
     return bwt_detail::psi(last, bwt_detail::find(last, sentinel));}
 // T: as bwt; M: O(n)
 // D: as psiMapping; R: the inverse permutation of psiMapping(last)
-template<class S> vector<int> lfMapping(const S &last) {
+template<typename S> vector<int> lfMapping(const S &last) {
     auto psi = psiMapping(last);
     vector<int> res(psi.size());
     for (int r = 0; r < int(psi.size()); ++r) { res[psi[r]] = r; }
     return res;}
 // T: as bwt; M: O(n)
 // D: sentinel once in last, last.size() < INT_MAX; R: the inverse permutation of psiMapping(last, sentinel)
-template<class S> vector<int> lfMapping(const S &last, typename S::value_type sentinel) {
+template<typename S> vector<int> lfMapping(const S &last, typename S::value_type sentinel) {
     auto psi = psiMapping(last, sentinel);
     vector<int> res(psi.size());
     for (int r = 0; r < int(psi.size()); ++r) { res[psi[r]] = r; }
     return res;}
 // T: as bwt; M: O(n)
 // D: last = bwt(s, sentinel), last.size() < INT_MAX; R: s
-template<class S> S inverseBwt(const S &last, typename S::value_type sentinel) {
+template<typename S> S inverseBwt(const S &last, typename S::value_type sentinel) {
     int d = bwt_detail::find(last, sentinel);
     return bwt_detail::walk(last, bwt_detail::psi(last, d), d, int(last.size()) - 1);}
 // T: as bwt; M: O(n)
 // D: {last, primary} = bwtPrimary(s); R: s
-template<class S> S inverseBwtPrimary(const S &last, int primary) {
+template<typename S> S inverseBwtPrimary(const S &last, int primary) {
     assert(last.size() < INT_MAX && (last.empty() ? primary == 0 : 0 <= primary && primary < int(last.size())));
     return bwt_detail::walk(last, psiMapping(last), primary, int(last.size()));}
 
 // T: O(n * log(n + 1)); M: O(n)
 // D: n = s.size() < INT_MAX; R: the last symbols of the rotations of the Lyndon factors, by infinite power
-template<class S> S bijectiveBwt(const S &s) {
+template<typename S> S bijectiveBwt(const S &s) {
     auto [r, k] = bwt_detail::ranks(s);
     int n = int(r.size()), classes = k, prev = int(std::set<int>(r.begin(), r.end()).size());
     if (!n) { return s; }
@@ -141,7 +141,7 @@ template<class S> S bijectiveBwt(const S &s) {
     return res;}
 // T: as bwt; M: O(n)
 // D: last.size() < INT_MAX, char as unsigned; R: the s with bijectiveBwt(s) = last
-template<class S> S inverseBijectiveBwt(const S &last) {
+template<typename S> S inverseBijectiveBwt(const S &last) {
     auto order = psiMapping(last);
     int n = int(order.size());
     vector<int> seq, cuts{0};

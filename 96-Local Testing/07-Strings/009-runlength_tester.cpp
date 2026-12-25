@@ -7,18 +7,18 @@ std::function<string()> context;
 ulng seed = 20260928, cases = 0;
 std::mt19937_64 rng;
 
-template<class T> string show(const T &x) { std::ostringstream out; out << +x; return out.str(); }
+template<typename T> string show(const T &x) { std::ostringstream out; out << +x; return out.str(); }
 string show(const string &s);
-template<class T, class U> string show(const pair<T, U> &p);
-template<class T> string show(const vector<T> &a);
-template<class T, class U> string show(const pair<T, U> &p) { return "(" + show(p.first) + "," + show(p.second) + ")"; }
-template<class T> string show(const vector<T> &a) {
+template<typename T, typename U> string show(const pair<T, U> &p);
+template<typename T> string show(const vector<T> &a);
+template<typename T, typename U> string show(const pair<T, U> &p) { return "(" + show(p.first) + "," + show(p.second) + ")"; }
+template<typename T> string show(const vector<T> &a) {
     string out = "[";
     for (int i = 0; i < int(a.size()); ++i) { out += (i ? "," : "") + show(a[i]); }
     return out + "]";}
 string show(const string &s) { return show(vector<unsigned char>(s.begin(), s.end())); }
 string show(string_view s) { return show(vector<unsigned char>(s.begin(), s.end())); }
-template<class T, class U> void check(const T &actual, const U &expected, string_view operation) {
+template<typename T, typename U> void check(const T &actual, const U &expected, string_view operation) {
     ++cases;
     if (actual != expected) {
         cerr << "FAIL seed=" << seed << " mode=" << mode << " operation=" << operation
@@ -26,17 +26,17 @@ template<class T, class U> void check(const T &actual, const U &expected, string
              << " actual=" << show(actual) << '\n'; std::exit(1);}}
 int limit(int a, int b, int c) { return mode == "quick" ? a : mode == "full" ? b : c; }
 
-template<class S> vector<int> boundaryOracle(const S &s) {
+template<typename S> vector<int> boundaryOracle(const S &s) {
     vector<int> boundaries{0}; int n = int(s.size());
     for (int i = 1; i < n; ++i) { if (s[i] != s[i - 1]) { boundaries.push_back(i); } }
     if (n) { boundaries.push_back(n); }
     return boundaries;}
-template<class S> vector<pair<typename S::value_type, lng>> runsOracle(const S &s) {
+template<typename S> vector<pair<typename S::value_type, lng>> runsOracle(const S &s) {
     vector<pair<typename S::value_type, lng>> res; auto boundaries = boundaryOracle(s);
     for (int i = 1; i < int(boundaries.size()); ++i) { res.emplace_back(s[boundaries[i - 1]], boundaries[i] - boundaries[i - 1]); }
     return res;}
 
-template<class S> void testSequence(const S &s) {
+template<typename S> void testSequence(const S &s) {
     using T = typename S::value_type;
     context = [&] { return string() + "s=" + show(s); }; auto expected = runsOracle(s);
     auto boundaries = boundaryOracle(s); int n = int(s.size());
@@ -78,7 +78,7 @@ void testEncoding(const vector<pair<int, lng>> &runs, lng cap) {
         check(size_alias[0].second, ok ? lng(sum) : 0, "size-alias-result");}}
 
 // Replays ops (count >= 0 pushes x, count < 0 pops -count) on the encoder and a plain vector oracle.
-template<class T> void testEncoder(const vector<pair<T, lng>> &ops) {
+template<typename T> void testEncoder(const vector<pair<T, lng>> &ops) {
     context = [&] { return string() + "encoder-ops=" + show(ops); }; RunLengthEncoder<T> enc; vector<T> naive;
     for (auto [x, count] : ops) {
         if (count >= 0) { enc.pushBack(x, count); naive.insert(naive.end(), size_t(count), x); }
@@ -91,7 +91,7 @@ template<class T> void testEncoder(const vector<pair<T, lng>> &ops) {
     check(built.runs, runsOracle(naive), "encoder-from-sequence-runs"); check(built.length(), lng(naive.size()), "encoder-from-sequence-length");
     check(deduced.runs, runsOracle(naive), "encoder-deduced-runs"); check(deduced.length(), lng(naive.size()), "encoder-deduced-length");
     enc = {}; check(enc.length(), 0LL, "encoder-clear-length"); check(enc.runs.empty(), true, "encoder-clear-runs");}
-template<class T> void testEncoderDefaults(T a, T b) {
+template<typename T> void testEncoderDefaults(T a, T b) {
     context = [&] { return string() + "encoder-defaults a=" + show(a) + " b=" + show(b); }; RunLengthEncoder<T> enc;
     check(enc.length(), 0LL, "encoder-empty-length"); check(enc.runs.empty(), true, "encoder-empty-runs");
     enc.popBack(0); enc.pushBack(a, 0); check(enc.runs.empty(), true, "encoder-zero-ops");
@@ -149,10 +149,10 @@ struct ReportedSizeSequence {
     auto begin() const { return values.begin(); }
     auto end() const { return values.end(); }
 };
-template<class T> struct TinyAllocator {
+template<typename T> struct TinyAllocator {
     using value_type = T;
     TinyAllocator() = default;
-    template<class U> TinyAllocator(const TinyAllocator<U> &) {}
+    template<typename U> TinyAllocator(const TinyAllocator<U> &) {}
     T *allocate(size_t n) { return std::allocator<T>{}.allocate(n); }
     void deallocate(T *p, size_t n) { std::allocator<T>{}.deallocate(p, n); }
     size_t max_size() const { return 3; }

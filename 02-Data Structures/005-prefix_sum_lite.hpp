@@ -49,7 +49,7 @@ struct TrianglePrefixSumLite {
         auto quadrant = [&](lng u, lng v) { return cone((u + v) >> 1, u, v); };
         return (quadrant(s + r, d + r) - quadrant(s - r - 1, d + r)) - (quadrant(s + r, d - r - 1) - quadrant(s - r - 1, d - r - 1));}
 
-    template<class Out> friend void debugView(const TrianglePrefixSumLite &a, Out &out) { out(a.cells()); }
+    template<typename Out> friend void debugView(const TrianglePrefixSumLite &a, Out &out) { out(a.cells()); }
 
 protected:
     // R: the sum of the cells with i' <= p and i' + j' <= s

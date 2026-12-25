@@ -140,6 +140,10 @@ python3 '96-Local Testing/03-consistency.py'
 | `02-integration.py --sanitizers` (final code) | PASS: 166 standalone and aggregate headers, scalar and available AVX2 multiple-translation-unit builds, workspace, sanitizer self-tests, MEMORY peak 1835 MB |
 | `03-consistency.py` | No errors |
 
+Machine code (2026-12-25, header blob `2f95f6f9e4d8`, base blob `edb04e966c34`): identical against ed5217f1f54a, 3 builds, 2148 functions identical, 0 printing functions differ, g++-15 15.3.0
+
+Machine code (2026-12-25, lite blob `5590b62184d2`, base blob `f7332a16b19c`): identical against ed5217f1f54a, 3 builds, 2148 functions identical, 0 printing functions differ, g++-15 15.3.0
+
 ## Benchmarks
 
 Driver: [007-suffixarray_benchmark.py](<../../96-Local Testing/07-Strings/007-suffixarray_benchmark.py>) with [007-suffixarray_benchmark.cpp](<../../96-Local Testing/07-Strings/007-suffixarray_benchmark.cpp>), `python3 '96-Local Testing/07-Strings/007-suffixarray_benchmark.py' --reps 5`, run 2026-10-19 on the final code: seed 20261019, `-std=gnu++20 -O2 -DNDEBUG`, GCC 16.2.1, i9-11900H, shared host with load average 2.1–6.4, not pinned, one warmup plus five rotating repetitions, medians in ms, every checksum equal, MEMORY peak 678 MB. Construction builds `sa`, `rank` and `lcp` without RMQ: `vector` is `SuffixArray<int>(s, false)`, `bytes` is `SuffixArray<int>(string_view, false)`, `doubling` is `SuffixArray<int>::doubling(s, false)`. Chunk workloads split 2,000,000 symbols into independent texts of the given length; letters are `'a' + x`.

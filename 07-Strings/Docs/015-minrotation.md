@@ -110,6 +110,8 @@ python3 '96-Local Testing/03-consistency.py' --braces '07-Strings/015-minrotatio
 
 2026-10-19 ST03: full on g++ (before `07`'s final code-range cutoff) and quick on the final code passed; counts in [007-suffixarray.md](007-suffixarray.md#commands-and-results).
 
+Machine code (2026-12-25, header blob `4ba86afde9f3`, base blob `bc73d0b95ad2`): identical against ed5217f1f54a, 3 builds, 513 functions identical, 0 printing functions differ, g++-15 15.3.0
+
 ## Benchmarks
 
 Linear algorithms with one backend each; no speed claim is made and no benchmark is required.

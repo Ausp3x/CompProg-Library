@@ -150,6 +150,10 @@ llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of 
 
 The checked build (`-O1 -D_GLIBCXX_DEBUG`) runs stress at full-mode sizes (3,000 rounds, 400 hash graphs, 200,000-vertex shapes), a cap chosen when `-O0` took 42.6 s alone against a 180 s limit; the optimized and ASan builds run 15,000 rounds, 1,500 hash graphs and 300,000-vertex shapes.
 
+Machine code (2026-12-25, header blob `6826973fd0cc`, base blob `bf4da4e88781`): identical against ed5217f1f54a, 3 builds, 1392 functions identical, 0 printing functions differ, g++-15 15.3.0
+
+Machine code (2026-12-25, lite blob `fd1aa546e523`, base blob `060cb9cff976`): identical against ed5217f1f54a, 3 builds, 1392 functions identical, 0 printing functions differ, g++-15 15.3.0
+
 ## Benchmarks
 
 None required (Contest profile, no Barrett or Montgomery reduction). On 2026-11-03, `XorBasis<false>` matched the old mask-free basis (wall time within −9% to +7%, fewer cycles on the `disconnects`-like loop), while the masked `XorBasis<true>` would cost 18–41% ([062-xorbasis.md](<../../02-Data Structures/Docs/062-xorbasis.md#benchmarks>)).

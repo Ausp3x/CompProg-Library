@@ -51,7 +51,7 @@ namespace knapsack_advanced_detail {
         for (int t = 0; t < m; ++t) { h[t] = a[arg[t]] + g[t - arg[t]]; }
         return h;}
     // T: O(n) op calls, M: O(n); res[s] folds a[max(0, s - c) .. s] under an associative, commutative op: a two-stack queue split at mid.
-    template<class S, class Op>
+    template<typename S, typename Op>
     vector<S> windowFold(const vector<S> &a, int c, Op op) {
         int n = int(a.size()), mid = 0;
         vector<S> res, suf = a;
@@ -197,7 +197,7 @@ inline vector<lll> treeKnapsack(int capacity, const vector<int> &parent, const v
 
 // S: O(W + 1), U: O(W + 1), Q: NA, M: O(W + 1), in T operations; W = capacity; ways[w] counts multiplicity vectors of exact weight w, T needs +, - and construction from lng.
 // weight >= 1, count=-1 unlimited else count >= 0; add multiplies by the item's series (1 - x^((c + 1) * w)) / (1 - x^w), remove divides, in any order.
-template<class T>
+template<typename T>
 struct RemovableKnapsackCounts {
     vector<T> ways;
 
@@ -260,7 +260,7 @@ inline vector<vector<lll>> kthBestKnapsack(int capacity, const vector<KnapsackIt
     return dp;}
 
 // T: O((n + 1) * (W + 1)), M: O(W + 1), in T operations; W = capacity; items as kthBestKnapsack but unlimited zero-weight values < 0, T needs +, * and construction from lng; res[w] = {maximum value over selections of weight <= w, how many reach it}.
-template<class T>
+template<typename T>
 vector<pair<lll, T>> countOptimalSelections(int capacity, const vector<KnapsackItem> &items) {
     assert(0 <= capacity && capacity < INT_MAX);
     using S = pair<lll, T>;
@@ -287,7 +287,7 @@ vector<pair<lll, T>> countOptimalSelections(int capacity, const vector<KnapsackI
     return dp;}
 
 // T: O((t + 1) * log(t + 2) + n), M: O(t + 1); prime M::mod() > t, weight >= 0, no unlimited zero weight; the multiplicity-vector counts of KnapsackCounts modulo M::mod().
-template<class M>
+template<typename M>
 vector<M> knapsackCountsFps(int t, const vector<KnapsackItem> &items) {
     assert(0 <= t && t < INT_MAX && ulng(t) < ulng(M::mod()));
     vector<lng> coef(t + 1);

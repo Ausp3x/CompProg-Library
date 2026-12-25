@@ -2,7 +2,7 @@
 #include "../01-Core/01-template.hpp"
 
 // D: char as unsigned; R: {codes in [0, k), ordered as the symbols of s, k}
-template<class S> pair<vector<int>, int> codesLite(const S &s) {
+template<typename S> pair<vector<int>, int> codesLite(const S &s) {
     using C = typename S::value_type;
     if constexpr (std::is_same_v<C, char>) { return {vector<int>((const uint8_t *)s.data(), (const uint8_t *)s.data() + s.size()), 256}; }
     vector<C> a(s.begin(), s.end());
@@ -48,7 +48,7 @@ inline vector<int> saisLite(const vector<int> &s, int upper) {
 
 // T: O(n * log(n + 1)), O(n) for char; M: O(n)
 // D: S = string or a vector of integers; R: res[i] = the length of the longest Lyndon prefix of s[i, n), char unsigned
-template<class S> vector<int> lyndonArrayLite(const S &s) {
+template<typename S> vector<int> lyndonArrayLite(const S &s) {
     auto [codes, k] = codesLite(s);
     int n = int(s.size()), r = 0;
     vector<int> rank(n), res(n), st;

@@ -12306,7 +12306,8 @@
         "The printing stage of 07-checks.py (06-compare.py same --printing) reserves BUILD_MB = 6800, measured on the modint rig, for each build of every header, so the six builds of the small 08-modintmini.hpp kept queued jobs of other sessions waiting for over 25 minutes and the stage took 3975 s: size each build for the header it compares, from recorded peaks, or do not run the stage beside 02-integration.py (C16, 2026-12-24; /reflect 2026-12-24)",
         "06-compare.py run --gate --since prints no Comparison: line when no symbol differs (0 rows), so gaps.py keeps reporting the older record as stale until a line is written by hand (C03, 2026-12-24): print the line with 0 rows timed and let gaps.py accept it as current (/reflect 2026-12-24)",
         "When the printing stage of 07-checks.py fails, hold the coverage stage back instead of starting it, name the functions whose machine code differs, finish the other stages and print the command that starts the coverage, so that the session finds the cause first (user decision 2026-12-24; C03 lost hours of coverage to a fault of 06-compare.py on 2026-12-23)",
-        "Build the queue limit into Builder (_00_cpp_test_runner.py): while the run of another session waits in the gate, a session has at most two heavy compiles queued or running, more when nobody waits, and reserves no memory for a run whose compile is still queued; then drop the clauses of 05-testing.md that name follow-ups on SUP48 (user decision 2026-12-24)"
+        "Build the queue limit into Builder (_00_cpp_test_runner.py): while the run of another session waits in the gate, a session has at most two heavy compiles queued or running, more when nobody waits, and reserves no memory for a run whose compile is still queued; then drop the clauses of 05-testing.md that name follow-ups on SUP48 (user decision 2026-12-24)",
+        "07-checks.py does not know the rule of 05-testing.md (Coverage, user decision 2026-12-24) that a header which differs from master only in `class` written as `typename` needs no coverage run once 06-compare.py same prints identical: it still starts the coverage stage for such a header (next case: 01-Core/07-modint.hpp, SUP36)."
       ]
     },
     {
@@ -12375,11 +12376,13 @@
       "support_targets": [],
       "size": "M",
       "model": "opus",
-      "status": "planned",
+      "status": "verified",
       "tiers": [],
       "prerequisites": [],
       "focus": "Every `class` that declares a template type or template template parameter in 01–07 (Lite forms and the template and debug headers included) and in the test headers and testers of 96-Local Testing becomes `typename`, in one pass (user decision 2026-12-24; 03-cpp.md, Style). Template template parameters are included: one line in 02-debug.hpp (`template<template<typename> class W, typename T>`) and about 25 in the testers. On 2026-12-24 the headers held about 797 lines with `class`: 04-Graphs 363, 07-Strings 257, 02-Data Structures 88, 06-Miscellaneous 75, 01-Core 14 (02-debug, 02-debug_lite, 07-modint, 08-modintmini). The pass also covers signatures quoted in documents (07-Strings/Docs 012, 016, 017, 021 and 029, 01-Core/Docs/07-modint.md), the examples in 10-grab.py (inputs), 09-overview.py (HARNESS) and 00-readability.md, and the generated 99-Workspace/template.cpp; dated History lines stay. 07-modint.hpp is a Core full header: its lines are the follow-up on SUP36. A line that passes 135 characters is wrapped by the rules of Style. Prove each header unchanged with 06-compare.py same against its commit before the change (the same tokens but for this keyword, the same machine code), so that no coverage run is needed, and run the quick modes and grab --check. A validator check in 03-consistency.py then rejects the old form. Leave a header that a live session is editing to that session and tell it.",
-      "evidence": [],
+      "evidence": [
+        "96-Local Testing/Docs/00-keyword.md"
+      ],
       "note": ""
     }
   ]

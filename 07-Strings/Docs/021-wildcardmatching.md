@@ -58,7 +58,7 @@ Search aliases (SUP24, grab --find): 通配符匹配, 带通配符匹配, 通配
   - Guard, `if (text.size() >= INT_MAX || pattern.size() > wildcard_detail::LIMIT / 2) { return res; }`: as in `wildcardMatch`.
 - `inline bool globMatch(string_view text, string_view pattern, char any = '?', char star = '*')`:
   - Guard, `if (text.size() >= INT_MAX || pattern.size() >= INT_MAX) { return false; }`: with assertions off, the last starts of a longer text overflow `int` in `leftmost`, which then writes outside its buffers.
-- `template<class G, class H> void correlateLite(vector<vector<ulng>> rows, int from, int to, G value, H hit)`:
+- `template<typename G, typename H> void correlateLite(vector<vector<ulng>> rows, int from, int to, G value, H hit)`:
   - Guard, `if (to - from < m || m > 1 << 22) { return; }`: with assertions off, a longer pattern would make the stride `len - m + 1` of the blocks nonpositive and the loop endless. The first test is the case without a start.
 
 ### Scope
@@ -141,6 +141,10 @@ python3 '96-Local Testing/03-consistency.py'  # PASS, errors: []
 ```
 
 2026-10-19 MA26/MA41/MA52 follow-up: dependent full run passed (counts not recorded; [013-convolution.md](../../05-Mathematics/Docs/013-convolution.md#commands-and-results)).
+
+Machine code (2026-12-25, header blob `b26855ae8219`, base blob `4e3ef37995ef`): identical against ed5217f1f54a, 3 builds, 968 functions identical, 0 printing functions differ, g++-15 15.3.0
+
+Machine code (2026-12-25, lite blob `0166ba63d705`, base blob `759a17fa15e5`): identical against ed5217f1f54a, 3 builds, 968 functions identical, 0 printing functions differ, g++-15 15.3.0
 
 ## Benchmarks
 

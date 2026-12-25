@@ -18,7 +18,7 @@ namespace {
         auto now = std::chrono::steady_clock::now();
         double s = std::chrono::duration<double>(now - std::exchange(last, now)).count();
         return " time=" + std::to_string(int(s * 100) / 100.0).substr(0, 5) + "s";}
-    template<class T>
+    template<typename T>
     string str(const T &x) {
         if constexpr (std::is_same_v<T, ulll>) {
             string s; ulll y = x;
@@ -30,12 +30,12 @@ namespace {
             string s = "[";
             for (const auto &y : x) { s += str(y) + ' '; }
             return s + "]";}}
-    template<class A, class B>
+    template<typename A, typename B>
     void same(const A &actual, const B &expected, const char *op) {
         ++checks;
         if (!(actual == expected)) { throw std::runtime_error(context + at + " operation=" + op + " expected=" + str(expected) + " actual=" + str(actual)); }}
     // Failure context built only when the check fails.
-    template<class A, class B, class F>
+    template<typename A, typename B, typename F>
     void same(const A &actual, const B &expected, const char *op, F where) {
         if (!(actual == expected)) { at += where(); }
         same(actual, expected, op);}
@@ -389,7 +389,7 @@ namespace {
                 std::shuffle(ids.begin(), ids.end(), rng);
                 test(vector<int>(ids.begin(), ids.begin() + int(rng() % ulng(min(6, m) + 1))), t % 7 == 0);}}
         at = "";}
-    template<class W>
+    template<typename W>
     void verifyXorSmall(const Graph &g, const W &xw, int B) {
         for (int u = 0; u < g.n; ++u) {
             auto vals = walkValues(g, u, B);
@@ -599,7 +599,7 @@ namespace {
         cout << "PASS random multigraphs with loops n<=7 m<=12 (1% medium n<=44 m<=119, a third with shuffled adjacency) rounds=" << rounds << elapsed() << '\n';}
     struct Tally { int exact = 0, yes = 0, onesided = 0; };
     // Sizes up to 40 (44 for fixed seeds, false-true odds below 2^-20 per set, deterministic) compare exactly; above, a false true has probability up to 2^(k - 64), so only true answers are checked.
-    template<class H>
+    template<typename H>
     void hashSet(const H &h, const Graph &g, int c, vector<int> es, std::mt19937_64 &rng, Tally &tally, const char *op, bool fixed = true) {
         bool expected = componentsWithout(g, es) > c;
         std::shuffle(es.begin(), es.end(), rng);

@@ -138,6 +138,8 @@ python3 '96-Local Testing/02-integration.py'
 python3 '96-Local Testing/03-consistency.py'
 ```
 
+Machine code (2026-12-25, header blob `0745bbb23bab`, base blob `230c24e77507`): identical against ed5217f1f54a, 3 builds, 1831 functions identical, 0 printing functions differ, g++-15 15.3.0
+
 ## Benchmarks
 
 The [benchmark driver](<../../96-Local Testing/04-Graphs/020-min_cost_flow_benchmark.py>) writes `020-min_cost_flow_benchmark.json`, which git ignores. Conditions (2026-10-13): i9-11900H, shared, load average about 2 on 16 threads; GCC 16.2.1, `-O2 -DNDEBUG`, seed 20261013; one checked warm-up run, then 5 interleaved samples per implementation; network construction included, input generation excluded; every implementation returns the same `(flow, cost)`. The references are written in the driver: an ACL-style one with the same algorithm (one path per Dijkstra stopping at `t`, duals moved for settled vertices, the zero reduced-cost stack), and two variants that drop that stack or replace the heap by an O(n^2) scan per phase (OI Wiki's dense Dijkstra). Memory is O(n + m) arcs; the heap holds at most m entries.

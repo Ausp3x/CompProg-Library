@@ -179,6 +179,10 @@ python3 '96-Local Testing/02-integration.py' --sanitizers
 python3 '96-Local Testing/03-consistency.py'
 ```
 
+Machine code (2026-12-25, header blob `1ed6d4ce7b1f`, base blob `c41c95d9cdaa`): identical against ed5217f1f54a, 3 builds, 1493 functions identical, 0 printing functions differ, g++-15 15.3.0
+
+Machine code (2026-12-25, lite blob `ab59dba21970`, base blob `3f0ca7d51201`): identical against ed5217f1f54a, 3 builds, 1493 functions identical, 0 printing functions differ, g++-15 15.3.0
+
 ## Benchmarks
 
 No dispatch threshold and no Barrett/Montgomery: each structure is one algorithm over `StringHash` arithmetic, so no benchmark is required.

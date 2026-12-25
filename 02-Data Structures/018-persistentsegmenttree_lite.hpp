@@ -54,7 +54,7 @@ struct PersistentSegmentTreeLite {
         T acc = e;
         return max(descend(roots[v], 0, n, 0, r, pred, acc, true), lng(0));}
 
-    template<class Out> friend void debugView(const PersistentSegmentTreeLite &a, Out &out) {
+    template<typename Out> friend void debugView(const PersistentSegmentTreeLite &a, Out &out) {
         for (int v = 0; v < a.versionCount(); ++v) {
             vector<T> row;
             for (lng i = 0; i < a.n; ++i) { row.push_back(a.get(v, i)); }
@@ -145,7 +145,7 @@ struct PersistentLazySegmentTreeLite {
         lng res = descendRight(roots[v], id, 0, n, l, pred, acc);
         return res < 0 ? n : res;}
 
-    template<class Out> friend void debugView(const PersistentLazySegmentTreeLite &a, Out &out) {
+    template<typename Out> friend void debugView(const PersistentLazySegmentTreeLite &a, Out &out) {
         for (int v = 0; v < a.versionCount(); ++v) {
             vector<T> row;
             for (lng i = 0; i < a.n; ++i) { row.push_back(a.get(v, i)); }

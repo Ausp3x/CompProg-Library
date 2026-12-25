@@ -265,7 +265,8 @@ template<class T> struct Guided { Guided(T, T); };
 Guided(auto x, auto y) -> Guided<int>;
 int afterGuide(auto x) { return x; }
 '''
-# name -> extents (line, column, end line, end column) counted by hand
+# name -> extents (line, column, end line, end column) counted by hand; the text here and in LATE_TEXT keeps `class`, which grab
+# reads as it reads `typename`, in a contestant's own file too
 ABBR_EXT = {'multi': [[6, 5, 7, 43]], 'operator==': [[9, 12, 9, 55]], 'same': [[9, 56, 9, 86]], 'trail': [[11, 5, 11, 62]],
             'lateReq': [[12, 5, 12, 63]], 'friendDef': [[13, 5, 13, 53]], 'dflt': [[15, 5, 15, 51]], 'afterElse': [[19, 5, 19, 40]],
             'headed': [[21, 5, 21, 60]], 'inNs': [[24, 18, 24, 48]], 'bodyless': [[25, 1, 25, 21]], 'attrFree': [[26, 1, 26, 53]],
@@ -498,24 +499,24 @@ inline int simdSum(int a, int b) { return a + b + 0; }
 inline int simdSum(int a, int b) { return b + a; }
 #endif
 
-template<class M>
+template<typename M>
 struct Box {
     M v;
     Box() : v() {}
-    template<class U>
+    template<typename U>
     Box(U u) : v(M(u)) {}
     M get() const { return v; }
     M foo() const { return v + 1; }
     M bar() const { return v + 2; }
     friend M peek(const Box &b) { return b.v * 10; }
     friend M poke(const Box &b) { return b.v * 20; }
-    template<class U> U as() const { return U(v * 3); }
+    template<typename U> U as() const { return U(v * 3); }
 };
-template<class M>
+template<typename M>
 M callFoo(M x) { Box<M> s(x); return s.foo(); }
-template<class M>
+template<typename M>
 M callAs(M x) { Box<M> s(x); return s.template as<M>() + 1; }
-template<class T>
+template<typename T>
 requires requires(T x) { x + x; }
 struct Req {
     T v;
@@ -523,7 +524,7 @@ struct Req {
     int unused() const { return 2; }
 };
 inline int useReq() { Req<int> r{4}; return r.used(); }
-template<class M>
+template<typename M>
 M callPeek(M x) { Box<M> s(x); return peek(s); }
 
 namespace outer::inner {
@@ -536,7 +537,7 @@ BETA = r'''#pragma once
 #include "../01-Core/02-debug.hpp"
 
 inline int betaUse(int x) { return helperA(x) * 2; }
-template<class T>
+template<typename T>
 T betaDep(T x) { return gammaF(x) + 1; }
 inline int betaPoint(int a) { Point p(a, a); return p.manhattan(); }
 '''
@@ -545,7 +546,7 @@ UNRELATED = r'''#pragma once
 
 inline int gammaF(lng x) { return int(x) * 1000; }
 inline int lonely(int x) { return x; }
-template<class T>
+template<typename T>
 int boom(T x) {
     static_assert(sizeof(T) == 0, "boom fired");
     return int(x);
@@ -586,13 +587,13 @@ SELECTION = {
     'useConcept': (['concept Small = sizeof(T) <= 8;', 'struct Trait { static constexpr int v = 1; };',
                     'struct Trait<int> { static constexpr int v = 2; };'], ['using Cell = lng;'],
                    'printf("%d %lld\\n", useConcept(5), (long long)useConcept(lng(5)));', '7 6\n'),
-    'callFoo': (['M v;', 'Box() : v() {}', 'template<class U>', 'Box(U u) : v(M(u)) {}', 'M get() const { return v; }',
+    'callFoo': (['M v;', 'Box() : v() {}', 'template<typename U>', 'Box(U u) : v(M(u)) {}', 'M get() const { return v; }',
                  'M foo() const { return v + 1; }'],
                 ['M bar() const { return v + 2; }', 'friend M peek(const Box &b) { return b.v * 10; }',
                  'friend M poke(const Box &b) { return b.v * 20; }'], 'printf("%d\\n", callFoo(4));', '5\n'),
     'useReq': (['requires requires(T x) { x + x; }', 'struct Req {', 'int used() const { return int(v) + 1; }'],
                ['int unused() const { return 2; }'], 'printf("%d\\n", useReq());', '5\n'),
-    'callAs': (['template<class U> U as() const { return U(v * 3); }'], ['M foo() const { return v + 1; }'],
+    'callAs': (['template<typename U> U as() const { return U(v * 3); }'], ['M foo() const { return v + 1; }'],
                'printf("%d\\n", callAs(4));', '13\n'),
     'callPeek': (['friend M peek(const Box &b) { return b.v * 10; }', 'Box(U u) : v(M(u)) {}'],
                  ['M foo() const { return v + 1; }', 'M bar() const { return v + 2; }', 'friend M poke(const Box &b) { return b.v * 20; }'],
@@ -1250,19 +1251,19 @@ struct Derived : public Base {
 
 enum class Kind { Plain, Odd };
 
-template<class T>
+template<typename T>
 struct Box {
     T v;
     T get() const { return v; }
 };
 
-template<class T>
+template<typename T>
 struct UOnly {
     static_assert(std::is_unsigned_v<T>);
     T v;
 };
 
-template<class T>
+template<typename T>
 int callG(T t) { return g(t); }
 
 inline constexpr int POISONW = 5;
@@ -1289,88 +1290,88 @@ MONOIDS_HPP = ('#pragma once\n#include "../01-Core/01-template.hpp"\n\ntemplate<
 NET_HPP = ('#pragma once\n#include "../01-Core/01-template.hpp"\n\nstruct NetLike { int n = 0; };\n'
            'struct Net {\n    int n = 0, adj[4] = {};\n    void link(int v) { adj[n++] = v; }\n'
            '    int operator[](int v) const { return adj[v]; }\n    int unusedNet() const { return 1; }\n};\n'
-           'template<class G = Net> int netSize(const G &g) { return g.n; }\n'
-           'template<class G> int netFirst(const G &g) { return g[0] + g.n; }\n'
-           'template<class S> int seqLen(const S &s) { return int(s.size()); }\n'
-           'struct Walker {\n    int s;\n    template<class G = Net> Walker(const G &g) : s(g.n) {}\n};\n'
+           'template<typename G = Net> int netSize(const G &g) { return g.n; }\n'
+           'template<typename G> int netFirst(const G &g) { return g[0] + g.n; }\n'
+           'template<typename S> int seqLen(const S &s) { return int(s.size()); }\n'
+           'struct Walker {\n    int s;\n    template<typename G = Net> Walker(const G &g) : s(g.n) {}\n};\n'
            'struct NetStat {\n    int a;\n    int twice() const { return 2 * a; }\n    int unusedStat() const { return 0; }\n};\n'
            'inline NetStat netStat(int a) { return NetStat{a}; }\n'
            'struct AddM {\n    int op(int a, int b) const { return a + b; }\n    int e() const { return 0; }\n};\n'
-           'template<class M> int foldM(const M &m, int a) { return m.op(a, m.e()); }\n'
-           'namespace net_detail {\ntemplate<class G> int peek(const G &g) { return g[0] + g.n; }\n} // namespace net_detail\n'
-           'template<class T>\nstruct BaseOps {\n    T v{};\n    T add(T x) const { return v + x; }\n    T sub(T x) const { return v - x; }\n'
+           'template<typename M> int foldM(const M &m, int a) { return m.op(a, m.e()); }\n'
+           'namespace net_detail {\ntemplate<typename G> int peek(const G &g) { return g[0] + g.n; }\n} // namespace net_detail\n'
+           'template<typename T>\nstruct BaseOps {\n    T v{};\n    T add(T x) const { return v + x; }\n    T sub(T x) const { return v - x; }\n'
            '    T unusedOps() const { return v; }\n};\n'
-           'template<class T>\nstruct UsesBase : BaseOps<T> {\n    using B = BaseOps<T>;\n    using B::add, B::sub;\n'
+           'template<typename T>\nstruct UsesBase : BaseOps<T> {\n    using B = BaseOps<T>;\n    using B::add, B::sub;\n'
            '    T twiceAdd(T x) const { return add(x) * 2; }\n};\n')
 NET_USE_HPP = ('#pragma once\n#include "../01-Core/01-template.hpp"\n#include "09-net.hpp"\n\n'
                'struct BaseG { int n = 1; };\nstruct DerivedG : BaseG {\n    int extra = 2;\n};\n'
                'struct Gr {\n    int n = 2, at[2] = {7, 8};\n    int operator[](int k) const { return at[k]; }\n};\n'
-               'template<class G> int netLast(const G &g) { return g[g.n - 1]; }\n'
-               'template<class G> int derivedSum(const G &g) { return g.extra + g.n; }\n')
+               'template<typename G> int netLast(const G &g) { return g[g.n - 1]; }\n'
+               'template<typename G> int derivedSum(const G &g) { return g.extra + g.n; }\n')
 REACH_HPP = ('#pragma once\n#include "../01-Core/01-template.hpp"\n#include "09-net.hpp"\n\n'
              'struct Holder {\n    int f(const NetStat &s) const;\n};\n'
              'inline int Holder::f(const NetStat &s) const { return s.a + 1000; }\n'
-             'namespace reach_detail {\n    template<class T> T mul(T a, T b) { return a * b + 1000; }\n'
-             '    template<class T> T key(T x) { return x + 1000; }\n    struct Box { int v; };\n'
-             '    inline int open(Box b) { return b.v; }\n    template<class T> T twice(T x) { return 2 * x; }\n'
+             'namespace reach_detail {\n    template<typename T> T mul(T a, T b) { return a * b + 1000; }\n'
+             '    template<typename T> T key(T x) { return x + 1000; }\n    struct Box { int v; };\n'
+             '    inline int open(Box b) { return b.v; }\n    template<typename T> T twice(T x) { return 2 * x; }\n'
              '} // namespace reach_detail\n')
 REACH_USE_HPP = ('#pragma once\n#include "../01-Core/01-template.hpp"\n#include "11-reach.hpp"\n\n'
-                 'template<class C> struct Ctx {\n    static int twice(int a) { return C::mul(a, 2); }\n};\n'
+                 'template<typename C> struct Ctx {\n    static int twice(int a) { return C::mul(a, 2); }\n};\n'
                  'struct M2 {\n    static int mul(int a, int b) { return a * b; }\n};\n'
                  'inline int useCtx(int a) { return Ctx<M2>::twice(a); }\n'
-                 'namespace use_detail {\n    template<class T> T key(T x) { return x + 1; }\n'
-                 '    template<class T> T run(T x) { return key(x); }\n} // namespace use_detail\n'
+                 'namespace use_detail {\n    template<typename T> T key(T x) { return x + 1; }\n'
+                 '    template<typename T> T run(T x) { return key(x); }\n} // namespace use_detail\n'
                  'inline int useKey(int x) { return use_detail::run(x); }\n'
-                 'template<class B> int peekBox(B b) { return open(b); }\n'
+                 'template<typename B> int peekBox(B b) { return open(b); }\n'
                  'inline int useBox() { return peekBox(reach_detail::Box{9}); }\n'
-                 'template<class T> T viaUsing(T x) { using namespace reach_detail; return twice(x); }\n')
+                 'template<typename T> T viaUsing(T x) { using namespace reach_detail; return twice(x); }\n')
 LOOKUP_HPP = ('#pragma once\n#include "../01-Core/01-template.hpp"\n\n'
               'namespace e_detail {\n'
               '    enum class Color { R, G };\n'
               '    inline int code(Color c) { return int(c) + 7; }\n'
               '} // namespace e_detail\n'
-              'template<class T> int codeOf(T t) { return code(t); }\n'
+              'template<typename T> int codeOf(T t) { return code(t); }\n'
               'inline int useColor() { return codeOf(e_detail::Color::G); }\n'
               'namespace q_detail {\n'
-              '    template<class T> T helper(T x) { return x + 1; }\n'
-              '    template<class T> T g(T x);\n'
+              '    template<typename T> T helper(T x) { return x + 1; }\n'
+              '    template<typename T> T g(T x);\n'
               '} // namespace q_detail\n'
-              'template<class T> T q_detail::g(T x) { return helper(x); }\n'
+              'template<typename T> T q_detail::g(T x) { return helper(x); }\n'
               'inline int useG() { return q_detail::g(3); }\n'
               'namespace al_detail {\n'
-              '    template<class T> T af(T x) { return x * 5; }\n'
-              '    template<class T> T af(T x, T y) { return x * y; }\n'
+              '    template<typename T> T af(T x) { return x * 5; }\n'
+              '    template<typename T> T af(T x, T y) { return x * y; }\n'
               '} // namespace al_detail\n'
               'namespace al = al_detail;\n'
-              'template<class T> T callAl(T x) { return al::af(x); }\n'
+              'template<typename T> T callAl(T x) { return al::af(x); }\n'
               'inline int useAl() { return callAl(2); }\n'
-              'template<class T> T gf(T x) { return x + 5; }\n'
-              'template<class T> T gf(T x, T y) { return x + y; }\n'
-              'template<class T> T callGf(T x) { return ::gf(x); }\n'
+              'template<typename T> T gf(T x) { return x + 5; }\n'
+              'template<typename T> T gf(T x, T y) { return x + y; }\n'
+              'template<typename T> T callGf(T x) { return ::gf(x); }\n'
               'inline int useGf() { return callGf(2); }\n'
               'namespace ud_detail {\n'
-              '    template<class T> T uf(T x) { return x * 3; }\n'
-              '    template<class T> T uf(T x, T y) { return x - y; }\n'
+              '    template<typename T> T uf(T x) { return x * 3; }\n'
+              '    template<typename T> T uf(T x, T y) { return x - y; }\n'
               '} // namespace ud_detail\n'
               'using ud_detail::uf;\n'
-              'template<class T> T callUf(T x) { return uf(x); }\n'
+              'template<typename T> T callUf(T x) { return uf(x); }\n'
               'inline int useUf() { return callUf(2); }\n'
               'namespace inner_ns {\n'
-              '    template<class T> T callUf2(T x) { using ud_detail::uf; return uf(x, x + 1); }\n'
+              '    template<typename T> T callUf2(T x) { using ud_detail::uf; return uf(x, x + 1); }\n'
               '} // namespace inner_ns\n'
               'inline int useUf2() { return inner_ns::callUf2(2); }\n'
               'struct Other { int v = 4; };\n'
-              'template<class T> struct A {\n'
+              'template<typename T> struct A {\n'
               '    T x{};\n'
               '    T f() const;\n'
-              '    template<class U> U g(U u) const;\n'
+              '    template<typename U> U g(U u) const;\n'
               '    static int cnt;\n'
               '    int unused() const;\n'
               '};\n'
-              'template<class T> T A<T>::f() const { return x + 1; }\n'
-              'template<class T> template<class U> U A<T>::g(U u) const { return u + U(x); }\n'
-              'template<class T> int A<T>::cnt = 11;\n'
-              'template<class T> int A<T>::unused() const { return 99; }\n'
+              'template<typename T> T A<T>::f() const { return x + 1; }\n'
+              'template<typename T> template<typename U> U A<T>::g(U u) const { return u + U(x); }\n'
+              'template<typename T> int A<T>::cnt = 11;\n'
+              'template<typename T> int A<T>::unused() const { return 99; }\n'
               'struct B {\n'
               '    int v;\n'
               '    explicit B(int x);\n'
@@ -1384,56 +1385,56 @@ LOOKUP_HPP = ('#pragma once\n#include "../01-Core/01-template.hpp"\n\n'
               'inline int useA() { return A<int>{}.f() + A<int>{}.g(2) + A<int>::cnt; }\n'
               'inline int useB() { return B(3).v + B::Inner{}.h(); }\n'
               'namespace outer {\n'
-              '    template<class T> T nf(T x) { return x + 100; }\n'
-              '    template<class T> T nf(T x, T y) { return x + y; }\n'
+              '    template<typename T> T nf(T x) { return x + 100; }\n'
+              '    template<typename T> T nf(T x, T y) { return x + y; }\n'
               '    namespace mid {\n'
-              '        template<class T> T mf(T x) { return x + 200; }\n'
-              '        template<class T> T mf(T x, T y) { return x + y; }\n'
-              '        template<class T> T callNf(T x) { return nf(x); }\n'
+              '        template<typename T> T mf(T x) { return x + 200; }\n'
+              '        template<typename T> T mf(T x, T y) { return x + y; }\n'
+              '        template<typename T> T callNf(T x) { return nf(x); }\n'
               '    } // namespace mid\n'
-              '    template<class T> T callMf(T x) { return mid::mf(x); }\n'
+              '    template<typename T> T callMf(T x) { return mid::mf(x); }\n'
               '} // namespace outer\n'
               'inline int useNest() { return outer::mid::callNf(1) + outer::callMf(1); }\n'
               'namespace tk_detail {\n'
-              '    template<int K, class T> T tf(T x) { return x + K; }\n'
-              '    template<int K, class T> T tf(T x, T y) { return x + y + K; }\n'
+              '    template<int K, typename T> T tf(T x) { return x + K; }\n'
+              '    template<int K, typename T> T tf(T x, T y) { return x + y + K; }\n'
               '} // namespace tk_detail\n'
-              'template<class T> T callTk(T x) { return tk_detail::template tf<3>(x); }\n'
+              'template<typename T> T callTk(T x) { return tk_detail::template tf<3>(x); }\n'
               'inline int useTk() { return callTk(2); }\n'
               'namespace r_detail {\n'
               '    template<int J> int digit(int x) { return x + J; }\n'
-              '    template<class T> T rg(T x);\n'
-              '    template<class T> T rg(T x, T y) { return x + y; }\n'
+              '    template<typename T> T rg(T x);\n'
+              '    template<typename T> T rg(T x, T y) { return x + y; }\n'
               '    template<int K> int sum(int x);\n'
               '} // namespace r_detail\n'
-              'template<class T> T r_detail::rg(T x) { return x * 7; }\n'
+              'template<typename T> T r_detail::rg(T x) { return x * 7; }\n'
               'template<int K> int r_detail::sum(int x) { return digit<K>(x); }\n'
-              'template<class T> T callRg(T x) { return r_detail::rg(x); }\n'
+              'template<typename T> T callRg(T x) { return r_detail::rg(x); }\n'
               'inline int useRg() { return callRg(2); }\n'
               'inline int useSum() { using namespace r_detail; return sum<3>(4); }\n')
 LOOKUP2_HPP = ('#pragma once\n#include "../01-Core/01-template.hpp"\n\n'
               'namespace ov_detail {\n'
               '    struct Heavy { int v = 42; int unusedHeavy() const { return 1; } };\n'
-              '    template<class T> T twice(T x);\n'
+              '    template<typename T> T twice(T x);\n'
               '} // namespace ov_detail\n'
-              'template<class T> T ov_detail::twice(T x) { return x * Heavy{}.v; }\n'
+              'template<typename T> T ov_detail::twice(T x) { return x * Heavy{}.v; }\n'
               'inline int twice(int x) { return 2 * x; }\n'
               'namespace cc_detail {\n'
-              '    template<class T> T step(T x) { return x * 3; }\n'
+              '    template<typename T> T step(T x) { return x * 3; }\n'
               '} // namespace cc_detail\n'
               'namespace c1 = cc_detail;\n'
               'namespace c2 = c1;\n'
-              'template<class T> T useC(T x) { return c2::step(x); }\n'
+              'template<typename T> T useC(T x) { return c2::step(x); }\n'
               'inline int runC() { return useC(2); }\n'
-              'template<class T> T useD(T x) { using namespace c1; return step(x); }\n'
+              'template<typename T> T useD(T x) { using namespace c1; return step(x); }\n'
               'inline int runD() { return useD(2); }\n'
               'namespace ao_detail {\n'
               '    namespace deep {\n'
               '        struct Far { int v = 5; };\n'
               '    } // namespace deep\n'
-              '    template<class T> T far(T x) { return x + 900; }\n'
+              '    template<typename T> T far(T x) { return x + 900; }\n'
               '} // namespace ao_detail\n'
-              'template<class T> struct W {\n'
+              'template<typename T> struct W {\n'
               '    T far(T x) const { return x; }\n'
               '    T go(T x) const { return far(x); }\n'
               '};\n'
@@ -1445,36 +1446,36 @@ LOOKUP2_HPP = ('#pragma once\n#include "../01-Core/01-template.hpp"\n\n'
               'inline int usePeek() { return fd_detail::peek(fd_detail::Tok{6}); }\n'
               'inline int fd_detail::peek(Tok t) { return t.v + 1; }\n'
               'namespace fp_detail {\n'
-              '    template<class F> int viaFriend(int x, F f);\n'
+              '    template<typename F> int viaFriend(int x, F f);\n'
               '    struct Safe {\n'
               '        int open() const { return 1; }\n'
               '    protected:\n'
-              '        template<class F> friend int viaFriend(int x, F f);\n'
+              '        template<typename F> friend int viaFriend(int x, F f);\n'
               '        friend int alsoFriend(int x);\n'
               '        static int hidden(int x) { return x + 40; }\n'
               '    };\n'
-              '    template<class F> int viaFriend(int x, F f) { return f(Safe::hidden(x)); }\n'
+              '    template<typename F> int viaFriend(int x, F f) { return f(Safe::hidden(x)); }\n'
               '    inline int alsoFriend(int x) { return Safe::hidden(x) - 1; }\n'
               '} // namespace fp_detail\n'
               'inline int useFriend() { return fp_detail::viaFriend(1, [](int y) { return y + 1; }); }\n'
               'inline int useFriend2() { return fp_detail::alsoFriend(1); }\n'
               'namespace es_detail {\n'
-              '    template<class T> int f(T) { return 1; }\n'
+              '    template<typename T> int f(T) { return 1; }\n'
               '} // namespace es_detail\n'
               'template<> inline int es_detail::f<int>(int) { return 2; }\n'
               'inline int useEs() { return es_detail::f(5) * 10 + es_detail::f(1.5); }\n'
-              'template<class T> int callEs(T x) { return es_detail::f(x); }\n'
+              'template<typename T> int callEs(T x) { return es_detail::f(x); }\n'
               'inline int useEs2() { return callEs(5); }\n')
 SPEC_HPP = ('#pragma once\n#include "../01-Core/01-template.hpp"\n\n'
             'struct Sel { template<int K> int get() const { return K; } };\n'
             'template<> inline int Sel::get<1>() const { return 100; }\n'
-            'template<class T> struct Bx { int f() const { return 1; } };\n'
+            'template<typename T> struct Bx { int f() const { return 1; } };\n'
             'template<> inline int Bx<int>::f() const { return 2; }\n'
             'inline int f(int) { return 0; }\n')
 OVER_A_HPP = ('#pragma once\n#include "../01-Core/01-template.hpp"\n\n'
               'inline int over(int x) { return x + 1; }\n'
               'inline int useOver() { return over(2); }\n'
-              'template<class T> int gen(T t) { return over(t); }\n')
+              'template<typename T> int gen(T t) { return over(t); }\n')
 OVER_C_HPP = ('#pragma once\n#include "../01-Core/01-template.hpp"\n\n'
               'struct Ct { int v; };\n')
 OVER_B_HPP = ('#pragma once\n#include "19-over_a.hpp"\n#include "21-over_c.hpp"\n\n'
@@ -1495,8 +1496,8 @@ VARTPL_HPP = ('#pragma once\n#include "../01-Core/01-template.hpp"\n#include <ut
               '        template<int M> constexpr int f() const { return M + pad; }\n'
               '        int g() const { return 0; }\n'
               '    };\n'
-              '    template<class T> inline constexpr int TF = T{}.template f<3>();\n'
-              '    template<class T> concept Small = sizeof(T) <= 8;\n'
+              '    template<typename T> inline constexpr int TF = T{}.template f<3>();\n'
+              '    template<typename T> concept Small = sizeof(T) <= 8;\n'
               '    template<Small> inline constexpr int SM = 4;\n'
               '    inline std::pair<int, int> operator+(std::pair<int, int> x, std::pair<int, int> y) { return {x.first + y.first, x.second + y.second}; }\n'
               '    inline int unusedOps() { return 0; }\n'
@@ -1510,20 +1511,20 @@ VARTPL_HPP = ('#pragma once\n#include "../01-Core/01-template.hpp"\n#include <ut
               '#endif\n'
               'template<int K> struct Steps {\n'
               '    struct Cell { int x; };\n'
-              '    template<class T> static constexpr T scaled = T(vt_detail::WIDE<K % 2 == 1>.v[2]) * Cell{K}.x;\n'
+              '    template<typename T> static constexpr T scaled = T(vt_detail::WIDE<K % 2 == 1>.v[2]) * Cell{K}.x;\n'
               '    static int at(int i) { return vt_detail::WIDE<K % 2 == 1>.v[i]; }\n'
               '    int other() const { return 0; }\n'
               '};\n')
 ALIAS_A_HPP = ('#pragma once\n#include "../01-Core/01-template.hpp"\n\n'
               'namespace aa_detail {\n'
-              '    template<class T> T pick(T x) { return x + 1; }\n'
+              '    template<typename T> T pick(T x) { return x + 1; }\n'
               '} // namespace aa_detail\n'
               'namespace h = aa_detail;\n'
-              'template<class T> T useA(T x) { return h::pick(x); }\n'
+              'template<typename T> T useA(T x) { return h::pick(x); }\n'
               'inline int runA() { return useA(1); }\n')
 ALIAS_B_HPP = ('#pragma once\n#include "../01-Core/01-template.hpp"\n\n'
               'namespace bb_detail {\n'
-              '    template<class T> T pick(T x) { return x + 2; }\n'
+              '    template<typename T> T pick(T x) { return x + 2; }\n'
               '} // namespace bb_detail\n'
               'namespace h = bb_detail;\n')
 GR_LINE = 'int operator[](int k) const { return at[k]; }'
@@ -1577,23 +1578,23 @@ struct Sx {
     static int k(int x) { return x + 400; }
     friend int g(const Sx &s) { return s.v + 7; }
     friend int g2(const Sx &s) { return s.v + 8; }
-    template<class F> int m(F fn) const { return fn(v) + 500; }
+    template<typename F> int m(F fn) const { return fn(v) + 500; }
 };
 inline int f(int x) { return x + 1; }
 inline int h(int x) { return x + 3; }
-template<class T> int callF(T x) { Sx s{1}; return f(x) + s.v; }
-template<class T = Sx> int callG(T x) { return g(x); }
+template<typename T> int callF(T x) { Sx s{1}; return f(x) + s.v; }
+template<typename T = Sx> int callG(T x) { return g(x); }
 struct Caller {
-    template<class T> int run(T x) const { Sx s{1}; return h(x) + s.v; }
+    template<typename T> int run(T x) const { Sx s{1}; return h(x) + s.v; }
 };
-template<class T = Sx> int callK(T x) { return T::k(x.v); }
-template<class T> int callM(T x) { Sx s{2}; return s.m([&](int y) { return y + int(x); }); }
-template<class T> struct Box {
+template<typename T = Sx> int callK(T x) { return T::k(x.v); }
+template<typename T> int callM(T x) { Sx s{2}; return s.m([&](int y) { return y + int(x); }); }
+template<typename T> struct Box {
     T v;
-    template<class U> T add(U u) const { return v + T(u); }
+    template<typename U> T add(U u) const { return v + T(u); }
     T twice(int k) const;
 };
-template<class T> T Box<T>::twice(int k) const { return add(k) + add(k); }
+template<typename T> T Box<T>::twice(int k) const { return add(k) + add(k); }
 struct Eq {
     int v;
     friend bool operator==(const Eq &, const Eq &) = default;
@@ -1623,7 +1624,7 @@ struct Dv {
     int unusedDv() const { return 0; }
     // describes a
     // for debug only
-    template<class O>
+    template<typename O>
     friend void debugView(const Dv &d, O &out) {
         out("a", d.a);
     }
@@ -1635,7 +1636,7 @@ struct Hk {
 
 protected:
     int values() const { return a * 3; }
-    template<class O>
+    template<typename O>
     friend void debugView(const Hk &h, O &out) {
         out("v", h.values());
     }
@@ -1644,7 +1645,7 @@ inline int useHk() { return Hk{}.get(); }
 struct Nd {
     int a = 3;
     int get() const { return a; }
-    template<class O>
+    template<typename O>
     friend void debugView(const Nd &d, O &out) { out.node(0, "a", d.node(0)); out.edge(1); }
 
 protected:
@@ -1654,18 +1655,18 @@ protected:
 inline int useNd() { return Nd{}.get(); }
 struct Nu {
     int a = 4;
-    template<class O>
+    template<typename O>
     friend void debugView(const Nu &d, O &out) { out.node(0, "a", d.a); }
 };
-template<class T> struct Bs {
+template<typename T> struct Bs {
     T a = 5;
 
 protected:
     T node(int x) const { return x + a; }
 };
-template<class T> struct Dr : Bs<T> {
+template<typename T> struct Dr : Bs<T> {
     T get() const { return this->a; }
-    template<class O>
+    template<typename O>
     friend void debugView(const Dr &d, O &out) { out.node(0, "a", d.node(0)); }
 };
 inline int useDr() { return Dr<int>{}.get(); }
@@ -1743,7 +1744,7 @@ def lite_lines(stem, k):
     return ''.join(f'inline int {stem}Lite{j}(int x) {{ return {f"{stem}Lite{j - 1}(x)" if j else "x"} + {j}; }}\n' for j in range(k))
 
 
-HOOK = '    // describes x\n    template<class O>\n    friend void debugView(const {t} &p, O &out) {{\n        out("x", p.x);\n    }}\n'
+HOOK = '    // describes x\n    template<typename O>\n    friend void debugView(const {t} &p, O &out) {{\n        out("x", p.x);\n    }}\n'
 PY_MAIN = """import functools
 from math import gcd
 
@@ -1792,7 +1793,7 @@ HARN_FILES = {
     f'{R5_DS}/21-big.hpp': LITE_HEAD + 'inline int bigFn(int x) { return x; }\n',
     f'{R5_DS}/21-big_lite.hpp': LITE_HEAD + lite_lines('big', 89) + 'inline int bigLite88(int x, int y) { return x + y; }\n',
     f'{R5_DS}/22-hook.hpp': LITE_HEAD + 'struct HookPt {\n    int x = 0;\n    HookPt(int v) : x(v) {}\n' + HOOK.format(t='HookPt') + '};\n',
-    f'{R5_DS}/25-view.hpp': LITE_HEAD + 'struct ViewPt {\n    int node = 0;\n    template<class O>\n    friend void debugView(const ViewPt &p, O &out) { out.node(0, "x", p.node); }\n};\n',
+    f'{R5_DS}/25-view.hpp': LITE_HEAD + 'struct ViewPt {\n    int node = 0;\n    template<typename O>\n    friend void debugView(const ViewPt &p, O &out) { out.node(0, "x", p.node); }\n};\n',
     f'{R5_DS}/22-hook_lite.hpp': LITE_HEAD + 'struct HookPtLite {\n    int x = 0;\n' + HOOK.format(t='HookPtLite') + '};\n' + lite_lines('hook', 85),
     f'{R5_DS}/23-plan.hpp': LITE_HEAD + 'inline int planFn() { return 0; }\n',
     f'{R5_DS}/24-long.hpp': LITE_HEAD + LONG_FN,
@@ -2145,12 +2146,12 @@ class Restructure(Base):
     def test_member_lookup(self):
         out = G.grab(['callF'], self.root, self.ix)
         self.eq(out, 'struct Sx {\n    int v;\n};\ninline int f(int x) { return x + 1; }\n'
-                     'template<class T> int callF(T x) { Sx s{1}; return f(x) + s.v; }\n',
+                     'template<typename T> int callF(T x) { Sx s{1}; return f(x) + s.v; }\n',
                 what="an unqualified call at namespace scope keeps the free f, never the member Sx::f of a kept Sx")
         self.run_with(out, 'int main() { printf("%d\\n", callF(2)); }\n', '4\n')
         out = G.grab(['callG'], self.root, self.ix)
         self.eq(out, 'struct Sx {\n    int v;\n    friend int g(const Sx &s) { return s.v + 7; }\n};\n'
-                     'template<class T = Sx> int callG(T x) { return g(x); }\n',
+                     'template<typename T = Sx> int callG(T x) { return g(x); }\n',
                 what='a hidden friend is found by ADL: kept; another hidden friend and the members dropped (the input type pruned)')
         self.run_with(out, 'int main() { printf("%d\\n", callG(Sx{5})); }\n', '12\n')
         out = G.grab(['Caller'], self.root, self.ix)
@@ -2159,11 +2160,11 @@ class Restructure(Base):
         self.run_with(out, 'int main() { printf("%d\\n", Caller{}.run(2)); }\n', '6\n')
         out = G.grab(['callK'], self.root, self.ix)
         self.eq(out, 'struct Sx {\n    int v;\n    static int k(int x) { return x + 400; }\n};\n'
-                     'template<class T = Sx> int callK(T x) { return T::k(x.v); }\n', what='a qualified T::k still names a member')
+                     'template<typename T = Sx> int callK(T x) { return T::k(x.v); }\n', what='a qualified T::k still names a member')
         self.run_with(out, 'int main() { printf("%d\\n", callK(Sx{4})); }\n', '404\n')
         out = G.grab(['callM'], self.root, self.ix)
-        self.eq(out, 'struct Sx {\n    int v;\n    template<class F> int m(F fn) const { return fn(v) + 500; }\n};\n'
-                     'template<class T> int callM(T x) { Sx s{2}; return s.m([&](int y) { return y + int(x); }); }\n',
+        self.eq(out, 'struct Sx {\n    int v;\n    template<typename F> int m(F fn) const { return fn(v) + 500; }\n};\n'
+                     'template<typename T> int callM(T x) { Sx s{2}; return s.m([&](int y) { return y + int(x); }); }\n',
                 what='a member template called on an object (an overloaded name to libclang) still names a member')
         self.run_with(out, 'int main() { printf("%d\\n", callM(3)); }\n', '505\n')
         out = G.grab(['Box::twice'], self.root, self.ix)
@@ -2186,7 +2187,7 @@ class Restructure(Base):
 
     def test_debug_view_hooks(self):
         out = G.grab(['useDv'], self.root, self.ix)
-        hook = ['    // describes a', '    // for debug only', '    template<class O>', '    friend void debugView(const Dv &d, O &out) {',
+        hook = ['    // describes a', '    // for debug only', '    template<typename O>', '    friend void debugView(const Dv &d, O &out) {',
                 '        out("a", d.a);', '    }']
         self.eq(out.split('\n'), ['struct Dv {', '    int a = 1;', *hook, '};', 'inline int useDv() { return Dv{}.a; }', ''],
                 what='a pruned struct keeps its debugView hook with the comment lines above it')
@@ -2877,20 +2878,20 @@ class Harness(Base):
 
     def test_harness_mini_checks(self):
         names = {'ModInt': '07-modint.hpp', 'Poly': '19-poly.hpp'}
-        text = ('template<class T = ModInt<7>, typename U = typename Poly<T>::Cell, int K = 3>\nstruct A {};\n'
-                'template<class T = mintmini> T f(T x) { return x; } // template<class Z = ModInt<5>> in a comment\n')
+        text = ('template<typename T = ModInt<7>, typename U = typename Poly<T>::Cell, int K = 3>\nstruct A {};\n'
+                'template<typename T = mintmini> T f(T x) { return x; } // template<typename Z = ModInt<5>> in a comment\n')
         self.eq(H.full_defaults(text, names), ['ModInt', 'Poly'])
-        self.eq(H.full_defaults('template<class T = ModIntMini<7>>\nstruct B {};\n', names), [])
-        self.eq(H.full_defaults('template<class T = std::conditional_t<true, ModInt<7>, int>, int K = 1>\nstruct C {};\n', names), ['ModInt'],
+        self.eq(H.full_defaults('template<typename T = ModIntMini<7>>\nstruct B {};\n', names), [])
+        self.eq(H.full_defaults('template<typename T = std::conditional_t<true, ModInt<7>, int>, int K = 1>\nstruct C {};\n', names), ['ModInt'],
                 what='a wrapped default')
         self.eq(H.mini_first_split([('a.hpp', 'm1'), ('b.hpp', 'm2'), ('a.hpp', 'm3')], {'a.hpp'}), (['m1', 'm3'], ['m2']),
                 what='a strict target fails, the others are pending')
         self.eq(H.operation_names('ModIntMini: val, powMini (x [0, n)); internals: ctx', 'partial; missing: sqrt, log'),
                 {'val', 'pow', 'ctx', 'sqrt', 'log'})
         self.eq(H.operation_names('A: x; internals:'), {'x'})
-        root = write_tree(self.tmp / 'names', {'01-Core/05-full.hpp': 'struct Full {};\ntemplate<class T>\nusing Alias = T;\n'
+        root = write_tree(self.tmp / 'names', {'01-Core/05-full.hpp': 'struct Full {};\ntemplate<typename T>\nusing Alias = T;\n'
                                                                        'namespace full_detail {\n    struct Hidden {};\n    enum class Mode { A };\n} // namespace full_detail\n'
-                                                                       'template<typename U, class V> struct Pair { struct Inner {}; using W = U; };\n'
+                                                                       'template<typename U, typename V> struct Pair { struct Inner {}; using W = U; };\n'
                                                                        'namespace std { template<> struct hash<Full> {}; }\nstruct std::less<Full> {};\n'})
         self.eq(H.full_type_names(root, {'01-Core/05-full.hpp'}), {n: '05-full.hpp' for n in ('Full', 'Alias', 'Hidden', 'Mode', 'Pair')},
                 what='namespace scope, detail namespaces included; no template parameters, members, specializations or std')
@@ -3331,7 +3332,7 @@ class Library:
     def make_tstruct(self, h, n):
         name = f'B{n}'
         ms, defs = self.methods(h, name, 'T')
-        lines = ['template<class T>', f'struct {name} {{', '    T d;', f'    {name}(T v) : d(v % {P}) {{}}'] + ['    ' + defs[m]['marker'] for m in ms] + ['};']
+        lines = ['template<typename T>', f'struct {name} {{', '    T d;', f'    {name}(T v) : d(v % {P}) {{}}'] + ['    ' + defs[m]['marker'] for m in ms] + ['};']
         self.body[h].append('\n'.join(lines))
         for m in ms:
             for c in defs[m]['calls']:
@@ -3351,7 +3352,7 @@ class Library:
             self.ents[f]['dependent_users'].append(h)
         host = hosts.get(f) if f and self.rng.random() < 0.7 else None  # reached with the call: its extra named f is decided
         marker = f'T {name}(T x) {{ {bs}<T> s(x); return (s.{m}()' + (f' + {f}(x)' if f else '') + (f' + {host}(x).size()' if host else '') + f') % {P}; }}'
-        self.body[h].append(f'template<class T>\n{marker}')
+        self.body[h].append(f'template<typename T>\n{marker}')
         self.ents[name] = dict(kind='tfn', header=h, bs=bs, m=m, f=f, host=host, marker=marker)
 
     def files(self):

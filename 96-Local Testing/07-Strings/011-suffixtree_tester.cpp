@@ -32,18 +32,18 @@ ulng nextRandom() {
     z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9ULL;
     z = (z ^ (z >> 27)) * 0x94d049bb133111ebULL;
     return z ^ (z >> 31);}
-template<class T> string show(const vector<T> &s) {
+template<typename T> string show(const vector<T> &s) {
     string res = "[";
     for (int i = 0; i < int(s.size()); ++i) { res += (i ? "," : "") + std::to_string(lng(s[i])); }
     return res + "]";}
-template<class T> vector<T> randomText(int n, const vector<T> &alphabet) {
+template<typename T> vector<T> randomText(int n, const vector<T> &alphabet) {
     vector<T> res;
     for (int i = 0; i < n; ++i) { res.push_back(alphabet[nextRandom() % alphabet.size()]); }
     return res;}
-template<class T> bool hasPrefix(const vector<T> &x, const vector<T> &w) { return x.size() >= w.size() && std::equal(w.begin(), w.end(), x.begin()); }
+template<typename T> bool hasPrefix(const vector<T> &x, const vector<T> &w) { return x.size() >= w.size() && std::equal(w.begin(), w.end(), x.begin()); }
 
 // Independent oracle: the explicit nodes (root, suffixes, right-branching substrings) from direct substring enumeration.
-template<class T> struct Brute {
+template<typename T> struct Brute {
     vector<T> s;
     int n;
     map<vector<T>, vector<int>> occ;
@@ -86,7 +86,7 @@ template<class T> struct Brute {
         return u;}
 };
 
-template<class T> void sameTree(const SuffixTree<T> &a, const SuffixTree<T> &b, const char *op) {
+template<typename T> void sameTree(const SuffixTree<T> &a, const SuffixTree<T> &b, const char *op) {
     bool ok = a.nodes.size() == b.nodes.size() && a.leaf == b.leaf && a.start == b.start && a.kids == b.kids && a.jump == b.jump
               && a.link == b.link && a.split == b.split && a.window == b.window && a.blocks.v == b.blocks.v;
     for (int v = 0; ok && v < int(a.nodes.size()); ++v) {
@@ -94,7 +94,7 @@ template<class T> void sameTree(const SuffixTree<T> &a, const SuffixTree<T> &b, 
         ok = x.l == y.l && x.r == y.r && x.depth == y.depth && x.parent == y.parent && x.end == y.end;}
     check(ok, op);}
 
-template<class T, class S> void sameLite(const SuffixTree<T> &a, const SuffixTreeLite<S> &b) {
+template<typename T, typename S> void sameLite(const SuffixTree<T> &a, const SuffixTreeLite<S> &b) {
     bool ok = a.nodes.size() == b.nodes.size() && a.leaf == b.leaf && a.index.sa == b.sa;
     for (int v = 0; ok && v < int(a.nodes.size()); ++v) {
         auto x = a.nodes[v];
@@ -102,7 +102,7 @@ template<class T, class S> void sameLite(const SuffixTree<T> &a, const SuffixTre
         ok = x.l == y.l && x.r == y.r && x.depth == y.depth && x.parent == y.parent && x.end == y.end && a.children(v).size() == b.kids[v].size();}
     check(ok, "SuffixTreeLite nodes, leaves, suffix order and child counts");}
 
-template<class T> void verify(const vector<T> &s, const vector<T> &symbols) {
+template<typename T> void verify(const vector<T> &s, const vector<T> &symbols) {
     ++cases;
     context = show(s);
     at_v = -1, at_a = at_b = 0;

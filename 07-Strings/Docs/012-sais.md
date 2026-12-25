@@ -17,7 +17,7 @@
 ### compressAlphabet, sais (vector<T>)
 
 - `compressAlphabet(const vector<T> &s)` returns `{codes, k}`: `codes[i]` in `[0, k)` is the rank of `s[i]` among the `k` distinct values, preserving `<` and equality, where equality is `!(a < b) && !(b < a)`; `T` needs only a strict weak order. One index sort: O(n log(n+1)) time, O(n) space (ranking by `lower_bound` would be quadratic under `_GLIBCXX_DEBUG`, which checks each searched range).
-- `template<class T> sais(const vector<T> &s)` compresses, then runs `sais(codes, max(k - 1, 0))`, O(n log(n+1)). For `T = int` this is the overload without an upper bound.
+- `template<typename T> sais(const vector<T> &s)` compresses, then runs `sais(codes, max(k - 1, 0))`, O(n log(n+1)). For `T = int` this is the overload without an upper bound.
 
 ### lcpArray
 
@@ -95,6 +95,8 @@ CXX=g++-14 python3 '96-Local Testing/07-Strings/012-sais_tester.py' --mode full 
 CP_TEST_PREFLIGHT=0 python3 '96-Local Testing/07-Strings/012-sais_tester.py' --mode stress --seed 20261013 --configuration checked  # PASS, 520,882 cases and 47,710,170 checks, 4 assertion probes, MEMORY peak=523MB
 python3 '96-Local Testing/07-Strings/012-sais_benchmark.py' --reps 5  # PASS, every checksum equal, MEMORY peak=358MB
 ```
+
+Machine code (2026-12-25, header blob `a15ad138eed8`, base blob `8a39b44e8f8b`): identical against ed5217f1f54a, 3 builds, 1077 functions identical, 0 printing functions differ, g++-15 15.3.0
 
 ## Benchmarks
 

@@ -86,13 +86,13 @@ lng suffixDistinct(const vector<int> &s) {
         res += n - sa[k] - l;}
     return res;}
 // Applies operation kind (0 pushBack, 1 pushFront, 2 popBack, 3 popFront) of symbol pool[c] to d and its id mirror m.
-template<class T> string apply(DistinctSubstringsDeque<T> &d, vector<int> &m, const vector<T> &pool, int kind, int c) {
+template<typename T> string apply(DistinctSubstringsDeque<T> &d, vector<int> &m, const vector<T> &pool, int kind, int c) {
     if (kind == 0) { d.pushBack(pool[c]); m.push_back(c); }
     if (kind == 1) { d.pushFront(pool[c]); m.insert(m.begin(), c); }
     if (kind == 2) { d.popBack(); m.pop_back(); }
     if (kind == 3) { d.popFront(); m.erase(m.begin()); }
     return string(1, "BFbf"[kind]) + (kind < 2 ? std::to_string(c) : "") + " ";}
-template<class T> void verify(const DistinctSubstringsDeque<T> &d, const vector<int> &m, const vector<T> &pool, lng expected, const string &operation) {
+template<typename T> void verify(const DistinctSubstringsDeque<T> &d, const vector<int> &m, const vector<T> &pool, lng expected, const string &operation) {
     bool same = d.s.size() == m.size();
     for (int i = 0; same && i < int(m.size()); ++i) { same = d.s[i] == pool[m[i]]; }
     vector<int> ids;
@@ -116,7 +116,7 @@ void dequeExhaustive() {
                 auto e = d; auto n = m; auto op = apply(e, n, pool, kind, c); self(self, e, n, ops + op, left - 1);}}};
     go(go, DistinctSubstringsDeque<int>{}, {}, "", limit(6, 8, 9));}
 // Random sequences over alphabets of 1-4 symbols drawn from pool, at most 150 symbols, checked after every operation.
-template<class T> void dequeRandom(const vector<T> &pool, const string &name) {
+template<typename T> void dequeRandom(const vector<T> &pool, const string &name) {
     for (int rep = 0; rep < limit(20, 150, 800); ++rep) {
         vector<int> alpha(pool.size()); std::iota(alpha.begin(), alpha.end(), 0); std::shuffle(alpha.begin(), alpha.end(), rng);
         alpha.resize(1 + rng() % min<size_t>(4, pool.size()));

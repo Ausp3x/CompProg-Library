@@ -43,7 +43,7 @@ struct Random {
             std::iter_swap(first + --n, first + j);}}
 
     friend ostream &operator<<(ostream &os, const Random &g) { return os << g.rng; }
-    template<class Out> friend void debugView(const Random &g, Out &out) { out("rng", g.rng); }
+    template<typename Out> friend void debugView(const Random &g, Out &out) { out("rng", g.rng); }
 
 protected:
     // D: n > 0; R: a uniform integer in [0, n)

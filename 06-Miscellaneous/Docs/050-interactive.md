@@ -91,6 +91,8 @@ Conditions: Intel Core i9-11900H, Linux x86-64, GNU++20, CPython 3.14.7, GCC 16.
 | 2026-10-13 (MI32 prune) | `python3 '96-Local Testing/02-integration.py'` | PASS, 135 standalone and aggregate headers, multi-TU, workspace; the header is warning-free with `-Wall -Wextra -Wconversion` on GCC 16.2 and 14.4 in a two-TU build through `999-all.hpp` |
 | 2026-10-13 (MI32 prune) | `python3 '96-Local Testing/03-consistency.py'` | no errors |
 
+Machine code (2026-12-25, header blob `2e5dd450fe4d`, base blob `3f73d2621249`): identical against ed5217f1f54a, 3 builds, 352 functions identical, 0 printing functions differ, g++-15 15.3.0
+
 ## Benchmarks
 
 None: every operation is one formatted line or one extraction, and interactive problems are bound by the judge round trip.

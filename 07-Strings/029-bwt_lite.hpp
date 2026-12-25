@@ -2,7 +2,7 @@
 #include "../01-Core/01-template.hpp"
 
 // D: char as unsigned; R: {codes in [0, k), ordered as the symbols of s, k}
-template<class S> pair<vector<int>, int> codesLite(const S &s) {
+template<typename S> pair<vector<int>, int> codesLite(const S &s) {
     using C = typename S::value_type;
     if constexpr (std::is_same_v<C, char>) { return {vector<int>((const uint8_t *)s.data(), (const uint8_t *)s.data() + s.size()), 256}; }
     vector<C> a(s.begin(), s.end());
@@ -48,7 +48,7 @@ inline vector<int> saisLite(const vector<int> &s, int upper) {
 
 // T: O(n * log(n + 1)), O(n) for char; M: O(n)
 // D: S = string or an integer vector, n = s.size() < 2^30; R: the starts of the rotations, sorted, equal ones ascending
-template<class S> vector<int> sortCyclicRotationsLite(const S &s) {
+template<typename S> vector<int> sortCyclicRotationsLite(const S &s) {
     assert(s.size() < 1 << 30);
     auto [codes, k] = codesLite(s);
     int n = int(codes.size());
@@ -65,7 +65,7 @@ template<class S> vector<int> sortCyclicRotationsLite(const S &s) {
     return res;}
 // T: O(n * log(n + 1)), O(n) for char; M: O(n)
 // D: n = s.size() < INT_MAX, sentinel not in s; R: the last column of the sorted rotations of s + sentinel
-template<class S> S bwtLite(const S &s, typename S::value_type sentinel) {
+template<typename S> S bwtLite(const S &s, typename S::value_type sentinel) {
     auto [codes, k] = codesLite(s);
     S res(s.size() + 1, sentinel);
     int r = 0;
@@ -76,7 +76,7 @@ template<class S> S bwtLite(const S &s, typename S::value_type sentinel) {
     return res;}
 // T: O(n * log(n + 1)), O(n) for char; M: O(n)
 // D: as sortCyclicRotationsLite; R: {the last column of the sorted rotations of s, the first row equal to s or 0}
-template<class S> pair<S, int> bwtPrimaryLite(const S &s) {
+template<typename S> pair<S, int> bwtPrimaryLite(const S &s) {
     auto order = sortCyclicRotationsLite(s);
     int n = int(order.size()), primary = 0;
     S res = s;

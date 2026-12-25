@@ -22,7 +22,7 @@ void emit(const string &w, const string &method, double value, lng sum) {
     cout << (first ? "" : ",") << "{\"workload\":\"" << w << "\",\"method\":\"" << method << "\",\"value\":" << value << ",\"checksum\":" << sum << "}";
     first = false;}
 // One warmup, then the median of reps timed runs; setup() runs untimed before each.
-template<class Setup, class Run> pair<double, lng> measure(Setup &&setup, Run &&run) {
+template<typename Setup, typename Run> pair<double, lng> measure(Setup &&setup, Run &&run) {
     vector<double> samples;
     lng sum = 0;
     for (int rep = -1; rep < reps; ++rep) {

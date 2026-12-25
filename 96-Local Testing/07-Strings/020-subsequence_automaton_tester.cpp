@@ -3,7 +3,7 @@
 ulng test_seed = 0;
 lng checks = 0, cases = 0;
 string context;
-template<class A, class B> void expect(const A &actual, const B &expected, const string &op) {
+template<typename A, typename B> void expect(const A &actual, const B &expected, const string &op) {
     ++checks;
     if (actual == expected) { return; }
     cerr << "FAIL seed=" << test_seed << " smallest known reproducer=" << context << " operation=" << op << " expected=";
@@ -49,7 +49,7 @@ struct Reference {
                 for (int j = i - 1; j >= 0; --j) {
                     if (s[j] == c) { pv[i][c] = j; break; }}}}
         cnt = counts<lng>(std::numeric_limits<lng>::max());}
-    template<class T> vector<T> counts(T cap) const {
+    template<typename T> vector<T> counts(T cap) const {
         vector<T> res(n + 1);
         for (int i = n; i >= 0; --i) {
             lll x = 1;
@@ -84,7 +84,7 @@ struct Reference {
             for (int c = 0; c < sigma; ++c) {
                 if (1 + len[nx[i][c] + 1] == len[i]) { res.push_back(c); i = nx[i][c] + 1; break; }}}
         return res;}
-    template<class T> T occurrences(const vector<int> &t) const {
+    template<typename T> T occurrences(const vector<int> &t) const {
         int m = int(t.size());
         vector<T> dp(m + 1, T(0));
         dp[0] = T(1);
@@ -114,7 +114,7 @@ lng bruteOccurrences(const vector<int> &s, const vector<int> &t) {
             if (mask >> i & 1) { x.push_back(s[i]); }}
         res += x == t;}
     return res;}
-template<class A> void verifyCommon(const A &a, const Reference &ref, std::mt19937_64 &rng) {
+template<typename A> void verifyCommon(const A &a, const Reference &ref, std::mt19937_64 &rng) {
     int n = ref.n, sigma = ref.sigma;
     for (int i = 0; i <= n; ++i) {
         for (int c = 0; c < min(sigma, 260); ++c) {
@@ -147,7 +147,7 @@ template<class A> void verifyCommon(const A &a, const Reference &ref, std::mt199
         expect(a.countSubsequenceOccurrences(t), coded ? ref.occurrences<lng>(t) : 0, "countSubsequenceOccurrences");
         expect(a.template countSubsequenceOccurrences<int>(t), coded ? ref.occurrences<int>(t) : 0, "countSubsequenceOccurrences int");
         expect(a.template countSubsequenceOccurrences<Mod>(t), coded ? ref.occurrences<Mod>(t) : Mod(0), "countSubsequenceOccurrences ring");}}
-template<class A> void verifySmall(const A &a, const vector<int> &s, int sigma) {
+template<typename A> void verifySmall(const A &a, const vector<int> &s, int sigma) {
     int n = int(s.size());
     auto all = subsequences(s, 0, n);
     vector<vector<int>> sorted(all.begin(), all.end());

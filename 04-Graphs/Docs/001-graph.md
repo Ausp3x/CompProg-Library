@@ -199,6 +199,10 @@ llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of 
 
 `--configuration optimized|checked|ASan-UBSan` selects one build for a targeted retry.
 
+Machine code (2026-12-25, header blob `dfe69c6cc857`, base blob `91dfac46a143`): identical against ed5217f1f54a, 3 builds, 2045 functions identical, 0 printing functions differ, g++-15 15.3.0
+
+Machine code (2026-12-25, lite blob `31f9e2be30ef`, base blob `26615f531c1a`): identical against ed5217f1f54a, 3 builds, 2045 functions identical, 0 printing functions differ, g++-15 15.3.0
+
 ## Benchmarks
 
 The [benchmark driver](<../../96-Local Testing/04-Graphs/00-foundations_benchmark.py>) compares the same BFS kernel on adjacency-list and CSR storage, on chain, star and connected random multigraphs at 32, 3,000 and 100,000 vertices, seed 20260927, with one checked warmup and five samples (repeated for smaller graphs). CSR conversion is timed separately; input construction is excluded. All traversal checksums agree. Both representations store O(n+m), and conversion keeps the input beside the output. Conditions, from the git-ignored `00-foundations_benchmark.json` log that also holds the raw samples: 11th Gen Intel Core i9-11900H (shared host), GCC 16.2.1 20260810, `-std=gnu++20 -O2 -DNDEBUG -mno-avx2`.

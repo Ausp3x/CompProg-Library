@@ -1366,7 +1366,7 @@ namespace {
         std::cout << "PASS identities beside infinities\n";}
 
     // A preset on short against itself on lng: products of leaves with a past under composed actions; view lists a node's fields.
-    template<template<typename> class A>
+    template<template<typename> typename A>
     void narrow(Rng &rng, const string &name, auto leaf, auto draw, auto view) {
         const A<short> p; const A<lng> q;
         for (int round = 0, rounds = mode == "quick" ? 200 : 4000; round < rounds; ++round) {

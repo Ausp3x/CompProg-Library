@@ -22,7 +22,7 @@ struct LowlinkResult {
     friend ostream &operator<<(ostream &os, const LowlinkResult &r) {
         return graph_detail::writeLines(os, r.tin, r.low, r.parent_arc, r.roots, r.bridges, r.component, r.edge_block, r.orientation,
                                         r.cut_components, r.is_bridge, r.is_art, r.components, r.block_edges, r.block_vertices);}
-    template<class Out> friend void debugView(const LowlinkResult &r, Out &out) {
+    template<typename Out> friend void debugView(const LowlinkResult &r, Out &out) {
         out("tin", r.tin); out("low", r.low); out("parent_arc", r.parent_arc); out("roots", r.roots); out("bridges", r.bridges);
         out("component", r.component); out("edge_block", r.edge_block); out("orientation", r.orientation);
         out("cut_components", r.cut_components); out("is_bridge", r.is_bridge); out("is_art", r.is_art);
@@ -31,7 +31,7 @@ struct LowlinkResult {
 
 // T: O(n + m); M: O(n + m)
 // D: undirected g
-template<class G = Graph>
+template<typename G = Graph>
 LowlinkResult lowlink(const G &g) {
     assert(!g.directed);
     LowlinkResult out; int n = g.n, m = int(g.edges.size()), timer = 0;
@@ -104,14 +104,14 @@ struct StrongOrientationResult {
     friend ostream &operator<<(ostream &os, const StrongOrientationResult &r) {
         return graph_detail::writeLines(os, r.ok, r.count, r.bridge, array{r.disconnected.first, r.disconnected.second},
                                         r.arcs, r.component, r.groups);}
-    template<class Out> friend void debugView(const StrongOrientationResult &r, Out &out) {
+    template<typename Out> friend void debugView(const StrongOrientationResult &r, Out &out) {
         out("ok", r.ok); out("count", r.count); out("bridge", r.bridge); out("disconnected", r.disconnected);
         out("arcs", r.arcs); out("component", r.component); out("groups", r.groups);}
 };
 
 // T: O(n + m); M: O(n + m)
 // D: undirected g; R: an orientation with the fewest SCCs
-template<class G = Graph>
+template<typename G = Graph>
 StrongOrientationResult strongOrientation(const G &g) {
     auto low = lowlink(g); StrongOrientationResult out;
     if (!low.bridges.empty()) { out.ok = false; out.bridge = low.bridges[0]; }
@@ -161,12 +161,12 @@ struct BridgesStreaming {
 
     // T: O(n); M: O(1)
     friend ostream &operator<<(ostream &os, const BridgesStreaming &b) { return graph_detail::writeLines(os, b.kept); }
-    template<class Out> friend void debugView(const BridgesStreaming &b, Out &out) { out("count", b.count); out("kept", b.kept); }
+    template<typename Out> friend void debugView(const BridgesStreaming &b, Out &out) { out("count", b.count); out("kept", b.kept); }
 };
 
 // T: O(n + m); M: O(n + m)
 // D: undirected g; R: whether all out-degrees are even, else one per component of odd m is odd; E: arcs[e] orients e
-template<class G = Graph>
+template<typename G = Graph>
 bool evenOutdegreeOrientation(const G &g, vector<int> &arcs) {
     assert(!g.directed);
     int m = int(g.edges.size()); auto forest = dfsForest(g);
@@ -185,7 +185,7 @@ bool evenOutdegreeOrientation(const G &g, vector<int> &arcs) {
 
 // T: O(n + m * sqrt(m) + b * (n + m) * log(n + m)), O(n + m * sqrt(m) + b * (n + m)) for unit weights; M: O(n + m)
 // D: undirected g, w >= 0 if weighted, b searched pairs; R: {e, span} per e = {u, v} in no triangle; N: span = -1
-template<class G = Graph>
+template<typename G = Graph>
 vector<pair<int, lll>> localBridges(const G &g, bool weighted = false) {
     assert(!g.directed);
     int n = g.n, m = int(g.edges.size()); auto low = lowlink(g);
@@ -255,13 +255,13 @@ struct ReachabilityOrientationResult {
     // T: O(m); M: O(1)
     friend ostream &operator<<(ostream &os, const ReachabilityOrientationResult &r) {
         return graph_detail::writeLines(os, r.ok, r.arcs, r.forced);}
-    template<class Out> friend void debugView(const ReachabilityOrientationResult &r, Out &out) {
+    template<typename Out> friend void debugView(const ReachabilityOrientationResult &r, Out &out) {
         out("ok", r.ok); out("arcs", r.arcs); out("forced", r.forced);}
 };
 
 // T: O(n + m + q); M: O(n + m)
 // D: undirected g, q pairs in [0, n); R: an orientation with a path x -> y per pair (x, y); N: ok = false, the rest {}
-template<class G = Graph>
+template<typename G = Graph>
 ReachabilityOrientationResult reachabilityOrientation(const G &g, const vector<pair<int, int>> &pairs) {
     auto low = lowlink(g); int n = g.n;
     ReachabilityOrientationResult out{true, std::move(low.orientation), vector<bool>(g.edges.size())};
@@ -288,7 +288,7 @@ ReachabilityOrientationResult reachabilityOrientation(const G &g, const vector<p
 
 // T: O(n + m); M: O(n + m)
 // D: undirected g; R: {r, arcs}, r = the most vertices an orientation lets every vertex reach, itself included
-template<class G = Graph>
+template<typename G = Graph>
 pair<int, vector<int>> maxMinReachOrientation(const G &g) {
     auto low = lowlink(g); int res = g.n;
     vector<int> arcs = std::move(low.orientation);
@@ -302,7 +302,7 @@ pair<int, vector<int>> maxMinReachOrientation(const G &g) {
 
 // T: O(n + m); M: O(n + m)
 // D: undirected g, e one-way u -> v if fixed[e]; R: whether g is strongly connected; E: arcs[e] = -1 on bridges alone
-template<class G = Graph>
+template<typename G = Graph>
 bool mixedStrongOrientation(const G &g, const vector<bool> &fixed, vector<int> &arcs) {
     assert(!g.directed && fixed.size() == g.edges.size());
     int n = g.n, m = int(g.edges.size());
@@ -381,7 +381,7 @@ namespace lowlink_detail {
 
 // T: O(n^3 * k^3 + n * m); M: O(n * k + m)
 // D: undirected g, k >= 0; R: whether g is 2k-edge-connected; E: arcs orients g, k disjoint paths u -> v for all u, v
-template<class G = Graph>
+template<typename G = Graph>
 bool kArcConnectedOrientation(const G &g, int k, vector<int> &arcs) {
     assert(!g.directed && k >= 0);
     int n = g.n, m = int(g.edges.size());

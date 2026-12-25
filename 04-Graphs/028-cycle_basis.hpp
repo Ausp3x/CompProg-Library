@@ -8,7 +8,7 @@
 
 namespace cycle_basis_detail {
     // R: the BFS order from each unreached vertex in increasing order; E: parent_edge = -1 at a root, depth = its distance
-    template<class G = Graph>
+    template<typename G = Graph>
     vector<int> bfsForest(const G &g, vector<int> &parent_edge, vector<int> &depth) {
         assert(!g.directed);
         parent_edge.assign(g.n, -1); depth.assign(g.n, -1);
@@ -23,7 +23,7 @@ namespace cycle_basis_detail {
         return order;}
 
     // D: u and v connected; E: f(e, side) per forest edge of the path u to v, side = 0 climbing from u, 1 from v
-    template<class G = Graph, class F>
+    template<typename G = Graph, typename F>
     void forestPath(const G &g, const vector<int> &parent_edge, const vector<int> &depth, int u, int v, F f) {
         while (u != v) {
             bool side = depth[v] > depth[u];
@@ -42,13 +42,13 @@ struct CycleBasis {
     // T: O(n + out); M: O(1)
     friend ostream &operator<<(ostream &os, const CycleBasis &a) {
         return graph_detail::writeLines(os, a.parent_edge, a.depth, a.chords, a.cycles);}
-    template<class Out> friend void debugView(const CycleBasis &a, Out &out) {
+    template<typename Out> friend void debugView(const CycleBasis &a, Out &out) {
         out("parent_edge", a.parent_edge); out("depth", a.depth); out("chords", a.chords); out("cycles", a.cycles);}
 };
 
 // T: O(n + m + out); M: O(n + out)
 // D: g undirected, out = the total cycle length
-template<class G = Graph>
+template<typename G = Graph>
 CycleBasis fundamentalCycleBasis(const G &g) {
     CycleBasis res;
     cycle_basis_detail::bfsForest(g, res.parent_edge, res.depth);
@@ -76,13 +76,13 @@ struct CutBasis {
     // T: O(n + out); M: O(1)
     friend ostream &operator<<(ostream &os, const CutBasis &a) {
         return graph_detail::writeLines(os, a.parent_edge, a.depth, a.tree, a.cuts);}
-    template<class Out> friend void debugView(const CutBasis &a, Out &out) {
+    template<typename Out> friend void debugView(const CutBasis &a, Out &out) {
         out("parent_edge", a.parent_edge); out("depth", a.depth); out("tree", a.tree); out("cuts", a.cuts);}
 };
 
 // T: O(n + m + out); M: O(n + m + out)
 // D: g undirected, out = the total cut size
-template<class G = Graph>
+template<typename G = Graph>
 CutBasis fundamentalCuts(const G &g) {
     CutBasis res;
     cycle_basis_detail::bfsForest(g, res.parent_edge, res.depth);
@@ -101,13 +101,13 @@ CutBasis fundamentalCuts(const G &g) {
 
 // T: O(n + m); M: O(n)
 // D: g undirected; R: m - n + the number of components
-template<class G = Graph>
+template<typename G = Graph>
 int cycleSpaceDimension(const G &g) {
     return int(g.edges.size()) - g.n + connectedComponents(g).count;}
 
 // T: O(k * r * m / 64 + s); M: O(r * m / 64)
 // D: k edge ID sets of total size s, a repeated ID cancels, r = min(k, m); R: no nonempty subfamily has XOR 0
-template<class G = Graph>
+template<typename G = Graph>
 bool isIndependentF2(const G &g, const vector<vector<int>> &sets) {
     int m = int(g.edges.size()), words = (m + 63) / 64;
     if (sets.size() > size_t(m)) { return false; } // guard
@@ -134,7 +134,7 @@ struct XorWalk {
     // basis[c] = the span of the cycle values of component c
     vector<XorBasis<false>> basis;
 
-    template<class G = Graph>
+    template<typename G = Graph>
     explicit XorWalk(const G &g) : component(g.n), dist(g.n) {
         vector<int> parent_edge, depth;
         for (int v : cycle_basis_detail::bfsForest(g, parent_edge, depth)) {
@@ -167,7 +167,7 @@ struct XorWalk {
     // T: O(n + m); M: O(n + m)
     friend ostream &operator<<(ostream &os, const XorWalk &a) {
         return graph_detail::writeLines(os, a.component, a.dist, a.rows());}
-    template<class Out> friend void debugView(const XorWalk &a, Out &out) {
+    template<typename Out> friend void debugView(const XorWalk &a, Out &out) {
         out("component", a.component); out("dist", a.dist); out("basis", a.rows());}
 
 protected:
@@ -183,7 +183,7 @@ struct CutSpaceHash {
     // label[e] = random at a chord, the XOR of the chords leaving its subtree at a forest edge
     vector<ulng> label;
 
-    template<class G = Graph>
+    template<typename G = Graph>
     explicit CutSpaceHash(const G &g, ulng seed = CustomHash::rnd) : label(g.edges.size()) {
         vector<int> parent_edge, depth;
         auto order = cycle_basis_detail::bfsForest(g, parent_edge, depth);
@@ -210,5 +210,5 @@ struct CutSpaceHash {
     // T: O(m); M: O(1)
     friend ostream &operator<<(ostream &os, const CutSpaceHash &a) {
         return graph_detail::writeLines(os, a.label);}
-    template<class Out> friend void debugView(const CutSpaceHash &a, Out &out) { out("label", a.label); }
+    template<typename Out> friend void debugView(const CutSpaceHash &a, Out &out) { out("label", a.label); }
 };

@@ -3,7 +3,7 @@
 
 namespace trie_detail {
     // R: {c, child by byte c} for each child in next, ascending
-    template<int BASE, class Next> vector<pair<char, int>> children(const Next &next) {
+    template<int BASE, typename Next> vector<pair<char, int>> children(const Next &next) {
         vector<pair<char, int>> res;
         if constexpr (requires { next.find(0); }) {
             for (auto [x, v] : next) { res.emplace_back(char(x), v); }}
@@ -27,7 +27,7 @@ template<int S = 0, unsigned char BASE = 0> struct BasicTrie {
         friend ostream &operator<<(ostream &os, const Node &u) {
             for (auto [c, v] : trie_detail::children<BASE>(u.next)) { os << c << ' ' << v << ' '; }
             return os << u.terminal << ' ' << u.pass;}
-        template<class Out> friend void debugView(const Node &u, Out &out) {
+        template<typename Out> friend void debugView(const Node &u, Out &out) {
             out("next", trie_detail::children<BASE>(u.next)); out("terminal", u.terminal); out("pass", u.pass);}
     };
     vector<Node> nodes{Node{}};
@@ -104,7 +104,7 @@ template<int S = 0, unsigned char BASE = 0> struct BasicTrie {
 
     // T: O(L * log(A + 1) + V), O(L + V * S) for S > 0; M: O(L + h)
     // D: V nodes of depth h visited; R: false if visit stopped it; E: visit(word, copies) in byte order until it is false
-    template<class F> bool forEach(string_view prefix, F &&visit) const {
+    template<typename F> bool forEach(string_view prefix, F &&visit) const {
         int u = findNode(prefix);
         if (u < 0) { return true; }
         string word(prefix);
@@ -132,9 +132,9 @@ template<int S = 0, unsigned char BASE = 0> struct BasicTrie {
         return true;}
     // T: O(P), O(P * S) for S > 0; M: O(h)
     // D: h = the length of the longest word; R: as forEach of the empty prefix
-    template<class F> bool forEach(F &&visit) const { return forEach({}, std::forward<F>(visit)); }
+    template<typename F> bool forEach(F &&visit) const { return forEach({}, std::forward<F>(visit)); }
     // R: false if visit stopped it; E: visit(length, copies) for each word that is a prefix of q, until it is false
-    template<class F> bool forEachPrefixOf(string_view q, F &&visit) const {
+    template<typename F> bool forEachPrefixOf(string_view q, F &&visit) const {
         assert(q.size() < INT_MAX);
         for (int i = 0, u = 0;; ++i) {
             if (nodes[u].terminal && !visit(i, nodes[u].terminal)) { return false; }
@@ -149,7 +149,7 @@ template<int S = 0, unsigned char BASE = 0> struct BasicTrie {
         const char *gap = "";
         t.forEach([&](string_view word, lng copies) { os << gap << word << ' ' << copies; gap = "\n"; return true; });
         return os;}
-    template<class Out> friend void debugView(const BasicTrie &t, Out &out) {
+    template<typename Out> friend void debugView(const BasicTrie &t, Out &out) {
         vector<tuple<int, int, string>> stack{{0, 0, "root"}};
         while (!stack.empty()) {
             auto [u, depth, label] = stack.back();

@@ -265,7 +265,7 @@ struct Box {
     Box operator<<(int k) const { return {v << k}; }
     // T: O(1); M: O(1)
     friend std::ostream &operator<<(std::ostream &os, const Box &b) { return os << b.shown(); }
-    template<class Out>
+    template<typename Out>
     friend void debugView(const Box &b, Out &out) {
         out("v", b.shown());}
 

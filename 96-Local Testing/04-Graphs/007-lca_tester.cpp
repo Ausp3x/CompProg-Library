@@ -19,7 +19,7 @@ void require(bool ok, const string &op, const string &want = "true", const strin
     if (!ok) { throw std::runtime_error(context + " operation=" + op + " expected=" + want + " actual=" + got); }}
 void expect(int got, int want, const string &op) { require(got == want, op, std::to_string(want), std::to_string(got)); }
 // The message is built on failure only.
-template<class T, class F>
+template<typename T, typename F>
 void same(const T &got, const T &want, F op) {
     ++checks;
     if (!(got == want)) {
@@ -31,12 +31,12 @@ void same(const T &got, const T &want, F op) {
 struct OpenEuler : EulerLCA { using EulerLCA::EulerLCA; using EulerLCA::height; };
 
 // The free functions of the header, or their Lite forms on a Lite structure: one test function serves both.
-template<class L> constexpr bool LITE = std::is_base_of_v<ForestLite, L>;
-template<class L> int meetOf(const L &t, int a, int b, int c) {
+template<typename L> constexpr bool LITE = std::is_base_of_v<ForestLite, L>;
+template<typename L> int meetOf(const L &t, int a, int b, int c) {
     if constexpr (LITE<L>) { return meetLite(t, a, b, c); } else { return meet(t, a, b, c); }}
-template<class L> int setOf(const L &t, const vector<int> &vs) {
+template<typename L> int setOf(const L &t, const vector<int> &vs) {
     if constexpr (LITE<L>) { return lcaSetLite(t, vs); } else { return lcaSet(t, vs); }}
-template<class L> pair<int, int> sharedOf(const L &t, int a, int b, int c, int d) {
+template<typename L> pair<int, int> sharedOf(const L &t, int a, int b, int c, int d) {
     if constexpr (LITE<L>) { return pathIntersectionLite(t, a, b, c, d); } else { return pathIntersection(t, a, b, c, d); }}
 vector<vector<pair<int, lng>>> weighted(const Graph &g) {
     vector<vector<pair<int, lng>>> adj(g.n);
@@ -88,7 +88,7 @@ using Paths = vector<vector<pair<vector<int>, lll>>>;
 string pairOf(int u, int v) { return " u=" + std::to_string(u) + " v=" + std::to_string(v); }
 
 // Every query of one structure on every vertex pair, against the BFS parent walks, paths and rerooted oracles.
-template<class L>
+template<typename L>
 void structure(const string &name, const L &t, const Oracle &oracle, const vector<Oracle> &reroots, const Paths &path) {
     int n = int(oracle.parent.size());
     expect(t.n, n, name + " n");
@@ -116,7 +116,7 @@ void structure(const string &name, const L &t, const Oracle &oracle, const vecto
                 same(t.rerootedLCA(u, v, r), expected, [&] { return name + " rerootedLCA" + pairOf(u, v) + " r=" + std::to_string(r); });}}}}
 
 // Noncommutative string folds of a fold over vertex labels and one over edge labels, against explicit BFS paths.
-template<class L>
+template<typename L>
 void folds(const string &name, const L &vertex, const L &edges, const Paths &path, const vector<string> &label, const vector<string> &edge,
            const Oracle &oracle) {
     int n = int(label.size());
@@ -131,7 +131,7 @@ void folds(const string &name, const L &vertex, const L &edges, const Paths &pat
             require(eok == !p.empty() && egot == ewant, name + " edge pathFold" + pairOf(u, v), ewant, egot);}}}
 
 // Path intersections, medians and set LCAs of every structure against explicit BFS paths and parent walks.
-template<class... Ls>
+template<typename... Ls>
 void sets(const Graph &g, int root, const Oracle &oracle, const Paths &path, const Ls &...ts) {
     std::mt19937_64 rng(seed ^ ulng(g.n * 1000003 + root));
     int total = g.n * g.n * g.n * g.n, quads = g.n <= 5 && root == -1 ? total : !g.n ? 0 : root == -1 ? 100 : 10;
@@ -169,7 +169,7 @@ void sets(const Graph &g, int root, const Oracle &oracle, const Paths &path, con
         auto set = [&] { string s = "lcaSet vs="; for (int u : vs) { s += std::to_string(u) + ","; } return s; };
         for (const auto &w : {vs, twisted}) { (same(setOf(ts, w), want, set), ...); }}}
 
-template<class F>
+template<typename F>
 void offline(const string &name, F solve, vector<pair<int, int>> queries, vector<int> answers) {
     require(solve(queries) == answers, name + " all pairs vs independent ancestor intersections");
     reverse(queries.begin(), queries.end()); reverse(answers.begin(), answers.end());
@@ -177,12 +177,12 @@ void offline(const string &name, F solve, vector<pair<int, int>> queries, vector
     require(solve(queries) == answers, name + " reordered and duplicated queries");
     require(solve({}).empty(), name + " empty query batch");}
 
-template<class L>
+template<typename L>
 void values(const string &name, const L &t, const Oracle &oracle) {
     L copied = t, moved = std::move(copied); copied = moved;
     if (t.n) { expect(copied.lca(0, t.n - 1), oracle.lca(0, t.n - 1), name + " copy/move assignment"); }}
 
-template<class A, class B>
+template<typename A, typename B>
 bool sameForest(const A &a, const B &b) {
     return a.parent == b.parent && a.component == b.component && a.dep == b.dep && a.t_in == b.t_in && a.t_out == b.t_out && a.order == b.order;}
 

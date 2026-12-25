@@ -130,6 +130,10 @@ python3 '96-Local Testing/02-integration.py' --sanitizers
 python3 '96-Local Testing/03-consistency.py'
 ```
 
+Machine code (2026-12-25, header blob `91290c43810d`, base blob `3296d5f30941`): identical against ed5217f1f54a, 3 builds, 988 functions identical, 0 printing functions differ, g++-15 15.3.0
+
+Machine code (2026-12-25, lite blob `82946b664a66`, base blob `44f17ee6ad57`): identical against ed5217f1f54a, 3 builds, 988 functions identical, 0 printing functions differ, g++-15 15.3.0
+
 ## Sources
 
 Retrieved and inspected on 2026-09-27. The code was written independently from the algorithms and compared with these references; it copies neither.

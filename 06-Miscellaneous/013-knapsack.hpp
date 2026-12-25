@@ -9,7 +9,7 @@ struct KnapsackResult {
     lll value = 0;
     int target = -1;
 };
-template<class T>
+template<typename T>
 struct KnapsackCount { KnapsackStatus status; T count; };
 
 namespace knapsack_detail {
@@ -129,7 +129,7 @@ inline vector<char> knapsackFeasible(int capacity, const vector<KnapsackItem> &i
 
 // S: O((n + 1) * (W + 1)), Q: O(1), M: O(W + 1), in T operations; counts multiplicity vectors, values ignored.
 // T needs +,-,* and construction from lng (exact or intentional mod); unlimited zero weight makes reachable counts unbounded.
-template<class T>
+template<typename T>
 struct KnapsackCounts {
     vector<T> ways, prefix;
     vector<char> reachable;
@@ -175,7 +175,7 @@ struct KnapsackCounts {
 
 // T: O((n + 1) * (H + 1)), M: O(H + n), in T operations; H=S/2-max(values), S=sum(values), values >= 0, H < INT_MAX, T as in KnapsackCounts.
 // Unordered splits of the items into two equal-sum halves (1 for no items); the largest item is fixed in the first half.
-template<class T>
+template<typename T>
 T equalPartitionCount(const vector<int> &values) {
     if (values.empty()) { return T(1); }
     lng sum = 0; int big = 0;
@@ -193,7 +193,7 @@ T equalPartitionCount(const vector<int> &values) {
 
 // T: O((n + 1) * (min(P, S - P) + 1)), M: O(min(P, S - P) + n), in T operations; P=(S + target) / 2, S=sum(values), values >= 0.
 // Sign vectors with sum(+-values[i]) = target, 0 when parity or |target| > S rules it out; min(P, S - P) < INT_MAX, T as in KnapsackCounts.
-template<class T>
+template<typename T>
 T signedSumCount(const vector<int> &values, lng target) {
     lng sum = 0;
     for (int x : values) { assert(x >= 0); sum += x; }
@@ -218,7 +218,7 @@ inline vector<int> minimumCoins(int total, const vector<int> &coins) {
 
 // T: O(n * log(n) + (n + 1) * (W + 1)), M: O(W + n), in T operations; W=total, 0 <= W < INT_MAX, T as in KnapsackCounts.
 // Ordered sequences of parts summing to each total 0..W; parts >= 1, each listed part a distinct type.
-template<class T>
+template<typename T>
 vector<T> compositionCountTable(int total, vector<int> parts) {
     int top = knapsack_detail::validate(total, {});
     sort(parts.begin(), parts.end());

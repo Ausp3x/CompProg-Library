@@ -147,6 +147,8 @@ python3 '96-Local Testing/01-run.py' --mode full
 python3 '96-Local Testing/02-integration.py'
 ```
 
+Machine code (2026-12-25, header blob `a8cb065efd32`, base blob `66a67b283454`): identical against ed5217f1f54a, 3 builds, 1631 functions identical, 0 printing functions differ, g++-15 15.3.0
+
 ## Benchmarks
 
 Driver: [`013-shortest_path_advanced_benchmark.py`](../../96-Local%20Testing/04-Graphs/013-shortest_path_advanced_benchmark.py) with its `.cpp`, run as `python3 '96-Local Testing/04-Graphs/013-shortest_path_advanced_benchmark.py'` (`--no-large` skips the 26 s case). It compares `negativeSsspScaling`, `spfa` and `bellmanFord` from source 0.

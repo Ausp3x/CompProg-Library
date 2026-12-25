@@ -49,16 +49,16 @@ namespace {
                     (a[2] * b[1] + a[3] * b[3]) % MOD};}
     };
     const Matrix IDENTITY{1, 0, 0, 1};
-    template<class T>
+    template<typename T>
     struct RefResult { int next; ulng count; T value; };
-    template<class T, class Op>
+    template<typename T, typename Op>
     RefResult<T> bruteFold(const vector<int> &next, const vector<T> &values, int u, ulng count, T id, Op op) {
         ulng used = 0;
         while (used < count && u != -1) { id = op(id, values[u]); u = next[u]; ++used; }
         return {u, used, id};}
     // Independent fixed 64-level reference, without graph decomposition or
     // cycle repetition. Each block carries its actual terminal-truncated size.
-    template<class T, class Op>
+    template<typename T, typename Op>
     struct ReferenceFold {
         array<vector<int>, 64> next;
         array<vector<ulng>, 64> size;
@@ -136,7 +136,7 @@ namespace {
             auto all = g.jumpAll(k); check(int(all.size()) == n, "jumpAll size");
             for (int u = 0; u < n; ++u) { check(all[u] == jump(orbits[u], k), "jumpAll u=" + std::to_string(u) + " k=" + std::to_string(k)); }}}
     // Step-by-step walk; past cap steps with pred still true, every further cycle lap adds nothing.
-    template<class T, class Op, class P>
+    template<typename T, typename Op, typename P>
     ulng bruteStep(const vector<int> &next, const vector<T> &values, int u, T acc, Op op, P pred, ulng limit, ulng cap) {
         ulng k = 0;
         while (k < limit && u != -1) {
@@ -164,7 +164,7 @@ namespace {
                     ulng cap = ulng(n) * ulng(goal.size() + 2) + ulng(n);
                     check(text.maxStep(u, pred, limit) == bruteStep(next, words, u, string{}, Concat{}, pred, limit, cap),
                           "maxStep ordered prefix u=" + std::to_string(u) + " limit=" + std::to_string(limit));}}}}
-    template<class T, class Op>
+    template<typename T, typename Op>
     void aggregateResult(const FunctionalGraph &g, const vector<int> &next, const vector<Orbit> &orbits,
                          const vector<T> &values, T id, Op op) {
         auto expected_cycles = cycles(orbits); vector<T> expected;

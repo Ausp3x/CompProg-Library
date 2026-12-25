@@ -16,18 +16,18 @@ struct PatternMasks {
         os << a.m << ' ' << a.sigma << ' ' << a.words;
         for (int i = 0; i < int(a.bits.size()); ++i) { os << (i % a.words ? ' ' : '\n') << a.bits[i]; }
         return os;}
-    template<class Out> friend void debugView(const PatternMasks &a, Out &out) {
+    template<typename Out> friend void debugView(const PatternMasks &a, Out &out) {
         out("m", a.m); out("sigma", a.sigma); out("words", a.words); out("bits", a.bits);}
 };
 
 namespace bitap_detail {
-    template<class C> auto key(C c) {
+    template<typename C> auto key(C c) {
         if constexpr (std::is_same_v<C, char>) { return uint8_t(c); }
         else { return c; }}
-    template<class C> int code(C c) { return int(key(c)); }
-    template<class S> bool coded(const S &s, int sigma) {
+    template<typename C> int code(C c) { return int(key(c)); }
+    template<typename S> bool coded(const S &s, int sigma) {
         return std::ranges::all_of(s, [&](auto c) { return std::cmp_greater_equal(key(c), 0) && std::cmp_less(key(c), sigma); });}
-    template<class S> int check([[maybe_unused]] const PatternMasks &masks, const S &text) {
+    template<typename S> int check([[maybe_unused]] const PatternMasks &masks, const S &text) {
         assert(text.size() < INT_MAX && masks.sigma >= 1 && coded(text, masks.sigma));
         return int(text.size());}
     inline vector<int> all(int n) {
@@ -35,7 +35,7 @@ namespace bitap_detail {
         iota(res.begin(), res.end(), 0);
         return res;}
     // R: the starts with at most k mismatches, or the ends with at most k edits if edits
-    template<class S> vector<int> errors(const PatternMasks &masks, const S &text, int k, bool edits) {
+    template<typename S> vector<int> errors(const PatternMasks &masks, const S &text, int k, bool edits) {
         int n = check(masks, text), m = masks.m, words = masks.words, last = (m - 1) & 63;
         assert(k >= 0);
         if (!m) { return all(n); }
@@ -70,7 +70,7 @@ namespace bitap_detail {
 
 // T: O(m + S * (m / w + 1)); M: O(S * (m / w + 1))
 // D: m = pattern.size() < INT_MAX, S = sigma >= 1, symbols in [0, S), char as unsigned; R: the masks of pattern
-template<class P> PatternMasks patternMasks(const P &pattern, int sigma = 256) {
+template<typename P> PatternMasks patternMasks(const P &pattern, int sigma = 256) {
     assert(pattern.size() < INT_MAX && sigma >= 1 && bitap_detail::coded(pattern, sigma));
     int m = int(pattern.size()), words = int((lng(m) + 63) / 64);
     PatternMasks res{m, sigma, words, vector<ulng>(lng(sigma) * words)};
@@ -91,7 +91,7 @@ inline PatternMasks patternMasks(const vector<vector<int>> &classes, int sigma) 
 
 // T: O(n); M: O(out)
 // D: m <= 64, n = text.size() < INT_MAX, symbols in [0, S); R: the starts of the pattern, ascending
-template<class S> vector<int> shiftAnd(const PatternMasks &masks, const S &text) {
+template<typename S> vector<int> shiftAnd(const PatternMasks &masks, const S &text) {
     int n = bitap_detail::check(masks, text), m = masks.m;
     assert(m <= 64);
     if (!m) { return bitap_detail::all(n); }
@@ -103,11 +103,11 @@ template<class S> vector<int> shiftAnd(const PatternMasks &masks, const S &text)
     return res;}
 // T: O(n + S); M: O(S + out)
 // D: as shiftAnd and patternMasks; R: as shiftAnd
-template<class P, class S>
+template<typename P, typename S>
 vector<int> shiftAnd(const P &pattern, const S &text, int sigma = 256) { return shiftAnd(patternMasks(pattern, sigma), text); }
 // T: O(n + S); M: O(S + out)
 // D: as shiftAnd; R: as shiftAnd
-template<class S> vector<int> shiftOr(const PatternMasks &masks, const S &text) {
+template<typename S> vector<int> shiftOr(const PatternMasks &masks, const S &text) {
     int n = bitap_detail::check(masks, text), m = masks.m;
     assert(m <= 64);
     if (!m) { return bitap_detail::all(n); }
@@ -121,11 +121,11 @@ template<class S> vector<int> shiftOr(const PatternMasks &masks, const S &text) 
     return res;}
 // T: O(n + S); M: O(S + out)
 // D: as shiftAnd and patternMasks; R: as shiftAnd
-template<class P, class S>
+template<typename P, typename S>
 vector<int> shiftOr(const P &pattern, const S &text, int sigma = 256) { return shiftOr(patternMasks(pattern, sigma), text); }
 // T: O(n * (m / w + 1)); M: O(m / w + out + 1)
 // D: as shiftAnd, any m < INT_MAX; R: as shiftAnd
-template<class S> vector<int> shiftOrMultiword(const PatternMasks &masks, const S &text) {
+template<typename S> vector<int> shiftOrMultiword(const PatternMasks &masks, const S &text) {
     int n = bitap_detail::check(masks, text), m = masks.m, words = masks.words, last = (m - 1) & 63;
     if (!m) { return bitap_detail::all(n); }
     vector<ulng> d(words, ~0ULL);
@@ -143,24 +143,24 @@ template<class S> vector<int> shiftOrMultiword(const PatternMasks &masks, const 
     return res;}
 // T: O((n + S) * (m / w + 1)); M: O(S * (m / w + 1) + out)
 // D: as shiftOrMultiword and patternMasks; R: as shiftAnd
-template<class P, class S> vector<int> shiftOrMultiword(const P &pattern, const S &text, int sigma = 256) {
+template<typename P, typename S> vector<int> shiftOrMultiword(const P &pattern, const S &text, int sigma = 256) {
     return shiftOrMultiword(patternMasks(pattern, sigma), text);}
 
 // T: O(n * (k + 1) * (m / w + 1)); M: O((k + 1) * (m / w + 1) + out)
 // D: as shiftOrMultiword, k >= 0; R: the i, ascending, with at most k mismatches in text[i, i + m)
-template<class S>
+template<typename S>
 vector<int> bitapHamming(const PatternMasks &masks, const S &text, int k) { return bitap_detail::errors(masks, text, k, false); }
 // T: O((n * (k + 1) + S) * (m / w + 1)); M: O((k + S) * (m / w + 1) + out)
 // D: as bitapHamming and patternMasks; R: as bitapHamming
-template<class P, class S> vector<int> bitapHamming(const P &pattern, const S &text, int k, int sigma = 256) {
+template<typename P, typename S> vector<int> bitapHamming(const P &pattern, const S &text, int k, int sigma = 256) {
     return bitapHamming(patternMasks(pattern, sigma), text, k);}
 // T: O(n * (k + 1) * (m / w + 1)); M: O((k + 1) * (m / w + 1) + out)
 // D: as bitapHamming; R: the j in [0, n], ascending, with a text[i, j) within k edits of the pattern
-template<class S>
+template<typename S>
 vector<int> bitapEdit(const PatternMasks &masks, const S &text, int k) { return bitap_detail::errors(masks, text, k, true); }
 // T: O((n * (k + 1) + S) * (m / w + 1)); M: O((k + S) * (m / w + 1) + out)
 // D: as bitapHamming and patternMasks; R: as bitapEdit
-template<class P, class S> vector<int> bitapEdit(const P &pattern, const S &text, int k, int sigma = 256) {
+template<typename P, typename S> vector<int> bitapEdit(const P &pattern, const S &text, int k, int sigma = 256) {
     return bitapEdit(patternMasks(pattern, sigma), text, k);}
 
 // S: O(n + S * (n / w + 1)); U: O(1); Q: O((m + 1) * ((r - l) / w + 1)); M: O(n + S * (n / w + 1))
@@ -173,7 +173,7 @@ struct BitsetText {
     vector<ulng> bits;
 
     BitsetText() = default;
-    template<class S> explicit BitsetText(const S &s, int size = 256)
+    template<typename S> explicit BitsetText(const S &s, int size = 256)
         : n(int(s.size())), sigma(size), words(int((lng(n) + 63) / 64)), text(n), bits(lng(size) * words) {
         assert(s.size() < INT_MAX && size >= 1 && bitap_detail::coded(s, size));
         for (int i = 0; i < n; ++i) { set(i, bitap_detail::code(s[i])); }}
@@ -192,7 +192,7 @@ struct BitsetText {
         bits[lng(c) * words + (i >> 6)] |= 1ULL << (i & 63);}
 
     // D: 0 <= l <= r <= n; E: f(w, x) by ascending w, bit b of x set for a start 64 * w + b of pattern in text[l, r)
-    template<class P, class F> void scan(const P &pattern, int l, int r, F f) const {
+    template<typename P, typename F> void scan(const P &pattern, int l, int r, F f) const {
         assert(pattern.size() < INT_MAX && 0 <= l && l <= r && r <= n);
         r = std::clamp(r, 0, min(n, INT_MAX - 1)); l = std::clamp(l, 0, r); // guard
         int m = int(pattern.size());
@@ -214,13 +214,13 @@ struct BitsetText {
                 cand[w - lo] &= x;}}
         for (int w = lo; w <= hi; ++w) { f(w, cand[w - lo]); }}
     // D: as scan, r = -1 for n; R: the occurrences of pattern in text[l, r), r - l + 1 for the empty pattern
-    template<class P> int count(const P &pattern, int l = 0, int r = -1) const {
+    template<typename P> int count(const P &pattern, int l = 0, int r = -1) const {
         int res = 0;
         scan(pattern, l, r == -1 ? n : r, [&](int, ulng x) { res += std::popcount(x); });
         return res;}
     // T: O((m + 1) * ((r - l) / w + 1) + out); M: O((r - l) / w + out + 1)
     // D: as count; R: the starts of pattern in text[l, r), ascending
-    template<class P> vector<int> occurrences(const P &pattern, int l = 0, int r = -1) const {
+    template<typename P> vector<int> occurrences(const P &pattern, int l = 0, int r = -1) const {
         vector<int> res;
         scan(pattern, l, r == -1 ? n : r, [&](int w, ulng x) {
             for (; x; x &= x - 1) { res.push_back(64 * w + std::countr_zero(x)); }});
@@ -229,6 +229,6 @@ struct BitsetText {
     friend ostream &operator<<(ostream &os, const BitsetText &a) {
         for (int i = 0; i < a.n; ++i) { os << (i ? " " : "") << a.text[i]; }
         return os;}
-    template<class Out> friend void debugView(const BitsetText &a, Out &out) {
+    template<typename Out> friend void debugView(const BitsetText &a, Out &out) {
         out("text", a.text); out("sigma", a.sigma); out("bits", a.bits);}
 };

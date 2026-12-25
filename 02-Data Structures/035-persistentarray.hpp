@@ -61,7 +61,7 @@ struct PersistentArray {
         vector<T> b = a.toVector(a.versionCount() - 1);
         for (int i = 0; i < a.n; ++i) { os << (i ? " " : "") << b[i]; }
         return os;}
-    template<class Out> friend void debugView(const PersistentArray &a, Out &out) {
+    template<typename Out> friend void debugView(const PersistentArray &a, Out &out) {
         for (int v = 0; v < a.versionCount(); ++v) { out.node(0, std::to_string(v), a.toVector(v)); }}
 
 protected:

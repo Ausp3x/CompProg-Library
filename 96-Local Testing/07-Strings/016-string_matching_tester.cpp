@@ -11,7 +11,7 @@
 ulng test_seed = 0;
 lng checks = 0, cases = 0;
 string context;
-template<class A, class B> void expect(const A &actual, const B &expected, const string &op) {
+template<typename A, typename B> void expect(const A &actual, const B &expected, const string &op) {
     ++checks;
     if (actual == expected) { return; }
     cerr << "FAIL seed=" << test_seed << " smallest known reproducer=" << context << " operation=" << op << " expected=";
@@ -23,16 +23,16 @@ template<class A, class B> void expect(const A &actual, const B &expected, const
     cerr << '\n';
     std::exit(1);}
 // Brute force: every start i in [0, n - m] compared symbol by symbol with std::equal.
-template<class P, class S> vector<int> brute(const P &p, const S &t) {
+template<typename P, typename S> vector<int> brute(const P &p, const S &t) {
     vector<int> res;
     for (int i = 0; i + int(p.size()) <= int(t.size()); ++i) {
         if (std::equal(p.begin(), p.end(), t.begin() + i)) { res.push_back(i); }}
     return res;}
-template<class C> int symbol(C c) {
+template<typename C> int symbol(C c) {
     if constexpr (std::is_same_v<C, char>) { return uint8_t(c); }
     else { return int(c); }}
 // Brute strong good suffix: smallest s with p[k - s] = p[k] for k in (j, m), k >= s, and p[j - s] != p[j] when j >= s.
-template<class P> vector<int> bruteGoodSuffix(const P &p) {
+template<typename P> vector<int> bruteGoodSuffix(const P &p) {
     int m = int(p.size());
     vector<int> res(m);
     for (int j = 0; j < m; ++j) {
@@ -42,7 +42,7 @@ template<class P> vector<int> bruteGoodSuffix(const P &p) {
             if (ok) { res[j] = s; break; }}}
     return res;}
 // Checks every coded algorithm (symbols in [0, sigma)) and the generic ones on one pair.
-template<class P, class S> void verify(const P &p, const S &t, int sigma, bool coded = true) {
+template<typename P, typename S> void verify(const P &p, const S &t, int sigma, bool coded = true) {
     ++cases;
     auto expected = brute(p, t);
     int m = int(p.size());

@@ -181,7 +181,7 @@ void roundNeighbours(int k, ulng r) {
     at("rounding threshold", f, k);
     checkKth(ulng(f), k, r, r); checkKth(ulng(f + 1), k, r, r + 1);}
 // Roots r in [2, cap + 1] and [rmax - cap, rmax] (every root in [2, rmax] when they meet).
-template <class F> void rootRange(ulng rmax, ulng cap, F f) {
+template <typename F> void rootRange(ulng rmax, ulng cap, F f) {
     for (ulng r = 2; r <= rmax; ++r) {
         if (r - 2 >= cap && rmax - r >= cap) { r = rmax - cap; }
         f(r);}}

@@ -59,7 +59,7 @@ struct RollbackDSU {
     friend ostream &operator<<(ostream &os, const RollbackDSU &a) {
         for (int u = 0; u < a.n; ++u) { os << (u ? " " : "") << a.findSet(u); }
         return os;}
-    template<class Out> friend void debugView(const RollbackDSU &a, Out &out) {
+    template<typename Out> friend void debugView(const RollbackDSU &a, Out &out) {
         vector<int> res(a.n);
         for (int u = 0; u < a.n; ++u) { res[u] = a.findSet(u); }
         out(res);}
@@ -107,7 +107,7 @@ struct RollbackDSUAggregate : RollbackDSU {
     // R: the number of live uniteSets records inside u's component
     int edgeCount(int u) const { return edg[findSet(u)]; }
 
-    template<class Out> friend void debugView(const RollbackDSUAggregate &a, Out &out) {
+    template<typename Out> friend void debugView(const RollbackDSUAggregate &a, Out &out) {
         vector<int> res(a.n), edg(a.n);
         vector<S> val;
         for (int u = 0; u < a.n; ++u) { res[u] = a.findSet(u); edg[u] = a.edg[res[u]]; val.push_back(a.val[res[u]]); }

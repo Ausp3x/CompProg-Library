@@ -19,10 +19,10 @@ template<typename M>
 auto hasher(const M &m) {
     if constexpr (requires { m.hash_function(); }) { return m.hash_function(); }
     else { return m.hash; }}
-template<template<typename, typename = CustomHash> class HC>
+template<template<typename, typename = CustomHash> typename HC>
 constexpr const char *mapName = std::is_same_v<HC<lng>, StdHashed<lng>> ? "unordered_map" : "HashMap";
 
-template<template<typename, typename = CustomHash> class HC>
+template<template<typename, typename = CustomHash> typename HC>
 void checkHashed(const vector<lng> &input, const vector<lng> &seen) {
     string saved = context; context += string(" map=") + mapName<HC>;
     HC<lng> h; map<lng, int> first;
@@ -92,7 +92,7 @@ struct LowBits {
     size_t operator()(lng x) const { return size_t(ulng(x) & ((ulng(1) << bits) - 1)); }
 };
 
-template<template<typename, typename = CustomHash> class HC>
+template<template<typename, typename = CustomHash> typename HC>
 void hashedTypes() {
     context = string("hashed encounter types and hashes, map=") + mapName<HC>;
     HC<string> names;
@@ -173,7 +173,7 @@ void customCases() {
 // Printing (05-testing.md, Coverage).
 void same(const string &what, const string &actual, const string &expected) {
     if (actual != expected) { cerr << "FAIL " << what << " expected=\n" << expected << "\nactual=\n" << actual << '\n'; std::exit(1); }}
-template<class E>
+template<typename E>
 void printEncounter(const string &what) {
     E e; same(what + " empty <<", printOf(e), ""); same(what + " empty hook", viewOf(e), "{}\n");
     e.add(7); same(what + " one <<", printOf(e), "7");

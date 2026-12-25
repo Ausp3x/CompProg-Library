@@ -38,7 +38,7 @@ namespace {
                 if (b && !a) { cut += e.rcap; }}
             if (best < 0 || cut < best) { best = cut; }}
         return best;}
-    template<class Cap>
+    template<typename Cap>
     MaxFlow<Cap> build(const Net &net) {
         MaxFlow<Cap> mf(net.n);
         for (int i = 0; i < int(net.es.size()); ++i) {
@@ -46,7 +46,7 @@ namespace {
             equal(i, mf.addEdge(e.u, e.v, Cap(e.cap), Cap(e.rcap)), "addEdge returns sequential id");}
         return mf;}
     // Simple s-t paths along flow directions, per-edge usage within |flow|, amounts summing to max(value, 0).
-    template<class Cap>
+    template<typename Cap>
     void decomposition(const MaxFlow<Cap> &mf, const Net &net, lll value) {
         lll total = 0; vector<lll> used(net.es.size());
         for (auto &[f, ids] : mf.pathDecomposition(net.s, net.t)) {
@@ -62,7 +62,7 @@ namespace {
             check(u == net.t, "decomposition path ends at t"); total += f;}
         equal(max(value, lll(0)), total, "decomposition amounts sum to flow value");}
     // Feasible conserving flow of the given value; when maximum, an equal-capacity residual cut certifies optimality.
-    template<class Cap>
+    template<typename Cap>
     void certify(const MaxFlow<Cap> &mf, const Net &net, lll value, bool maximum) {
         vector<lll> bal(net.n);
         auto all = mf.edges();
@@ -99,7 +99,7 @@ namespace {
             if (rng() % 7 == 0) { v = net.t; }
             net.es.push_back({u, v, rand(0, hi), bidirectional && rng() % 2 ? rand(0, hi) : 0});}
         return net;}
-    template<class Cap>
+    template<typename Cap>
     void engines(const Net &net, lll best) {
         lll cap = std::numeric_limits<Cap>::max(), supply = 0, want = min(best, cap);
         for (auto e : net.es) { supply += (e.u == net.s ? e.cap : 0) + (e.v == net.s ? e.rcap : 0); }
@@ -164,7 +164,7 @@ namespace {
         for (int i = 0; i < int(net.es.size()); ++i) { mf.changeEdge(i, lng(net.es[i].cap), lng(flows[i])); }
         certify(mf, net, value, false); decomposition(mf, net, value);}
     // One augmentPath call against a BFS over the residual network rebuilt from the edge flows: shortest length, exact bottleneck.
-    template<class Cap>
+    template<typename Cap>
     lll augmentStep(MaxFlow<Cap> &mf, const Net &net) {
         int m = int(net.es.size());
         vector<lll> before(m);
@@ -199,7 +199,7 @@ namespace {
         equal(low, f, "augmentPath bottleneck");
         return f;}
     // Repeated augmentPath, optionally after a limited flow, ends at the maximum flow, also above Cap max.
-    template<class Cap>
+    template<typename Cap>
     void augmentCase(const Net &net, lll best) {
         auto mf = build<Cap>(net);
         lll value = rng() % 2 ? lll(mf.flow(net.s, net.t, Cap(rand(0, min(best, lll(std::numeric_limits<Cap>::max())))))) : 0;
@@ -286,7 +286,7 @@ namespace {
                 if (value >= 0) { equal(value, v, "engines agree"); }
                 value = v;}}
         cout << "PASS medium certified networks n in [20, 200) rounds=" << rounds << '\n';}
-    template<class F>
+    template<typename F>
     void largeEngines(const Net &net, lll expected, F extra, bool ek = true) {
         for (int engine = 0; engine < 3 + ek; ++engine) {
             auto mf = build<lng>(net);

@@ -176,9 +176,13 @@ CCACHE_DISABLE=1 CP_TEST_CACHE=0 CP_TEST_COVERAGE=1 CP_TEST_PREFLIGHT=0 CXX=<cov
 llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of the 2 binaries> -instr-profile=<merged>   # header: 105 branches, 20 with an outcome never taken; Lite: 90 branches, 8 with an outcome never taken
 ```
 
-- Branch outcomes never taken: the failure paths of the assertions on lines 30, 32, 35, 41, 71, 72, 92, 128, 152, 171, 174, 180 and 181, and in the Lite form 15, 17, 20, 48, 66, 115, 172 and 181; and the branches that need a weight outside the domain, each behind or beside an assertion: lines 91 and 93 (`zeroOneBfs`), 117 and 175 (`egoGraphWeighted`), 129 (`dijkstra`) and 153 (`voronoiCells`).
+- Branch outcomes never taken: the failure paths of the assertions on lines 30, 32, 35, 41, 71, 72, 92, 128, 152, 171, 174, 180 and 181, and in the Lite form 15, 17, 20, 48, 66, 115, 173 and 182; and the branches that need a weight outside the domain, each behind or beside an assertion: lines 91 and 93 (`zeroOneBfs`), 117 and 175 (`egoGraphWeighted`), 129 (`dijkstra`) and 153 (`voronoiCells`).
 
 Counter A/B of `dijkstra` on 2026-11-15, the evidence for compiling the bounded bookkeeping out (`perf stat -e cycles:u,instructions:u -r 5`, `-O2 -DNDEBUG -falign-functions=64 -falign-loops=32`; 200,000 vertices, 10^6 random arcs, five sources, graph construction included): instructions 1.515 G before GR02, 1.549 G with the shared engine, 1.540 G with its bounded bookkeeping compiled out (adopted); cycles in three alternating rounds 4.78 / 4.62, 4.36 / 4.54, 4.20 / 4.25 G (master / adopted), within noise.
+
+Machine code (2026-12-25, header blob `b6e01fc6c7a8`, base blob `5221700879d2`): identical against ed5217f1f54a, 3 builds, 1521 functions identical, 0 printing functions differ, g++-15 15.3.0
+
+Machine code (2026-12-25, lite blob `667b7d1aae35`, base blob `aacd11830bc8`): identical against ed5217f1f54a, 3 builds, 1521 functions identical, 0 printing functions differ, g++-15 15.3.0
 
 ## Benchmarks
 

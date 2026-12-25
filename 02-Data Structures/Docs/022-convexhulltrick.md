@@ -550,6 +550,10 @@ Machine code (2026-12-24, header blob `a26590fe4174`, base blob `401880879e45`):
 
 Machine code (2026-12-24, lite blob `0b54edbb068e`, base blob `0b54edbb068e`): identical against f9696e62aaf2, 3 builds, 5730 functions identical, 0 printing functions differ, g++-15 15.3.0
 
+Machine code (2026-12-25, header blob `27024020eb2c`, base blob `a26590fe4174`): identical against ed5217f1f54a, 3 builds, 5730 functions identical, 0 printing functions differ, g++-15 15.3.0
+
+Machine code (2026-12-25, lite blob `d345bfaa50e1`, base blob `0b54edbb068e`): identical against ed5217f1f54a, 3 builds, 5730 functions identical, 0 printing functions differ, g++-15 15.3.0
+
 ## Sources
 
 The first two rows were fetched on 2026-10-28 by the completeness sweep ([00-sources.md](00-sources.md#fetched-2026-10-28-ds11-sweep)); the implementation was written from the contract. The hitonanode, ShahjalalShohag and ITMO, and maspypy rows were fetched on 2026-12-21 ([00-sources.md](00-sources.md#fetched-2026-12-21-ds11-sweep)), the CF blog 51684 and Harbingers row on 2026-11-22 ([00-sources.md](00-sources.md#fetched-2026-11-22-source-check)).

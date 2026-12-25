@@ -39,6 +39,8 @@ access labels: a clean struct with helpers, friend declarations, defaults `= {}`
 constructor, a destructor, an operator, a conversion, a protocol name, a hidden friend `debugView` or operator defined under it -> test_access;
 profile: intrinsics, `asm`, target pragma and both attribute spellings, /dev/urandom, getrandom, mmap, POSIX headers in a contest header, a mini and a
 Lite form; the same in a Core full header, comments and longer names allowed; a mini's includes; an aggregate including a Lite form -> test_profile;
+template keyword: `class` first, after a comma, on a later line, before a pack, for a template template parameter and inside one, in a header and
+a tester; `enum class`, a comment and a string literal pass -> test_keyword;
 Lite form: no header beside it, an include beside 01-template.hpp, a struct and a function without the suffix, operators allowed; Debug Lite
 (01-Core/02-debug_lite.hpp) with debug's macro, struct and function names and unistd.h for isatty, still held to the profile, its includes and
 its header beside it; a type two Lite forms of a folder share, alike or differing in a space, a token or its template head,
@@ -448,13 +450,13 @@ struct Box {
     int size() const { return N; }
     T get() const { return twice(v); }
     friend bool operator==(const Box &a, const Box &b) { return a.v == b.v; }
-    template<class Out> friend void debugView(const Box &x, Out &out) { out("v", x.v); }
+    template<typename Out> friend void debugView(const Box &x, Out &out) { out("v", x.v); }
 
 protected:
     template<typename U> friend struct Peer;
     friend int peek(const Box &b);
     static T twice(T x) { return x + x; }
-    template<class F> requires std::invocable<F, T> void each(F f, const vector<T> &a = {}) const { for (const T &x : a) { f(x); } }
+    template<typename F> requires std::invocable<F, T> void each(F f, const vector<T> &a = {}) const { for (const T &x : a) { f(x); } }
     static_assert(sizeof(T) > 0);
     void reset(vector<int> a = {}, int k = 0) { v = T(int(a.size()) + k); }
 };
@@ -518,10 +520,10 @@ class Headers(unittest.TestCase):
                                 ('    ~Box() {}', '`~Box` under'), ('    bool operator<(const Box &o) const { return v < o.v; }', '`operator` under'),
                                 ('    explicit operator bool() const { return true; }', '`operator` under'),
                                 ('    bool empty() const { return false; }', '`empty` under'),
-                                ('    template<class Out> friend void debugView(const Box &x, Out &out) { out(x.v); }', '`debugView` under'),
+                                ('    template<typename Out> friend void debugView(const Box &x, Out &out) { out(x.v); }', '`debugView` under'),
                                 ('    friend bool operator!=(const Box &a, const Box &b) { return !(a == b); }', '`operator` under')):
             self.one(rel, ACCESS.replace(tail, member + '\n' + tail), message)
-        for member in ('    friend bool operator<(const Box &a, const Box &b);', '    template<class Out> friend void debugView(const Box &, Out &);',
+        for member in ('    friend bool operator<(const Box &a, const Box &b);', '    template<typename Out> friend void debugView(const Box &, Out &);',
                        '    using Box::twice;', '    [[gnu::always_inline]] static int lane(int x) { return x; }'):
             self.assertEqual(self.check(rel, ACCESS.replace(tail, member + '\n' + tail)), (0, []), member)
 
@@ -553,6 +555,22 @@ class Headers(unittest.TestCase):
             self.assertEqual(self.check(f'02-Data Structures/{name}', aggregate), (0, []))
             self.one(f'02-Data Structures/{name}', aggregate + '#include "001-dsu_lite.hpp"\n', 'includes the Lite form `001-dsu_lite.hpp`')
 
+    def test_keyword(self):
+        text = ('#pragma once\n#include "../01-Core/01-template.hpp"\n// a comment: template<class T>, class U\nenum class Kind { A, B };\n'
+                'inline const char *NAME = "template<class T>";\ntemplate<typename T, typename ...U> T first(T x, U ...) { return x; }\n'
+                'template<template<typename> typename W, typename T> T held(const W<T> &w) { return w.v; }\n'
+                '#define MAKE(n) template<typename V> V n(V x);\n#define SAID "template<class T>"\ntemplate<typename T>\nclass Bar;\n'
+                'template<typename T> class Baz { T x; };\n')
+        for rel in ('02-Data Structures/001-x.hpp', '96-Local Testing/02-Data Structures/001-x_tester.cpp'):
+            self.assertEqual(self.check(rel, text), (0, []), rel)
+            for old, new, line in (('<typename T, typename ...U>', '<class T, typename ...U>', 6), ('typename ...U', 'class ...U', 6),
+                                   ('<typename T, typename ...U>', '<typename T,\n    class ...U>', 7), ('> typename W', '> class W', 7),
+                                   ('<typename> typename W', '<class> typename W', 7), ('typename W, typename T', 'typename W, class T', 7),
+                                   ('<typename T, typename ...U>', '<typename T, // note\n    class ...U>', 7), ('<typename T, typename ...U>', '</* c */ class T, typename ...U>', 6),
+                                   ('<typename V>', '<class V>', 8), ('<typename> typename W', '<typename X> requires (sizeof(X) > 1) class W', 7)):
+                self.assertEqual(text.count(old), 1, old)
+                self.one(rel, text.replace(old, new), f'{Path(rel).name}:{line}: `class` declares a template parameter; write `typename`')
+
     def test_lite(self):
         rel, beside = '04-Graphs/005-shortest_path_lite.hpp', {'04-Graphs__005-shortest_path.hpp': '#pragma once\n'}
         text = ('#pragma once\n#include "../01-Core/01-template.hpp"\nstruct EdgeLite { int to; lng w; };\n'
@@ -573,13 +591,13 @@ class Headers(unittest.TestCase):
         self.assertEqual(self.check('03-Geometry/004-convexhull_lite.hpp', hull, **geo, **{'03-Geometry__003-polygon_lite.hpp': area}), (0, []),
                          'a shared type, byte for byte alike')
         for changed in (point.replace('T x, y;', 'T x, y; ') , point.replace('{x - o.x, y - o.y}', '{o.x - x, o.y - y}'),
-                        point.replace('template<typename T>', 'template<class T>')):
+                        point.replace('template<typename T>', 'template<typename T >')):
             self.one('03-Geometry/004-convexhull_lite.hpp', hull, '`PointLite` differs from its copy in 003-polygon_lite.hpp',
                      **geo, **{'03-Geometry__003-polygon_lite.hpp': area.replace(point, changed)})
         self.assertEqual(self.check('03-Geometry/004-convexhull_lite.hpp', hull, **geo, **{'02-Data Structures__001-dsu_lite.hpp': area.replace(
             point, point.replace('T x, y;', 'T x, y, z;'))}), (0, []), 'another folder is no copy')
         debug = ('#pragma once\n#include "01-template.hpp"\n#ifdef LOCAL\n#include <unistd.h>\n#define debug(...) Debug::print(#__VA_ARGS__, __VA_ARGS__)\n'
-                 'struct Debug {\n    template<class... T> static void print(const char *names, const T &...x) { (std::cerr << ... << x) << names; }\n};\n'
+                 'struct Debug {\n    template<typename... T> static void print(const char *names, const T &...x) { (std::cerr << ... << x) << names; }\n};\n'
                  'inline bool colour() { return isatty(2); }\n#else\n#define debug(...)\n#endif\n')
         beside = {'01-Core__02-debug.hpp': '#pragma once\n'}
         self.assertEqual(self.check('01-Core/02-debug_lite.hpp', debug, **beside), (0, []), "Debug Lite keeps debug's names and isatty")
@@ -632,7 +650,7 @@ class Headers(unittest.TestCase):
                                                                        'template<typename M>\nstruct Tree : Base {')}
         self.assertEqual(self.check(rel, lite.replace('    int n;\n', '    int n, extra;\n'), **inherited), (0, []), "a base's field")
         included = {'02-Data Structures__005-tree.hpp': full.replace('#include "../01-Core/01-template.hpp"\n', '#include "006-inner.hpp"\n')
-                    .replace('template<typename M>', 'template<typename M, class B = Inner>').replace('    int n;\n', '    int n;\n    B in;\n'),
+                    .replace('template<typename M>', 'template<typename M, typename B = Inner>').replace('    int n;\n', '    int n;\n    B in;\n'),
                     '02-Data Structures__006-inner.hpp': '#pragma once\nstruct Inner {\n    int x;\n};\n'}
         self.assertEqual(self.check(rel, renamed, **included), (0, []), "a struct of the include closure held through a template default")
         tail = '};\n'

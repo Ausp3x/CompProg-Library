@@ -47,7 +47,7 @@ struct OrderedMultiSetOfflineLite {
     // R: res = the greatest element <= x; N: false when there is none, res unchanged
     bool prev(const T &x, T &res) const { return pick(upperRank(x) - 1, res); }
 
-    template<class Out> friend void debugView(const OrderedMultiSetOfflineLite &a, Out &out) {
+    template<typename Out> friend void debugView(const OrderedMultiSetOfflineLite &a, Out &out) {
         vector<T> res;
         for (int k = 0; k < a.n; ++k) { res.push_back(a.findByOrder(k)); }
         out(res);}

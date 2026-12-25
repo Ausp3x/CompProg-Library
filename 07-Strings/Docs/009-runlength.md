@@ -128,6 +128,8 @@ The stress ASan-UBSan time comes mostly from the 7-operation exhaustive encoder 
 
 2026-11-14 `/finish ST19`: full on g++ and g++-14, stress, extraction and integration passed (counts not recorded).
 
+Machine code (2026-12-25, header blob `6c487acab9ff`, base blob `20d119f2b3d2`): identical against ed5217f1f54a, 3 builds, 1755 functions identical, 0 printing functions differ, g++-15 15.3.0
+
 ## Benchmarks
 
 No benchmark: a direct linear scan with no specialization, dispatch threshold or speed claim. Large unary and alternating cases exercise both extreme output sizes.

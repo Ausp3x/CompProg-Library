@@ -3,7 +3,7 @@
 
 // T: NA; M: O(1)
 // N: found = false when the budget ran out: entry = start, tail = length = 0
-template<class T>
+template<typename T>
 struct CycleResult {
     bool found;
     T entry;
@@ -12,14 +12,14 @@ struct CycleResult {
 
     friend ostream &operator<<(ostream &os, const CycleResult &r) {
         return os << r.found << ' ' << r.entry << ' ' << r.tail << ' ' << r.length << ' ' << r.evaluations;}
-    template<class Out> friend void debugView(const CycleResult &r, Out &out) {
+    template<typename Out> friend void debugView(const CycleResult &r, Out &out) {
         out("found", r.found); out("entry", r.entry); out("tail", r.tail); out("length", r.length);
         out("evaluations", r.evaluations);}
 };
 
 // T: O(min(mu + lambda, budget + 1)); M: O(1)
 // D: equal an equivalence kept by next, mu = tail, lambda = length; R: entry = the first state on the cycle from start
-template<class T, class F, class Equal = std::equal_to<T>>
+template<typename T, typename F, typename Equal = std::equal_to<T>>
 CycleResult<T> floydCycle(T start, F &&next, ulng budget, Equal equal = {}) {
     T slow = start, fast = start;
     ulng used = 0, tail = 0, length = 1;
@@ -41,7 +41,7 @@ CycleResult<T> floydCycle(T start, F &&next, ulng budget, Equal equal = {}) {
 
 // T: as floydCycle; M: O(1)
 // D: equal an equivalence kept by next; R: entry = the first state on the cycle from start
-template<class T, class F, class Equal = std::equal_to<T>>
+template<typename T, typename F, typename Equal = std::equal_to<T>>
 CycleResult<T> brentCycle(T start, F &&next, ulng budget, Equal equal = {}) {
     T slow = start, fast = start;
     ulng used = 0, power = 1, length = 1, tail = 0;
@@ -65,7 +65,7 @@ CycleResult<T> brentCycle(T start, F &&next, ulng budget, Equal equal = {}) {
 
 // T: O(min(k, mu + lambda)); M: O(1)
 // D: equal an equivalence kept by next, mu = tail, lambda = length; R: next^k(start) up to equal
-template<class T, class F, class Equal = std::equal_to<T>>
+template<typename T, typename F, typename Equal = std::equal_to<T>>
 T orbitTerm(T start, F &&next, ulng k, Equal equal = {}) {
     auto res = brentCycle(start, next, k, std::move(equal));
     if (res.found) { k = res.tail + (k - res.tail) % res.length; }

@@ -55,7 +55,7 @@ struct LiChaoTreeLite {
         return res;}
     T queryParabola(T a, lng x) const { T y = query(x); return y == NONE ? NONE : T(W(y) + W(a) * T(x) * T(x)); }
 
-    template<class Out> friend void debugView(const LiChaoTreeLite &a, Out &out) {
+    template<typename Out> friend void debugView(const LiChaoTreeLite &a, Out &out) {
         vector<string> fs;
         for (auto [m, b] : a.fs) { std::ostringstream s; s << m << ' ' << b; fs.push_back(s.str()); }
         out("functions", fs);
@@ -145,7 +145,7 @@ struct PerLiChaoTreeLite {
         return res;}
     T queryParabola(int ver, T a, lng x) const { T y = query(ver, x); return y == NONE ? NONE : T(W(y) + W(a) * T(x) * T(x)); }
 
-    template<class Out> friend void debugView(const PerLiChaoTreeLite &a, Out &out) {
+    template<typename Out> friend void debugView(const PerLiChaoTreeLite &a, Out &out) {
         vector<string> fs;
         for (auto [m, b] : a.fs) { std::ostringstream s; s << m << ' ' << b; fs.push_back(s.str()); }
         out("functions", fs);
@@ -243,7 +243,7 @@ struct LiChaoTreeCompressedLite {
         auto [y, id] = query(x);
         return {id < 0 ? y : T(W(y) + W(a) * T(x) * T(x)), id};}
 
-    template<class Out> friend void debugView(const LiChaoTreeCompressedLite &a, Out &out) {
+    template<typename Out> friend void debugView(const LiChaoTreeCompressedLite &a, Out &out) {
         vector<string> fs;
         for (auto [m, b] : a.fs) { std::ostringstream s; s << m << ' ' << b; fs.push_back(s.str()); }
         out("points", vector<lng>(a.xs.begin(), a.xs.begin() + a.n));

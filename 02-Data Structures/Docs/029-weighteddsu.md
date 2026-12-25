@@ -371,6 +371,8 @@ llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of 
 
 Listed as never run or never taken: the failure paths of the assertions at lines 20, 33, 37, 87, 96, 98, 131, 138, 145 and 164, which the checked build's `--invalid` probes reach in processes the coverage run does not count.
 
+Machine code (2026-12-25, header blob `90071f1ffe96`, base blob `4b302a525984`): identical against ed5217f1f54a, 3 builds, 900 functions identical, 0 printing functions differ, g++-15 15.3.0
+
 ## Sources
 
 Fetched 2026-10-23 by the completeness sweep ([00-sources.md](00-sources.md#fetched-2026-10-23-ds25ds32ds52-sweep)); the implementation was written from the contract. The Library Checker statements `unionfind_with_potential` and `unionfind_with_potential_non_commutative_group` were not read (the pages render client-side).

@@ -39,7 +39,7 @@ pair<lll, lll> bruteBest(const vector<lng> &a, const vector<lng> &b, const std::
         if (!ok(std::popcount(uint(mask)), y)) { continue; }
         if (!best.second || compareRatio(x, y, best.first, best.second) > 0) { best = {x, y}; }}
     return best;}
-template<class R>
+template<typename R>
 void checkSelection(const R &got, const vector<lng> &a, const vector<lng> &b, pair<lll, lll> best, int k, lll need) {
     if (!best.second) {
         check(got.den == 0 && got.num == 0 && got.items.empty(), "infeasible sentinel den=0");
@@ -69,7 +69,7 @@ void selectCase(const vector<lng> &a, const vector<lng> &b, int k, int seeds = 2
                 vector<int> c(a.begin(), a.end()), d(b.begin(), b.end());
                 checkSelection(zeroOneFractionalSelectLite(c, d, k, seed), a, b, best, k, 0);}}}}
 // Optimality certificate: at t = num / den the k largest keys a - t * b sum to exactly zero; a second seed must reach the same ratio.
-template<class F>
+template<typename F>
 void certified(const vector<lng> &a, const vector<lng> &b, int k, F select) {
     int n = int(a.size());
     auto got = select(test_seed + ulng(cases)), other = select(~(test_seed + ulng(cases)));
@@ -307,7 +307,7 @@ void largeCases(const string &mode) {
 // Printing (05-testing.md, Coverage).
 void same(const string &what, const string &actual, const string &expected) {
     if (actual != expected) { cerr << "FAIL " << what << " expected=\n" << expected << "\nactual=\n" << actual << '\n'; std::exit(1); }}
-template<class S>
+template<typename S>
 void printView(const string &what) {
     const S none{}, some{-3, 7, {0, 2, 5}};
     same(what + " empty hook", viewOf(none), "num: 0\nden: 0\nitems: {}\n");

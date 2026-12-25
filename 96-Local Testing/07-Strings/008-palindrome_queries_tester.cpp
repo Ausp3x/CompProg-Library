@@ -8,17 +8,17 @@ ostream &operator<<(ostream &out, const vector<int> &v) {
     for (int x : v) { out << x << ' '; }
     return out;}
 ostream &operator<<(ostream &out, const pair<vector<int>, vector<int>> &p) { return out << "starting=" << p.first << "ending=" << p.second; }
-template<class T> void expectEqual(const T &actual, const T &expected, const string &op) {
+template<typename T> void expectEqual(const T &actual, const T &expected, const string &op) {
     ++checks;
     if (actual == expected) { return; }
     cerr << "FAIL seed=" << test_seed << " smallest known reproducer=" << context << " operation=" << op
          << " expected=" << expected << " actual=" << actual << '\n';
     std::exit(1);}
-template<class S> bool direct(const S &s, int l, int r) {
+template<typename S> bool direct(const S &s, int l, int r) {
     while (l < r) {
         if (s[l++] != s[--r]) { return false; }}
     return true;}
-template<class S> void verifyExact(const S &s) {
+template<typename S> void verifyExact(const S &s) {
     ++cases;
     int n = int(s.size());
     Manacher m(s);
@@ -38,7 +38,7 @@ template<class S> void verifyExact(const S &s) {
     expectEqual(direct(s, got.first, got.second), true, "longest witness");
     expectEqual(countPalindromes(m), count, "palindromic substring count");
     expectEqual(countPalindromesByEndpoint(m), pair{starting, ending}, "palindromes by start and last index");}
-template<int KIND, class S> void verifyHash(const S &s, ulng seed) {
+template<int KIND, typename S> void verifyHash(const S &s, ulng seed) {
     StringHash<KIND> h(s, StringHash<KIND>::randomBase(seed));
     int n = int(s.size());
     for (int l = 0; l <= n; ++l) {
@@ -46,7 +46,7 @@ template<int KIND, class S> void verifyHash(const S &s, ulng seed) {
             bool maybe = maybePalindrome(h, l, r), exact = direct(s, l, r);
             if (KIND == 1 && maybe && !exact) { ++word_false_positives; continue; }  // StringHash64 is Monte Carlo: a false positive is its contract
             expectEqual(maybe, exact, "hash KIND=" + std::to_string(KIND) + " sampled oracle [" + std::to_string(l) + ',' + std::to_string(r) + ')');}}}
-template<class S> void verifyHashes(const S &s, ulng seed) {
+template<typename S> void verifyHashes(const S &s, ulng seed) {
     verifyHash<0>(s, seed);
     verifyHash<1>(s, seed + 1);
     verifyHash<2>(s, seed + 2);}

@@ -9,15 +9,15 @@
 namespace wildcard_detail {
     // BUDGET = comparisons per start before the NTT; SPREAD = block length per pattern symbol; LIMIT = the longest NTT
     constexpr int BUDGET = 16, SPREAD = 8, LIMIT = 1 << 23;
-    template<class C> ulng key(C c) {
+    template<typename C> ulng key(C c) {
         if constexpr (std::is_same_v<C, char>) { return uint8_t(c); }
         else { return ulng(c); }}
     // R: whether text symbol c and pattern symbol p fit
-    template<class C, class P, class W> bool pairs(C c, P p, W wildcard) {
+    template<typename C, typename P, typename W> bool pairs(C c, P p, W wildcard) {
         ulng x = key(c), y = key(p), w = key(wildcard);
         return x == y || x == w || y == w;}
     // R: {codes of text, codes of pattern, S}, a pattern symbol its rank in [0, S), another one S, the wildcard -1
-    template<class S, class P, class C>
+    template<typename S, typename P, typename C>
     tuple<vector<lng>, vector<lng>, int> ranks(const S &text, const P &pattern, C wildcard) {
         assert(text.size() < INT_MAX && pattern.size() <= LIMIT / 2);
         vector<ulng> sorted;
@@ -35,7 +35,7 @@ namespace wildcard_detail {
         for (auto c : pattern) { pc.push_back(code(c)); }
         return {std::move(tc), std::move(pc), int(sorted.size())};}
     // R: the first start not tried, about rate comparisons each; E: hit(i) by matching start, until it is true
-    template<class F, class H> int scan(int from, int end, int m, lng rate, F same, H hit) {
+    template<typename F, typename H> int scan(int from, int end, int m, lng rate, F same, H hit) {
         lng budget = rate * m;
         int i = from;
         for (; i <= end - m; ++i) {
@@ -61,7 +61,7 @@ namespace wildcard_detail {
                 rows.push_back(std::move(y));}
             sum.resize(len); buf.resize(len);}
         int stride() const { return len - m + 1; }
-        template<class G> void block(int l, int n, G value) {
+        template<typename G> void block(int l, int n, G value) {
             int cnt = min(len, n - l);
             fill(sum.begin(), sum.end(), mint(0));
             for (int r = 0; r < int(rows.size()); ++r) {
@@ -71,7 +71,7 @@ namespace wildcard_detail {
                 for (int i = 0; i < len; ++i) { sum[i] += rows[r][i] * buf[i]; }}
             intt(sum);}
         // E: hit(i) for each start i >= from with sum zero, ascending, until it is true
-        template<class G, class H> void scan(int from, int n, G value, H hit) {
+        template<typename G, typename H> void scan(int from, int n, G value, H hit) {
             for (lng at = from; at + m <= n; at += stride()) {
                 int l = int(at);
                 block(l, n, value);
@@ -128,7 +128,7 @@ namespace wildcard_detail {
 
 // T: O(n * log(m + 1)); M: O(n + m)
 // D: n < INT_MAX, m <= 2^22; R: the i, ascending, where pattern fits text[i, i + m), each wrong with chance <= 2^(-27)
-template<class S, class P>
+template<typename S, typename P>
 vector<int> wildcardMatch(const S &text, const P &pattern, typename S::value_type wildcard, ulng seed = CustomHash::rnd) {
     int n = int(text.size()), m = int(pattern.size());
     assert(text.size() < INT_MAX && pattern.size() <= wildcard_detail::LIMIT / 2);
@@ -153,7 +153,7 @@ vector<int> wildcardMatch(const S &text, const P &pattern, typename S::value_typ
 
 // T: O(n * log(m + 1) * log(S + 1)); M: O(n + m * log(S + 1))
 // D: as wildcardMatch, S = the number of distinct symbols of pattern; R: as wildcardMatch, never a wrong i
-template<class S, class P>
+template<typename S, typename P>
 vector<int> wildcardMatchDeterministic(const S &text, const P &pattern, typename S::value_type wildcard) {
     int n = int(text.size()), m = int(pattern.size());
     assert(text.size() < INT_MAX && pattern.size() <= wildcard_detail::LIMIT / 2);
@@ -234,6 +234,6 @@ struct GlobAutomaton {
         for (const auto *x : {&a.loops, &a.state}) {
             for (int w = 0; w < a.masks.words; ++w) { os << (w ? ' ' : '\n') << (*x)[w]; }}
         return os;}
-    template<class Out> friend void debugView(const GlobAutomaton &a, Out &out) {
+    template<typename Out> friend void debugView(const GlobAutomaton &a, Out &out) {
         out("masks", a.masks); out("loops", a.loops); out("state", a.state);}
 };

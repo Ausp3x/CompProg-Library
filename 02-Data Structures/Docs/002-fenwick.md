@@ -308,6 +308,8 @@ The move of 2026-12-24 (SUP51), the stage `002-fenwick moved`; the line numbers 
 
 Machine code (2026-12-24, header blob `713a716e1a9b`, base blob `57fddd83c01b`): identical against 2b2b72bd86e9, 3 builds, 569 functions identical, 0 printing functions differ, g++-15 15.3.0
 
+Machine code (2026-12-25, header blob `b29f95782319`, base blob `713a716e1a9b`): identical against ed5217f1f54a, 3 builds, 569 functions identical, 0 printing functions differ, g++-15 15.3.0
+
 ## Sources
 
 References inspected on 2026-09-27.

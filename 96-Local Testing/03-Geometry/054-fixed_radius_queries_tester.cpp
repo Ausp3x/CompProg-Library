@@ -151,17 +151,17 @@ void invalid(const string &name) {
     std::exit(2);}
 // A recorder like ViewRecorder that writes a Lite point (no stream <<) as its coordinates, as a header point prints.
 struct LiteRecorder : ViewRecorder {
-    template<class T> static void put(std::ostream &os, const T &v) {
+    template<typename T> static void put(std::ostream &os, const T &v) {
         if constexpr (requires { v.begin(); }) {
             os << '{'; int i = 0;
             for (const auto &x : v) { os << (i++ ? ", " : ""); put(os, x); }
             os << '}';}
         else if constexpr (requires { v.x; v.y; } && !requires { os << v; }) { os << v.x << ' ' << v.y; }
         else { show(os, v); }}
-    template<class T> void operator()(const char *name, const T &v) { text << name << ": "; put(text, v); text << '\n'; }
+    template<typename T> void operator()(const char *name, const T &v) { text << name << ": "; put(text, v); text << '\n'; }
 };
-template<class T> string viewLite(const T &x) { LiteRecorder r; debugView(x, r); return r.text.str(); }
-template<class T> vector<PLite<T>> lite(const vector<point> &p) {
+template<typename T> string viewLite(const T &x) { LiteRecorder r; debugView(x, r); return r.text.str(); }
+template<typename T> vector<PLite<T>> lite(const vector<point> &p) {
     vector<PLite<T>> res;
     for (auto q : p) { res.push_back({T(q.x), T(q.y)}); }
     return res;}

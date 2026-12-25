@@ -64,15 +64,15 @@ The dispatcher uses `boyerMoore` when pattern and text both have `char` symbols 
 
 `Guard` marks a statement that carries the tag `// guard`, with what it protects.
 
-- `template<class P, class S, class F, class G> void run(const P &p, const S &t, F &f, G scan)`:
+- `template<typename P, typename S, typename F, typename G> void run(const P &p, const S &t, F &f, G scan)`:
   - Guard, `for (lng i = 0; i <= n && f(int(i)); ++i) {}`: with assertions off, a text of exactly `INT_MAX` symbols would keep an `int` counter at or below `n` forever.
-- `template<class P> vector<int> last(const P &p, int sigma, int len)`:
+- `template<typename P> vector<int> last(const P &p, int sigma, int len)`:
   - Guard, `if (int c = code(p[i]); 0 <= c && c < sigma) { res[c] = i; }}`: with assertions off, a pattern symbol outside `[0, S)` would be written outside the table.
-- `template<class S, class F> void twoWayLite(const S &p, const S &t, F f)`:
+- `template<typename S, typename F> void twoWayLite(const S &p, const S &t, F f)`:
   - Guard, `lng j = 0;`: as in `run`, for the empty pattern and a text of `INT_MAX` symbols.
-- `template<class P, class S, class F> void horspool(const P &p, const S &t, int sigma, F f)`:
+- `template<typename P, typename S, typename F> void horspool(const P &p, const S &t, int sigma, F f)`:
   - Guard, `for (lng i = 0; i <= n - m; i += lng(1) + skip[code(t[i + m - 1])]) {`: with assertions off, a text symbol outside `[0, S)` reads outside `skip`; an unsigned skip added to 1 in 64 bits still moves the window forward, so the search ends. An `int` shift read there could be 0 or negative.
-- `template<class P, class S, class F> void sunday(const P &p, const S &t, int sigma, F f)`:
+- `template<typename P, typename S, typename F> void sunday(const P &p, const S &t, int sigma, F f)`:
   - Guard, `for (lng i = 0; i <= n - m; i += lng(1) + skip[code(t[i + m])]) {`: as in `horspool`.
 
 ### Scope
@@ -164,6 +164,10 @@ python3 '96-Local Testing/03-consistency.py' --braces '07-Strings/016-string_mat
 - The quick 07-Strings run passed all 20 suites.
 - `02-integration.py` passed 135 standalone and aggregate headers, the scalar and available AVX2 multiple-translation-unit builds and the workspace.
 - `03-consistency.py`: no errors; `--braces`: no closing-brace, comment-cap or free-function violations.
+
+Machine code (2026-12-25, header blob `35c27bfe68c4`, base blob `a6f1e95738ea`): identical against ed5217f1f54a, 3 builds, 812 functions identical, 0 printing functions differ, g++-15 15.3.0
+
+Machine code (2026-12-25, lite blob `e2461ceabeec`, base blob `8bc647e34221`): identical against ed5217f1f54a, 3 builds, 812 functions identical, 0 printing functions differ, g++-15 15.3.0
 
 ## Benchmarks
 

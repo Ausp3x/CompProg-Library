@@ -123,7 +123,7 @@ struct PersistentSegmentTree {
         vector<S> v = a.toVector(a.versionCount() - 1);
         for (lng i = 0; i < a.n; ++i) { os << (i ? " " : "") << v[i]; }
         return os;}
-    template<class Out> friend void debugView(const PersistentSegmentTree &a, Out &out) {
+    template<typename Out> friend void debugView(const PersistentSegmentTree &a, Out &out) {
         for (int v = 0; v < a.versionCount(); ++v) { out.node(0, std::to_string(v), a.toVector(v)); }}
 
 protected:
@@ -246,7 +246,7 @@ struct PersistentDualSegmentTree {
         vector<F> v = a.toVector(a.versionCount() - 1);
         for (lng i = 0; i < a.n; ++i) { os << (i ? " " : "") << v[i]; }
         return os;}
-    template<class Out> friend void debugView(const PersistentDualSegmentTree &a, Out &out) {
+    template<typename Out> friend void debugView(const PersistentDualSegmentTree &a, Out &out) {
         for (int v = 0; v < a.versionCount(); ++v) { out.node(0, std::to_string(v), a.toVector(v)); }}
 
 protected:
@@ -323,7 +323,7 @@ struct PersistentValueTree {
     friend ostream &operator<<(ostream &os, const PersistentValueTree &a) {
         for (int i = 0; i < a.n; ++i) { os << (i ? " " : "") << a.rangeKth(i, i + 1, 0); }
         return os;}
-    template<class Out> friend void debugView(const PersistentValueTree &a, Out &out) {
+    template<typename Out> friend void debugView(const PersistentValueTree &a, Out &out) {
         vector<T> res;
         vector<W> w;
         for (int i = 0; i < a.n; ++i) { res.push_back(a.rangeKth(i, i + 1, 0)); }
@@ -373,7 +373,7 @@ struct PersistentDistinctCount {
 
     // T: O(n * log(n)); M: O(1)
     friend ostream &operator<<(ostream &os, const PersistentDistinctCount &a) { return os << a.tree; }
-    template<class Out> friend void debugView(const PersistentDistinctCount &a, Out &out) { debugView(a.tree, out); }
+    template<typename Out> friend void debugView(const PersistentDistinctCount &a, Out &out) { debugView(a.tree, out); }
 
 protected:
     static vector<int> previous(const vector<T> &a) {

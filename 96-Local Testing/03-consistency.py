@@ -4,8 +4,8 @@
   03-consistency.py                    every check; prints JSON: errors, skill_reattach warnings, then counts (exit 1 on an error);
                                        a manifest nothing can read stops it: errors and `stopped` alone
   03-consistency.py --lists            the same with the reported lists in full (mini_first_pending, name_collisions, ...)
-  03-consistency.py --braces FILE...   the per-file rules on any files: braces, comment cap, preprocessor, free functions, access
-                                       labels and profile; on a .py file of 08-Python or 09-Contest Testing the Python 3.10 parse
+  03-consistency.py --braces FILE...   the per-file rules on any files: braces, comment cap, preprocessor, template keyword, free functions,
+                                       access labels and profile; on a .py file of 08-Python or 09-Contest Testing the Python 3.10 parse
                                        alone (--comments: also the comment shapes of converted headers)
   03-consistency.py --layout FILE...   the order, spacing and group labels of converted headers alone, on any headers,
                                        with the one order of methods in the structs of each folder
@@ -660,6 +660,21 @@ def preprocessor_violations(path):
     return out
 
 
+CLASS_PENDING = ('01-Core/07-modint.hpp',)  # declares template parameters with `class` until SUP36 converts it (user decision 2026-12-24)
+
+def keyword_violations(path):
+    """03-cpp.md (Style; user decision 2026-12-24): a template parameter is declared with `typename`, never `class`, a template template
+    parameter included, in a macro too. Comments and literals are not code; `template<...> class X` declares a class."""
+    raw = path.read_text()
+    if not re.search(r'\bclass\b', raw):  # most files: spares the blanking below
+        return []
+    rel = str(path.relative_to(ROOT)) if path.is_relative_to(ROOT) else str(path)
+    text = re.sub(r'"(\\.|[^"\\\n])*"', '""', strip_cpp(raw, directives=True)).replace('\\\n', ' \n')  # a directive keeps its literals
+    return [f'Template keyword: {rel}:{i}: `class` declares a template parameter; write `typename` (03-cpp.md, Style)'
+            for i in dict.fromkeys(text.count('\n', 0, m.end()) + 1 for m in
+                                   re.finditer(r'(?:[<,]|[>)](?=\s*class\s*(?:\.\.\.)?\s*\w*\s*[,>=]))\s*class\b', text))]
+
+
 PROTOCOL = {'begin', 'end', 'rbegin', 'rend', 'size', 'empty', 'data', 'swap', 'get', 'hash', 'debugView'}  # 03-cpp.md, API Contracts, Access; Printing
 
 
@@ -1288,9 +1303,9 @@ if len(sys.argv) > 1 and sys.argv[1] in ('--braces', '--comments'):  # --comment
         rel = str(f.relative_to(ROOT) if f.is_relative_to(ROOT) else f)
         shapes = comment_rule_violations if sys.argv[1] == '--comments' or rel in CONVERTED else comment_violations
         found += python_violations(f) + (shapes(f) if shapes is comment_rule_violations else []) if f.suffix == '.py' else (
-            brace_violations(f) + preprocessor_violations(f) + (free_function_violations(f) if type_header(f) else [])
+            brace_violations(f) + preprocessor_violations(f) + (keyword_violations(f) if rel not in CLASS_PENDING else []) + (free_function_violations(f) if type_header(f) else [])
             + shapes(f) + header_violations(f) + (grouped_violations(f, rel) if rel in CONVERTED and rel not in LAYOUT_PENDING else []))
-    print('\n'.join(found) if found else 'no closing-brace, comment-cap, preprocessor, integer-spelling, free-function, access-label, profile, '
+    print('\n'.join(found) if found else 'no closing-brace, comment-cap, preprocessor, integer-spelling, template-keyword, free-function, access-label, profile, '
                                        'layout or Python-version violations')
     raise SystemExit(bool(found))
 
@@ -1333,6 +1348,11 @@ for target in CONVERTED:  # whatever its status: a converted header keeps the co
 errors.extend(method_order_violations({t: ROOT / t for t in CONVERTED if t not in LAYOUT_PENDING and (ROOT / t).is_file()}))
 for target in LAYOUT_PENDING:
     require(target in CONVERTED and not UNGROUPED.fullmatch(target) and (ROOT / target).is_file(), f'LAYOUT_PENDING lists {target}, which is no converted header with groups of functions; remove it')
+for target in listed('0[1-7]-*/*.hpp', '96-Local Testing/*.hpp', '96-Local Testing/*.cpp'):  # git's `*` crosses folders
+    if '97-Legacy' not in Path(target).parts and (ROOT / target).is_file() and target not in CLASS_PENDING:
+        errors.extend(keyword_violations(ROOT / target))
+for target in CLASS_PENDING:
+    require((ROOT / target).is_file() and bool(keyword_violations(ROOT / target)), f'CLASS_PENDING lists {target}, which declares no template parameter with `class`; remove it')
 # Closing-brace rule for headers whose inventory row and owning package are both verified, and their C++ testers.
 owner = {t: p['id'] for p in package_map['packages'] for t in p['targets']}
 package_status = {p['id']: p['status'] for p in package_map['packages']}

@@ -3,14 +3,14 @@
 string mode, context;
 ulng seed = 20260928, checks = 0;
 std::mt19937_64 rng;
-template<class T> string show(const T &x) { std::ostringstream out; out << +x; return out.str(); }
+template<typename T> string show(const T &x) { std::ostringstream out; out << +x; return out.str(); }
 string show(const string &s);
-template<class T> string show(const vector<T> &a) {
+template<typename T> string show(const vector<T> &a) {
     string out = "[";
     for (int i = 0; i < int(a.size()); ++i) { out += (i ? "," : "") + show(a[i]); }
     return out + "]";}
 string show(const string &s) { return show(vector<unsigned char>(s.begin(), s.end())); }
-template<class T, class U> void check(const T &actual, const U &expected, string_view operation) {
+template<typename T, typename U> void check(const T &actual, const U &expected, string_view operation) {
     ++checks;
     if (actual != expected) {
         cerr << "FAIL seed=" << seed << " mode=" << mode << " operation=" << operation

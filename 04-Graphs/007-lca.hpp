@@ -14,7 +14,7 @@ namespace lca_detail {
         // weight = the sum of w from its root
         vector<lll> weight;
 
-        template<class G = Graph>
+        template<typename G = Graph>
         explicit Forest(const G &g, int r) : n(g.n), root(r), parent(n, -1), parent_edge(n, -1),
             component(n, -1), dep(n), t_in(n), t_out(n), weight(n) {
             assert(!g.directed && -1 <= r && r < n);
@@ -45,7 +45,7 @@ namespace lca_detail {
         friend ostream &operator<<(ostream &os, const Forest &f) {
             for (int u = 0; u < f.n; ++u) { os << (u ? " " : "") << f.parent[u]; }
             return os;}
-        template<class Out> friend void debugView(const Forest &f, Out &out) {
+        template<typename Out> friend void debugView(const Forest &f, Out &out) {
             out("parent", f.parent); out("parent_edge", f.parent_edge); out("component", f.component); out("dep", f.dep);
             out("t_in", f.t_in); out("t_out", f.t_out); out("weight", f.weight);}
 
@@ -57,7 +57,7 @@ namespace lca_detail {
     struct MinInt { using S = int; static S op(S a, S b) { return min(a, b); } };
 
     // D: the struct D derives from Paths<D> and has lca(u, v), -1 across components
-    template<class D>
+    template<typename D>
     struct Paths : Forest {
         using Forest::Forest;
 
@@ -85,7 +85,7 @@ struct LCA : lca_detail::Paths<LCA> {
     // up[u][j] = the 2^j-th ancestor of u, its root past that
     vector<vector<int>> up;
 
-    template<class G = Graph>
+    template<typename G = Graph>
     explicit LCA(const G &g, int root = -1) : Paths(g, root), l(int(std::bit_width(uint(max(1, n)))) - 1),
         up(n, vector<int>(l + 1)) {
         for (int u : order) {
@@ -115,14 +115,14 @@ struct LCA : lca_detail::Paths<LCA> {
 
 // S: O(n * log(n)); Q: O(log(n)); M: O(n * log(n))
 // D: g and root as LCA, values[u] the label of vertex u or of the edge to its parent, M a monoid
-template<class M>
+template<typename M>
 struct LCAFold : LCA {
     using S = typename M::S;
     [[no_unique_address]] M m;
     // rise[u][j] = the fold of 2^j labels from u upward; fall[u][j] = the same labels downward
     vector<vector<S>> rise, fall;
 
-    template<class G = Graph>
+    template<typename G = Graph>
     LCAFold(const G &g, const vector<S> &values, M mon = {}, int root = -1) : LCA(g, root), m(std::move(mon)), rise(n), fall(n) {
         assert(values.size() == size_t(n));
         for (int u : order) {
@@ -146,7 +146,7 @@ struct LCAFold : LCA {
         os << static_cast<const Forest &>(f) << '\n';
         for (int u = 0; u < f.n; ++u) { os << (u ? " " : "") << f.rise[u][0]; }
         return os;}
-    template<class Out> friend void debugView(const LCAFold &f, Out &out) {
+    template<typename Out> friend void debugView(const LCAFold &f, Out &out) {
         debugView(static_cast<const Forest &>(f), out);
         vector<S> values(f.n);
         for (int u = 0; u < f.n; ++u) { values[u] = f.rise[u][0]; }
@@ -164,7 +164,7 @@ struct EulerLCA : lca_detail::Paths<EulerLCA> {
     // micro[s][l * block_size + r] = the offset of the least height in [l, r] of a block with mask s
     vector<vector<uint8_t>> micro;
 
-    template<class G = Graph>
+    template<typename G = Graph>
     explicit EulerLCA(const G &g, int root = -1) : Paths(g, root), first(n) {
         assert(n <= (INT_MAX - 1) / 2); tour.reserve(2 * n + 1); tour.push_back(-1);
         int cur = -1;
@@ -219,7 +219,7 @@ struct SparseTableLCA : lca_detail::Paths<SparseTableLCA> {
     // table[i] = t_in of the parent of order[i], -1 at a root
     SparseTable<lca_detail::MinInt> table;
 
-    template<class G = Graph>
+    template<typename G = Graph>
     explicit SparseTableLCA(const G &g, int root = -1) : Paths(g, root) {
         vector<int> a(n);
         for (int i = 0; i < n; ++i) { int p = parent[order[i]]; a[i] = p == -1 ? -1 : t_in[p]; }
@@ -236,7 +236,7 @@ struct SparseTableLCA : lca_detail::Paths<SparseTableLCA> {
 
 // T: O((n + q) * alpha(n)); M: O(n + q)
 // D: g and root as LCA, q = queries.size(), alpha = the inverse Ackermann function; N: -1
-template<class G = Graph>
+template<typename G = Graph>
 vector<int> lcaOffline(const G &g, const vector<pair<int, int>> &queries, int root = -1) {
     assert(queries.size() <= size_t(INT_MAX)); lca_detail::Forest f(g, root);
     vector<vector<pair<int, int>>> adj(g.n); vector<int> res(queries.size(), -1), ancestor(g.n);
@@ -254,12 +254,12 @@ vector<int> lcaOffline(const G &g, const vector<pair<int, int>> &queries, int ro
 
 // T: O(log(n)), O(1) for EulerLCA and SparseTableLCA; M: O(1)
 // R: the vertex on all three pairwise paths; N: -1 unless a, b, c are connected
-template<class L = LCA>
+template<typename L = LCA>
 int meet(const L &t, int a, int b, int c) { return t.rerootedLCA(a, b, c); }
 
 // T: O(k + log(n)), O(k) for EulerLCA and SparseTableLCA; M: O(1)
 // D: k = vs.size(); N: -1 when vs is empty or not connected
-template<class L = LCA>
+template<typename L = LCA>
 int lcaSet(const L &t, const vector<int> &vs) {
     if (vs.empty()) { return -1; }
     int lo = vs[0], hi = vs[0]; bool same = true;
@@ -271,7 +271,7 @@ int lcaSet(const L &t, const vector<int> &vs) {
 
 // T: O(log(n)), O(1) for EulerLCA and SparseTableLCA; M: O(1)
 // R: the ends, nearest c first, of the vertices the paths a to b and c to d share; N: {-1, -1}
-template<class L = LCA>
+template<typename L = LCA>
 pair<int, int> pathIntersection(const L &t, int a, int b, int c, int d) {
     for (int u : {a, b, c, d}) { assert(0 <= u && u < t.n); (void)u; }
     int k = t.component[a];

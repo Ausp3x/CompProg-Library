@@ -10,7 +10,7 @@ struct ForestLite {
     // weight = the sum of w from its root
     vector<lll> weight;
 
-    template<class E>
+    template<typename E>
     ForestLite(const vector<vector<E>> &g, int root) : n(int(g.size())), parent(n, -1), component(n, -1), dep(n), t_in(n),
         t_out(n), weight(n) {
         assert(-1 <= root && root < n);
@@ -34,7 +34,7 @@ struct ForestLite {
     // T: O(1); M: O(1)
     bool isAncestor(int u, int v) const { check(u); check(v); return covers(u, v); }
 
-    template<class Out> friend void debugView(const ForestLite &f, Out &out) {
+    template<typename Out> friend void debugView(const ForestLite &f, Out &out) {
         out("parent", f.parent); out("component", f.component); out("dep", f.dep); out("t_in", f.t_in); out("t_out", f.t_out);
         out("weight", f.weight);}
 
@@ -43,7 +43,7 @@ protected:
     bool covers(int u, int v) const { return t_in[u] <= t_in[v] && t_out[v] <= t_out[u]; }
 };
 // D: the struct D derives from PathsLite<D> and has lca(u, v), -1 across components
-template<class D>
+template<typename D>
 struct PathsLite : ForestLite {
     using ForestLite::ForestLite;
 
@@ -69,7 +69,7 @@ struct LCALite : PathsLite<LCALite> {
     // up[u][j] = the 2^j-th ancestor of u, its root past that
     vector<vector<int>> up;
 
-    template<class E>
+    template<typename E>
     explicit LCALite(const vector<vector<E>> &g, int root = -1) : PathsLite(g, root), l(int(std::bit_width(uint(n))) - 1), up(n) {
         for (int u : order) {
             up[u].assign(l + 1, parent[u] == -1 ? u : parent[u]);
@@ -96,14 +96,14 @@ struct LCALite : PathsLite<LCALite> {
 
 // S: O(n * log(n)); Q: O(log(n)); M: O(n * log(n))
 // D: g and root as ForestLite, values[u] labels vertex u or the edge to its parent, op associative with identity e
-template<class T, class F = T (*)(T, T)>
+template<typename T, typename F = T (*)(T, T)>
 struct LCAFoldLite : LCALite {
     F op;
     T e;
     // rise[u][j] = the fold of 2^j labels from u upward; fall[u][j] = the same labels downward
     vector<vector<T>> rise, fall;
 
-    template<class E>
+    template<typename E>
     LCAFoldLite(const vector<vector<E>> &g, const vector<T> &values, F op, std::type_identity_t<T> e, int root = -1)
         : LCALite(g, root), op(op), e(e), rise(n), fall(n) {
         assert(int(values.size()) == n);
@@ -122,7 +122,7 @@ struct LCAFoldLite : LCALite {
         for (int k = dep[v] - dep[a], j = 0; k; ++j, k >>= 1) { if (k & 1) { right = op(fall[v][j], right); v = up[v][j]; }}
         return {true, op(edges ? left : op(left, rise[a][0]), right)};}
 
-    template<class Out> friend void debugView(const LCAFoldLite &f, Out &out) {
+    template<typename Out> friend void debugView(const LCAFoldLite &f, Out &out) {
         debugView(static_cast<const ForestLite &>(f), out);
         vector<T> values(f.n);
         for (int u = 0; u < f.n; ++u) { values[u] = f.rise[u][0]; }
@@ -137,7 +137,7 @@ struct EulerLCALite : PathsLite<EulerLCALite> {
     // table[j][b] = the position of least depth in blocks [b, b + 2^j)
     vector<vector<int>> table;
 
-    template<class E>
+    template<typename E>
     explicit EulerLCALite(const vector<vector<E>> &g, int root = -1) : PathsLite(g, root), mask(n), table(1) {
         for (int i = 0; i < n; ++i) {
             uint s = i % 32 ? mask[i - 1] : 0;
@@ -173,7 +173,7 @@ struct SparseTableLCALite : PathsLite<SparseTableLCALite> {
     // table[j][i] = the least t_in of the parents of order[i, i + 2^j), -1 at a root
     vector<vector<int>> table;
 
-    template<class E>
+    template<typename E>
     explicit SparseTableLCALite(const vector<vector<E>> &g, int root = -1) : PathsLite(g, root), table(1, vector<int>(n)) {
         for (int i = 0; i < n; ++i) { int p = parent[order[i]]; table[0][i] = p == -1 ? -1 : t_in[p]; }
         for (int j = 1; 1 << j <= n; ++j) {
@@ -190,7 +190,7 @@ struct SparseTableLCALite : PathsLite<SparseTableLCALite> {
 
 // T: O((n + q) * alpha(n)); M: O(n + q)
 // D: g and root as ForestLite, q = queries.size(), alpha = the inverse Ackermann function; N: -1
-template<class E>
+template<typename E>
 vector<int> lcaOfflineLite(const vector<vector<E>> &g, const vector<pair<int, int>> &queries, int root = -1) {
     ForestLite f(g, root);
     int n = f.n;
@@ -216,12 +216,12 @@ vector<int> lcaOfflineLite(const vector<vector<E>> &g, const vector<pair<int, in
 
 // T: O(log(n)), O(1) for EulerLCALite and SparseTableLCALite; M: O(1)
 // R: the vertex on all three pairwise paths; N: -1 unless a, b, c are connected
-template<class L = LCALite>
+template<typename L = LCALite>
 int meetLite(const L &t, int a, int b, int c) { return t.rerootedLCA(a, b, c); }
 
 // T: O(k + log(n)), O(k) for EulerLCALite and SparseTableLCALite; M: O(1)
 // D: k = vs.size(); N: -1 when vs is empty or not connected
-template<class L = LCALite>
+template<typename L = LCALite>
 int lcaSetLite(const L &t, const vector<int> &vs) {
     if (vs.empty()) { return -1; }
     auto [lo, hi] = std::ranges::minmax(vs, {}, [&](int u) { assert(0 <= u && u < t.n); return t.t_in[u]; });
@@ -229,7 +229,7 @@ int lcaSetLite(const L &t, const vector<int> &vs) {
 
 // T: O(log(n)), O(1) for EulerLCALite and SparseTableLCALite; M: O(1)
 // R: the ends, nearest c first, of the vertices the paths a to b and c to d share; N: {-1, -1}
-template<class L = LCALite>
+template<typename L = LCALite>
 pair<int, int> pathIntersectionLite(const L &t, int a, int b, int c, int d) {
     int x = meetLite(t, a, b, c), y = meetLite(t, a, b, d);
     if (x == -1 || y == -1 || (x == y && meetLite(t, c, d, x) != x)) { return {-1, -1}; }

@@ -3,7 +3,7 @@
 using Clock = std::chrono::steady_clock;
 lng elapsed(Clock::time_point a, Clock::time_point b) { return std::chrono::duration_cast<std::chrono::nanoseconds>(b - a).count(); }
 // One timed insert/query/erase pipeline; the checksum is compared across methods outside the timing.
-template<class T> array<lng, 4> pipeline(const vector<string> &keys, const vector<string> &queries, lng &checksum) {
+template<typename T> array<lng, 4> pipeline(const vector<string> &keys, const vector<string> &queries, lng &checksum) {
     auto start = Clock::now();
     T trie;
     for (const auto &s : keys) { trie.insert(s); }

@@ -101,7 +101,7 @@ namespace {
         return true;}
 
     // Certifies one result: the witness (bounds, conservation, value, cost) and its optimality certificates, or the strict Hoffman cut.
-    template<class Cap>
+    template<typename Cap>
     void verify(const Inst &in, const FlowWithDemandsResult<Cap> &res, Kind kind) {
         int n = in.n, m = int(in.es.size());
         bool st = kind != CIRC && kind != COST, tight = kind == MAXV || kind == MINV;
@@ -155,7 +155,7 @@ namespace {
                 check((r <= 0 || f[i] == e.lo) && (r >= 0 || f[i] == e.hi), name + " complementary slackness at edge " + std::to_string(i) + " reduced=" + str(r));}}}
 
     // Tester-side backend: successive shortest paths by Bellman-Ford over explicit residual arcs (given costs are >= 0).
-    template<class Cap, class Cost>
+    template<typename Cap, typename Cost>
     struct BellmanBackend {
         struct Edge { int from, to; Cap cap, flow; Cost cost; };
         int n;
@@ -200,22 +200,22 @@ namespace {
             return res;}
     };
 
-    template<class Cap>
+    template<typename Cap>
     vector<tuple<int, int, Cap, Cap>> edges4(const Inst &in) {
         vector<tuple<int, int, Cap, Cap>> res;
         for (auto &e : in.es) { res.emplace_back(e.u, e.v, Cap(e.lo), Cap(e.hi)); }
         return res;}
-    template<class Cap, class Cost>
+    template<typename Cap, typename Cost>
     vector<tuple<int, int, Cap, Cap, Cost>> edges5(const Inst &in) {
         vector<tuple<int, int, Cap, Cap, Cost>> res;
         for (auto &e : in.es) { res.emplace_back(e.u, e.v, Cap(e.lo), Cap(e.hi), Cost(e.c)); }
         return res;}
-    template<class Cap>
+    template<typename Cap>
     bool same(const FlowWithDemandsResult<Cap> &a, const FlowWithDemandsResult<Cap> &b) {
         return a.ok == b.ok && a.value == b.value && a.cost == b.cost && a.flow == b.flow && a.infeasibleCut == b.infeasibleCut && a.stCut == b.stCut && a.potentials == b.potentials;}
 
     // Calls every function as user code does (b omitted when empty), certifies each result, compares with the brute force scaled by k.
-    template<class Cap, class Cost>
+    template<typename Cap, typename Cost>
     array<lll, 6> runCase(const Inst &in, const Brute *br = nullptr, lll k = 1, bool costs = true) {
         ++cases;
         context = "case=" + std::to_string(cases) + " Cap=" + std::to_string(8 * sizeof(Cap)) + "-bit Cost=" + std::to_string(8 * sizeof(Cost)) + "-bit " + show(in);
@@ -342,7 +342,7 @@ namespace {
             runTyped(r, in, &br);}
         cout << "PASS random tiny networks n<=4 m<=4 against brute force rounds=" << rounds << '\n';}
     // W = MAX boundaries by hand, then tiny brute-forced networks scaled by k = MAX / W (all optima scale by k exactly).
-    template<class Cap, class Cost>
+    template<typename Cap, typename Cost>
     void extremesFor(int rounds) {
         const lll M = std::numeric_limits<Cap>::max(), H = M / 2, Q = M / 4, K = M / 6;
         // lll capacities at W near MAX exceed MinCostFlow's bounded() total-cost limit, so their costed runs use W <= MAX / 8.
@@ -375,7 +375,7 @@ namespace {
             check(a == b, "results agree across Cap and Cost types");}
         cout << "PASS medium certified networks n<=40 rounds=" << rounds << '\n';}
     // Uncosted, bounds up to r (randomInst keeps W <= 26 * n * r): random, planted with supplies, planted circulation, forced chain.
-    template<class Cap>
+    template<typename Cap>
     void largeFor(int n, lll r) {
         for (int shape = 0; shape < 4; ++shape) {
             Inst in;

@@ -4,7 +4,7 @@
 
 // T: O(n); M: O(n)
 // D: n < INT_MAX; R: z[i] = LCP(s, s[i, n)), z[0] = n
-template<class S>
+template<typename S>
 vector<int> zFunction(const S &s) {
     assert(s.size() < INT_MAX);
     int n = int(s.size());
@@ -18,7 +18,7 @@ vector<int> zFunction(const S &s) {
 
 // T: O(n + m); M: O(n + m)
 // D: n = text.size() < INT_MAX, m = pattern.size() < INT_MAX; R: res[i] = LCP(pattern, text[i, n))
-template<class P, class S>
+template<typename P, typename S>
 vector<int> extendedZ(const P &pattern, const S &text) {
     assert(text.size() < INT_MAX);
     auto z = zFunction(pattern);
@@ -31,7 +31,7 @@ vector<int> extendedZ(const P &pattern, const S &text) {
     return res;}
 // T: as extendedZ; M: O(n + m)
 // D: n, m < INT_MAX; R: every i with text[i, i + m) = pattern, ascending, 0, ..., n for m = 0
-template<class P, class S>
+template<typename P, typename S>
 vector<int> zOccurrences(const P &pattern, const S &text) {
     auto lcp = extendedZ(pattern, text);
     int n = int(text.size()), m = int(pattern.size());
@@ -95,7 +95,7 @@ inline bool zToPrefix(const vector<int> &z, vector<int> &pi) {
 
 // S: O(1); U: O(n); Q: O(1); M: O(n)
 // D: n = s.size() < INT_MAX
-template<class T = char>
+template<typename T = char>
 struct DistinctSubstringsDeque {
     deque<T> s;
     // total = the number of distinct nonempty substrings of s
@@ -121,11 +121,11 @@ struct DistinctSubstringsDeque {
     friend ostream &operator<<(ostream &os, const DistinctSubstringsDeque &a) {
         for (int i = 0; i < int(a.s.size()); ++i) { os << (i ? " " : "") << a.s[i]; }
         return os;}
-    template<class Out> friend void debugView(const DistinctSubstringsDeque &a, Out &out) { out("s", a.s); out("total", a.total); }
+    template<typename Out> friend void debugView(const DistinctSubstringsDeque &a, Out &out) { out("s", a.s); out("total", a.total); }
 
 protected:
     // R: the number of nonempty prefixes of v that occur once in v
-    template<class V> static lng fresh(const V &v) {
+    template<typename V> static lng fresh(const V &v) {
         auto z = zFunction(v);
         int n = int(z.size()), best = 0;
         for (int i = 1; i < n; ++i) { best = max(best, z[i]); }

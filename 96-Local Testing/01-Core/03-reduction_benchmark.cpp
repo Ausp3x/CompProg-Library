@@ -7,7 +7,7 @@ int repetitions;
 double target_ms;
 std::mt19937_64 rng;
 
-template<class F> double measure(F f) {
+template<typename F> double measure(F f) {
     auto run = [&](int count) -> double {
         auto start = Clock::now();
         for (int i = 0; i < count; ++i) { f(); asm volatile("" : : : "memory"); }
@@ -25,7 +25,7 @@ void emit(const char *width, ulng mod, const char *workload, const char *distrib
          << "\",\"workload\":\"" << workload << "\",\"distribution\":\"" << distribution
          << "\",\"n\":" << n << ",\"method\":\"" << method << "\",\"ns\":" << ns << "}\n";}
 
-template<class W, class D, class E> W nativePow(W a, E e, W m) {
+template<typename W, typename D, typename E> W nativePow(W a, E e, W m) {
     W r = W(1 % m); a %= m;
     while (e) {
         if (e & 1) { r = W(D(r) * a % m); }
@@ -33,7 +33,7 @@ template<class W, class D, class E> W nativePow(W a, E e, W m) {
         if (e) { a = W(D(a) * a % m); }}
     return r;}
 
-template<class W, class D, class B, class M> void bench(W mod) {
+template<typename W, typename D, typename B, typename M> void bench(W mod) {
     constexpr bool SMALL = sizeof(W) == 4;
     const char *width = SMALL ? "32" : "64";
     B bar(mod);

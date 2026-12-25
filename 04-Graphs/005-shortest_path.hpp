@@ -13,7 +13,7 @@ struct PathWitness {
 
     // T: O(n); M: O(1)
     friend ostream &operator<<(ostream &os, const PathWitness &p) { return graph_detail::writeLines(os, p.exists, p.vertices, p.arcs); }
-    template<class Out> friend void debugView(const PathWitness &p, Out &out) {
+    template<typename Out> friend void debugView(const PathWitness &p, Out &out) {
         out("exists", p.exists); out("vertices", p.vertices); out("arcs", p.arcs);}
 };
 
@@ -36,7 +36,7 @@ struct ShortestPathResult {
     // D: e.from reachable, a >= 0 = the index of e; R: whether e gave e.to a smaller distance, larger when longest
     bool relax(const GraphArc &e, int a, bool longest = false);
     // D: the unchanged g of the result; N: exists = false when v is not finite
-    template<class G = Graph>
+    template<typename G = Graph>
     PathWitness path([[maybe_unused]] const G &g, int v) const {
         assert(g.n == int(dist.size()));
         if (!finite(v)) { return {}; }
@@ -52,7 +52,7 @@ struct ShortestPathResult {
     friend ostream &operator<<(ostream &os, const ShortestPathResult &r) {
         vector<int> reached(r.reachable.begin(), r.reachable.end()), low(r.negative.begin(), r.negative.end());
         return graph_detail::writeLines(os, r.dist, reached, low, r.parent, r.parent_arc, r.negative_cycle);}
-    template<class Out> friend void debugView(const ShortestPathResult &r, Out &out) {
+    template<typename Out> friend void debugView(const ShortestPathResult &r, Out &out) {
         out("dist", r.dist); out("reachable", vector<int>(r.reachable.begin(), r.reachable.end()));
         out("negative", vector<int>(r.negative.begin(), r.negative.end()));
         out("parent", r.parent); out("parent_arc", r.parent_arc); out("negative_cycle", r.negative_cycle);}
@@ -74,7 +74,7 @@ inline bool ShortestPathResult::relax(const GraphArc &e, int a, bool longest) {
 
 // T: O(n + m + k); M: O(n)
 // D: k sources in [0, n); R: distances in arcs, weights ignored
-template<class G = Graph>
+template<typename G = Graph>
 ShortestPathResult bfsShortestPaths(const G &g, const vector<int> &sources) {
     auto walk = bfs(g, sources); ShortestPathResult out(g.n);
     out.parent = std::move(walk.parent); out.parent_arc = std::move(walk.parent_arc);
@@ -83,7 +83,7 @@ ShortestPathResult bfsShortestPaths(const G &g, const vector<int> &sources) {
 
 // T: O(n + m + k); M: O(n + m)
 // D: k sources in [0, n), every weight 0 or one common c > 0
-template<class G = Graph>
+template<typename G = Graph>
 ShortestPathResult zeroOneBfs(const G &g, const vector<int> &sources) {
     ShortestPathResult out(g.n, sources); deque<pair<lll, int>> ready; lng c = 0;
     bool ok = std::all_of(g.arcs.begin(), g.arcs.end(), [&](const GraphArc &e) {
@@ -104,7 +104,7 @@ ShortestPathResult zeroOneBfs(const G &g, const vector<int> &sources) {
 
 namespace shortest_path_detail {
     // D: out = the sources; E: out = shortest paths, order = those within limit if bounded; N: false at a scanned w < 0
-    template<bool bounded, class G = Graph>
+    template<bool bounded, typename G = Graph>
     bool dijkstra(const G &g, ShortestPathResult &out, lll limit, vector<int> &order) {
         priority_queue<pair<lll, int>, vector<pair<lll, int>>, std::greater<pair<lll, int>>> ready;
         for (int u = 0; u < g.n; ++u) { if (out.reachable[u]) { ready.push({0, u}); }}
@@ -121,7 +121,7 @@ namespace shortest_path_detail {
 
 // T: O(k + (n + m) * log(n + m + 1)); M: O(n + m)
 // D: k sources in [0, n), every weight >= 0
-template<class G = Graph>
+template<typename G = Graph>
 ShortestPathResult dijkstra(const G &g, const vector<int> &sources) {
     ShortestPathResult out(g.n, sources); vector<int> order;
     bool ok = std::all_of(g.arcs.begin(), g.arcs.end(), [](const GraphArc &e) { return e.w >= 0; });
@@ -138,12 +138,12 @@ struct VoronoiResult {
     // T: O(n); M: O(n)
     friend ostream &operator<<(ostream &os, const VoronoiResult &r) {
         return graph_detail::writeLines(os, r.paths, r.center);}
-    template<class Out> friend void debugView(const VoronoiResult &r, Out &out) { out("paths", r.paths); out("center", r.center); }
+    template<typename Out> friend void debugView(const VoronoiResult &r, Out &out) { out("paths", r.paths); out("center", r.center); }
 };
 
 // T: O(k + (n + m) * log(n + m + 1)); M: O(n + m)
 // D: k centers in [0, n), every weight >= 0
-template<class G = Graph>
+template<typename G = Graph>
 VoronoiResult voronoiCells(const G &g, const vector<int> &centers) {
     VoronoiResult res{ShortestPathResult(g.n, centers), vector<int>(g.n, -1)};
     auto &out = res.paths; auto &cell = res.center;
@@ -166,7 +166,7 @@ VoronoiResult voronoiCells(const G &g, const vector<int> &centers) {
 
 // T: O(n + d * log(d + 1)); M: O(n + d)
 // D: center in [0, n), radius, weights >= 0, d = arcs out of the ball; R: induced on the ball, vertices by distance
-template<class G = Graph>
+template<typename G = Graph>
 Subgraph egoGraphWeighted(const G &g, int center, lll radius) {
     assert(0 <= center && center < g.n && radius >= 0);
     ShortestPathResult out(g.n, {center}); vector<int> order;
@@ -201,13 +201,13 @@ struct DagPathResult {
     // T: O(n); M: O(n)
     friend ostream &operator<<(ostream &os, const DagPathResult &r) {
         return graph_detail::writeLines(os, r.acyclic, r.paths, r.cycle);}
-    template<class Out> friend void debugView(const DagPathResult &r, Out &out) {
+    template<typename Out> friend void debugView(const DagPathResult &r, Out &out) {
         out("acyclic", r.acyclic); out("paths", r.paths); out("cycle", r.cycle);}
 };
 
 namespace shortest_path_detail {
     // D: directed g; R: minimum weight paths, maximum weight paths when longest
-    template<class G = Graph>
+    template<typename G = Graph>
     DagPathResult dagPaths(const G &g, const vector<int> &sources, bool longest) {
         ShortestPathResult out(g.n, sources); auto topo = topologicalSort(g);
         if (!topo.acyclic) { return {false, ShortestPathResult(g.n), std::move(topo.cycle)}; }
@@ -218,13 +218,13 @@ namespace shortest_path_detail {
 
 // T: O(n + m + k); M: O(n)
 // D: directed g, k sources in [0, n)
-template<class G = Graph>
+template<typename G = Graph>
 DagPathResult dagShortestPaths(const G &g, const vector<int> &sources) {
     return shortest_path_detail::dagPaths(g, sources, false);}
 
 // T: O(n + m + k); M: O(n)
 // D: directed g, k sources in [0, n)
-template<class G = Graph>
+template<typename G = Graph>
 DagPathResult dagLongestPathsFrom(const G &g, const vector<int> &sources) {
     return shortest_path_detail::dagPaths(g, sources, true);}
 
@@ -239,13 +239,13 @@ struct DagLongestPathResult {
     // T: O(n); M: O(1)
     friend ostream &operator<<(ostream &os, const DagLongestPathResult &r) {
         return graph_detail::writeLines(os, r.acyclic, r.length, r.path, r.cycle);}
-    template<class Out> friend void debugView(const DagLongestPathResult &r, Out &out) {
+    template<typename Out> friend void debugView(const DagLongestPathResult &r, Out &out) {
         out("acyclic", r.acyclic); out("length", r.length); out("path", r.path); out("cycle", r.cycle);}
 };
 
 // T: O(n + m); M: O(n)
 // D: directed g; R: a maximum weight path from any start, of those to the smallest end
-template<class G = Graph>
+template<typename G = Graph>
 DagLongestPathResult dagLongestPath(const G &g) {
     vector<int> sources(g.n); iota(sources.begin(), sources.end(), 0);
     auto res = dagLongestPathsFrom(g, sources);
@@ -267,14 +267,14 @@ struct CriticalPathResult {
     // T: O(n + m); M: O(1)
     friend ostream &operator<<(ostream &os, const CriticalPathResult &r) {
         return graph_detail::writeLines(os, r.acyclic, r.length, r.earliest, r.latest, r.critical, r.cycle);}
-    template<class Out> friend void debugView(const CriticalPathResult &r, Out &out) {
+    template<typename Out> friend void debugView(const CriticalPathResult &r, Out &out) {
         out("acyclic", r.acyclic); out("length", r.length); out("earliest", r.earliest); out("latest", r.latest);
         out("critical", r.critical); out("cycle", r.cycle);}
 };
 
 // T: O(n + m); M: O(n + m)
 // D: directed g, an arc = an activity of signed duration w
-template<class G = Graph>
+template<typename G = Graph>
 CriticalPathResult criticalPath(const G &g) {
     auto topo = topologicalSort(g);
     if (!topo.acyclic) { return {false, 0, {}, {}, {}, std::move(topo.cycle)}; }
@@ -299,7 +299,7 @@ CriticalPathResult criticalPath(const G &g) {
 
 // T: O(n * m + n + k); M: O(n)
 // D: k sources in [0, n); R: negative_cycle = one reachable negative cycle, empty if none
-template<class G = Graph>
+template<typename G = Graph>
 ShortestPathResult bellmanFord(const G &g, const vector<int> &sources) {
     ShortestPathResult out(g.n, sources); vector<int> ready; int last = -1;
     for (int i = 0; i < g.n; ++i) {
@@ -329,14 +329,14 @@ ShortestPathResult bellmanFord(const G &g, const vector<int> &sources) {
 
 // T: O(n * m + n); M: O(n)
 // R: a negative cycle anywhere in g; N: empty
-template<class G = Graph>
+template<typename G = Graph>
 CycleWitness findNegativeCycle(const G &g) {
     vector<int> sources(g.n); iota(sources.begin(), sources.end(), 0);
     return bellmanFord(g, sources).negative_cycle;}
 
 // T: O(n * m + n + k), O(k + (n + m) * log(n + m + 1)) for weights >= 0, O(n + m + k) for {0, c}; M: O(n + m)
 // D: k sources in [0, n), c > 0
-template<class G = Graph>
+template<typename G = Graph>
 ShortestPathResult shortestPaths(const G &g, const vector<int> &sources) {
     lng c = 0; bool negative = false, uniform = true;
     for (const auto &e : g.arcs) {

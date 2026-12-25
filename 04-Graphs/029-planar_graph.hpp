@@ -18,7 +18,7 @@ struct PlanarCut {
     // T: O(m); M: O(1)
     friend ostream &operator<<(ostream &os, const PlanarCut &c) {
         return graph_detail::writeLines(os, c.value, c.arcs, c.flow);}
-    template<class Out> friend void debugView(const PlanarCut &c, Out &out) {
+    template<typename Out> friend void debugView(const PlanarCut &c, Out &out) {
         out("value", c.value); out("arcs", c.arcs); out("flow", c.flow);}
 };
 
@@ -30,7 +30,7 @@ struct TreeCotree {
     // T: O(m); M: O(1)
     friend ostream &operator<<(ostream &os, const TreeCotree &t) {
         return graph_detail::writeLines(os, t.tree, t.cotree, t.leftover);}
-    template<class Out> friend void debugView(const TreeCotree &t, Out &out) {
+    template<typename Out> friend void debugView(const TreeCotree &t, Out &out) {
         out("tree", t.tree); out("cotree", t.cotree); out("leftover", t.leftover);}
 };
 
@@ -44,7 +44,7 @@ struct PlanarEmbedding {
     // faces[f] = the arcs of face f in boundary order, none for an isolated vertex
     vector<vector<int>> faces;
 
-    template<class G = Graph>
+    template<typename G = Graph>
     explicit PlanarEmbedding(const G &g) : n(g.n), m(int(g.edges.size())), arcs(g.arcs), first(g.n, -1), next(g.arcs.size()),
         prev(g.arcs.size()), face(g.arcs.size(), -1) {
         assert(!g.directed);
@@ -158,7 +158,7 @@ struct PlanarEmbedding {
 
     // T: O(n + m); M: O(1)
     friend ostream &operator<<(ostream &os, const PlanarEmbedding &e) { return graph_detail::writeLines(os, e.faces); }
-    template<class Out> friend void debugView(const PlanarEmbedding &e, Out &out) {
+    template<typename Out> friend void debugView(const PlanarEmbedding &e, Out &out) {
         out("first", e.first); out("next", e.next); out("prev", e.prev); out("face", e.face); out("faces", e.faces);
         out("component", e.component); out("outer", e.outer); out("genus", e.genus);}
 };

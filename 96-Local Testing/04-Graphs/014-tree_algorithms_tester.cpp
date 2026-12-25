@@ -31,7 +31,7 @@ namespace {
     void checkEq(lll actual, lll expected, const string &operation) {
         ++checks;
         if (actual != expected) { throw std::runtime_error(context + " operation=" + operation + " expected=" + text(expected) + " actual=" + text(actual)); }}
-    template<class T>
+    template<typename T>
     void checkVec(const vector<T> &actual, const vector<T> &expected, const string &operation) {
         ++checks;
         if (actual == expected) { return; }
@@ -137,7 +137,7 @@ namespace {
         return r;}
 
     // Oracle DP: BFS rooting at root, children folded in adjacency order; works for any root of a tree.
-    template<class R>
+    template<typename R>
     vector<typename R::S> naiveDp(const Brute &b, int root, const R &m) {
         vector<int> order{root}, up(b.n, -1);
         vector<char> seen(b.n);

@@ -89,7 +89,7 @@ namespace modintmini_detail {
         // E: a = the next token's residue; N: failbit and a unchanged for a token that is not a signed decimal integer
         friend istream &operator>>(istream &is, Static &a) { read(is, MOD, a.n); return is; }
         // E: out gets val(), then the small fraction equal to it, if any
-        template<class Out> friend void debugView(Static a, Out &out) { out([a] { return pair<ulng, ulng>(a.n, MOD); }); }
+        template<typename Out> friend void debugView(Static a, Out &out) { out([a] { return pair<ulng, ulng>(a.n, MOD); }); }
 
         // T: O(log(mod())); M: O(1)
         // R: out = a^(-1); N: false when gcd(a, mod()) != 1, out unchanged
@@ -139,7 +139,7 @@ namespace modintmini_detail {
         // E: a = the next token's residue; N: failbit and a unchanged for a token that is not a signed decimal integer
         friend istream &operator>>(istream &is, Dynamic &a) { read(is, modulus, a.n); return is; }
         // E: out gets val(), then the small fraction equal to it, if any
-        template<class Out> friend void debugView(Dynamic a, Out &out) { out([a] { return pair<ulng, ulng>(a.n, modulus); }); }
+        template<typename Out> friend void debugView(Dynamic a, Out &out) { out([a] { return pair<ulng, ulng>(a.n, modulus); }); }
 
         // T: O(log(mod())); M: O(1)
         // R: out = a^(-1); N: false when gcd(a, mod()) != 1, out unchanged

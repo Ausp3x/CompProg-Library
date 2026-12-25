@@ -18,18 +18,18 @@ string context;
          << " operation=" << what << " expected=" << want << " actual=" << got << '\n';
     std::exit(1);}
 void check(bool ok, const string &what) { ++checks; if (!ok) { fail(what, "true", "false"); } }
-template<class T> string show(const vector<T> &a) {
+template<typename T> string show(const vector<T> &a) {
     std::ostringstream out; out << '[';
     for (const auto &x : a) { out << x << ','; }
     out << ']'; return out.str();}
-template<class T> string str(const T &x) { std::ostringstream out; out << x; return out.str(); }
-template<class A, class B> string str(const pair<A, B> &x) { return "(" + str(x.first) + "," + str(x.second) + ")"; }
+template<typename T> string str(const T &x) { std::ostringstream out; out << x; return out.str(); }
+template<typename A, typename B> string str(const pair<A, B> &x) { return "(" + str(x.first) + "," + str(x.second) + ")"; }
 // Strict order on (sum under cmp, then tie tuple); the brute force sorts with it independently of the frontier.
-template<class T, class C, class Tie> bool before(const T &x, const T &y, const Tie &tx, const Tie &ty, C cmp) {
+template<typename T, typename C, typename Tie> bool before(const T &x, const T &y, const Tie &tx, const Tie &ty, C cmp) {
     return cmp(x, y) || (!cmp(y, x) && tx < ty);}
-template<class T, class C> bool equivalent(const T &x, const T &y, C cmp) { return !cmp(x, y) && !cmp(y, x); }
-template<class A> void same(const A &got, const A &want, const char *what) { ++checks; if (!(got == want)) { fail(what, str(want), str(got)); } }
-template<class T, class C> void sameUnder(const T &got, const T &want, C cmp, const char *what) {
+template<typename T, typename C> bool equivalent(const T &x, const T &y, C cmp) { return !cmp(x, y) && !cmp(y, x); }
+template<typename A> void same(const A &got, const A &want, const char *what) { ++checks; if (!(got == want)) { fail(what, str(want), str(got)); } }
+template<typename T, typename C> void sameUnder(const T &got, const T &want, C cmp, const char *what) {
     ++checks;
     if (!equivalent(got, want, cmp)) { fail(what, str(want), str(got)); }}
 
@@ -39,7 +39,7 @@ struct Scaled {
     bool operator()(lng x, lng y) const { return s * x < s * y; }
 };
 
-template<class T, class C> void pairCase(vector<T> a, vector<T> b, int k, C cmp) {
+template<typename T, typename C> void pairCase(vector<T> a, vector<T> b, int k, C cmp) {
     ++cases;
     std::stable_sort(a.begin(), a.end(), cmp); std::stable_sort(b.begin(), b.end(), cmp);
     context = "pairs a=" + show(a) + " b=" + show(b) + " k=" + std::to_string(k);
@@ -52,7 +52,7 @@ template<class T, class C> void pairCase(vector<T> a, vector<T> b, int k, C cmp)
     for (int e = 0; e < int(got.size()); ++e) {
         same(got[e], pair(std::get<1>(all[e]), std::get<2>(all[e])), "pair order (sum, i, j)");}}
 
-template<class T, class C> void subarrayCase(const vector<T> &a, int k, int L, int R, C cmp) {
+template<typename T, typename C> void subarrayCase(const vector<T> &a, int k, int L, int R, C cmp) {
     ++cases; int n = int(a.size());
     context = "subarrays a=" + show(a) + " k=" + std::to_string(k) + " L=" + std::to_string(L) + " R=" + std::to_string(R);
     vector<tuple<T, int, int>> all;
@@ -69,7 +69,7 @@ template<class T, class C> void subarrayCase(const vector<T> &a, int k, int L, i
         same(got[e], pair(std::get<1>(all[e]), std::get<2>(all[e])), "subarray order (sum, l, r)");}}
 
 // Checks sums against the sorted brute force and every witness: valid, sum-consistent, pairwise distinct.
-template<class T, class C> void checkSubsets(const KSmallestSubsets<T> &got, const vector<T> &a, vector<T> sums, int k, int size, C cmp) {
+template<typename T, typename C> void checkSubsets(const KSmallestSubsets<T> &got, const vector<T> &a, vector<T> sums, int k, int size, C cmp) {
     std::stable_sort(sums.begin(), sums.end(), cmp);
     int want = min(k, int(sums.size()));
     same(int(got.sums.size()), want, "subset output count");
@@ -83,7 +83,7 @@ template<class T, class C> void checkSubsets(const KSmallestSubsets<T> &got, con
         sameUnder(t, got.sums[e], cmp, "witness sum equals reported sum");
         check(size < 0 || int(s.size()) == size, "witness size");
         check(seen.insert(s).second, "witnesses pairwise distinct");}}
-template<class T, class C> void subsetCase(const vector<T> &a, int k, C cmp) {
+template<typename T, typename C> void subsetCase(const vector<T> &a, int k, C cmp) {
     ++cases; int n = int(a.size());
     context = "subsets a=" + show(a) + " k=" + std::to_string(k);
     vector<T> sums;
@@ -97,7 +97,7 @@ template<class T, class C> void subsetCase(const vector<T> &a, int k, C cmp) {
         vector<int> neg;
         for (int i = 0; i < n; ++i) { if (cmp(a[i], T(0))) { neg.push_back(i); } }
         check(got.subset(0) == neg, "first output is the set of cmp-negative elements");}}
-template<class T, class C> void fixedCase(const vector<T> &a, int m, int k, C cmp) {
+template<typename T, typename C> void fixedCase(const vector<T> &a, int m, int k, C cmp) {
     ++cases; int n = int(a.size());
     context = "fixed a=" + show(a) + " m=" + std::to_string(m) + " k=" + std::to_string(k);
     vector<T> sums;
@@ -107,7 +107,7 @@ template<class T, class C> void fixedCase(const vector<T> &a, int m, int k, C cm
         for (int i = 0; i < n; ++i) { if (mask >> i & 1) { s += a[i]; } }
         sums.push_back(s);}
     checkSubsets(kSmallestFixedSizeSubsetSums(a, m, k, cmp), a, sums, k, m, cmp);}
-template<class T, class C> void listCase(vector<vector<T>> lists, int k, C cmp) {
+template<typename T, typename C> void listCase(vector<vector<T>> lists, int k, C cmp) {
     ++cases;
     for (auto &l : lists) { std::stable_sort(l.begin(), l.end(), cmp); }
     context = "lists k=" + std::to_string(k) + " lists=";
@@ -135,7 +135,7 @@ template<class T, class C> void listCase(vector<vector<T>> lists, int k, C cmp) 
 
 // Lawler against all feasible 0/1 vectors: value = sum c_i x_i + d * popcount^2, feasible when sum w_i x_i <= cap.
 // With shuffle the oracle returns a uniformly random optimum, so a re-solve may return another vector of equal value.
-template<class C> void lawlerCase(const vector<lng> &c, const vector<lng> &w, lng cap, lng d, int k, C cmp, bool shuffle = false) {
+template<typename C> void lawlerCase(const vector<lng> &c, const vector<lng> &w, lng cap, lng d, int k, C cmp, bool shuffle = false) {
     ++cases; int n = int(c.size());
     context = "lawler c=" + show(c) + " w=" + show(w) + " cap=" + std::to_string(cap) + " d=" + std::to_string(d) + " k=" + std::to_string(k);
     vector<lng> val(1 << n); vector<char> ok(1 << n);
@@ -176,7 +176,7 @@ template<class C> void lawlerCase(const vector<lng> &c, const vector<lng> &w, ln
         check(seen.insert(got[e].second).second, "lawler solutions distinct");}
     check(calls <= 1 + want * (n + 1), "lawler oracle calls within k * (n + 1) + 1");}
 
-template<class C> void smallCases(const string &mode, C cmp, const string &name) {
+template<typename C> void smallCases(const string &mode, C cmp, const string &name) {
     int top = mode == "quick" ? 3 : mode == "full" ? 4 : 5;
     vector<lng> alphabet{-2, 0, 1, 1, 3};
     for (int n = 0; n <= top; ++n) {
@@ -203,7 +203,7 @@ template<class C> void smallCases(const string &mode, C cmp, const string &name)
             lawlerCase({1, -2, 3}, {1, 1, 1}, 2, 1, k, cmp, shuffle); lawlerCase({0, 0, 0, 0}, {0, 0, 0, 0}, 0, 0, k, cmp, shuffle);}}
     cout << "PASS exhaustive " << name << " alphabet {-2,0,1,1,3} n<=" << top << ", every k (n = 5: k <= 6 and 31..33), m, L <= R, list and Lawler fixtures\n";}
 
-template<class C> void randomCases(const string &mode, C cmp, const string &name) {
+template<typename C> void randomCases(const string &mode, C cmp, const string &name) {
     std::mt19937_64 gen(test_seed ^ ulng(std::hash<string>{}(name)));
     int rounds = (mode == "quick" ? 150 : mode == "full" ? 2000 : 12000) / (name.starts_with("stateful") ? 4 : 1);
     auto num = [&](lng r) { return lng(gen() % (2 * r + 1)) - r; };

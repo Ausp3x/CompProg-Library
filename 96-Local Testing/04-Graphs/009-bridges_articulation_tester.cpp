@@ -67,7 +67,7 @@ namespace {
             check(!groups[c].empty(), name + " nonempty");
             for (int u : groups[c]) { check(0 <= u && u < int(id.size()) && id[u] == c && !seen[u]++, name + " membership"); }}
         for (int x : seen) { check(x == 1, name + " vertex coverage"); }}
-    template<class G>
+    template<typename G>
     void result(const G &g, const LowlinkResult &out, const vector<int> &connected,
                 const vector<bool> &bridge, const vector<bool> &art, const vector<int> &cut, const vector<int> &component,
                 const vector<Block> &expected) {
@@ -213,7 +213,7 @@ namespace {
     bool liteEven(const Graph &g, vector<int> &arcs);
     bool liteEven(const CsrGraph &, vector<int> &) { return false; }
     // comp: any labels in [0, n) equal exactly within connected components.
-    template<class G>
+    template<typename G>
     void evenCheck(const G &g, const vector<int> &comp, const string &name, bool lite = false) {
         int n = g.n, m = int(g.edges.size()); vector<int> arcs{7, 7, 7}, out(n), parity(n), smallest(n, n);
         bool ok = lite ? liteEven(g, arcs) : evenOutdegreeOrientation(g, arcs);
@@ -244,7 +244,7 @@ namespace {
                         if (dist[a] != -1 && (dist[b] == -1 || dist[a] + cost < dist[b])) { dist[b] = dist[a] + cost; }}}}
             res.push_back({e, dist[t]});}
         return res;}
-    template<class G>
+    template<typename G>
     void localCheck(const G &g, bool weighted, const vector<pair<int, lll>> &expected, const string &name) {
         check(localBridges(g, weighted) == expected, name);}
     Graph reweight(const Graph &g, lng base) {
@@ -292,10 +292,10 @@ namespace {
             out = arcs(g, ends); return true;}
     };
     struct Full {
-        template<class G> static bool even(const G &g, vector<int> &arcs) { return evenOutdegreeOrientation(g, arcs); }
-        template<class G> static auto reach(const G &g, const vector<pair<int, int>> &pairs) { return reachabilityOrientation(g, pairs); }
-        template<class G> static auto maxMin(const G &g) { return maxMinReachOrientation(g); }
-        template<class G> static bool kArc(const G &g, int k, vector<int> &arcs) { return kArcConnectedOrientation(g, k, arcs); }
+        template<typename G> static bool even(const G &g, vector<int> &arcs) { return evenOutdegreeOrientation(g, arcs); }
+        template<typename G> static auto reach(const G &g, const vector<pair<int, int>> &pairs) { return reachabilityOrientation(g, pairs); }
+        template<typename G> static auto maxMin(const G &g) { return maxMinReachOrientation(g); }
+        template<typename G> static bool kArc(const G &g, int k, vector<int> &arcs) { return kArcConnectedOrientation(g, k, arcs); }
     };
     // Reachability masks of the arcs (from, to) on n <= 8 vertices, by closure.
     array<int, 8> closure(int n, const vector<pair<int, int>> &arcs) {
@@ -320,7 +320,7 @@ namespace {
         check(ok, name + " one arc of each edge");
         return res;}
     // f(ends) for each of the 2^m orientations.
-    template<class F>
+    template<typename F>
     void orientations(const Graph &g, F f) {
         int m = int(g.edges.size()); vector<pair<int, int>> ends(m);
         for (int mask = 0; mask < (1 << m); ++mask) {
@@ -328,7 +328,7 @@ namespace {
                 ends[e] = {g.edges[e].u, g.edges[e].v};
                 if (mask >> e & 1) { swap(ends[e].first, ends[e].second); }}
             f(ends);}}
-    template<class E, class G>
+    template<typename E, typename G>
     void reachCheck(const G &g, const Graph &base, const vector<pair<int, int>> &pairs, bool exists, const vector<bool> &forced, const string &name) {
         auto r = E::reach(g, pairs);
         check(r.ok == exists, name + " existence");
@@ -407,7 +407,7 @@ namespace {
             check(best == int(std::count(bridge.begin(), bridge.end(), true)), "mixed orientation fewest two-way edges");}
         kArcCase(g);}
     // Every vertex set: least degree of a cut, and least out-degree of a cut of the orientation (Menger).
-    template<class E, class G>
+    template<typename E, typename G>
     void kArcCheck(const G &g, const Graph &base, int least, const string &name) {
         int n = g.n;
         for (int k = 0; k <= min(least / 2, 6) + 1; ++k) {

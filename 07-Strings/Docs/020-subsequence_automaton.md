@@ -73,6 +73,8 @@ python3 '96-Local Testing/02-integration.py' --sanitizers  # FAIL outside this p
 python3 '96-Local Testing/03-consistency.py'  # PASS, errors: []
 ```
 
+Machine code (2026-12-25, header blob `d56061d4deb7`, base blob `ffafed1814f5`): identical against ed5217f1f54a, 3 builds, 553 functions identical, 0 printing functions differ, g++-15 15.3.0
+
 ## Benchmarks
 
 The dense and sparse variants are explicit storage choices with different bounds (folder convention: sparse default, dense opt-in), not a dispatched threshold; no benchmark is required.

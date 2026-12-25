@@ -123,6 +123,10 @@ llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of 
 
 `--configuration optimized|checked|ASan-UBSan` selects one build for a targeted retry.
 
+Machine code (2026-12-25, header blob `0b37cd6dea08`, base blob `0b052d30601f`): identical against ed5217f1f54a, 3 builds, 846 functions identical, 0 printing functions differ, g++-15 15.3.0
+
+Machine code (2026-12-25, lite blob `4f05f780ebf3`, base blob `7b4e617aa71b`): identical against ed5217f1f54a, 3 builds, 846 functions identical, 0 printing functions differ, g++-15 15.3.0
+
 ## Sources
 
 Retrieved and inspected on 2026-09-27; no source code was copied. The 2026-11-14 additions follow the pages in [00-sources.md](00-sources.md#fetched-2026-11-14-gr01) (definitions only, no code copied).

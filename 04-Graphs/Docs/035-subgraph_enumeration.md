@@ -237,6 +237,8 @@ python3 '96-Local Testing/04-Graphs/035-subgraph_enumeration_benchmark.py'
 python3 '96-Local Testing/02-integration.py'
 ```
 
+Machine code (2026-12-25, header blob `dcd2b75e4240`, base blob `681d93a10213`): identical against ed5217f1f54a, 3 builds, 2087 functions identical, 0 printing functions differ, g++-15 15.3.0
+
 ## Benchmarks
 
 `python3 '96-Local Testing/04-Graphs/035-subgraph_enumeration_benchmark.py'` (variants `O2`, `popcnt`, `native`; `--quick`, `--variants`), run 2026-10-29 with `DENSE_RATIO = 2`, the array-free `denseStart` and the payload-free `Ranked`; the raw log is the git-ignored `035-subgraph_enumeration_benchmark.json`. The one later header change stores the arc index instead of `2a + flip` in `Ranked(g, true)` and touches only `build_full`; a `--quick` rerun on the final header measured `build_full` equal or lower (G(1000, 0.02) 0.32 ms, K1000 25.9 ms against 34.8, random n = m = 10^5 7.65 ms against 7.99), with every count checked (`PASS`, peak 1229 MB).

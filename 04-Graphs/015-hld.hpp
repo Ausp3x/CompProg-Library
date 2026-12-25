@@ -11,7 +11,7 @@ struct HLD {
     int n;
     vector<int> parent, parent_edge, component, dep, size, head, tin, tout, order, edge_vertex;
 
-    template<class G = Graph>
+    template<typename G = Graph>
     explicit HLD(const G &g, int root = -1) : n(g.n), parent(n, -1), parent_edge(n, -1), component(n, -1), dep(n),
         size(n, 1), head(n), tin(n), tout(n), edge_vertex(g.edges.size(), -1) {
         assert(!g.directed && -1 <= root && root < n);
@@ -63,7 +63,7 @@ struct HLD {
             k -= dep[u] - dep[head[u]] + 1; u = parent[head[u]];}
         return order[tin[u] - k];}
     // Calls f(l, r, up) for order[l, r) along u -> v, up meaning r - 1 down to l; edges skips the LCA; false across components.
-    template<class F>
+    template<typename F>
     bool processPath(int u, int v, bool edges, F f) const {
         check(u); check(v);
         if (component[u] != component[v]) { return false; }
@@ -89,7 +89,7 @@ struct HLD {
         else { add(tin[v] + edges, tout[v]); }
         return res;}
     // T: O(n), M: O(n).
-    template<class T>
+    template<typename T>
     vector<T> reorderArray(const vector<T> &a) const {
         assert(int(a.size()) == n);
         vector<T> res(n);
@@ -98,17 +98,17 @@ struct HLD {
 };
 
 namespace hld_detail {
-    template<class A>
+    template<typename A>
     concept Acted = requires { typename A::F; };
-    template<class A, bool C>
+    template<typename A, bool C>
     using Base = std::conditional_t<C, A, Reversible<A>>;
-    template<class A, bool C>
+    template<typename A, bool C>
     using Tree = std::conditional_t<Acted<A>, LazySegmentTree<Base<A, C>>, SegmentTree<Base<A, C>>>;
 } // namespace hld_detail
 
 // HLD with values on vertices, or on edges by id (edges=true: child slots, roots hold e()); A a monoid or acted monoid, COMMUTATIVE drops reversed products.
 // S: O(n), U: O(log(n)) set and subtreeApply, O(log(n)^2) pathApply, Q: O(log(n)) get and subtreeFold, O(log(n)^2) pathFold and maxPath, M: O(n).
-template<class A, bool COMMUTATIVE = false>
+template<typename A, bool COMMUTATIVE = false>
 struct TreeMonoid : HLD {
     using S = typename A::S;
     using B = hld_detail::Base<A, COMMUTATIVE>;
@@ -116,7 +116,7 @@ struct TreeMonoid : HLD {
     bool edges;
     hld_detail::Tree<A, COMMUTATIVE> seg;
 
-    template<class G = Graph>
+    template<typename G = Graph>
     TreeMonoid(const G &g, const vector<S> &values, bool edges = false, int root = -1, A mon = {}) : HLD(g, root), edges(edges),
         seg(layout(values, mon), B{mon}) {}
 
@@ -135,9 +135,9 @@ struct TreeMonoid : HLD {
 
     S get(int i) { return forward(seg.get(slot(i))); }
     void set(int i, const S &x) { seg.set(slot(i), leaf(x)); }
-    template<class F>
+    template<typename F>
     bool pathApply(int u, int v, const F &f) { return processPath(u, v, edges, [&](int l, int r, bool) { seg.apply(l, r, f); }); }
-    template<class F>
+    template<typename F>
     void subtreeApply(int v, const F &f) { auto [l, r] = subtreeRange(v, edges); seg.apply(l, r, f); }
 
     pair<bool, S> pathFold(int u, int v) {
@@ -147,7 +147,7 @@ struct TreeMonoid : HLD {
         return {ok, ok ? res : monoid().e()};}
     S subtreeFold(int v) { auto [l, r] = subtreeRange(v, edges); return forward(seg.prod(l, r)); }
     // Last x on path u -> v with pred(pathFold(u, x)) for monotone pred with pred(e()); -1 across components or when u fails.
-    template<class P>
+    template<typename P>
     int maxPath(int u, int v, P pred) {
         S acc = monoid().e(); int res = edges ? u : -1; bool stop = false;
         auto part = [&](int l, int r, bool up) { T x = seg.prod(l, r); return monoid().op(acc, up ? backward(x) : forward(x)); };

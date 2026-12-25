@@ -5,7 +5,7 @@
 ulng test_seed = 0;
 lng checks = 0, cases = 0;
 string context;
-template<class A, class B> void expect(const A &actual, const B &expected, const string &op) {
+template<typename A, typename B> void expect(const A &actual, const B &expected, const string &op) {
     ++checks;
     if (actual == expected) { return; }
     cerr << "FAIL seed=" << test_seed << " smallest known reproducer=" << context << " operation=" << op << " expected=";
@@ -17,7 +17,7 @@ template<class A, class B> void expect(const A &actual, const B &expected, const
     cerr << '\n';
     std::exit(1);}
 // Brute keys: bytes as unsigned, other symbols as themselves; the sentinel key sorts below everything.
-template<class S> auto keys(const S &s) {
+template<typename S> auto keys(const S &s) {
     vector<lll> res;
     for (auto c : s) {
         if constexpr (std::is_same_v<decltype(c), char>) { res.push_back(uint8_t(c)); }
@@ -68,7 +68,7 @@ vector<lll> bruteBijective(const vector<lll> &k) {
     vector<lll> res;
     for (const auto &w : conj) { res.push_back(w.back()); }
     return res;}
-template<class S> void verify(const S &s, typename S::value_type sentinel) {
+template<typename S> void verify(const S &s, typename S::value_type sentinel) {
     ++cases;
     auto k = keys(s);
     int n = int(k.size());

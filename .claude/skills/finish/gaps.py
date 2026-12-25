@@ -355,15 +355,21 @@ def coverage(root, headers):
     (05-testing.md, Mutation Testing; user decision 2026-12-21). A Lite form's record is the `lite blob` line of its
     header's document, made by its header's stage. A `Machine code` line naming the current blob of the header, or of the
     Lite form (06-compare.py same: identical, or printing only), stands for it when its base blob has one (plan.alike;
-    05-testing.md, Coverage; user decisions 2026-12-18, 2026-12-20, 2026-12-23)."""
-    out = []
+    05-testing.md, Coverage; user decisions 2026-12-18, 2026-12-20, 2026-12-23), and an identical one also when its base blob is the one
+    the branch started from on master and the text differs from it only in `class` read as `typename` and in whitespace: that change
+    needs no run, with or without an older record (user decision 2026-12-24)."""
+    words = lambda s: re.findall(r'\w+|\S', re.sub(r'\bclass\b', 'typename', s))
+    out, start = [], git('merge-base', 'master', 'HEAD', cwd=root)
     for h in headers:
         header = re.sub(r'_lite(?=\.(?:hpp|py)$)', '', h)
         doc, now, lite = root / evidence_doc(header), git('hash-object', '--', h, cwd=root)[:12], header != h
         text = doc.read_text(errors='replace') if doc.is_file() else ''
         stem = Path(header).stem
         blobs = {b: d for d, k, b in COVERAGE.findall(text) if (k == 'lite') == lite}
-        if now not in plan.alike(text, blobs, kind='lite' if lite else 'header'):
+        kind, landed = 'lite' if lite else 'header', start and git('rev-parse', '--verify', '--quiet', f'{start}:{h}', cwd=root)[:12]
+        if landed and words(git('show', f'{start}:{h}', cwd=root)) != words((root / h).read_text(errors='replace')):
+            landed = ''
+        if now not in plan.alike(text, blobs, kind=kind) | (plan.alike(text, {landed}, ('identical',), kind) if landed else set()):
             out.append(f'{h}: ' + (f'the coverage run of {max(blobs.values())} names another blob' if blobs else 'no Coverage run line')
                        + f' ({"lite" if lite else "header"} blob now {now}): run 96-Local Testing/07-checks.py --headers \'{h}\' --only \'{stem} coverage\' and record it')
     return out

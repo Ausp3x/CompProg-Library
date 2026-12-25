@@ -12,14 +12,14 @@ using U = vector<uint>;
 ulng test_seed = 0;
 lng checks = 0, cases = 0;
 string context;
-template<class A> void print(const A &x) {
+template<typename A> void print(const A &x) {
     if constexpr (std::is_arithmetic_v<A>) { cerr << x; }
     else if constexpr (requires { x.value; }) { cerr << "{"; print(x.value); cerr << ", " << x.length << "}"; }
     else {
         cerr << '[';
         for (const auto &y : x) { print(y); cerr << ' '; }
         cerr << ']';}}
-template<class A, class B> void expect(const A &actual, const B &expected, const char *op) {
+template<typename A, typename B> void expect(const A &actual, const B &expected, const char *op) {
     ++checks;
     if (actual == expected) { return; }
     cerr << "FAIL seed=" << test_seed << " smallest known reproducer=" << context << " operation=" << op << " expected=";
@@ -52,7 +52,7 @@ template<int KIND> uint symbol(std::mt19937_64 &rng, int sigma) {
 template<int KIND> typename StringHash<KIND>::Word baseFor(std::mt19937_64 &rng, int it) {
     return it % 3 == 0 ? StringHash<KIND>::defaultBase() : StringHash<KIND>::randomBase(rng());}
 // Range queries of one mirror against a structure exposing get, reverseGet, lcp, lcs, compare.
-template<int KIND, class Q> void queries(const U &s, typename StringHash<KIND>::Word base, std::mt19937_64 &rng, int count, Q q) {
+template<int KIND, typename Q> void queries(const U &s, typename StringHash<KIND>::Word base, std::mt19937_64 &rng, int count, Q q) {
     int n = int(s.size());
     for (int t = 0; t < count; ++t) {
         int l = int(rng() % (n + 1)), r = l + int(rng() % (n - l + 1)), a = int(rng() % (n + 1)), b = a + int(rng() % (n - a + 1));
@@ -89,7 +89,7 @@ struct DequeLite : DequeHashLite {
     using DequeHashLite::DequeHashLite;
     Digest61 get(int l, int r) const { return {DequeHashLite::get(l, r), r - l, base}; }
 };
-template<int KIND, class Hash = PointUpdateHash<KIND>> void pointUpdate(const string &mode) {
+template<int KIND, typename Hash = PointUpdateHash<KIND>> void pointUpdate(const string &mode) {
     std::mt19937_64 rng(test_seed + 10 + KIND);
     int rounds = mode == "quick" ? 30 : mode == "full" ? 200 : 800;
     for (int it = 0; it < rounds; ++it) {
@@ -122,7 +122,7 @@ template<int KIND, class Hash = PointUpdateHash<KIND>> void pointUpdate(const st
     expect(hb.lcp(0, 2, 4, 6), 2, "PointUpdateHash high bytes lcp");
     expect(hb.compare(3, 4, 0, 1), -1, "PointUpdateHash high bytes order");
     cout << "PASS PointUpdateHash" << (std::is_same_v<Hash, PointUpdateHash<KIND>> ? "<" : "Lite<") << KIND << "> rounds=" << rounds << '\n';}
-template<int KIND, class Hash = SequenceHash<KIND>> void sequence(const string &mode) {
+template<int KIND, typename Hash = SequenceHash<KIND>> void sequence(const string &mode) {
     std::mt19937_64 rng(test_seed + 20 + KIND);
     int rounds = mode == "quick" ? 20 : mode == "full" ? 120 : 500;
     for (int it = 0; it < rounds; ++it) {
@@ -175,7 +175,7 @@ template<int KIND, class Hash = SequenceHash<KIND>> void sequence(const string &
     expect(hb.get(rb, 0, 3), StringHash<KIND>(bytes).get(0, 3), "SequenceHash leaves(string_view)");
     if constexpr (requires { hb.compare(rb, 2, 3, 0, 1); }) { expect(hb.compare(rb, 2, 3, 0, 1), -1, "SequenceHash high bytes order"); }
     cout << "PASS SequenceHash" << (std::is_same_v<Hash, SequenceHash<KIND>> ? "<" : "Lite<") << KIND << "> rounds=" << rounds << '\n';}
-template<int KIND, class Hash = DequeHash<KIND>> void doubleEnded(const string &mode) {
+template<int KIND, typename Hash = DequeHash<KIND>> void doubleEnded(const string &mode) {
     std::mt19937_64 rng(test_seed + 30 + KIND);
     int rounds = mode == "quick" ? 20 : mode == "full" ? 150 : 600;
     for (int it = 0; it < rounds; ++it) {
@@ -199,7 +199,7 @@ template<int KIND, class Hash = DequeHash<KIND>> void doubleEnded(const string &
             expect(h.get(l, r), brute<KIND>(s, l, r, base, false), "DequeHash::get");}}
     cout << "PASS DequeHash" << (std::is_same_v<Hash, DequeHash<KIND>> ? "<" : "Lite<") << KIND << "> rounds=" << rounds << '\n';}
 // Monoid laws and the range assignment, directly and through LazySegmentTree.
-template<int KIND, class A = HashMonoid<KIND>> void monoid(const string &mode) {
+template<int KIND, typename A = HashMonoid<KIND>> void monoid(const string &mode) {
     std::mt19937_64 rng(test_seed + 40 + KIND);
     int rounds = mode == "quick" ? 100 : mode == "full" ? 1000 : 4000;
     auto base = baseFor<KIND>(rng, 1);
@@ -264,7 +264,7 @@ template<int KIND, class A = HashMonoid<KIND>> void monoid(const string &mode) {
             else { expect(seg.prod(l, r).h, brute<KIND>(s, l, r, base, false).value, "LazySegmentTree<HashMonoid>::prod"); }}}
     cout << "PASS HashMonoid" << (std::is_same_v<A, HashMonoid<KIND>> ? "<" : "Lite<") << KIND << "> rounds=" << rounds << '\n';}
 // Long sequences: periodic texts with long common prefixes, mixed edits against the mirror.
-template<int KIND, class Point = PointUpdateHash<KIND>, class Sequence = SequenceHash<KIND>, class Deque = DequeHash<KIND>> void large(const string &mode) {
+template<int KIND, typename Point = PointUpdateHash<KIND>, typename Sequence = SequenceHash<KIND>, typename Deque = DequeHash<KIND>> void large(const string &mode) {
     std::mt19937_64 rng(test_seed + 50 + KIND);
     int n = mode == "quick" ? 20000 : mode == "full" ? 100000 : 300000, q = mode == "quick" ? 2000 : 20000;
     U s(n);
@@ -334,14 +334,14 @@ void printing() {
 #ifdef NDEBUG
 // Violated preconditions of the guards: the later valid calls keep their answers.
 void violated() {
-    auto pops = [&]<class Deque>(Deque d, const string &name) {
+    auto pops = [&]<typename Deque>(Deque d, const string &name) {
         Deque want;
         want.pushBack(3); want.pushBack(4);
         d.popBack(); d.popFront(); d.pushBack(3); d.pushBack(4);
         expect(d.size(), 2, (name + " NDEBUG size after pops of an empty deque").c_str());
         expect(d.get(0, 2) == want.get(0, 2), true, (name + " NDEBUG get after pops of an empty deque").c_str());};
     pops(DequeHash<0>(), "DequeHash<0>"); pops(DequeHash<2>(), "DequeHash<2>"); pops(DequeHashLite(), "DequeHashLite");
-    auto outside = [&]<class Hash>(Hash h, const string &name) {
+    auto outside = [&]<typename Hash>(Hash h, const string &name) {
         auto want = h.get(0, 3), back = h.reverseGet(0, 3);
         for (int i : {INT_MIN, -1, 3, INT_MAX}) { h.set(i, 9); }
         expect(h.get(0, 3) == want && h.reverseGet(0, 3) == back, true, (name + " NDEBUG get after sets out of range").c_str());

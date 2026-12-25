@@ -1177,7 +1177,7 @@ if '-c' in a:
             root, build, trace = self.root / copy / 'tree', self.root / copy / 'build', self.root / copy / 'trace'
             (root / 'lib').mkdir(parents=True)
             (build / 'sub').mkdir(parents=True)
-            (root / 'lib/h.hpp').write_text('#include <cstdio>\n\ninline int twice(int x) {\n    return 2 * x;}\ntemplate<class T> T unused(T x) {\n    return x + 1;}\n'
+            (root / 'lib/h.hpp').write_text('#include <cstdio>\n\ninline int twice(int x) {\n    return 2 * x;}\ntemplate<typename T> T unused(T x) {\n    return x + 1;}\n'
                                             'inline void where() { std::puts(__FILE__); }\n')
             (root / 'lib/t.cpp').write_text('#include "h.hpp"\nint main(int c, char **) { where(); return twice(c) - 2; }\n')
             (build / 'g.cpp').write_text(f'#include "{root}/lib/h.hpp"\nint main() {{ std::puts(__FILE__); where(); return 0; }}\n')

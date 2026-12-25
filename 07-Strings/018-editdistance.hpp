@@ -2,11 +2,11 @@
 #include "../01-Core/01-template.hpp"
 
 namespace editdistance_detail {
-    template<class S> using Value = std::remove_cvref_t<decltype(std::declval<const S &>()[0])>;
+    template<typename S> using Value = std::remove_cvref_t<decltype(std::declval<const S &>()[0])>;
     inline constexpr lng NEG = std::numeric_limits<lng>::min() / 4;
 
     // Byte symbols keep their unsigned value; other symbols get ranks among a's symbols, -1 for b's symbols absent from a.
-    template<class S> pair<vector<int>, vector<int>> codes(const S &a, const S &b) {
+    template<typename S> pair<vector<int>, vector<int>> codes(const S &a, const S &b) {
         using T = Value<S>;
         vector<int> x(a.size()), y(b.size());
         if constexpr (sizeof(T) == 1 && std::is_integral_v<T>) {
@@ -24,7 +24,7 @@ namespace editdistance_detail {
             for (int j = 0; j < int(b.size()); ++j) { y[j] = code(b[j]); }}
         return {x, y};}
     // Band |i - j| <= w over the longer string's rows; cap >= 0 stops with cap + 1 once a whole row exceeds cap.
-    template<class S> int band(const S &a, const S &b, int w, int cap) {
+    template<typename S> int band(const S &a, const S &b, int w, int cap) {
         if (a.size() < b.size()) { return band(b, a, w, cap); }
         int n = int(a.size()), m = int(b.size()), inf = INT_MAX / 2;
         w = min(w, n);
@@ -42,7 +42,8 @@ namespace editdistance_detail {
             swap(prev, cur);}
         return prev[m];}
     // Last row of the global alignment of a[la, ra) against b[lb, rb), or of both ranges reversed.
-    template<class S, class F> vector<lng> row(const S &a, int la, int ra, const S &b, int lb, int rb, F &score, lng gap, bool reversed) {
+    template<typename S, typename F>
+    vector<lng> row(const S &a, int la, int ra, const S &b, int lb, int rb, F &score, lng gap, bool reversed) {
         int m = rb - lb;
         vector<lng> d(m + 1);
         for (int j = 0; j <= m; ++j) { d[j] = gap * j; }
@@ -56,13 +57,13 @@ namespace editdistance_detail {
                 diag = up;}}
         return d;}
     // Best split of b[lb, rb) for a[la, mid) | a[mid, ra): smallest k maximizing forward plus reversed scores; rows freed on return.
-    template<class S, class F> int split(const S &a, int la, int mid, int ra, const S &b, int lb, int rb, F &score, lng gap) {
+    template<typename S, typename F> int split(const S &a, int la, int mid, int ra, const S &b, int lb, int rb, F &score, lng gap) {
         int m = rb - lb, k = 0;
         vector<lng> f = row(a, la, mid, b, lb, rb, score, gap, false), g = row(a, mid, ra, b, lb, rb, score, gap, true);
         for (int j = 1; j <= m; ++j) {
             if (f[j] + g[m - j] > f[k] + g[m - k]) { k = j; }}
         return k;}
-    template<class S, class F> void hirschberg(const S &a, int la, int ra, const S &b, int lb, int rb, F &score, lng gap, vector<pair<int, int>> &res) {
+    template<typename S, typename F> void hirschberg(const S &a, int la, int ra, const S &b, int lb, int rb, F &score, lng gap, vector<pair<int, int>> &res) {
         if (la == ra) {
             for (int j = lb; j < rb; ++j) { res.push_back({-1, j}); }
             return;}
@@ -80,7 +81,7 @@ namespace editdistance_detail {
 } // namespace editdistance_detail
 
 // T: O(n * m), M: O(min(n, m)); unit-cost Levenshtein distance; S is string, string_view, vector<T> or another indexable sequence.
-template<class S> int levenshtein(const S &a, const S &b) {
+template<typename S> int levenshtein(const S &a, const S &b) {
     if (a.size() < b.size()) { return levenshtein(b, a); }
     int n = int(a.size()), m = int(b.size());
     vector<int> d(m + 1);
@@ -94,7 +95,7 @@ template<class S> int levenshtein(const S &a, const S &b) {
             diag = up;}}
     return d[m];}
 // T: O(n * m), M: O(n * m); {distance, columns}: (i, j) aligned, (i, -1) deletes a[i], (-1, j) inserts b[j]; ties prefer diagonal, deletion, insertion from the end.
-template<class S> pair<int, vector<pair<int, int>>> levenshteinWitness(const S &a, const S &b) {
+template<typename S> pair<int, vector<pair<int, int>>> levenshteinWitness(const S &a, const S &b) {
     int n = int(a.size()), m = int(b.size());
     vector<vector<int>> d(n + 1, vector<int>(m + 1));
     for (int i = 0; i <= n; ++i) {
@@ -109,18 +110,18 @@ template<class S> pair<int, vector<pair<int, int>>> levenshteinWitness(const S &
     reverse(res.begin(), res.end());
     return {d[n][m], res};}
 // T: O(n * m), M: O(n + m); maximum global alignment score(x, y) + gap per gap column, with an optimal column list (as levenshteinWitness).
-template<class S, class F> pair<lng, vector<pair<int, int>>> hirschberg(const S &a, const S &b, F &&score, lng gap) {
+template<typename S, typename F> pair<lng, vector<pair<int, int>>> hirschberg(const S &a, const S &b, F &&score, lng gap) {
     vector<pair<int, int>> res;
     editdistance_detail::hirschberg(a, 0, int(a.size()), b, 0, int(b.size()), score, gap, res);
     lng total = 0;
     for (auto [i, j] : res) { total += i < 0 || j < 0 ? gap : score(a[i], b[j]); }
     return {total, res};}
 // T: O(n * m), M: O(n + m); Levenshtein distance with an optimal column list in linear space.
-template<class S> pair<int, vector<pair<int, int>>> hirschberg(const S &a, const S &b) {
+template<typename S> pair<int, vector<pair<int, int>>> hirschberg(const S &a, const S &b) {
     auto [total, res] = hirschberg(a, b, [](const auto &x, const auto &y) { return -lng(x != y); }, -1);
     return {int(-total), res};}
 // T: O(min(n, m) * ceil(max(n, m) / 64) + n + m), M: O(n + m + sigma); exact Levenshtein; sigma <= 256 for bytes, else add O((n + m) * log(n + 1)) ranking.
-template<class S> int myersBitVector(const S &a, const S &b) {
+template<typename S> int myersBitVector(const S &a, const S &b) {
     if (a.size() < b.size()) { return myersBitVector(b, a); }
     int n = int(a.size()), m = int(b.size()), score = n;
     if (!m) { return n; }
@@ -147,14 +148,14 @@ template<class S> int myersBitVector(const S &a, const S &b) {
     for (int d : h) { score += d; }
     return score;}
 // T: O(max(n, m) * min(2 * w + 1, min(n, m) + 1)), M: O(min(n, m)); best alignment within |i - j| <= w (exact when the distance is <= w), -1 if |n - m| > w.
-template<class S> int bandedEditDistance(const S &a, const S &b, int w) { assert(w >= 0); return editdistance_detail::band(a, b, w, -1); }
+template<typename S> int bandedEditDistance(const S &a, const S &b, int w) { assert(w >= 0); return editdistance_detail::band(a, b, w, -1); }
 // T: O(max(n, m) * min(2 * k + 1, min(n, m) + 1)), M: O(min(n, m)); min(distance, k + 1), stops at the first band row above k.
-template<class S> int thresholdEditDistance(const S &a, const S &b, int k) {
+template<typename S> int thresholdEditDistance(const S &a, const S &b, int k) {
     assert(k >= 0);
     int d = editdistance_detail::band(a, b, k, k);
     return d < 0 ? k + 1 : min(d, k + 1);}
 // T: O((d + 1) * (min(n, m) + 1)), M: O(n + m); d is the answer; furthest-reaching diagonals (Ukkonen/Myers O(ND)) with Ukkonen's cutoff.
-template<class S> int diagonalEditDistance(const S &a, const S &b) {
+template<typename S> int diagonalEditDistance(const S &a, const S &b) {
     int n = int(a.size()), m = int(b.size()), top = max(n, m), unreached = INT_MIN / 2;
     vector<int> prev(n + m + 3, unreached), cur(n + m + 3, unreached);
     auto slide = [&](int k, int i) {
@@ -171,7 +172,7 @@ template<class S> int diagonalEditDistance(const S &a, const S &b) {
             cur[at] = i < 0 ? unreached : slide(k, min({i, n, m - k}));}
         swap(prev, cur);}}
 // T: O(n * m), M: O(m); costs >= 0 to insert b[j], delete a[i] and substitute unequal symbols; matches are free.
-template<class S> lng weightedEditDistance(const S &a, const S &b, lng ins, lng del, lng sub) {
+template<typename S> lng weightedEditDistance(const S &a, const S &b, lng ins, lng del, lng sub) {
     assert(ins >= 0 && del >= 0 && sub >= 0);
     int n = int(a.size()), m = int(b.size());
     vector<lng> d(m + 1);
@@ -185,7 +186,7 @@ template<class S> lng weightedEditDistance(const S &a, const S &b, lng ins, lng 
             diag = up;}}
     return d[m];}
 // T: O(n * m), M: O(m); restricted Damerau-Levenshtein: adjacent transpositions of untouched symbols cost 1.
-template<class S> int optimalStringAlignment(const S &a, const S &b) {
+template<typename S> int optimalStringAlignment(const S &a, const S &b) {
     int n = int(a.size()), m = int(b.size());
     vector<int> two(m + 1), prev(m + 1), cur(m + 1);
     iota(prev.begin(), prev.end(), 0);
@@ -198,7 +199,7 @@ template<class S> int optimalStringAlignment(const S &a, const S &b) {
         prev.swap(cur);}
     return prev[m];}
 // T: O(n * m + (n + m) * log(n + 1)), M: O(n * m); unrestricted Damerau-Levenshtein (Lowrance-Wagner); log term only for non-byte symbols.
-template<class S> int damerauLevenshtein(const S &a, const S &b) {
+template<typename S> int damerauLevenshtein(const S &a, const S &b) {
     int n = int(a.size()), m = int(b.size()), inf = n + m;
     auto [x, y] = editdistance_detail::codes(a, b);
     int sigma = 1;
@@ -217,10 +218,10 @@ template<class S> int damerauLevenshtein(const S &a, const S &b) {
         last[x[i - 1]] = i;}
     return d[n + 1][m + 1];}
 // T: O(n * m), M: O(m); maximum global alignment score: sum of score(x, y) over aligned pairs plus gap per gap column.
-template<class S, class F> lng needlemanWunsch(const S &a, const S &b, F &&score, lng gap) {
+template<typename S, typename F> lng needlemanWunsch(const S &a, const S &b, F &&score, lng gap) {
     return editdistance_detail::row(a, 0, int(a.size()), b, 0, int(b.size()), score, gap, false).back();}
 // T: O(n * m), M: O(m); gap <= 0; global alignment whose leading and trailing gaps in either string are free.
-template<class S, class F> lng semiGlobalAlignment(const S &a, const S &b, F &&score, lng gap) {
+template<typename S, typename F> lng semiGlobalAlignment(const S &a, const S &b, F &&score, lng gap) {
     assert(gap <= 0);
     int n = int(a.size()), m = int(b.size());
     vector<lng> d(m + 1);
@@ -234,7 +235,7 @@ template<class S, class F> lng semiGlobalAlignment(const S &a, const S &b, F &&s
         res = max(res, d[m]);}
     return max(res, *std::max_element(d.begin(), d.end()));}
 // T: O(n * m), M: O(m); gap <= 0; {score, la, ra, lb, rb}: best local alignment of a[la, ra) with b[lb, rb), first row-major end; {0, 0, 0, 0, 0} if none is positive.
-template<class S, class F> tuple<lng, int, int, int, int> smithWaterman(const S &a, const S &b, F &&score, lng gap) {
+template<typename S, typename F> tuple<lng, int, int, int, int> smithWaterman(const S &a, const S &b, F &&score, lng gap) {
     assert(gap <= 0);
     int n = int(a.size()), m = int(b.size());
     struct Cell { lng v; int i, j; };
@@ -253,7 +254,7 @@ template<class S, class F> tuple<lng, int, int, int, int> smithWaterman(const S 
             if (here.v > std::get<0>(res)) { res = {here.v, here.i, i, here.j, j}; }}}
     return res;}
 // T: O(n * m), M: O(m); maximum global alignment with affine gaps: a gap run of length L adds open + extend * L.
-template<class S, class F> lng gotoh(const S &a, const S &b, F &&score, lng open, lng extend) {
+template<typename S, typename F> lng gotoh(const S &a, const S &b, F &&score, lng open, lng extend) {
     using editdistance_detail::NEG;
     int n = int(a.size()), m = int(b.size());
     vector<lng> pair_end(m + 1, NEG), del_end(m + 1, NEG), ins_end(m + 1, NEG);

@@ -79,6 +79,8 @@ python3 '96-Local Testing/02-integration.py'  # PASS, 190 standalone/aggregate h
 python3 '96-Local Testing/03-consistency.py'  # no errors
 ```
 
+Machine code (2026-12-25, header blob `cb47c650bc5a`, base blob `89a778c81960`): identical against ed5217f1f54a, 3 builds, 1196 functions identical, 0 printing functions differ, g++-15 15.3.0
+
 ## Benchmarks
 
 [`003-stringhash_benchmark.py`](<../../96-Local Testing/07-Strings/003-stringhash_benchmark.py>) builds each hash and answers LCP queries; every warmup and timed answer is verified against direct scans. Run 2026-10-08 on the i9-11900H, GCC 16.2.1, `-O2 -DNDEBUG`, seed 20261008, one warmup and five rotating repetitions; local log `003-stringhash_benchmark.json` (git-ignored).

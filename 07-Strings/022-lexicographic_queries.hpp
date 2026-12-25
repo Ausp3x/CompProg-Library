@@ -6,7 +6,7 @@
 #include "014-lyndon.hpp"
 
 namespace lexicographic_detail {
-    template<class C> auto key(C c) {
+    template<typename C> auto key(C c) {
         if constexpr (std::is_same_v<C, char>) { return int(uint8_t(c)); }
         else { return c; }}
     inline vector<int> bytes(string_view s) {
@@ -36,7 +36,7 @@ namespace lexicographic_detail {
             res[e + 1] = sum[e];}
         return res;}
     // res[i] = length of the shortest substring starting at i that occurs once, 0 when the suffix repeats.
-    template<class T> vector<int> shortestUnique(const SuffixArray<T> &sa) {
+    template<typename T> vector<int> shortestUnique(const SuffixArray<T> &sa) {
         int n = sa.size();
         vector<int> res(n);
         for (int x = 0; x < n; ++x) {
@@ -46,14 +46,14 @@ namespace lexicographic_detail {
 } // namespace lexicographic_detail
 
 // T: O(1), M: O(1); sa with RMQ; -1, 0, 1 as s[l, r) is less, equal or greater than s[a, b), a proper prefix being less.
-template<class T> int compareSubstrings(const SuffixArray<T> &sa, int l, int r, int a, int b) {
+template<typename T> int compareSubstrings(const SuffixArray<T> &sa, int l, int r, int a, int b) {
     int k = sa.substringLce(l, r, a, b);
     if (k == r - l || k == b - a) { return (r - l > b - a) - (r - l < b - a); }
     return sa.text[l + k] < sa.text[a + k] ? -1 : 1;}
 
 // S: O(n * log(n + 1)), U: NA, Q: O(1), M: O(n * log(n + 1)); integral T (string input: bytes as T = int); forward and reversed suffix arrays.
 // longestCommonSuffix(l, r, a, b) is the longest common suffix of s[l, r) and s[a, b).
-template<class T = int> requires std::is_integral_v<T>
+template<typename T = int> requires std::is_integral_v<T>
 struct BidirectionalSuffixArray {
     SuffixArray<T> forward, backward;
 
@@ -75,7 +75,7 @@ struct StringCollection {
     SuffixArray<int> index;
     vector<int> start;
 
-    template<class S> explicit StringCollection(const vector<S> &strings) {
+    template<typename S> explicit StringCollection(const vector<S> &strings) {
         using K = decltype(lexicographic_detail::key(std::declval<typename S::value_type>()));
         int k = int(strings.size());
         vector<K> alphabet;
@@ -123,7 +123,7 @@ struct StringCollection {
 
 // S: O(n * log(n + 1)), U: NA, Q: O(1) equal/compare, O(log(n + 1)) lcp, M: O(n * log(n + 1)); integral T (string input: bytes), n < INT_MAX.
 // names[k][i] = dense rank of s[i, i + 2^k) among factors of length 2^k; compare as compareSubstrings; lcp of suffixes i and j.
-template<class T = int> requires std::is_integral_v<T>
+template<typename T = int> requires std::is_integral_v<T>
 struct DictionaryOfBasicFactors {
     int n;
     vector<vector<int>> names;
@@ -188,7 +188,7 @@ DictionaryOfBasicFactors(const string &) -> DictionaryOfBasicFactors<int>;
 DictionaryOfBasicFactors(const char *) -> DictionaryOfBasicFactors<int>;
 
 // T: O(log(n + 1)), M: O(1); sa with RMQ; ranks [lo, hi) of the suffixes starting with s[l, r), [0, n) for the empty range.
-template<class T> pair<int, int> occurrenceRange(const SuffixArray<T> &sa, int l, int r) {
+template<typename T> pair<int, int> occurrenceRange(const SuffixArray<T> &sa, int l, int r) {
     int n = sa.size();
     assert(sa.indexed && 0 <= l && l <= r && r <= n);
     if (l == r) { return {0, n}; }
@@ -203,12 +203,12 @@ template<class T> pair<int, int> occurrenceRange(const SuffixArray<T> &sa, int l
         (sa.rmq.prod(p, mid) >= len ? a : b) = mid;}
     return {lo, a + 1};}
 // T: O(log(n + 1)), M: O(1); occurrences of s[l, r) as a substring, overlaps included; n + 1 for the empty range.
-template<class T> int occurrenceCount(const SuffixArray<T> &sa, int l, int r) {
+template<typename T> int occurrenceCount(const SuffixArray<T> &sa, int l, int r) {
     auto [lo, hi] = occurrenceRange(sa, l, r);
     return hi - lo + (l == r);}
 
 // T: O(q * log(n + q + 1)), M: O(q); sa with RMQ; res[i] = dense rank of s[l_i, r_i) among the given substrings (equal strings share a rank).
-template<class T> vector<int> sortSubstrings(const SuffixArray<T> &sa, const vector<pair<int, int>> &substrings) {
+template<typename T> vector<int> sortSubstrings(const SuffixArray<T> &sa, const vector<pair<int, int>> &substrings) {
     int q = int(substrings.size());
     vector<pair<int, int>> keys(q);
     vector<int> order(q), res(q);
@@ -224,7 +224,7 @@ template<class T> vector<int> sortSubstrings(const SuffixArray<T> &sa, const vec
 
 // S: O(n * log(n + 1)), U: NA, Q: O(log(n + 1)) ranks, O(log(n + 1)^2) kth, M: O(n * log(n + 1)); integral T (string input: bytes).
 // k 0-based over distinct or all n(n+1)/2 nonempty substrings: {leftmost start, length}, {-1, 0} out of range; ranks count smaller ones.
-template<class T = int> requires std::is_integral_v<T>
+template<typename T = int> requires std::is_integral_v<T>
 struct SubstringOrder {
     SuffixArray<T> index;
     SparseTable<Min<int>> leftmost;
@@ -277,7 +277,7 @@ SubstringOrder(const string &) -> SubstringOrder<int>;
 SubstringOrder(const char *) -> SubstringOrder<int>;
 
 // T: O(n), M: O(n); res[k] = distinct nonempty substrings occurring exactly k times (overlaps counted), n + 1 entries.
-template<class T> vector<lng> frequencyStatistics(const SuffixArray<T> &sa) {
+template<typename T> vector<lng> frequencyStatistics(const SuffixArray<T> &sa) {
     int n = sa.size();
     vector<lng> res(n + 1);
     for (int x = 0; x < n; ++x) { res[1] += n - sa.sa[x] - max(x ? sa.lcp[x - 1] : 0, x + 1 < n ? sa.lcp[x] : 0); }
@@ -293,7 +293,7 @@ template<class T> vector<lng> frequencyStatistics(const SuffixArray<T> &sa) {
     return res;}
 
 // T: O(n), M: O(n); res[i] = sum over all j in [0, n) of lce(i, j), j = i included.
-template<class T> vector<lng> lcpSums(const SuffixArray<T> &sa) {
+template<typename T> vector<lng> lcpSums(const SuffixArray<T> &sa) {
     int n = sa.size();
     vector<lng> right = lexicographic_detail::later(sa.lcp, n), left = lexicographic_detail::earlier(sa.lcp, n), res(n);
     for (int x = 0; x < n; ++x) { res[sa.sa[x]] = n - sa.sa[x] + left[x] + right[x]; }
@@ -301,7 +301,7 @@ template<class T> vector<lng> lcpSums(const SuffixArray<T> &sa) {
 
 // T: O(n + S + out), M: O(n + S + out); symbols in [0, S); {b, start, length} is the word b s[start, start + length), start leftmost.
 // Every minimal absent word once (single absent symbols as {b, 0, 0}), in traversal order.
-template<class T> vector<tuple<T, int, int>> minimalAbsentWords(const SuffixArray<T> &sa, int sigma) {
+template<typename T> vector<tuple<T, int, int>> minimalAbsentWords(const SuffixArray<T> &sa, int sigma) {
     int n = sa.size(), stamp = 0;
     const vector<T> &s = sa.text;
     assert(sigma >= 1 && std::ranges::all_of(s, [&](T c) { return 0 <= lll(c) && lll(c) < sigma; }));
@@ -353,7 +353,7 @@ template<class T> vector<tuple<T, int, int>> minimalAbsentWords(const SuffixArra
     return res;}
 
 // T: O(n), M: O(n); {start, length} ascending: substrings occurring once whose proper substrings all repeat.
-template<class T> vector<pair<int, int>> minimalUniqueSubstrings(const SuffixArray<T> &sa) {
+template<typename T> vector<pair<int, int>> minimalUniqueSubstrings(const SuffixArray<T> &sa) {
     int n = sa.size();
     vector<int> len = lexicographic_detail::shortestUnique(sa);
     vector<pair<int, int>> res;
@@ -362,7 +362,7 @@ template<class T> vector<pair<int, int>> minimalUniqueSubstrings(const SuffixArr
     return res;}
 
 // T: O(n), M: O(n); res[p] = {start, length} of the shortest substring covering p that occurs once, leftmost on ties.
-template<class T> vector<pair<int, int>> shortestUniqueSubstrings(const SuffixArray<T> &sa) {
+template<typename T> vector<pair<int, int>> shortestUniqueSubstrings(const SuffixArray<T> &sa) {
     vector<pair<int, int>> mus = minimalUniqueSubstrings(sa), res(sa.size());
     int k = int(mus.size()), add = 0, done = 0;
     deque<int> window;
@@ -380,7 +380,7 @@ template<class T> vector<pair<int, int>> shortestUniqueSubstrings(const SuffixAr
     return res;}
 
 // T: O(n), M: O(n); random-access sequence (char as unsigned bytes); res[i] = start of the smallest nonempty suffix of s[0, i), res[0] = 0.
-template<class S> vector<int> lexMinSuffixPerPrefix(const S &s) {
+template<typename S> vector<int> lexMinSuffixPerPrefix(const S &s) {
     assert(s.size() < INT_MAX);
     IncrementalLyndon<decltype(lexicographic_detail::key(s[0]))> lyndon;
     vector<int> res{0};
@@ -390,7 +390,7 @@ template<class S> vector<int> lexMinSuffixPerPrefix(const S &s) {
     return res;}
 
 // T: O(n), M: O(n); as lexMinSuffixPerPrefix for the largest suffix; online over the border chain of the current maximal suffix.
-template<class S> vector<int> lexMaxSuffixPerPrefix(const S &s) {
+template<typename S> vector<int> lexMaxSuffixPerPrefix(const S &s) {
     assert(s.size() < INT_MAX);
     int n = int(s.size());
     auto at = [&](int i) { return lexicographic_detail::key(s[i]); };
@@ -410,7 +410,7 @@ template<class S> vector<int> lexMaxSuffixPerPrefix(const S &s) {
     return res;}
 
 // T: O(n), M: O(n); sa with RMQ; res[i] = distinct nonempty substrings of s[0, i), n + 1 entries.
-template<class T> vector<lng> distinctSubstringsPerPrefix(const SuffixArray<T> &sa) {
+template<typename T> vector<lng> distinctSubstringsPerPrefix(const SuffixArray<T> &sa) {
     int n = sa.size();
     vector<int> seen(n), st, bucket(n + 1);
     for (int pass = 0; pass < 2; ++pass) {
@@ -429,7 +429,7 @@ template<class T> vector<lng> distinctSubstringsPerPrefix(const SuffixArray<T> &
     return res;}
 
 // T: O(n), M: O(n); res[k] = distinct substrings of length k, n + 1 entries, res[0] = 1 (the empty string).
-template<class T> vector<int> distinctSubstringsByLength(const SuffixArray<T> &sa) {
+template<typename T> vector<int> distinctSubstringsByLength(const SuffixArray<T> &sa) {
     int n = sa.size();
     vector<int> res(n + 1);
     for (int h : sa.lcp) { ++res[h]; }

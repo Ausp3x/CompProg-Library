@@ -124,7 +124,7 @@ struct KruskalReconstructionLite {
         res.resize(n);
         return res;}
 
-    template<class Out> friend void debugView(const KruskalReconstructionLite &a, Out &out) {
+    template<typename Out> friend void debugView(const KruskalReconstructionLite &a, Out &out) {
         vector<int> st;
         for (int u = int(a.parent.size()) - 1; u >= 0; --u) { if (a.parent[u] == -1) { st.push_back(u); }}
         while (!st.empty()) {

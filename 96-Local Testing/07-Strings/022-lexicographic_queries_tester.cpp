@@ -5,7 +5,7 @@ using V = vector<int>;
 ulng test_seed = 0;
 lng checks = 0, cases = 0;
 string context;
-template<class A> void print(const A &x) {
+template<typename A> void print(const A &x) {
     if constexpr (std::is_arithmetic_v<A>) { cerr << x; }
     else if constexpr (requires { x.first; }) { cerr << '(' ; print(x.first); cerr << ','; print(x.second); cerr << ')'; }
     else if constexpr (requires { std::get<2>(x); }) { cerr << '(' << std::get<0>(x) << ',' << std::get<1>(x) << ',' << std::get<2>(x) << ')'; }
@@ -13,7 +13,7 @@ template<class A> void print(const A &x) {
         cerr << '[';
         for (const auto &y : x) { print(y); cerr << ' '; }
         cerr << ']';}}
-template<class A, class B> void expect(const A &actual, const B &expected, const char *op) {
+template<typename A, typename B> void expect(const A &actual, const B &expected, const char *op) {
     ++checks;
     if (actual == expected) { return; }
     cerr << "FAIL seed=" << test_seed << " smallest known reproducer=" << context << " operation=" << op << " expected=";

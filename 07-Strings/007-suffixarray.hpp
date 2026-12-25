@@ -6,7 +6,7 @@
 
 namespace suffixarray_detail {
     // D: n < INT_MAX; R: {codes in [0, upper], ordered as the symbols, upper}
-    template<class T> pair<vector<int>, int> alphabetCodes(const vector<T> &s) {
+    template<typename T> pair<vector<int>, int> alphabetCodes(const vector<T> &s) {
         assert(s.size() < INT_MAX);
         int n = int(s.size());
         if (!n) { return {{}, 0}; }
@@ -23,7 +23,7 @@ namespace suffixarray_detail {
 
 // S: O(n * log(n + 1)), O(n) for bytes without rmq; U: NA; Q: O(1); M: O(n * log(n + 1)), O(n) for no rmq
 // D: n < INT_MAX, a string is T = int with its bytes unsigned
-template<class T = int> requires std::is_integral_v<T>
+template<typename T = int> requires std::is_integral_v<T>
 struct SuffixArray {
     vector<T> text;
     // sa[i] = the start of the i-th least nonempty suffix; rank[sa[i]] = i; lcp[i] = lce(sa[i], sa[i + 1])
@@ -161,7 +161,7 @@ struct SuffixArray {
     friend ostream &operator<<(ostream &os, const SuffixArray &a) {
         for (int i = 0; i < a.size(); ++i) { os << (i ? " " : "") << a.sa[i]; }
         return os;}
-    template<class Out> friend void debugView(const SuffixArray &a, Out &out) {
+    template<typename Out> friend void debugView(const SuffixArray &a, Out &out) {
         out("text", a.text); out("sa", a.sa); out("rank", a.rank); out("lcp", a.lcp);}
 
 protected:
@@ -180,7 +180,7 @@ SuffixArray(const char *, bool = true) -> SuffixArray<int>;
 
 // T: O((n + m) * log(n + m + 1)), O(n + m) for bytes; M: O(n + m)
 // D: n + m < INT_MAX - 1; R: {start in a, start in b, length} of the longest, the least, then leftmost; N: {0, 0, 0}
-template<class T> requires std::is_integral_v<T>
+template<typename T> requires std::is_integral_v<T>
 tuple<int, int, int> longestCommonSubstring(const vector<T> &a, const vector<T> &b) {
     assert(a.size() < INT_MAX && b.size() < INT_MAX && a.size() + b.size() < INT_MAX - 1);
     if (a.empty() || b.empty()) { return {0, 0, 0}; }

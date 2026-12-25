@@ -231,6 +231,8 @@ Listed as never run or never taken: the failure paths of the assertions at lines
 
 Machine code (2026-12-21, header blob `cc67e48a299c`, base blob `7902badcf540`): printing only against f0deb569368b, 3 builds, 6149 functions identical, 3 printing functions differ, g++-15 15.3.0 -fno-inline
 
+Machine code (2026-12-25, header blob `fba0ab8b2cd1`, base blob `cc67e48a299c`): identical against ed5217f1f54a, 3 builds, 1170 functions identical, 0 printing functions differ, g++-15 15.3.0
+
 ## Sources
 
 References inspected on 2026-09-27. Bibliographic mentions of Fischer–Heun are not claims that the original proofs were inspected.

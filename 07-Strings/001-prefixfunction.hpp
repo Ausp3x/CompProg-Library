@@ -2,7 +2,7 @@
 #include "../01-Core/01-template.hpp"
 
 // T: O(n), M: O(n) returned; random-access/equality sequence, n < INT_MAX.
-template<class S>
+template<typename S>
 vector<int> prefixFunction(const S &s) {
     assert(s.size() < INT_MAX);
     int n = int(s.size());
@@ -26,7 +26,7 @@ inline bool validPrefixFunction(const vector<int> &pi, vector<int> &s) {
     return true;}
 
 // T: O(m), M: O(m) returned; m + 1 entries, next[i] = -1 when no border of p[0, i) fits.
-template<class P>
+template<typename P>
 vector<int> kmpNext(const P &p, const vector<int> &pi) {
     int m = int(pi.size());
     vector<int> next(m + 1, -1);
@@ -34,11 +34,11 @@ vector<int> kmpNext(const P &p, const vector<int> &pi) {
         int b = pi[i - 1];
         next[i] = i < m && p[i] == p[b] ? next[b] : b;}
     return next;}
-template<class P>
+template<typename P>
 vector<int> kmpNext(const P &p) { return kmpNext(p, prefixFunction(p)); }
 
 // S: O(m), U: O(1) amortized (O(log(m)) worst), Q: O(1), M: O(m); at most INT64_MAX steps between resets.
-template<class T = char>
+template<typename T = char>
 struct KmpMatcher {
     vector<T> pattern;
     vector<int> pi, next;
@@ -46,7 +46,7 @@ struct KmpMatcher {
     lng processed = 0;
 
     KmpMatcher() : next{-1} {}
-    template<class S> explicit KmpMatcher(const S &s) {
+    template<typename S> explicit KmpMatcher(const S &s) {
         assert(s.size() < INT_MAX);
         pattern.assign(s.begin(), s.end());
         pi = prefixFunction(pattern);
@@ -62,14 +62,14 @@ struct KmpMatcher {
         if (m) { next[m] = c == pattern[pi[m - 1]] ? next[pi[m - 1]] : pi[m - 1]; }
         next.push_back(pi[m]);
         reset();}
-    template<class A, class B> static bool same(const A &a, const B &b) {
+    template<typename A, typename B> static bool same(const A &a, const B &b) {
         if constexpr (std::is_same_v<A, B> || !std::is_integral_v<A> || !std::is_integral_v<B>) { return a == b; }
         else {
             auto negative = [](auto x) { if constexpr (std::is_signed_v<decltype(x)>) { return x < 0; } else { return false; } };
             return negative(a) == negative(b) && ulll(a) == ulll(b);}}
 
     bool matched() const { return state == int(pattern.size()); }
-    template<class U> bool step(const U &c) {
+    template<typename U> bool step(const U &c) {
         assert(processed < std::numeric_limits<lng>::max());
         ++processed;
         int m = int(pattern.size());
@@ -78,10 +78,10 @@ struct KmpMatcher {
         while (state >= 0 && !same(c, pattern[state])) { state = next[state]; }
         return ++state == m;}
 };
-template<class S> KmpMatcher(const S &) -> KmpMatcher<typename S::value_type>;
+template<typename S> KmpMatcher(const S &) -> KmpMatcher<typename S::value_type>;
 
 // T: O(n + m), M: O(m + out); ascending starts with overlaps; empty pattern gives 0..n.
-template<class P, class S>
+template<typename P, typename S>
 vector<int> kmpOccurrences(const P &pattern, const S &text) {
     assert(text.size() < INT_MAX);
     KmpMatcher matcher(pattern);
@@ -99,7 +99,7 @@ inline vector<lng> prefixOccurrences(const vector<int> &pi) {
     vector<lng> res(n + 1, 1);
     for (int i = n; i > 0; --i) { res[pi[i - 1]] += res[i]; }
     return res;}
-template<class P, class S>
+template<typename P, typename S>
 vector<lng> prefixOccurrences(const P &pattern, const S &text) {
     assert(text.size() < INT_MAX);
     KmpMatcher matcher(pattern);

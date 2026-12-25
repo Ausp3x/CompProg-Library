@@ -22,7 +22,7 @@ static void require(bool ok, const std::string &message) {
     ++checks;
     if (!ok) { fail(message); }}
 
-template<class A, class B> static void expect(const A &actual, const B &expected, const std::string &operation) {
+template<typename A, typename B> static void expect(const A &actual, const B &expected, const std::string &operation) {
     ++checks;
     if (actual != expected) {
         std::ostringstream out;

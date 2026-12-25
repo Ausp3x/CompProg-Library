@@ -686,9 +686,9 @@ namespace {
     template<bool MAX, bool UNDO> using LiteTree = LiChaoTreeLite<lng, MAX, UNDO>;
     template<bool MAX, bool> using LitePer = PerLiChaoTreeLite<lng, MAX>;
     template<bool MAX, bool UNDO> using LiteCompressed = LiChaoTreeCompressedLite<lng, MAX, UNDO>;
-    template<template<bool, bool> class Tree, template<bool, bool> class Per, template<bool, bool> class Compressed>
+    template<template<bool, bool> typename Tree, template<bool, bool> typename Per, template<bool, bool> typename Compressed>
     void structures();
-    template<template<bool, bool> class Tree, template<bool, bool> class Per, template<bool, bool> class Compressed>
+    template<template<bool, bool> typename Tree, template<bool, bool> typename Per, template<bool, bool> typename Compressed>
     void views();
 
     void edges() {
@@ -719,7 +719,7 @@ namespace {
         structures<FullTree, FullPer, FullCompressed>();}
 
     // Sentinels, empty structures, singleton domains at the ends of lng, compressed ids and empty merges, full types and Lite forms.
-    template<template<bool, bool> class Tree, template<bool, bool> class Per, template<bool, bool> class Compressed>
+    template<template<bool, bool> typename Tree, template<bool, bool> typename Per, template<bool, bool> typename Compressed>
     void structures() {
         context = prefix<Tree<false, false>>() + "edges";
         checkEqual(Tree<false, false>::NONE, LMAX, "min NONE"); checkEqual(Tree<true, false>::NONE, LMIN, "max NONE");
@@ -856,7 +856,7 @@ namespace {
         views<FullTree, FullPer, FullCompressed>();}
 
     // The same contents print the same text through the full types and the Lite forms, which have no <<.
-    template<template<bool, bool> class Tree, template<bool, bool> class Per, template<bool, bool> class Compressed>
+    template<template<bool, bool> typename Tree, template<bool, bool> typename Per, template<bool, bool> typename Compressed>
     void views() {
         context = prefix<Tree<false, false>>() + "printing";
         auto print = [](const auto &x, const string &want, const string &op) {

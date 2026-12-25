@@ -3,7 +3,7 @@
 
 // S: O(n * log(A)); U: NA; Q: O(log(A)); M: O(n)
 // D: S = string or a vector of integers, n = its size < 2^30, char as unsigned, A = the number of distinct symbols
-template<class S> struct SuffixTreeLite {
+template<typename S> struct SuffixTreeLite {
     using V = typename S::value_type;
     using C = std::conditional_t<std::is_same_v<V, char>, unsigned char, V>;
     struct Node {
@@ -12,7 +12,7 @@ template<class S> struct SuffixTreeLite {
         // parent = -1 at the root; end = past the last node of the subtree, ids in lexicographic pre-order
         int parent, end;
 
-        template<class Out> friend void debugView(const Node &u, Out &out) {
+        template<typename Out> friend void debugView(const Node &u, Out &out) {
             out("l", u.l); out("r", u.r); out("depth", u.depth); out("parent", u.parent); out("end", u.end);}
     };
     S text;
@@ -88,7 +88,7 @@ template<class S> struct SuffixTreeLite {
         for (int v = 1; v < int(nodes.size()); ++v) { res += nodes[v].depth - nodes[nodes[v].parent].depth; }
         return res;}
 
-    template<class Out> friend void debugView(const SuffixTreeLite &t, Out &out) {
+    template<typename Out> friend void debugView(const SuffixTreeLite &t, Out &out) {
         vector<int> level(t.nodes.size());
         for (int v = 0; v < int(t.nodes.size()); ++v) {
             if (v) { level[v] = level[t.nodes[v].parent] + 1; }

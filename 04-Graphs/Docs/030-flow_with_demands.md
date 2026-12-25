@@ -138,6 +138,8 @@ python3 '96-Local Testing/04-Graphs/030-flow_with_demands_tester.py' --mode stre
 python3 '96-Local Testing/02-integration.py'
 ```
 
+Machine code (2026-12-25, header blob `43deec7ac022`, base blob `a89fcd3526a6`): identical against ed5217f1f54a, 3 builds, 2462 functions identical, 0 printing functions differ, g++-15 15.3.0
+
 ## Benchmarks
 
 None required (Contest profile, no Barrett or Montgomery reduction).

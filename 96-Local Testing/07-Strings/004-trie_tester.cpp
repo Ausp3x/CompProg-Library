@@ -9,8 +9,8 @@ struct ByteLess {
 };
 using Dict = map<string, lng, ByteLess>;
 // Whether the children are a map; the Lite form has neither clear nor forEach, its other operations are the full type's.
-template<class T> constexpr bool mapped = requires(T t) { t.nodes[0].next.find(0); };
-template<class T> constexpr bool whole = requires(T t) { t.clear(); };
+template<typename T> constexpr bool mapped = requires(T t) { t.nodes[0].next.find(0); };
+template<typename T> constexpr bool whole = requires(T t) { t.clear(); };
 ulng test_seed = 0;
 lng checks = 0;
 string context;
@@ -35,7 +35,7 @@ vector<pair<string, lng>> expectedItems(const Dict &ref, string_view prefix) {
     for (const auto &[s, k] : ref) {
         if (s.starts_with(prefix)) { out.emplace_back(s, k); }}
     return out;}
-template<class T> vector<pair<int, int>> children(const T &trie, int u) {
+template<typename T> vector<pair<int, int>> children(const T &trie, int u) {
     vector<pair<int, int>> out;
     if constexpr (mapped<T>) {
         for (auto [c, v] : trie.nodes[u].next) { out.emplace_back(c, v); }}
@@ -43,7 +43,7 @@ template<class T> vector<pair<int, int>> children(const T &trie, int u) {
         for (int c = 0; c < int(trie.nodes[u].next.size()); ++c) {
             if (trie.nodes[u].next[c]) { out.emplace_back(c, trie.nodes[u].next[c]); }}}
     return out;}
-template<class T> void audit(const T &trie, const Dict &ref, string_view prefix = {}) {
+template<typename T> void audit(const T &trie, const Dict &ref, string_view prefix = {}) {
     current = &ref;
     lng total = 0, count = 0;
     for (const auto &[s, k] : ref) {
@@ -81,7 +81,7 @@ template<class T> void audit(const T &trie, const Dict &ref, string_view prefix 
         check(trie.forEach(prefix, [&](string_view word, lng k) { actual.emplace_back(word, k); return true; }), "completed enumeration");
         check(actual == expected, "ordered enumeration prefix=" + hex(prefix));}
     current = nullptr;}
-template<class T> void structure(const T &trie) {
+template<typename T> void structure(const T &trie) {
     vector<int> seen(trie.nodes.size()), stack{0};
     seen[0] = 1;
     while (!stack.empty()) {
@@ -98,7 +98,7 @@ template<class T> void structure(const T &trie) {
         seen[u] = 1;
         check(children(trie, u).empty() && !trie.nodes[u].pass && !trie.nodes[u].terminal, "cleared free slot");}
     for (int x : seen) { check(x == 1, "every slot accounted for"); }}
-template<class T> void exhaustive(const string &mode, const string &label) {
+template<typename T> void exhaustive(const string &mode, const string &label) {
     vector<string> words{"", "a", "b"};
     if (mode != "quick") { words.insert(words.end(), {"aa", "ab", "ba", "bb"}); }
     int bound = 1;
@@ -126,7 +126,7 @@ template<class T> void exhaustive(const string &mode, const string &label) {
         structure(trie); check(!trie.size(), "fully erased");}
     cout << "PASS " << label << " exhaustive multiset/map oracle states=" << bound << '\n';}
 // Cancellation, nested reads and an exception inside forEach.
-template<class T> void callbacks(const T &trie, const Dict &ref) {
+template<typename T> void callbacks(const T &trie, const Dict &ref) {
     auto expected = expectedItems(ref, {});
     for (int stop : {1, 2, int(expected.size()) / 2, int(expected.size())}) {
         int calls = 0;
@@ -147,7 +147,7 @@ template<class T> void callbacks(const T &trie, const Dict &ref) {
 // aarch64 g++ 16 flags the unreachable inlined fast path of emplace_back on a full one-node vector (false positive).
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Warray-bounds"
-template<class T> void special(const string &mode, const string &label) {
+template<typename T> void special(const string &mode, const string &label) {
     T trie;
     Dict ref;
     context = label + " full-byte dictionary";
@@ -205,7 +205,7 @@ template<class T> void special(const string &mode, const string &label) {
     fresh.free.push_back(1); structure(fresh);
     cout << "PASS " << label << " full byte/NUL/empty/count bounds/callback/copy/move/deep/reuse n=" << n << '\n';}
 #pragma GCC diagnostic pop
-template<class T> void randomCases(const string &mode, const string &label, int sigma, char base, int queries_outside) {
+template<typename T> void randomCases(const string &mode, const string &label, int sigma, char base, int queries_outside) {
     std::mt19937_64 rng(test_seed);
     T trie;
     Dict ref;
@@ -239,7 +239,7 @@ template<class T> void randomCases(const string &mode, const string &label, int 
 void printing() {
     auto same = [](const string &what, const string &actual, const string &expected) {
         if (actual != expected) { cerr << "FAIL printing " << what << " expected=\n" << expected << "\nactual=\n" << actual << '\n'; std::exit(1); }};
-    auto run = [&]<class Tree>(Tree t, const string &name) {
+    auto run = [&]<typename Tree>(Tree t, const string &name) {
         same(name + " empty <<", printOf(t), ""); same(name + " empty hook", viewOf(t), "root: (0, 0)\n");
         same(name + " empty Node <<", printOf(t.nodes[0]), "0 0");
         same(name + " empty Node hook", viewOf(t.nodes[0]), "next: {}\nterminal: 0\npass: 0\n");
@@ -259,7 +259,7 @@ void printing() {
 #ifdef NDEBUG
 // Violated preconditions of the guards: no write past a dense row, and the later valid calls keep their answers.
 void violated() {
-    auto run = [&]<class Tree>(Tree t, const string &name) {
+    auto run = [&]<typename Tree>(Tree t, const string &name) {
         t.insert("ab"); t.insert("a~"); t.insert("A"); t.insert("ba"); t.insert("ab", -1); t.insert("ba", 0); t.insert("a", LLONG_MAX - 1);
         check(t.size() == 2 && t.count("ab") == 1 && t.countPrefix("a") == 1 && t.count("ba") == 1 && t.count("A") == 0 && t.countPrefix("b") == 1, name + " NDEBUG foreign symbols and counts");
         check(!t.erase("bb", 0) && !t.erase("bb", -1) && !t.erase("ba", 0) && !t.erase("ba", -1) && t.count("ba") == 1 && t.size() == 2, name + " NDEBUG erase of k <= 0 copies");

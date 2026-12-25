@@ -6,7 +6,7 @@
 struct GraphEdge {
     int u, v; lng w;
     friend ostream &operator<<(ostream &os, const GraphEdge &e) { return os << e.u << ' ' << e.v << ' ' << e.w; }
-    template<class Out> friend void debugView(const GraphEdge &e, Out &out) { out("u", e.u); out("v", e.v); out("w", e.w); }
+    template<typename Out> friend void debugView(const GraphEdge &e, Out &out) { out("u", e.u); out("v", e.v); out("w", e.w); }
 };
 
 // T: O(1); M: O(1)
@@ -15,13 +15,13 @@ struct GraphArc {
     int from, to, id, rev; lng w;
     friend ostream &operator<<(ostream &os, const GraphArc &a) {
         return os << a.from << ' ' << a.to << ' ' << a.id << ' ' << a.rev << ' ' << a.w;}
-    template<class Out> friend void debugView(const GraphArc &a, Out &out) {
+    template<typename Out> friend void debugView(const GraphArc &a, Out &out) {
         out("from", a.from); out("to", a.to); out("id", a.id); out("rev", a.rev); out("w", a.w);}
 };
 
 namespace graph_detail {
     // D: key(e) in [0, k); E: es stably sorted by key
-    template<class F>
+    template<typename F>
     void countingSort(vector<GraphEdge> &es, int k, F key) {
         vector<int> start(size_t(k) + 1);
         for (const auto &e : es) { ++start[key(e) + 1]; }
@@ -37,7 +37,7 @@ namespace graph_detail {
         return res;}
 
     // E: os gets each value or list on a line of its own, a list of lists or of edges on one line per item
-    template<class... A>
+    template<typename... A>
     ostream &writeLines(ostream &os, const A &...a) {
         int k = 0;
         auto line = [&](const auto &x) {
@@ -51,7 +51,7 @@ namespace graph_detail {
         return os;}
 
     // E: out gets per vertex the heads of its arcs, or (head, weight) when some weight is not 1
-    template<class G, class Out>
+    template<typename G, typename Out>
     void viewAdjacency(const G &g, Out &out) {
         bool unit = std::ranges::all_of(g.edges, [](const GraphEdge &e) { return e.w == 1; });
         for (int u = 0; u < g.n; ++u) {
@@ -89,7 +89,7 @@ struct Graph {
         return res;}
     // T: O(n + m); M: O(n + m)
     // D: heads (int) or (head, weight) pairs in [0, n), an undirected edge in both lists, a loop twice in its own
-    template<class E>
+    template<typename E>
     static Graph fromAdjacency(const vector<vector<E>> &adj, bool directed = false) {
         assert(adj.size() <= size_t(INT_MAX));
         Graph res(int(adj.size()), directed); vector<GraphEdge> es;
@@ -165,7 +165,7 @@ struct Graph {
 
     // T: O(m); M: O(1)
     friend ostream &operator<<(ostream &os, const Graph &g) { return graph_detail::writeLines(os, g.edges); }
-    template<class Out> friend void debugView(const Graph &g, Out &out) { graph_detail::viewAdjacency(g, out); }
+    template<typename Out> friend void debugView(const Graph &g, Out &out) { graph_detail::viewAdjacency(g, out); }
 };
 
 // S: O(n + m); Q: O(1); M: O(n + m)
@@ -198,7 +198,7 @@ struct CsrGraph {
 
     // T: O(m); M: O(1)
     friend ostream &operator<<(ostream &os, const CsrGraph &g) { return graph_detail::writeLines(os, g.edges); }
-    template<class Out> friend void debugView(const CsrGraph &g, Out &out) { graph_detail::viewAdjacency(g, out); }
+    template<typename Out> friend void debugView(const CsrGraph &g, Out &out) { graph_detail::viewAdjacency(g, out); }
 };
 
 // S: O(n^2 + m); Q: O(1); M: O(n^2 + m)
@@ -215,7 +215,7 @@ struct DenseGraph {
 
     // T: O(n^2); M: O(1)
     friend ostream &operator<<(ostream &os, const DenseGraph &g) { return graph_detail::writeLines(os, g.best); }
-    template<class Out> friend void debugView(const DenseGraph &g, Out &out) {
+    template<typename Out> friend void debugView(const DenseGraph &g, Out &out) {
         out("graph", g.graph); out("maximum", g.maximum); out("best", g.best);}
 };
 
@@ -227,13 +227,13 @@ struct Subgraph {
 
     // T: O(n + m); M: O(1)
     friend ostream &operator<<(ostream &os, const Subgraph &s) { return graph_detail::writeLines(os, s.graph.edges, s.vertex, s.edge); }
-    template<class Out> friend void debugView(const Subgraph &s, Out &out) {
+    template<typename Out> friend void debugView(const Subgraph &s, Out &out) {
         out("graph", s.graph); out("vertex", s.vertex); out("edge", s.edge);}
 };
 
 // T: O(n + m + out); M: O(m + out)
 // R: vertex i is edge i, i -> j when i ends where j starts, undirected one edge per pair and shared end
-template<class G = Graph>
+template<typename G = Graph>
 Graph lineGraph(const G &g) {
     Graph res(int(g.edges.size()), g.directed);
     if (g.directed) {
@@ -251,7 +251,7 @@ Graph lineGraph(const G &g) {
 
 // T: O(n + k + d); M: O(n + k + d)
 // D: vs distinct in [0, n), k = vs.size(), d = the sum of their degrees; R: vertex i is vs[i]
-template<class G = Graph>
+template<typename G = Graph>
 Subgraph inducedSubgraph(const G &g, const vector<int> &vs) {
     vector<int> id(g.n, -1);
     for (int i = 0; i < int(vs.size()); ++i) {
@@ -266,7 +266,7 @@ Subgraph inducedSubgraph(const G &g, const vector<int> &vs) {
 
 // T: O(n + k + m); M: O(k + m)
 // D: n labels in [0, k); R: edge i joins the labels of the ends of edge i, loops kept
-template<class G = Graph>
+template<typename G = Graph>
 Graph contract(const G &g, const vector<int> &label, int k) {
     assert(int(label.size()) == g.n && k >= 0);
     assert(std::ranges::all_of(label, [&](int x) { return 0 <= x && x < k; }));
@@ -276,7 +276,7 @@ Graph contract(const G &g, const vector<int> &label, int k) {
 
 // T: O(n + m); M: O(n + m)
 // R: no loops, per pair of ends the edge of least (w, id), in ID order
-template<class G = Graph>
+template<typename G = Graph>
 Subgraph simplify(const G &g) {
     vector<int> seen(g.n, -1), best(g.n);
     vector<char> keep(g.edges.size());
@@ -295,7 +295,7 @@ Subgraph simplify(const G &g) {
 
 // T: O(n + m + k); M: O(n + m + k)
 // D: ids distinct in [0, m), k = ids.size(); R: all n vertices, edge i is edge ids[i]
-template<class G = Graph>
+template<typename G = Graph>
 Subgraph edgeSubgraph(const G &g, const vector<int> &ids) {
     vector<char> seen(g.edges.size());
     Subgraph res{Graph(g.n, g.directed), graph_detail::identity(g.n), ids};
@@ -306,7 +306,7 @@ Subgraph edgeSubgraph(const G &g, const vector<int> &ids) {
 
 // T: O(n^2 + m); M: O(n + out)
 // R: an edge of weight 1 per pair of distinct vertices that g does not join, ordered by (u, v)
-template<class G = Graph>
+template<typename G = Graph>
 Graph complementGraph(const G &g) {
     Graph res(g.n, g.directed);
     vector<int> seen(g.n, -1);
@@ -318,7 +318,7 @@ Graph complementGraph(const G &g) {
 
 // T: O(n + m); M: O(n + m)
 // D: g.directed == h.directed, g.n + h.n <= INT_MAX; R: g, then h with its vertices shifted by g.n
-template<class G = Graph, class H = Graph>
+template<typename G = Graph, typename H = Graph>
 Graph disjointUnion(const G &g, const H &h) {
     assert(g.directed == h.directed && lng(g.n) + h.n <= INT_MAX);
     Graph res(g.n + h.n, g.directed);
@@ -328,26 +328,26 @@ Graph disjointUnion(const G &g, const H &h) {
 
 namespace graph_detail {
     // D: g.directed == h.directed, g.n * h.n <= INT_MAX; R: no edges, vertex (u, x) is u * h.n + x
-    template<class G, class H>
+    template<typename G, typename H>
     Graph productBase(const G &g, const H &h) {
         assert(g.directed == h.directed && lng(g.n) * h.n <= INT_MAX);
         return Graph(g.n * h.n, g.directed);}
 
     // E: res gets the edges of h in each layer u
-    template<class G, class H>
+    template<typename G, typename H>
     void addLayers(Graph &res, const G &g, const H &h) {
         for (int u = 0; u < g.n; ++u) {
             for (auto f : h.edges) { res.addEdge(u * h.n + f.u, u * h.n + f.v, f.w); }}}
 
     // E: res gets each edge of g in every layer x, then the edges of addLayers
-    template<class G, class H>
+    template<typename G, typename H>
     void addCartesian(Graph &res, const G &g, const H &h) {
         for (auto e : g.edges) {
             for (int x = 0; x < h.n; ++x) { res.addEdge(e.u * h.n + x, e.v * h.n + x, e.w); }}
         addLayers(res, g, h);}
 
     // E: res gets (u, x) - (v, y) per edge pair, and (u, y) - (v, x) when undirected and neither is a loop
-    template<class G, class H>
+    template<typename G, typename H>
     void addTensor(Graph &res, const G &g, const H &h) {
         for (auto e : g.edges) {
             for (auto f : h.edges) {
@@ -357,7 +357,7 @@ namespace graph_detail {
 
 // T: O(n + m + out); M: O(out)
 // D: g.directed == h.directed, g.n * h.n <= INT_MAX; R: vertex (u, x) is u * h.n + x
-template<class G = Graph, class H = Graph>
+template<typename G = Graph, typename H = Graph>
 Graph cartesianProduct(const G &g, const H &h) {
     Graph res = graph_detail::productBase(g, h);
     graph_detail::addCartesian(res, g, h);
@@ -365,7 +365,7 @@ Graph cartesianProduct(const G &g, const H &h) {
 
 // T: O(m + out); M: O(out)
 // D: g.directed == h.directed, g.n * h.n <= INT_MAX; R: vertex (u, x) is u * h.n + x, weights from g
-template<class G = Graph, class H = Graph>
+template<typename G = Graph, typename H = Graph>
 Graph tensorProduct(const G &g, const H &h) {
     Graph res = graph_detail::productBase(g, h);
     graph_detail::addTensor(res, g, h);
@@ -373,7 +373,7 @@ Graph tensorProduct(const G &g, const H &h) {
 
 // T: O(n + m + out); M: O(out)
 // D: g.directed == h.directed, g.n * h.n <= INT_MAX; R: cartesianProduct, then the edges of tensorProduct
-template<class G = Graph, class H = Graph>
+template<typename G = Graph, typename H = Graph>
 Graph strongProduct(const G &g, const H &h) {
     Graph res = graph_detail::productBase(g, h);
     graph_detail::addCartesian(res, g, h);
@@ -382,7 +382,7 @@ Graph strongProduct(const G &g, const H &h) {
 
 // T: O(n + m + out); M: O(out)
 // D: g.directed == h.directed, g.n * h.n <= INT_MAX; R: h per u, an edge of g joining all of two copies
-template<class G = Graph, class H = Graph>
+template<typename G = Graph, typename H = Graph>
 Graph lexicographicProduct(const G &g, const H &h) {
     Graph res = graph_detail::productBase(g, h);
     for (auto e : g.edges) {
@@ -393,7 +393,7 @@ Graph lexicographicProduct(const G &g, const H &h) {
 
 // T: O(n * (n + m)); M: O(n + out)
 // D: k >= 0; R: an edge of weight 1 per pair with 0 < hops(u, v) <= k, ordered by (u, v)
-template<class G = Graph>
+template<typename G = Graph>
 Graph graphPower(const G &g, int k) {
     assert(k >= 0);
     Graph res(g.n, g.directed);
@@ -411,7 +411,7 @@ Graph graphPower(const G &g, int k) {
 
 // T: O(n + m); M: O(n)
 // R: the number of arcs into each vertex, an undirected loop counted twice
-template<class G = Graph>
+template<typename G = Graph>
 vector<int> inDegrees(const G &g) {
     vector<int> res(g.n);
     for (const auto &a : g.arcs) { ++res[a.to]; }
@@ -419,7 +419,7 @@ vector<int> inDegrees(const G &g) {
 
 // T: O(deg(u)); M: O(1)
 // D: deg(u) = g[u].size(); R: the least ID of an edge u -> v, in either direction if undirected; N: -1
-template<class G = Graph>
+template<typename G = Graph>
 int edgeId(const G &g, int u, int v) {
     assert(0 <= u && u < g.n && 0 <= v && v < g.n);
     for (int a : g[u]) {
@@ -428,7 +428,7 @@ int edgeId(const G &g, int u, int v) {
 
 // T: O(n + m + k); M: O(n + m)
 // D: k = vs.size() + ids.size(); R: all n vertices, without the edges ids and those that touch vs
-template<class G = Graph>
+template<typename G = Graph>
 Subgraph restrictedView(const G &g, const vector<int> &vs, const vector<int> &ids) {
     vector<char> hidden(g.n), dropped(g.edges.size());
     for (int v : vs) { assert(0 <= v && v < g.n); hidden[v] = true; }
@@ -440,7 +440,7 @@ Subgraph restrictedView(const G &g, const vector<int> &vs, const vector<int> &id
 
 // T: O(n + m); M: O(n + m)
 // R: the edges and IDs of g
-template<class G = Graph>
+template<typename G = Graph>
 Graph toUndirected(const G &g) {
     Graph res(g.n, false);
     for (auto e : g.edges) { res.addEdge(e.u, e.v, e.w); }
@@ -448,7 +448,7 @@ Graph toUndirected(const G &g) {
 
 // T: O(n + m); M: O(n + m)
 // R: a directed g itself, else edge i as arcs 2 * i (u -> v) and 2 * i + 1 (v -> u)
-template<class G = Graph>
+template<typename G = Graph>
 Graph toDirected(const G &g) {
     Graph res(g.n, true);
     for (auto e : g.edges) {
@@ -458,7 +458,7 @@ Graph toDirected(const G &g) {
 
 // T: O(n + m + g.n * h.n); M: O(n + m + g.n * h.n)
 // D: as disjointUnion; R: disjointUnion and an edge of weight 1 per u of g and x of h, both arcs if directed
-template<class G = Graph, class H = Graph>
+template<typename G = Graph, typename H = Graph>
 Graph graphJoin(const G &g, const H &h) {
     Graph res = disjointUnion(g, h);
     for (int u = 0; u < g.n; ++u) {
@@ -469,7 +469,7 @@ Graph graphJoin(const G &g, const H &h) {
 
 namespace graph_detail {
     // D: g.n == h.n, g.directed == h.directed; R: which edges of g and of h match, the i-th of a pair of ends the i-th
-    template<class G, class H>
+    template<typename G, typename H>
     array<vector<char>, 2> matchEdges(const G &g, const H &h) {
         assert(g.n == h.n && g.directed == h.directed);
         vector<GraphEdge> es;
@@ -490,7 +490,7 @@ namespace graph_detail {
         return res;}
 
     // E: res gets the edges of g whose ID satisfies keep, in ID order
-    template<class G, class P>
+    template<typename G, typename P>
     void addEdgesIf(Graph &res, const G &g, P keep) {
         for (int id = 0; id < int(g.edges.size()); ++id) {
             if (keep(id)) { res.addEdge(g.edges[id].u, g.edges[id].v, g.edges[id].w); }}}
@@ -498,7 +498,7 @@ namespace graph_detail {
 
 // T: O(n + m); M: O(n + m)
 // D: g.n == h.n, g.directed == h.directed; R: per pair of ends the larger multiplicity, g before the rest of h
-template<class G = Graph, class H = Graph>
+template<typename G = Graph, typename H = Graph>
 Graph graphUnion(const G &g, const H &h) {
     auto [mg, mh] = graph_detail::matchEdges(g, h);
     Graph res(g.n, g.directed);
@@ -508,7 +508,7 @@ Graph graphUnion(const G &g, const H &h) {
 
 // T: O(n + m); M: O(n + m)
 // D: g.n == h.n, g.directed == h.directed; R: per pair of ends the smaller multiplicity, the first edges of g
-template<class G = Graph, class H = Graph>
+template<typename G = Graph, typename H = Graph>
 Graph graphIntersection(const G &g, const H &h) {
     auto [mg, mh] = graph_detail::matchEdges(g, h);
     Graph res(g.n, g.directed);
@@ -517,7 +517,7 @@ Graph graphIntersection(const G &g, const H &h) {
 
 // T: O(n + m); M: O(n + m)
 // D: g.n == h.n, g.directed == h.directed; R: per pair of ends the last edges of g beyond those of h
-template<class G = Graph, class H = Graph>
+template<typename G = Graph, typename H = Graph>
 Graph graphDifference(const G &g, const H &h) {
     auto [mg, mh] = graph_detail::matchEdges(g, h);
     Graph res(g.n, g.directed);
@@ -526,7 +526,7 @@ Graph graphDifference(const G &g, const H &h) {
 
 // T: O(n + m); M: O(n + m)
 // D: g.n == h.n, g.directed == h.directed; R: the edges of graphDifference(g, h), then of graphDifference(h, g)
-template<class G = Graph, class H = Graph>
+template<typename G = Graph, typename H = Graph>
 Graph graphSymmetricDifference(const G &g, const H &h) {
     auto [mg, mh] = graph_detail::matchEdges(g, h);
     Graph res(g.n, g.directed);
@@ -536,7 +536,7 @@ Graph graphSymmetricDifference(const G &g, const H &h) {
 
 // T: O(out); M: O(out)
 // D: g.directed == h.directed, g.n * h.n <= INT_MAX, root in [0, h.n); R: h per u, g on their roots
-template<class G = Graph, class H = Graph>
+template<typename G = Graph, typename H = Graph>
 Graph rootedProduct(const G &g, const H &h, int root) {
     assert(0 <= root && root < h.n);
     Graph res = graph_detail::productBase(g, h);
@@ -546,7 +546,7 @@ Graph rootedProduct(const G &g, const H &h, int root) {
 
 // T: O(out); M: O(out)
 // D: g.directed == h.directed, g.n * (h.n + 1) <= INT_MAX; R: g, then per u a copy of h joined to u by weight 1
-template<class G = Graph, class H = Graph>
+template<typename G = Graph, typename H = Graph>
 Graph coronaProduct(const G &g, const H &h) {
     assert(g.directed == h.directed && lng(g.n) * (h.n + 1) <= INT_MAX);
     Graph res(g.n * (h.n + 1), g.directed);
@@ -561,7 +561,7 @@ Graph coronaProduct(const G &g, const H &h) {
 
 // T: O(g.n^2 * h.n^2 + g.n^2 + h.n^2 + m); M: O(g.n^2 + h.n^2 + out)
 // D: undirected, g.n * h.n <= INT_MAX; R: (u, x) - (v, y) iff u != v, x != y and both or neither of uv, xy joined
-template<class G = Graph, class H = Graph>
+template<typename G = Graph, typename H = Graph>
 Graph modularProduct(const G &g, const H &h) {
     assert(!g.directed);
     Graph res = graph_detail::productBase(g, h);
@@ -578,7 +578,7 @@ Graph modularProduct(const G &g, const H &h) {
 
 // T: O(n + m); M: O(n + m)
 // D: undirected, 2 * n + 1 <= INT_MAX; R: g, a copy n + v of each vertex v and the apex 2 * n
-template<class G = Graph>
+template<typename G = Graph>
 Graph mycielskian(const G &g) {
     assert(!g.directed && 2 * lng(g.n) + 1 <= INT_MAX);
     Graph res(2 * g.n + 1, false);
@@ -589,7 +589,7 @@ Graph mycielskian(const G &g) {
 
 // T: O(n + m); M: O(n + m)
 // D: n + m <= INT_MAX; R: edge i as edges 2 * i to vertex n + i (weight w) and 2 * i + 1 from it (weight 0)
-template<class G = Graph>
+template<typename G = Graph>
 Graph subdivideEdges(const G &g) {
     assert(lng(g.n) + lng(g.edges.size()) <= INT_MAX);
     Graph res(g.n + int(g.edges.size()), g.directed);

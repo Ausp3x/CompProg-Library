@@ -176,6 +176,10 @@ llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of 
 
 - Branch outcomes never taken: the failure paths of the assertions on lines 11 and 13, and in the Lite form 8, 12 and 14.
 
+Machine code (2026-12-25, header blob `ff34b26e7fa8`, base blob `0958fd2e8328`): identical against ed5217f1f54a, 3 builds, 1109 functions identical, 0 printing functions differ, g++-15 15.3.0
+
+Machine code (2026-12-25, lite blob `0207e15fc10b`, base blob `d2fb26d3bd8c`): identical against ed5217f1f54a, 3 builds, 1109 functions identical, 0 printing functions differ, g++-15 15.3.0
+
 ## Benchmarks
 
 None required: contest profile, no dispatch threshold. The 1,000,000-vertex stress shapes check stack safety and linear behaviour, not timings.

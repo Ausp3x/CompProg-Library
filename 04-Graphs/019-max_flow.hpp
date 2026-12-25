@@ -3,7 +3,7 @@
 #include "../01-Core/01-template.hpp"
 
 // S: O(n + m), U: O(1) amortized addEdge, Q: O(1) edge, O(m) edges, M: O(n + m); Cap is a signed integer type, capacities >= 0.
-template<class Cap = lng>
+template<typename Cap = lng>
 struct MaxFlow {
     static_assert(std::numeric_limits<Cap>::is_integer && std::numeric_limits<Cap>::is_signed);
     static constexpr Cap MAX = std::numeric_limits<Cap>::max();
@@ -17,7 +17,7 @@ struct MaxFlow {
     vector<int> level, it, que;
 
     explicit MaxFlow(int N = 0) : n(N), g(std::max(N, 0)) { assert(n >= 0); }
-    template<class G> requires requires(const G &x) { x.edges; x.directed; }
+    template<typename G> requires requires(const G &x) { x.edges; x.directed; }
     explicit MaxFlow(const G &gr) : MaxFlow(gr.n) {
         for (auto e : gr.edges) {
             assert(lll(e.w) <= lll(MAX)); addEdge(e.u, e.v, Cap(e.w), gr.directed ? 0 : Cap(e.w));}}

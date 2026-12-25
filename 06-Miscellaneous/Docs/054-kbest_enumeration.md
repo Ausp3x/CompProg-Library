@@ -74,6 +74,8 @@ Conditions: Intel Core i9-11900H, Linux x86-64, GNU++20, GCC 16.2.1 and GCC 14.4
 | 2026-10-24 | `python3 '96-Local Testing/02-integration.py'` | PASS, 174 standalone and aggregate headers, multi-TU, workspace, peak 704 MB |
 | 2026-10-24 | `python3 '96-Local Testing/03-consistency.py'` | no errors |
 
+Machine code (2026-12-25, header blob `36cd806c7cc7`, base blob `7385e7a29906`): identical against ed5217f1f54a, 3 builds, 2361 functions identical, 0 printing functions differ, g++-15 15.3.0
+
 ## Sources
 
 Fetched 2026-10-23 by `@researcher` ([00-sources.md](00-sources.md), MI34 sweep); the implementations are written independently:

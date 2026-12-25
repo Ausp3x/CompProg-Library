@@ -12,7 +12,7 @@ namespace lichao_detail {
 
         friend ostream &operator<<(ostream &os, const Line &f) { return os << f.m << ' ' << f.b; }
         friend istream &operator>>(istream &is, Line &f) { return is >> f.m >> f.b; }
-        template<class Out> friend void debugView(const Line &f, Out &out) { out("m", f.m); out("b", f.b); }
+        template<typename Out> friend void debugView(const Line &f, Out &out) { out("m", f.m); out("b", f.b); }
     };
 
     template<bool MAX, typename T>
@@ -48,7 +48,7 @@ namespace lichao_detail {
         return os;}
 
     // E: records node v over [l, r) and its subtree below depth d, each node as its function id
-    template<class Out>
+    template<typename Out>
     void view(const vector<int> &t, Out &out, int v, int d, lng l, lng r) {
         if (v < 0) { return; }
         out.node(d, "[" + std::to_string(l) + ", " + std::to_string(r) + ")", t[v]);
@@ -121,7 +121,7 @@ struct LiChaoTree {
 
     // T: O(n); M: O(1)
     friend ostream &operator<<(ostream &os, const LiChaoTree &a) { return lichao_detail::print(os, a.fs); }
-    template<class Out> friend void debugView(const LiChaoTree &a, Out &out) {
+    template<typename Out> friend void debugView(const LiChaoTree &a, Out &out) {
         out("functions", a.fs);
         lichao_detail::view(a.t, out, 0, 0, a.lo, a.hi);}
 
@@ -217,7 +217,7 @@ struct PerLiChaoTree {
 
     // T: O(n); M: O(1)
     friend ostream &operator<<(ostream &os, const PerLiChaoTree &a) { return lichao_detail::print(os, a.fs); }
-    template<class Out> friend void debugView(const PerLiChaoTree &a, Out &out) {
+    template<typename Out> friend void debugView(const PerLiChaoTree &a, Out &out) {
         out("functions", a.fs);
         for (int i = 0; i < int(a.roots.size()); ++i) {
             out.node(0, "version", i);
@@ -323,7 +323,7 @@ struct LiChaoTreeCompressed {
 
     // T: O(k); M: O(1)
     friend ostream &operator<<(ostream &os, const LiChaoTreeCompressed &a) { return lichao_detail::print(os, a.fs); }
-    template<class Out> friend void debugView(const LiChaoTreeCompressed &a, Out &out) {
+    template<typename Out> friend void debugView(const LiChaoTreeCompressed &a, Out &out) {
         out("points", vector<lng>(a.xs.begin(), a.xs.begin() + a.n));
         out("functions", a.fs);
         a.viewNodes(out, 1, 0, 0, a.sz);}
@@ -358,7 +358,7 @@ protected:
     int index(lng x) const { return int(lower_bound(xs.begin(), xs.begin() + n, x) - xs.begin()); }
 
     // E: records heap node v over the points [l, r) and its subtree below depth d, each node as its function id
-    template<class Out>
+    template<typename Out>
     void viewNodes(Out &out, int v, int d, int l, int r) const {
         if (l >= n) { return; }
         out.node(d, "[" + std::to_string(l) + ", " + std::to_string(min(r, n)) + ")", t[v]);

@@ -9,16 +9,16 @@ void check(bool ok, const string &what) {
         cerr << "FAIL seed=" << test_seed << " smallest known reproducer=" << context
              << " operation=" << what << " expected=true actual=false\n"; std::exit(1);}}
 string show(int x) { return std::to_string(x); }
-template<class U> string show(U x) {
+template<typename U> string show(U x) {
     string text;
     do { text += "0123456789abcdef"[int(x & 15)]; x >>= 4; } while (x);
     reverse(text.begin(), text.end()); return "0x" + text;}
-template<class A, class B> string show(const pair<A, B> &p) { return '(' + show(p.first) + ',' + show(p.second) + ')'; }
-template<class T> string show(const vector<T> &a) {
+template<typename A, typename B> string show(const pair<A, B> &p) { return '(' + show(p.first) + ',' + show(p.second) + ')'; }
+template<typename T> string show(const vector<T> &a) {
     string text = "[";
     for (const auto &x : a) { text += show(x) + ','; }
     return text + ']';}
-template<class T> void checkEqual(const T &actual, const T &expected, const string &what) {
+template<typename T> void checkEqual(const T &actual, const T &expected, const string &what) {
     ++checks;
     if (actual != expected) {
         cerr << "FAIL seed=" << test_seed << " smallest known reproducer=" << context
@@ -49,7 +49,7 @@ vector<vector<int>> productOracle(const vector<int> &radices, int first = 0, boo
         if (gray) { reverse(suffixes.begin(), suffixes.end()); }}
     return out;}
 
-template<class T, class Generate>
+template<typename T, typename Generate>
 void sequenceCheck(const vector<T> &expected, Generate generate, bool thorough = false) {
     ++cases;
     int total = int(expected.size()), seen = 0;
@@ -67,7 +67,7 @@ void sequenceCheck(const vector<T> &expected, Generate generate, bool thorough =
             checkEqual(state, expected[seen], "cancelled prefix at=" + std::to_string(seen));
             return ++seen < stop;}), "false return even when last item cancels");
         check(seen == stop, "exact cancellation callback count");}}
-template<class Generate>
+template<typename Generate>
 void grayVectorCheck(const vector<vector<int>> &expected, Generate generate, bool thorough) {
     sequenceCheck(expected, [&](auto visit) {
         int seen = 0; vector<int> previous;
@@ -112,7 +112,7 @@ vector<vector<vector<int>>> revolvingDoorTopOracle(int n, int max_c) {
         row = std::move(next);}
     return row;}
 // Wraps a vector visitor; checks (-1,-1) first, then that exactly removed left and added entered against the previous output.
-template<class Visit> auto revolvingDoorSteps(Visit visit) {
+template<typename Visit> auto revolvingDoorSteps(Visit visit) {
     return [visit, seen = 0, previous = vector<int>()](auto &state, int removed, int added) mutable {
         static_assert(std::is_const_v<std::remove_reference_t<decltype(state)>>);
         bool go = visit(state);
@@ -214,7 +214,7 @@ void vectorCases(const string &mode) {
     cout << "PASS products/reflected mixed-radix Gray exhaustive dims=0.." << max_dims
          << " radices=0..3 plus random=" << rounds << " total_inputs=" << inputs << '\n';}
 
-template<class U> vector<U> maskOracle(int n, int k = -1) {
+template<typename U> vector<U> maskOracle(int n, int k = -1) {
     vector<U> out;
     auto visit = [&](auto &&visit, int bit, U word, int count) -> void {
         if (bit < 0) { if (k < 0 || count == k) { out.push_back(word); } return; }
@@ -236,20 +236,20 @@ vector<vector<char>> coolLexStrings(int n, int k, lng limit = lng(1) << 60) {
         len = min(len, n);
         if (len > 1) { std::rotate(b.begin(), b.begin() + len - 1, b.begin() + len); }}
     return out;}
-template<class U> vector<U> coolLexOracle(int n, int k, lng limit = lng(1) << 60) {
+template<typename U> vector<U> coolLexOracle(int n, int k, lng limit = lng(1) << 60) {
     vector<U> out;
     for (const auto &b : coolLexStrings(n, k, limit)) {
         U x = 0;
         for (int i = 0; i < n; ++i) { if (b[i]) { x = U(x | U(U(1) << i)); } }
         out.push_back(x);}
     return out;}
-template<class U> vector<U> grayOracle(int n) {
+template<typename U> vector<U> grayOracle(int n) {
     vector<U> out{0};
     for (int bit = 0; bit < n; ++bit) {
         int count = int(out.size());
         for (int i = count - 1; i >= 0; --i) { out.push_back(U(out[i] | (U(1) << bit))); }}
     return out;}
-template<class U, class Generate>
+template<typename U, typename Generate>
 void grayMaskCheck(const vector<U> &expected, Generate generate) {
     sequenceCheck(expected, [&](auto visit) {
         int seen = 0; U previous = 0;
@@ -261,7 +261,7 @@ void grayMaskCheck(const vector<U> &expected, Generate generate) {
                         check(want < 0, "one Gray-mask bit changes"); want = i;}}
                 check(want >= 0, "Gray mask differs from predecessor");}
             check(changed == want, "reported Gray-mask bit"); previous = state; ++seen; return visit(state);});}, expected.size() <= 16);}
-template<class U> void submaskCheck(U mask) {
+template<typename U> void submaskCheck(U mask) {
     vector<int> bits;
     for (int i = int(sizeof(U) * CHAR_BIT) - 1; i >= 0; --i) {
         if ((mask >> i) & 1) { bits.push_back(i); }}
@@ -273,7 +273,7 @@ template<class U> void submaskCheck(U mask) {
     context = "submask width=" + std::to_string(sizeof(U) * CHAR_BIT) + " mask=" + show(mask);
     sequenceCheck(expected, [&](auto visitor) { return forEachSubmask(mask, visitor); }, bits.size() <= 3);}
 // Supermasks: subsets of the free bits, OR mask, sorted; independent of BitOps stepping.
-template<class U> void supermaskCheck(U mask, int n) {
+template<typename U> void supermaskCheck(U mask, int n) {
     U full = n == int(sizeof(U) * CHAR_BIT) ? U(~U(0)) : U((U(1) << n) - 1);
     vector<int> free_bits;
     for (int i = 0; i < n; ++i) { if (!((mask >> i) & 1)) { free_bits.push_back(i); } }
@@ -286,7 +286,7 @@ template<class U> void supermaskCheck(U mask, int n) {
     context = "supermask width=" + std::to_string(sizeof(U) * CHAR_BIT) + " n=" + std::to_string(n) + " mask=" + show(mask);
     sequenceCheck(expected, [&](auto visitor) { return forEachSupermask(mask, n, visitor); }, free_bits.size() <= 3);}
 // Set bits: a loop over every bit position.
-template<class U> void setBitCheck(U x) {
+template<typename U> void setBitCheck(U x) {
     int width = int(sizeof(U) * CHAR_BIT);
     vector<int> expected;
     for (int i = 0; i < width; ++i) { if ((x >> i) & 1) { expected.push_back(i); } }
@@ -294,7 +294,7 @@ template<class U> void setBitCheck(U x) {
     sequenceCheck(expected, [&](auto visit) {
         return forEachSetBit(x, [&](auto i) { static_assert(std::is_same_v<decltype(i), int>); return visit(i); });}, expected.size() <= 3);}
 // k-bit submasks: recursive choice of k set bits, then sorted; independent of the carry stepping.
-template<class U> vector<U> chooseSetBits(U mask, int k) {
+template<typename U> vector<U> chooseSetBits(U mask, int k) {
     vector<int> bits;
     for (int i = 0; i < int(sizeof(U) * CHAR_BIT); ++i) { if ((mask >> i) & 1) { bits.push_back(i); } }
     vector<U> out;
@@ -303,17 +303,17 @@ template<class U> vector<U> chooseSetBits(U mask, int k) {
         if (int(bits.size()) - i < left) { return; }
         visit(visit, i + 1, left - 1, U(state | (U(1) << bits[i]))); visit(visit, i + 1, left, state);};
     visit(visit, 0, k, 0); sort(out.begin(), out.end()); return out;}
-template<class U> void combinationSubmaskCheck(U mask, int k, const vector<U> &expected) {
+template<typename U> void combinationSubmaskCheck(U mask, int k, const vector<U> &expected) {
     context = "combination submask width=" + std::to_string(sizeof(U) * CHAR_BIT) + " mask=" + show(mask) + " k=" + std::to_string(k);
     sequenceCheck(expected, [&](auto visit) {
         return forEachCombinationSubmask(mask, k, [&](auto sub) { static_assert(std::is_same_v<decltype(sub), U>); return visit(sub); });}, expected.size() <= 3);}
 // Submask pairs: masks ascending, every value below the mask descending, filtered to submasks.
-template<class U> vector<pair<U, U>> submaskPairOracle(int n) {
+template<typename U> vector<pair<U, U>> submaskPairOracle(int n) {
     vector<pair<U, U>> out;
     for (lng mask = 0; mask < (lng(1) << n); ++mask) {
         for (lng sub = mask; sub >= 0; --sub) { if (!(sub & ~mask)) { out.emplace_back(U(mask), U(sub)); } }}
     return out;}
-template<class U> void wordCases(const string &mode) {
+template<typename U> void wordCases(const string &mode) {
     int width = int(sizeof(U) * CHAR_BIT), bound = min(width, mode == "quick" ? 6 : mode == "full" ? 10 : 12);
     for (int n = 0; n <= bound; ++n) {
         context = "subset-mask width=" + std::to_string(width) + " n=" + std::to_string(n);

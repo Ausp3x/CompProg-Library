@@ -26,7 +26,7 @@ namespace {
         vector<int> smallest, largest, earliest;
         vector<vector<int>> layers, orders;
     };
-    template<class G>
+    template<typename G>
     bool valid(const G &g, const vector<int> &order) {
         if (int(order.size()) != g.n) { return false; }
         vector<int> position(g.n, -1);
@@ -36,7 +36,7 @@ namespace {
             position[u] = i;}
         for (auto e : g.edges) { if (position[e.u] >= position[e.v]) { return false; }}
         return true;}
-    template<class G>
+    template<typename G>
     void witness(const G &g, const CycleWitness &c, const string &name) {
         check(!c.arcs.empty(), name + " present cycle certificate");
         check(c.vertices.size() == c.arcs.size() + 1 && c.vertices.front() == c.vertices.back(), name + " closed cycle lengths");
@@ -45,7 +45,7 @@ namespace {
             int a = c.arcs[i]; check(0 <= a && a < int(g.arcs.size()), name + " cycle arc domain");
             check(g.arcs[a].from == c.vertices[i] && g.arcs[a].to == c.vertices[i + 1], name + " cycle arc orientation");
             check(vertices.insert(c.vertices[i]).second && ids.insert(g.arcs[a].id).second, name + " simple cycle vertices/edge IDs");}}
-    template<class G>
+    template<typename G>
     void result(const G &g, const TopologicalResult &r, const Expect &x, const vector<int> *exact, const string &name) {
         check(r.acyclic == x.acyclic, name + " acyclic against permutation existence");
         check(r.unique == (x.count == 1), name + " unique against valid permutation count");
@@ -59,13 +59,13 @@ namespace {
     // identical to the header's (a Lite cycle gives the vertices, whose arcs the tree walk of the header's supplies).
     struct Full {
         static constexpr bool LITE = false;
-        template<class G> static auto sort(const G &g) { return topologicalSort(g); }
-        template<class G> static auto smallest(const G &g) { return topologicalSortSmallest(g); }
-        template<class G> static auto largest(const G &g) { return topologicalSortLargest(g); }
-        template<class G> static auto earliest(const G &g) { return topologicalSortEarliest(g); }
-        template<class G> static auto dfs(const G &g) { return topologicalSortDfs(g); }
-        template<class G> static auto layers(const G &g) { return topologicalGenerations(g); }
-        template<class G> static auto all(const G &g, int limit) { return allTopologicalSorts(g, limit); }
+        template<typename G> static auto sort(const G &g) { return topologicalSort(g); }
+        template<typename G> static auto smallest(const G &g) { return topologicalSortSmallest(g); }
+        template<typename G> static auto largest(const G &g) { return topologicalSortLargest(g); }
+        template<typename G> static auto earliest(const G &g) { return topologicalSortEarliest(g); }
+        template<typename G> static auto dfs(const G &g) { return topologicalSortDfs(g); }
+        template<typename G> static auto layers(const G &g) { return topologicalGenerations(g); }
+        template<typename G> static auto all(const G &g, int limit) { return allTopologicalSorts(g, limit); }
     };
     vector<vector<int>> heads(const Graph &g) {
         vector<vector<int>> adj(g.n);
@@ -95,7 +95,7 @@ namespace {
             check(r == allTopologicalSorts(g, limit), "allTopologicalSortsLite identical to the header's");
             return r;}
     };
-    template<class E, class G>
+    template<typename E, typename G>
     void generations(const G &g, const Expect &x) {
         auto r = E::layers(g);
         check(r.acyclic == x.acyclic, "topologicalGenerations acyclic");
@@ -104,7 +104,7 @@ namespace {
             witness(g, r.cycle, "topologicalGenerations"); return;}
         check(r.cycle.vertices.empty() && r.cycle.arcs.empty(), "topologicalGenerations DAG empty cycle");
         check(r.layers == x.layers, "topologicalGenerations longest-incoming-path layers");}
-    template<class E, class G>
+    template<typename E, typename G>
     void allSorts(const G &g, const Expect &x, const vector<int> &first) {
         check(E::all(g, 0).empty(), "allTopologicalSorts limit 0 empty");
         if (!x.acyclic) {
@@ -124,7 +124,7 @@ namespace {
         check(some(UNLIMITED) == x.orders, "allTopologicalSorts equals enumerated set");
         some(int(x.count));
         if (x.count >= 2) { some(int(x.count - 1)); }}
-    template<class E = Full, class G>
+    template<typename E = Full, typename G>
     void graphCase(const G &g, const Expect &x) {
         auto fifo = E::sort(g);
         result(g, fifo, x, nullptr, "topologicalSort");
@@ -289,7 +289,7 @@ namespace {
         fixture.addEdge(2, 3); runCase(fixture);
         cout << "PASS iterative chains/cycle n=" << n << " edgeless width=" << width << " zigzag n=" << zigzag
              << ", heap extremes, generations, limited enumeration\n";}
-    template<class E>
+    template<typename E>
     void enumerations() {
         context = "antichain n=20 limit=1000";
         Graph wide(20, true); auto r = E::all(wide, 1000);
@@ -338,19 +338,19 @@ namespace {
         if (mode != "quick") { tournament(300, 8, 1000); }
         cout << "PASS " << (E::LITE ? "allTopologicalSortsLite" : "allTopologicalSorts") << " antichain limit 1000, two chains a=" << a << " all " << binomial << " orders, dense tournaments\n";}
     // Printing (05-testing.md, Coverage): a record field with a hook of its own reads [name: value, ...].
-    template<class T> void put(std::ostream &os, const T &v);
+    template<typename T> void put(std::ostream &os, const T &v);
     struct FieldList {
         std::ostringstream text;
         int k = 0;
-        template<class T> void operator()(const char *name, const T &v) { text << (k++ ? ", " : "") << name << ": "; put(text, v); }
+        template<typename T> void operator()(const char *name, const T &v) { text << (k++ ? ", " : "") << name << ": "; put(text, v); }
     };
-    template<class T> void put(std::ostream &os, const T &v) {
+    template<typename T> void put(std::ostream &os, const T &v) {
         if constexpr (requires(FieldList &f) { debugView(v, f); }) { FieldList f; debugView(v, f); os << '[' << f.text.str() << ']'; }
         else { ViewRecorder::show(os, v); }}
     struct RecordView : ViewRecorder {
-        template<class T> void operator()(const char *name, const T &v) { text << name << ": "; put(text, v); text << '\n'; }
+        template<typename T> void operator()(const char *name, const T &v) { text << name << ": "; put(text, v); text << '\n'; }
     };
-    template<class T> string viewRecord(const T &x) { RecordView r; debugView(x, r); return r.text.str(); }
+    template<typename T> string viewRecord(const T &x) { RecordView r; debugView(x, r); return r.text.str(); }
     void printing() {
         context = "printing";
         Graph dag(3, true); dag.addEdge(2, 0); dag.addEdge(0, 1);

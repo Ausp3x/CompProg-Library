@@ -11,16 +11,16 @@ string number(lll x) {
     do { out += char('0' + int(value % 10)); value /= 10; } while (value);
     if (negative) { out += '-'; }
     reverse(out.begin(), out.end()); return out;}
-template<class T> string show(const T &x) {
+template<typename T> string show(const T &x) {
     if constexpr (std::is_floating_point_v<T>) { std::ostringstream out; out << std::setprecision(17) << x; return out.str(); }
     else { return number(lll(x)); }}
-template<class T> string show(const pair<T, T> &p) { return "(" + show(p.fi) + "," + show(p.se) + ")"; }
+template<typename T> string show(const pair<T, T> &p) { return "(" + show(p.fi) + "," + show(p.se) + ")"; }
 void fail(const string &what, const string &expected, const string &actual) {
     cerr << "FAIL seed=" << test_seed << " smallest known reproducer=" << context << " operation=" << what
          << " expected=" << expected << " actual=" << actual << '\n';
     std::exit(1);}
 void check(bool ok, const string &what) { ++checks; if (!ok) { fail(what, "true", "false"); } }
-template<class A, class E> void checkEqual(const A &actual, const E &expected, const string &what) {
+template<typename A, typename E> void checkEqual(const A &actual, const E &expected, const string &what) {
     ++checks;
     if (!(actual == expected)) { fail(what, show(expected), show(actual)); }}
 
@@ -37,7 +37,7 @@ struct Fn {
         if (x < -B) { lll a = get(-B), b = get(-B + 1); return a >= INFV ? INFV : a + (b - a) * (x + B); }
         if (x > B) { lll a = get(B), b = get(B - 1); return a >= INFV ? INFV : a + (a - b) * (x - B); }
         return get(int(x));}
-    template<class F> static Fn make(F g) {
+    template<typename F> static Fn make(F g) {
         Fn r;
         for (int x = -B; x <= B; ++x) { r.v[x + B] = fixv(g(x)); }
         return r;}
@@ -109,7 +109,7 @@ vector<lll> points(lll e) {
     return res;}
 
 // Positions map to s * x + t, weights and slopes scale by u, values by s * u.
-template<class T>
+template<typename T>
 struct Map {
     T s, t; lll u;
     static constexpr T INF = std::numeric_limits<T>::max();
@@ -125,7 +125,7 @@ struct Map {
     string name() const { return "map(s=" + show(s) + ",t=" + show(t) + ",u=" + number(u) + ")"; }
 };
 
-template<class T>
+template<typename T>
 void verify(const SlopeTrick<T> &st, const Fn &f, lll e, const Map<T> &m) {
     check(f.convex() && f.bounded() && f.extent() <= e, "oracle invariants (convex, bounded, extent)");
     checkEqual(lll(st.size()), f.rightSlope() - f.leftSlope(), "size");
@@ -134,7 +134,7 @@ void verify(const SlopeTrick<T> &st, const Fn &f, lll e, const Map<T> &m) {
     checkEqual(st.argminRange(), pair<T, T>{m.pos(l), m.pos(r)}, "argminRange");
     for (lll x : points(e)) { checkEqual(st.evaluate(m.pos(x)), m.val(f.at(x)), "evaluate(" + number(x) + ")"); }}
 
-template<class T>
+template<typename T>
 void verify(const WeightedSlopeTrick<T> &st, const Fn &f, lll e, const Map<T> &m) {
     check(f.convex() && f.extent() <= e, "oracle invariants (convex, extent)");
     auto [dl, dr] = f.domain();
@@ -146,7 +146,7 @@ void verify(const WeightedSlopeTrick<T> &st, const Fn &f, lll e, const Map<T> &m
         auto [l, r] = f.argmin();
         checkEqual(st.argminRange(), pair<T, T>{m.pos(l), m.pos(r)}, "argminRange");}}
 
-template<class T>
+template<typename T>
 lll dualAt(const DualSlopeTrick<T> &d, T x) { DualSlopeTrick<T> c = d; c.shift(-x); T v = c.atZero(); return v == c.INF ? INFV : lll(v); }
 
 void verify(const DualSlopeTrick<lng> &d, const Fn &f, lll e, const Map<lng> &m) {
@@ -163,7 +163,7 @@ void verify(const DualSlopeTrick<lng> &d, const Fn &f, lll e, const Map<lng> &m)
         checkEqual(dualAt(d, m.pos(x)), want, "f(" + number(x) + ") via shift and atZero");}}
 
 // One random unit-slope operation on (st, f); returns false when the window bound would be exceeded.
-template<class T>
+template<typename T>
 bool stepSlope(SlopeTrick<T> &st, Fn &f, lll &e, const Map<T> &m, int depth) {
     int op = int(rnd(0, depth ? 8 : 10));
     lll a = rnd(-P, P), b = rnd(-4, 4), c = rnd(-4, 4);
@@ -200,7 +200,7 @@ bool stepSlope(SlopeTrick<T> &st, Fn &f, lll &e, const Map<T> &m, int depth) {
     if (op == 10) { st.merge(st); f = bMerge(f, f); log("merge(self copy)"); }
     return true;}
 
-template<class T>
+template<typename T>
 void randomSlope(int rounds, int maxOps, const Map<T> &m, const string &label) {
     for (int round = 0; round < rounds; ++round) {
         SlopeTrick<T> st; Fn f; lll e = 0; context = label + " " + m.name() + ":"; ++sequences;
@@ -209,7 +209,7 @@ void randomSlope(int rounds, int maxOps, const Map<T> &m, const string &label) {
             if (!stepSlope(st, f, e, m, 0)) { ++truncated; break; }
             dense = i == 1; verify(st, f, e, m); dense = false;}}}
 
-template<class T>
+template<typename T>
 bool stepWeighted(WeightedSlopeTrick<T> &st, Fn &f, lll &e, const Map<T> &m, int depth) {
     int op = int(rnd(0, depth ? 9 : 12));
     lll a = rnd(-P, P), w = rnd(0, 6), b = rnd(-4, 4), c = rnd(-4, 4);
@@ -272,7 +272,7 @@ bool stepWeighted(WeightedSlopeTrick<T> &st, Fn &f, lll &e, const Map<T> &m, int
             log("minPlusConvolution{" + inner + "}");}}
     return true;}
 
-template<class T>
+template<typename T>
 void randomWeighted(int rounds, int maxOps, const Map<T> &m, const string &label) {
     for (int round = 0; round < rounds; ++round) {
         WeightedSlopeTrick<T> st; Fn f; lll e = 0; context = label + " " + m.name() + ":"; ++sequences;
@@ -312,7 +312,7 @@ void randomDual(int rounds, int maxOps, const Map<lng> &m) {
             dense = i == 1; verify(d, f, e, m); dense = false;}}}
 
 // Treap balance guard: a degenerate shape (e.g. duplicates ordered by priority) fails here, not only by timeout.
-template<class T> void checkDepth(const WeightedSlopeTrick<T> &w, const string &what) {
+template<typename T> void checkDepth(const WeightedSlopeTrick<T> &w, const string &what) {
     vector<pair<int, int>> stack; int depth = 0;
     if (w.root) { stack.push_back({w.root, 1}); }
     while (!stack.empty()) {

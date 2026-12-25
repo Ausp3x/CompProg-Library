@@ -11,7 +11,7 @@ struct PlanarEmbeddingLite {
     vector<lng> w;
     vector<vector<int>> faces;
 
-    template<class E>
+    template<typename E>
     explicit PlanarEmbeddingLite(const vector<vector<E>> &g) : n(int(g.size())), offset(n + 1), component(n, -1) {
         vector<vector<int>> in(n), out(n);
         for (int u = 0; u < n; ++u) {
@@ -56,7 +56,7 @@ struct PlanarEmbeddingLite {
             if (binary_search(fs.begin(), fs.end(), face[a]) && (res == -1 || face[a] < res)) { res = face[a]; }}
         return res;}
 
-    template<class Out> friend void debugView(const PlanarEmbeddingLite &e, Out &out) {
+    template<typename Out> friend void debugView(const PlanarEmbeddingLite &e, Out &out) {
         out("offset", e.offset); out("to", e.to); out("w", e.w); out("next", e.next); out("prev", e.prev);
         out("face", e.face); out("faces", e.faces); out("component", e.component); out("outer", e.outer);
         out("genus", e.genus);}
@@ -64,7 +64,7 @@ struct PlanarEmbeddingLite {
 
 // T: O(n + m * log(m)); M: O(n + m)
 // D: g simple, undirected, xy = distinct points, abs(x), abs(y) <= 2^61, no two edges cross; E: outer is set
-template<class E>
+template<typename E>
 PlanarEmbeddingLite fromDrawingLite(vector<vector<E>> g, const vector<pair<lng, lng>> &xy) {
     assert(xy.size() == g.size());
     for (int v = 0; v < int(g.size()); ++v) {
@@ -98,7 +98,7 @@ struct TreeCotreeLite {
     // tree = the edges (u, v), u < v, of a spanning forest; cotree = those of a dual one in the others; leftover = the rest
     vector<pair<int, int>> tree, cotree, leftover;
 
-    template<class Out> friend void debugView(const TreeCotreeLite &t, Out &out) {
+    template<typename Out> friend void debugView(const TreeCotreeLite &t, Out &out) {
         out("tree", t.tree); out("cotree", t.cotree); out("leftover", t.leftover);}
 };
 
@@ -128,7 +128,7 @@ struct PlanarCutLite {
     vector<pair<int, int>> arcs;
     vector<lng> flow;
 
-    template<class Out> friend void debugView(const PlanarCutLite &c, Out &out) {
+    template<typename Out> friend void debugView(const PlanarCutLite &c, Out &out) {
         out("value", c.value); out("arcs", c.arcs); out("flow", c.flow);}
 };
 

@@ -108,6 +108,10 @@ llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of 
 
 `--configuration optimized|checked|ASan-UBSan` selects one build for a targeted retry.
 
+Machine code (2026-12-25, header blob `7f94d27ae90e`, base blob `9720756adc44`): identical against ed5217f1f54a, 3 builds, 961 functions identical, 0 printing functions differ, g++-15 15.3.0
+
+Machine code (2026-12-25, lite blob `d133fc4716a7`, base blob `061531b2b1b1`): identical against ed5217f1f54a, 3 builds, 961 functions identical, 0 printing functions differ, g++-15 15.3.0
+
 ## Benchmarks
 
 `allTopologicalSorts` arc test, 2026-11-27 (experiment none): the hash set of the current header against the previous header's binary search in sorted predecessor lists, with the same enumeration. The scratch rig built each graph, ran one variant once and folded every order into a checksum; both forms gave identical checksums on every row. Counters: `perf stat -r 5 -e cycles:u,instructions:u`, minus a construction-only run of the same graph; GCC 15.3, `-std=gnu++20 -O2 -DNDEBUG -falign-functions=64 -falign-loops=32`, Intel Core i9-11900H, under the exclusive reservation of `_00_memory_cap.py --alone`.

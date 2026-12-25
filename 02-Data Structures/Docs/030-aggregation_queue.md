@@ -337,6 +337,8 @@ Listed as never run or never taken: the failure paths of the assertions at lines
 
 Machine code (2026-12-21, header blob `5ac86dc701a5`, base blob `b85a4ed1702e`): identical against f0deb569368b, 3 builds, 2750 functions identical, 0 printing functions differ, g++-15 15.3.0 -fno-inline
 
+Machine code (2026-12-25, header blob `52304006c2c2`, base blob `5ac86dc701a5`): identical against ed5217f1f54a, 3 builds, 617 functions identical, 0 printing functions differ, g++-15 15.3.0
+
 ## Sources
 
 Fetched 2026-10-10 by the completeness sweep ([00-sources.md](00-sources.md)); the implementation was written from the contract.

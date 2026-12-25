@@ -817,6 +817,10 @@ Machine code (2026-12-24, header blob `f46c9a909e3d`, base blob `6d9c7e792308`):
 
 Machine code (2026-12-24, lite blob `59df83be5f4c`, base blob `59df83be5f4c`): identical against f9696e62aaf2, 3 builds, 3504 functions identical, 0 printing functions differ, g++-15 15.3.0
 
+Machine code (2026-12-25, header blob `75b9d3da7894`, base blob `f46c9a909e3d`): identical against ed5217f1f54a, 3 builds, 3504 functions identical, 0 printing functions differ, g++-15 15.3.0
+
+Machine code (2026-12-25, lite blob `c38774489e39`, base blob `59df83be5f4c`): identical against ed5217f1f54a, 3 builds, 3504 functions identical, 0 printing functions differ, g++-15 15.3.0
+
 ## Sources
 
 The sources of 2026-12-22 are filed ([00-sources.md](00-sources.md#fetched-2026-12-22-ds02-follow-up)). References inspected on 2026-09-27; the DS02 rows on 2026-11-12 ([00-sources.md](00-sources.md#fetched-2026-11-12-ds02-sweep)).

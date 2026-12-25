@@ -2,12 +2,12 @@
 #include "../01-Core/01-template.hpp"
 
 namespace lcs_detail {
-    template<class S> using Value = std::decay_t<decltype(std::declval<const S &>()[0])>;
-    template<class S> auto at(const S &s, int i) {
+    template<typename S> using Value = std::decay_t<decltype(std::declval<const S &>()[0])>;
+    template<typename S> auto at(const S &s, int i) {
         if constexpr (std::is_same_v<Value<S>, char>) { return uint8_t(s[i]); }
         else { return s[i]; }}
     // y gets ids in [0, sigma), x the same ids or -1 for symbols absent from b; returns sigma.
-    template<class A, class B> int compress(const A &a, const B &b, vector<int> &x, vector<int> &y) {
+    template<typename A, typename B> int compress(const A &a, const B &b, vector<int> &x, vector<int> &y) {
         static_assert(std::is_same_v<Value<A>, Value<B>>);
         assert(a.size() < INT_MAX && b.size() < INT_MAX);
         int n = int(a.size()), m = int(b.size());
@@ -26,7 +26,7 @@ namespace lcs_detail {
                 int t = int(lower_bound(v.begin(), v.end(), a[i]) - v.begin());
                 x[i] = t < int(v.size()) && !(a[i] < v[t]) ? t : -1;}
             return int(v.size());}}
-    template<class S> vector<int> ids(const S &s) { vector<int> x, y; compress(s, s, x, y); return y; }
+    template<typename S> vector<int> ids(const S &s) { vector<int> x, y; compress(s, s, x, y); return y; }
 
     struct BitRows {
         vector<int> cnt, head, slot, pos;
@@ -72,7 +72,7 @@ namespace lcs_detail {
             return res;}
     };
 
-    template<class A, class B> vector<int> scalarRow(const A &a, const B &b, int xl, int xr, int yl, int yr, bool rev) {
+    template<typename A, typename B> vector<int> scalarRow(const A &a, const B &b, int xl, int xr, int yl, int yr, bool rev) {
         vector<int> f(yr - yl + 1);
         for (int t = 0; t < xr - xl; ++t) {
             int i = rev ? xr - 1 - t : xl + t;
@@ -82,7 +82,7 @@ namespace lcs_detail {
                 diag = up;}}
         return f;}
     // Appends one LCS of x[xl, xr) and y[yl, yr) as ascending pairs; row(.., true) is the LCS row of the reversed halves.
-    template<class Row, class Eq> void hirschberg(int xl, int xr, int yl, int yr, Row &row, Eq &eq, vector<pair<int, int>> &res) {
+    template<typename Row, typename Eq> void hirschberg(int xl, int xr, int yl, int yr, Row &row, Eq &eq, vector<pair<int, int>> &res) {
         if (xl == xr || yl == yr) { return; }
         if (xr - xl == 1) {
             for (int j = yl; j < yr; ++j) {
@@ -99,19 +99,19 @@ namespace lcs_detail {
 } // namespace lcs_detail
 
 // T: O(n * ceil(m / w) + (n + m) * log(n + m)) (no log term for bytes), M: O(n + m + S); totally ordered symbols, n, m < INT_MAX.
-template<class A, class B> int bitsetLcs(const A &a, const B &b) {
+template<typename A, typename B> int bitsetLcs(const A &a, const B &b) {
     vector<int> x, y;
     int sigma = lcs_detail::compress(a, b, x, y);
     return lcs_detail::BitRows(sigma).row(x.data(), int(x.size()), y.data(), int(y.size())).back();}
 // T: O(n * m), M: O(n + m) (scalar rows, equality only); lcsWitness uses bit rows for ordered symbols with bitsetLcs time; ascending index pairs.
-template<class A, class B> vector<pair<int, int>> hirschbergLcs(const A &a, const B &b) {
+template<typename A, typename B> vector<pair<int, int>> hirschbergLcs(const A &a, const B &b) {
     assert(a.size() < INT_MAX && b.size() < INT_MAX);
     vector<pair<int, int>> res;
     auto row = [&](int xl, int xr, int yl, int yr, bool rev) { return lcs_detail::scalarRow(a, b, xl, xr, yl, yr, rev); };
     auto eq = [&](int i, int j) { return lcs_detail::at(a, i) == lcs_detail::at(b, j); };
     lcs_detail::hirschberg(0, int(a.size()), 0, int(b.size()), row, eq, res);
     return res;}
-template<class A, class B> vector<pair<int, int>> lcsWitness(const A &a, const B &b) {
+template<typename A, typename B> vector<pair<int, int>> lcsWitness(const A &a, const B &b) {
     if constexpr (!std::totally_ordered<lcs_detail::Value<A>>) { return hirschbergLcs(a, b); }
     else {
         vector<int> x, y;
@@ -124,12 +124,12 @@ template<class A, class B> vector<pair<int, int>> lcsWitness(const A &a, const B
         auto eq = [&](int i, int j) { return x[i] == y[j]; };
         lcs_detail::hirschberg(0, n, 0, m, row, eq, res);
         return res;}}
-template<class A, class B> int lcs(const A &a, const B &b) {
+template<typename A, typename B> int lcs(const A &a, const B &b) {
     if constexpr (std::totally_ordered<lcs_detail::Value<A>>) { return bitsetLcs(a, b); }
     else { return lcs_detail::scalarRow(a, b, 0, int(a.size()), 0, int(b.size()), false).back(); }}
 
 // T: O((n + m) * log(n + m) + r * log(min(n, m) + 1)), r = matching pairs, M: O(n + m + S); totally ordered symbols.
-template<class A, class B> int huntSzymanski(const A &a, const B &b) {
+template<typename A, typename B> int huntSzymanski(const A &a, const B &b) {
     vector<int> x, y, tails;
     int sigma = lcs_detail::compress(a, b, x, y), m = int(y.size());
     vector<int> start(sigma + 1), pos(m);
@@ -150,7 +150,7 @@ struct DiffOp {
     int i, j;
 };
 // T: O((n + m) * D), D = edit distance, M: O(n + m + D); ops '=' (a[i] == b[j]), '-' (delete a[i]), '+' (insert b[j]), with i, j the cursors.
-template<class A, class B> vector<DiffOp> myersDiff(const A &a, const B &b) {
+template<typename A, typename B> vector<DiffOp> myersDiff(const A &a, const B &b) {
     assert(a.size() < INT_MAX / 2 && b.size() < INT_MAX / 2);
     int n = int(a.size()), m = int(b.size());
     vector<int> vf(n + m + 5), vb(n + m + 5);
@@ -188,7 +188,7 @@ template<class A, class B> vector<DiffOp> myersDiff(const A &a, const B &b) {
     return res;}
 
 // T: lcsWitness + O(n + m), M: O(n + m); a shortest common supersequence (string for char input, vector otherwise).
-template<class A, class B> auto shortestCommonSupersequence(const A &a, const B &b) {
+template<typename A, typename B> auto shortestCommonSupersequence(const A &a, const B &b) {
     using V = lcs_detail::Value<A>;
     std::conditional_t<std::is_same_v<V, char>, string, vector<V>> res;
     int i = 0, j = 0;
@@ -201,7 +201,7 @@ template<class A, class B> auto shortestCommonSupersequence(const A &a, const B 
     while (j < int(b.size())) { res.push_back(b[j++]); }
     return res;}
 // T: O(n * m * k), M: O(m * k); length of a longest common subsequence of three sequences.
-template<class A, class B, class C> int lcs3(const A &a, const B &b, const C &c) {
+template<typename A, typename B, typename C> int lcs3(const A &a, const B &b, const C &c) {
     int n = int(a.size()), m = int(b.size()), k = int(c.size());
     assert(lll(m + 1) * (k + 1) < INT_MAX);
     vector<int> prev((m + 1) * (k + 1)), cur(prev.size());
@@ -213,10 +213,11 @@ template<class A, class B, class C> int lcs3(const A &a, const B &b, const C &c)
                 cur[at] = same ? prev[at - k - 2] + 1 : max({prev[at], cur[at - k - 1], cur[at - 1]});}}
         prev.swap(cur);}
     return prev.back();}
-template<class S> int longestPalindromicSubsequence(const S &s) { return lcs(s, vector<lcs_detail::Value<S>>(s.rbegin(), s.rend())); }
+template<typename S> int longestPalindromicSubsequence(const S &s) {
+    return lcs(s, vector<lcs_detail::Value<S>>(s.rbegin(), s.rend()));}
 
 // T: O(n * log(n + 1) + S) (bytes: O(n + S)), M: O(n + S); counts in the ring T, the empty subsequence included.
-template<class T, class S> T countDistinctSubsequences(const S &s) {
+template<typename T, typename S> T countDistinctSubsequences(const S &s) {
     vector<int> id = lcs_detail::ids(s);
     vector<T> last(id.empty() ? 0 : *std::max_element(id.begin(), id.end()) + 1, T(0));
     T res(1);
@@ -226,7 +227,7 @@ template<class T, class S> T countDistinctSubsequences(const S &s) {
         res += add;}
     return res;}
 // T: O(n^2 + n * log(n + 1)), M: O(n * min(n, S)) distinct, O(n) multiset; nonempty palindromic subsequences, distinct strings or index sets, in the ring T.
-template<class T, class S> T countPalindromicSubsequences(const S &s, bool distinct) {
+template<typename T, typename S> T countPalindromicSubsequences(const S &s, bool distinct) {
     vector<int> id = lcs_detail::ids(s);
     int n = int(id.size());
     if (!n) { return T(0); }

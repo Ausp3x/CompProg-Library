@@ -99,6 +99,8 @@ python3 '96-Local Testing/01-run.py' --mode full
 python3 '96-Local Testing/02-integration.py'
 ```
 
+Machine code (2026-12-25, header blob `8b46ef34daba`, base blob `1a024eb5d644`): identical against ed5217f1f54a, 3 builds, 1127 functions identical, 0 printing functions differ, g++-15 15.3.0
+
 ## Sources
 
 See [the 2026-11-03 ledger](00-sources.md#fetched-2026-11-03-gr04): cp-algorithms (Floyd–Warshall negative-cycle marking, fixed-length paths), suisen (bitset minimax closure), NetworkX (Johnson, distance measures). No catalog code was copied.

@@ -53,7 +53,7 @@ struct DSU {
     friend ostream &operator<<(ostream &os, const DSU &a) {
         for (int u = 0; u < a.n; ++u) { os << (u ? " " : "") << a.root(u); }
         return os;}
-    template<class Out> friend void debugView(const DSU &a, Out &out) {
+    template<typename Out> friend void debugView(const DSU &a, Out &out) {
         vector<int> res(a.n);
         for (int u = 0; u < a.n; ++u) { res[u] = a.root(u); }
         out(res);}

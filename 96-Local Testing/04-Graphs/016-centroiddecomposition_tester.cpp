@@ -58,7 +58,7 @@ namespace {
     };
 
     // Structure: preorder blocks, nesting, block = component of c among levels >= level[c], centroid halving, distances.
-    template<class W>
+    template<typename W>
     void verifyStructure(const Graph &g, const CentroidDecomposition<W> &cd, const Oracle *o) {
         int n = g.n;
         check(cd.n == n && cd.L == int(std::bit_width(uint(n))), "n and L");

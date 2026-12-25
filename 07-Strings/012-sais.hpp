@@ -63,7 +63,7 @@ inline vector<int> sais(string_view s) {
     return sais(t, 255);}
 // T: O(n * log(n + 1)); M: O(n)
 // D: n < INT_MAX; R: {the rank of each symbol in [0, k), k}, k = the number of distinct symbols
-template<class T> pair<vector<int>, int> compressAlphabet(const vector<T> &s) {
+template<typename T> pair<vector<int>, int> compressAlphabet(const vector<T> &s) {
     assert(s.size() < INT_MAX);
     int n = int(s.size()), k = 0;
     vector<int> order(n), res(n);
@@ -75,12 +75,12 @@ template<class T> pair<vector<int>, int> compressAlphabet(const vector<T> &s) {
     return {res, n ? k + 1 : 0};}
 // T: O(n * log(n + 1)); M: O(n)
 // D: n < INT_MAX, T totally ordered; R: the suffix array of s
-template<class T> vector<int> sais(const vector<T> &s) {
+template<typename T> vector<int> sais(const vector<T> &s) {
     auto [codes, k] = compressAlphabet(s);
     return sais(codes, max(k - 1, 0));}
 // T: O(n); M: O(n)
 // D: sa = the suffix array of s; R: lcp[i] = the common prefix length of the suffixes sa[i], sa[i + 1], i in [0, n - 1)
-template<class S> vector<int> lcpArray(const S &s, const vector<int> &sa) {
+template<typename S> vector<int> lcpArray(const S &s, const vector<int> &sa) {
     int n = int(s.size());
     assert(int(sa.size()) == n);
     vector<int> rank(n), lcp(max(n - 1, 0));

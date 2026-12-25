@@ -133,6 +133,8 @@ Conditions: Linux x86-64, Intel Core i9-11900H, GCC 16.2.1 and GCC 14.4.1 (`CXX=
 
 On 2026-10-24, ASan stress alone took 119 s (ASan full about 87 s), which is why ASan runs stress as full. The full-mode caterpillar and star keep the peak far below the 4.8 GB that a heavy-first order or kept light-child tables would need.
 
+Machine code (2026-12-25, header blob `fe7e2d430d8f`, base blob `775f5956d2b9`): identical against ed5217f1f54a, 3 builds, 2675 functions identical, 0 printing functions differ, g++-15 15.3.0
+
 ## Sources
 
 `@researcher` fetched the sources on 2026-10-23 ([00-sources.md](00-sources.md), MI18 sweep); the implementations are written independently from the recurrences and proofs above.

@@ -18,7 +18,7 @@ string decimal(lll x) {
     if (negative) { s.push_back('-'); }
     reverse(s.begin(), s.end()); return s;}
 // The message is a string or, on hot paths, a callable built only on failure; the graph is printed only on failure.
-template<class F>
+template<typename F>
 void require(bool ok, const F &message) {
     ++checks;
     if (ok) { return; }
@@ -113,7 +113,7 @@ void validateOracle(const Graph &g, const Matrix &expected, lng big) {
     requireMatrix(thresholdOracle(g, false), bottleneckFloyd(g, false), "minimax oracle self-check");
     requireMatrix(thresholdOracle(g, true), bottleneckFloyd(g, true), "maximin oracle self-check");}
 
-template<class G>
+template<typename G>
 void validateApsp(const G &g, const AllPairsResult &res, const Matrix &expected, const string &name) {
     int n = g.n;
     require(int(res.dist.size()) == n && int(res.parent_arc.size()) == n, name + " dimensions");
@@ -157,7 +157,7 @@ void checkEccentricities(const Matrix &d) {
             + " diameter=" + decimal(out.diameter) + " expected=" + decimal(diameter));
     require(out.center == center && out.periphery == periphery, "eccentricities center/periphery");}
 
-template<class G>
+template<typename G>
 void checkOn(const G &g, const Matrix &expected, const Matrix &low, const Matrix &high, const vector<Matrix> &walks, const vector<int> &ks) {
     validateApsp(g, floydWarshall(g), expected, "floydWarshall");
     validateApsp(g, johnson(g), expected, "johnson");

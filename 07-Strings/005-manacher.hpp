@@ -8,7 +8,7 @@ struct Manacher {
     vector<int> odd, even;
 
     Manacher() : even(1) {}
-    template<class F> Manacher(int n, F match) {
+    template<typename F> Manacher(int n, F match) {
         assert(0 <= n && n < INT_MAX);
         odd.resize(n); even.resize(n + 1);
         for (int i = 0, l = 0, r = -1; i < n; ++i) {
@@ -21,7 +21,7 @@ struct Manacher {
             while (k < i && k < n - i && match(i - k - 1, i + k)) { ++k; }
             even[i] = k;
             if (k - 1 > r - i) { l = i - k; r = i + k - 1; }}}
-    template<class S> explicit Manacher(const S &s) : Manacher(int(s.size()), [&](int i, int j) { return s[i] == s[j]; }) {
+    template<typename S> explicit Manacher(const S &s) : Manacher(int(s.size()), [&](int i, int j) { return s[i] == s[j]; }) {
         assert(s.size() < INT_MAX);}
     int size() const { return int(odd.size()); }
 
@@ -66,5 +66,5 @@ struct Manacher {
         os << '\n';
         for (int i = 0; i <= a.size(); ++i) { os << (i ? " " : "") << a.even[i]; }
         return os;}
-    template<class Out> friend void debugView(const Manacher &a, Out &out) { out("odd", a.odd); out("even", a.even); }
+    template<typename Out> friend void debugView(const Manacher &a, Out &out) { out("odd", a.odd); out("even", a.even); }
 };

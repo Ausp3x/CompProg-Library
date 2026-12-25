@@ -87,6 +87,8 @@ python3 '96-Local Testing/02-integration.py'
 python3 '96-Local Testing/03-consistency.py'
 ```
 
+Machine code (2026-12-25, header blob `ee3474cbfdc5`, base blob `6f2341bbbc1f`): identical against ed5217f1f54a, 3 builds, 1136 functions identical, 0 printing functions differ, g++-15 15.3.0
+
 ## Benchmarks
 
 None required: Contest profile without dispatch thresholds or Barrett or Montgomery reduction. The large cases are correctness checks. Dense Hungarian is O(n²·m) and sparse SSP O(k·(V + E)·log(V)); callers choose by density.

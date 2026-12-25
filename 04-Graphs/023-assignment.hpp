@@ -3,14 +3,14 @@
 
 namespace assignment_detail {
     // Rows [0, n) and virtual row n, which owns every free column; pc[j] is the row of column j (-1 while it is the search target).
-    template<class T>
+    template<typename T>
     struct State {
         vector<T> u, v;
         vector<int> pc, pr;
     };
 
     // Shortest alternating path from row r on reduced costs; ends at the first free column (target -1) or at column target.
-    template<class T, class Ok>
+    template<typename T, typename Ok>
     bool search(int n, int m, const vector<T> &c, State<T> &st, int r, int target, Ok &&ok) {
         const T INF = std::numeric_limits<T>::max();
         vector<T> dist(m, INF);
@@ -49,7 +49,7 @@ namespace assignment_detail {
         return true;}
 
     // Internal n <= m cost matrix (transposed when rows exceed columns, negated when maximizing), INF marks a forbidden pair.
-    template<class T>
+    template<typename T>
     vector<T> internal(const vector<vector<T>> &a, bool maximize, const vector<vector<uint8_t>> &allowed, int &n, int &m, bool &tr) {
         int rows = int(a.size()), cols = rows ? int(a[0].size()) : 0;
         assert(std::all_of(a.begin(), a.end(), [&](const vector<T> &row) { return int(row.size()) == cols; }));
@@ -64,7 +64,7 @@ namespace assignment_detail {
 } // namespace assignment_detail
 
 // T: O(1), M: O(n + m); row[i] / col[j] partner or -1; potentials u, v certify optimality; other fields meaningless when !feasible.
-template<class T>
+template<typename T>
 struct AssignmentResult {
     bool feasible = false;
     T cost = T(0);
@@ -73,7 +73,7 @@ struct AssignmentResult {
 };
 
 // T: O(n^2 * m), M: O(n * m); n = min(rows, cols), m = max; assigns min(rows, cols) pairs; feasible false if forbidden pairs prevent it.
-template<class T>
+template<typename T>
 AssignmentResult<T> hungarian(const vector<vector<T>> &a, bool maximize = false, const vector<vector<uint8_t>> &allowed = {}) {
     static_assert(std::is_integral_v<T> && std::is_signed_v<T>);
     int n, m; bool tr;
@@ -92,7 +92,7 @@ AssignmentResult<T> hungarian(const vector<vector<T>> &a, bool maximize = false,
     return res;}
 
 // T: O(k * n^2 * m + k * n * log(k * n)), M: O(k * (n + m) + n * m); up to k (cost, row -> col) pairs in best-first order, fewer if exhausted.
-template<class T>
+template<typename T>
 vector<pair<T, vector<int>>> kBestAssignments(const vector<vector<T>> &a, int k, bool maximize = false, const vector<vector<uint8_t>> &allowed = {}) {
     static_assert(std::is_integral_v<T> && std::is_signed_v<T>);
     assert(k >= 0);
@@ -140,7 +140,7 @@ vector<pair<T, vector<int>>> kBestAssignments(const vector<vector<T>> &a, int k,
     return res;}
 
 // T: O(1), M: O(out); matched edge IDs ascending and curve[j] = optimal cost of a j-edge matching for j <= edges.size().
-template<class T>
+template<typename T>
 struct SparseAssignment {
     T cost;
     vector<int> edges;
@@ -148,7 +148,7 @@ struct SparseAssignment {
 };
 
 // T: O(k * (V + E) * log(V + E)), M: O(V + E); k = result size; maximum cardinality first unless maxCardinality is false (optimal any size).
-template<class T>
+template<typename T>
 SparseAssignment<T> linearSumAssignment(int nl, int nr, const vector<tuple<int, int, T>> &edges, bool maximize = false, bool maxCardinality = true) {
     static_assert(std::is_integral_v<T> && std::is_signed_v<T>);
     assert(nl >= 0 && nr >= 0);

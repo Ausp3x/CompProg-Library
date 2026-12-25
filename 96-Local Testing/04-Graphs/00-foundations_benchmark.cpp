@@ -1,7 +1,7 @@
 #include "../../04-Graphs/001-graph.hpp"
 
 // Repeated BFS kernel used only for representation timing; each result is checked.
-template<class G>
+template<typename G>
 lng traverse(const G &g) {
     vector<int> dis(g.n, -1), q; q.reserve(g.n);
     lng sum = 0;

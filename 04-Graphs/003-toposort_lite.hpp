@@ -8,7 +8,7 @@ struct TopologicalResultLite {
     vector<int> order, cycle;
     bool unique = false;
 
-    template<class Out> friend void debugView(const TopologicalResultLite &r, Out &out) {
+    template<typename Out> friend void debugView(const TopologicalResultLite &r, Out &out) {
         out("acyclic", r.acyclic); out("order", r.order); out("cycle", r.cycle); out("unique", r.unique);}
 };
 
@@ -47,7 +47,7 @@ inline vector<int> inDegreesLite(const vector<vector<int>> &g) {
     return res;}
 
 // D: heads in [0, n); R: the Kahn order that takes the maximum ready vertex under cmp first, cut short by a cycle
-template<class C>
+template<typename C>
 vector<int> kahnHeapLite(const vector<vector<int>> &g, C cmp) {
     vector<int> degree = inDegreesLite(g), order;
     priority_queue<int, vector<int>, C> ready(cmp);
@@ -96,7 +96,7 @@ struct GenerationsResultLite {
     vector<vector<int>> layers;
     vector<int> cycle;
 
-    template<class Out> friend void debugView(const GenerationsResultLite &r, Out &out) {
+    template<typename Out> friend void debugView(const GenerationsResultLite &r, Out &out) {
         out("acyclic", r.acyclic); out("layers", r.layers); out("cycle", r.cycle);}
 };
 

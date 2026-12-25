@@ -62,7 +62,7 @@ struct StaticRangeFrequency {
         vector<T> v = a.values();
         for (int i = 0; i < a.n; ++i) { os << (i ? " " : "") << v[i]; }
         return os;}
-    template<class Out> friend void debugView(const StaticRangeFrequency &a, Out &out) { out(a.values()); }
+    template<typename Out> friend void debugView(const StaticRangeFrequency &a, Out &out) { out(a.values()); }
 
 protected:
     int lowerIndex(const T &x, int i) const {
@@ -119,7 +119,7 @@ struct PersistentRangeMex {
     friend ostream &operator<<(ostream &os, const PersistentRangeMex &a) {
         for (int r = 1; r <= a.n; ++r) { os << (r > 1 ? " " : "") << a.mex(0, r); }
         return os;}
-    template<class Out> friend void debugView(const PersistentRangeMex &a, Out &out) {
+    template<typename Out> friend void debugView(const PersistentRangeMex &a, Out &out) {
         vector<int> res(a.n);
         for (int r = 1; r <= a.n; ++r) { res[r - 1] = a.mex(0, r); }
         out(res);}
@@ -148,7 +148,7 @@ struct RangeMajority {
 
     // T: O(n); M: O(n)
     friend ostream &operator<<(ostream &os, const RangeMajority &a) { return os << a.freq; }
-    template<class Out> friend void debugView(const RangeMajority &a, Out &out) { debugView(a.freq, out); }
+    template<typename Out> friend void debugView(const RangeMajority &a, Out &out) { debugView(a.freq, out); }
 
 protected:
     static vector<typename MajorityVote<T>::S> leaves(const vector<T> &a) {
@@ -181,7 +181,7 @@ struct RangeThresholdFrequency {
     friend ostream &operator<<(ostream &os, const RangeThresholdFrequency &a) {
         for (int i = 0; i < a.wm.n; ++i) { os << (i ? " " : "") << a.wm.access(i); }
         return os;}
-    template<class Out> friend void debugView(const RangeThresholdFrequency &a, Out &out) {
+    template<typename Out> friend void debugView(const RangeThresholdFrequency &a, Out &out) {
         vector<T> res;
         for (int i = 0; i < a.wm.n; ++i) { res.push_back(a.wm.access(i)); }
         out(res);}

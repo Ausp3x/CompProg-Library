@@ -1168,18 +1168,18 @@ class Units(Base):
         self.assertEqual(SITE.trimmed(text, True), ("body", 4))
 
     def test_complexity_cases(self):
-        code = "\n".join(["#pragma once", "// T: O(1)", "template <class T>", "T id(T x) { return x; }",
+        code = "\n".join(["#pragma once", "// T: O(1)", "template <typename T>", "T id(T x) { return x; }",
                          "// S: O(n), U: O(log(n)), Q: O(log(n)), M: O(n)", "// n in [0, 2^31); find returns -1 when absent.",
                          "struct Fenwick : Base<int> {", "    // T: O(n)", "    Fenwick(int n,",
-                         "            int init = {}) : a(n, init) {}", "    // T: O(log(n))", "    template <class U>",
+                         "            int init = {}) : a(n, init) {}", "    // T: O(log(n))", "    template <typename U>",
                          "        requires (std::is_integral_v<U> && requires(U x) { x + x; })", "    U get(U x) const;", "};",
                          "// T: O(1)", "inline std::array<int, 3> table = {1, 2, 3};", "// T: O(1)",
                          "constexpr auto sq = [](int x) { return x * x; };", "  //   T: O(1) two spaces", "// M: O(1) not T or S",
                          "x; // T: O(1) not alone", "//T: O(1) no space", "// T: O(k)", "int f(",
                          *[f"    int a{k}," for k in range(9)], "    int z)", "    const {", "}"])
-        want = [("template <class T> T id(T x)", "T: O(1)"), ("struct Fenwick : Base<int>", "S: O(n), U: O(log(n)), Q: O(log(n)), M: O(n)"),
+        want = [("template <typename T> T id(T x)", "T: O(1)"), ("struct Fenwick : Base<int>", "S: O(n), U: O(log(n)), Q: O(log(n)), M: O(n)"),
                 ("Fenwick(int n, int init = {}) : a(n, init)", "T: O(n)"),
-                ("template <class U> requires (std::is_integral_v<U> && requires(U x) { x + x; }) U get(U x) const", "T: O(log(n))"),
+                ("template <typename U> requires (std::is_integral_v<U> && requires(U x) { x + x; }) U get(U x) const", "T: O(log(n))"),
                 ("inline std::array<int, 3> table", "T: O(1)"), ("constexpr auto sq = [](int x)", "T: O(1)"),
                 ("int f( " + " ".join(f"int a{k}," for k in range(9)) + " int z)", "T: O(k)")]
         self.assertEqual(bounds(code), want, "bounds oracle")
@@ -2423,7 +2423,7 @@ class Repository(Base):
 WORDS = ["alpha", "Beta", "γάμμα", "Größe", "naïve", "été", "中文", "x2", "C++", "a.b", "(p, q)", "1-2", "Σum",
          "ok:", "x/y", "it's", "DSU", "dsu"]
 BOUNDS = ["// T: O(1)\nint f(int a) { return a; }\n", "// S: O(n), Q: O(1), M: O(n)\n// n in [0, 2^31).\nstruct S : B {\n};\n",
-          "// T: O(n)\ntemplate <class T>\nT g(T x,\n    T y = {}) {\n    return x;\n}\n"]
+          "// T: O(n)\ntemplate <typename T>\nT g(T x,\n    T y = {}) {\n    return x;\n}\n"]
 FIXED = ["contracts", "operations", "limits", "limits-and-handoffs", "sources", "tests", "source", "dependencies", "nope",
          "basic", "advanced", "esoteric", "include-chart", "overview", "dsu", "dsu-1", "section"]
 

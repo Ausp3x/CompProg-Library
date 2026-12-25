@@ -23,14 +23,14 @@ ulng refPow(ulng a, ulng e, ulng m) {
         if ((e >> i) & 1) { r = ulng(ulll(r) * a % m); }}
     return r;}
 // Bitwise restoring division: floor(x / m) independent of the reciprocal formulas.
-template<class Wide, class Word> Wide refQuotient(Wide x, Word m) {
+template<typename Wide, typename Word> Wide refQuotient(Wide x, Word m) {
     Wide q = 0, r = 0;
     for (int i = 2 * std::numeric_limits<Word>::digits - 1; i >= 0; --i) {
         r = (r << 1) | ((x >> i) & 1);
         if (r >= m) { r -= m; q |= Wide(1) << i; }}
     return q;}
 
-template<class Reducer, class Word, class Wide>
+template<typename Reducer, typename Word, typename Wide>
 void features(std::mt19937_64 &rng) {
     constexpr int W = std::numeric_limits<Word>::digits;
     constexpr Word MAX = std::numeric_limits<Word>::max();
@@ -103,7 +103,7 @@ void features(std::mt19937_64 &rng) {
     passed(W == 32 ? "32-bit exhaustive small dividends, quotients and fixed factors" :
                       "64-bit exhaustive small dividends, quotients and fixed factors");}
 
-template<class Reducer, class Word, class Wide>
+template<typename Reducer, typename Word, typename Wide>
 void batches(std::mt19937_64 &rng) {
     constexpr int W = std::numeric_limits<Word>::digits;
     constexpr Word MAX = std::numeric_limits<Word>::max();

@@ -67,6 +67,8 @@ python3 '96-Local Testing/02-integration.py' --sanitizers
 python3 '96-Local Testing/03-consistency.py'
 ```
 
+Machine code (2026-12-25, header blob `0a55f6c1f91a`, base blob `bb89c23d2bc4`): identical against ed5217f1f54a, 3 builds, 407 functions identical, 0 printing functions differ, g++-15 15.3.0
+
 ## Benchmarks
 
 None required: Contest profile, no threshold. The 1,000,000-vertex stress shapes check stack safety and near-linear behaviour, not timings.

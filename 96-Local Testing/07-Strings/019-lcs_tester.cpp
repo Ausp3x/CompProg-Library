@@ -31,19 +31,19 @@ struct EqOnly {
     bool operator==(const EqOnly &) const = default;
 };
 // Independent full-table DP.
-template<class A, class B> int dpLcs(const A &a, const B &b) {
+template<typename A, typename B> int dpLcs(const A &a, const B &b) {
     int n = int(a.size()), m = int(b.size());
     vector<vector<int>> f(n + 1, vector<int>(m + 1));
     for (int i = 1; i <= n; ++i) {
         for (int j = 1; j <= m; ++j) { f[i][j] = a[i - 1] == b[j - 1] ? f[i - 1][j - 1] + 1 : max(f[i - 1][j], f[i][j - 1]); }}
     return f[n][m];}
-template<class A, class B> void expectWitness(const A &a, const B &b, const vector<pair<int, int>> &w, int expected, const string &op) {
+template<typename A, typename B> void expectWitness(const A &a, const B &b, const vector<pair<int, int>> &w, int expected, const string &op) {
     expectEqual(int(w.size()), expected, op + " size");
     for (int t = 0; t < int(w.size()); ++t) {
         auto [i, j] = w[t];
         check(0 <= i && i < int(a.size()) && 0 <= j && j < int(b.size()) && a[i] == b[j], op + " matched symbols");
         check(!t || (w[t - 1].first < i && w[t - 1].second < j), op + " strictly increasing");}}
-template<class A, class B> void expectDiff(const A &a, const B &b, const vector<DiffOp> &ops, int common) {
+template<typename A, typename B> void expectDiff(const A &a, const B &b, const vector<DiffOp> &ops, int common) {
     int i = 0, j = 0, edits = 0;
     for (auto [op, x, y] : ops) {
         check(x == i && y == j, "myersDiff cursors");
@@ -52,11 +52,11 @@ template<class A, class B> void expectDiff(const A &a, const B &b, const vector<
         else { check(op == '+' && j < int(b.size()), "myersDiff insert"); ++j; ++edits; }}
     check(i == int(a.size()) && j == int(b.size()), "myersDiff consumes both");
     expectEqual(edits, int(a.size()) + int(b.size()) - 2 * common, "myersDiff shortest edit script");}
-template<class S, class Q> bool subsequence(const S &sub, const Q &s) {
+template<typename S, typename Q> bool subsequence(const S &sub, const Q &s) {
     int j = 0;
     for (int i = 0; i < int(s.size()) && j < int(sub.size()); ++i) { j += s[i] == sub[j]; }
     return j == int(sub.size());}
-template<class A, class B> void verifyPair(const A &a, const B &b) {
+template<typename A, typename B> void verifyPair(const A &a, const B &b) {
     ++cases;
     int expected = dpLcs(a, b);
     expectEqual(lcs(a, b), expected, "lcs");
@@ -70,7 +70,7 @@ template<class A, class B> void verifyPair(const A &a, const B &b) {
         expectEqual(bitsetLcs(a, b), expected, "bitsetLcs");
         expectEqual(huntSzymanski(a, b), expected, "huntSzymanski");}}
 // Brute enumeration of subsequences (n <= 14): each one is encoded as a base-(n + 1) number over symbol ranks + 1.
-template<class S> void verifySingle(const S &s) {
+template<typename S> void verifySingle(const S &s) {
     int n = int(s.size()), longest = 0;
     vector<int> rank(n);
     for (int i = 0; i < n; ++i) {
@@ -95,7 +95,7 @@ template<class S> void verifySingle(const S &s) {
     expectEqual(countDistinctSubsequences<Mod>(s).v, lng(all.size()) % Mod::P, "countDistinctSubsequences mod");
     expectEqual(countPalindromicSubsequences<Mod>(s, true).v, lng(pals.size()) % Mod::P, "distinct palindromic mod");
     expectEqual(longestPalindromicSubsequence(s), longest, "longestPalindromicSubsequence");}
-template<class S> void verifyTriple(const S &a, const S &b, const S &c) {
+template<typename S> void verifyTriple(const S &a, const S &b, const S &c) {
     int n = int(a.size()), best = 0;
     for (int mask = 0; mask < 1 << n; ++mask) {
         S sub;

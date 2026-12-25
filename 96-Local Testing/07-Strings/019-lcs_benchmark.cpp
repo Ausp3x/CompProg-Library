@@ -9,7 +9,7 @@ struct Mod {
     friend Mod operator-(Mod a, Mod b) { return Mod(a.v - b.v); }
     Mod &operator+=(Mod b) { return *this = *this + b; }
 };
-template<class F> double median(F f) {
+template<typename F> double median(F f) {
     f();
     vector<double> t;
     for (int rep = 0; rep < 5; ++rep) {

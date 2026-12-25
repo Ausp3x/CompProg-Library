@@ -25,10 +25,10 @@ namespace {
     // identical to the header's.
     struct Full {
         static constexpr bool LITE = false;
-        template<class G> static auto tarjan(const G &g) { return tarjanScc(g); }
-        template<class G> static auto kosaraju(const G &g) { return kosarajuScc(g); }
-        template<class G> static auto augment(const G &g, const SccResult &r) { return strongConnectivityAugmentation(g, r); }
-        template<class G> static auto realize(const G &g) { return reachabilityRealization(g); }
+        template<typename G> static auto tarjan(const G &g) { return tarjanScc(g); }
+        template<typename G> static auto kosaraju(const G &g) { return kosarajuScc(g); }
+        template<typename G> static auto augment(const G &g, const SccResult &r) { return strongConnectivityAugmentation(g, r); }
+        template<typename G> static auto realize(const G &g) { return reachabilityRealization(g); }
     };
     struct Lite {
         static constexpr bool LITE = true;
@@ -46,7 +46,7 @@ namespace {
             check(r == reachabilityRealization(g), "reachabilityRealizationLite identical to the header's");
             return r;}
     };
-    template<class E = Full, class G>
+    template<typename E = Full, typename G>
     void result(const G &g, const SccResult &r, const vector<vector<uint8_t>> &reach) {
         check(int(r.component.size()) == g.n, "component domain");
         int k = int(r.groups.size()); vector<int> count(g.n);
@@ -136,7 +136,7 @@ namespace {
         reverse(witness.begin(), witness.end());
         check(walk == witness, "walk exact documented witness");}
     // Minimum realization by exhaustive search over all loopless arc subsets, n <= 4: closure mask -> fewest arcs.
-    template<class G>
+    template<typename G>
     int exhaustiveRealization(const G &g) {
         static array<vector<pair<int, int>>, 5> table;
         int n = g.n; auto &t = table[n];
@@ -158,7 +158,7 @@ namespace {
         for (auto [m, cost] : t) { if ((m & q) == q) { res = min(res, cost); }}
         return res;}
     // Weak components of the requests by label propagation: label = least vertex of the component.
-    template<class G>
+    template<typename G>
     vector<int> weakLabels(const G &g) {
         vector<int> label(g.n); iota(label.begin(), label.end(), 0);
         for (bool changed = true; changed;) {
@@ -172,7 +172,7 @@ namespace {
         for (int u = 0; u < n; ++u) { for (int v = 0; v < n; ++v) { if (u != v && reach[u][v] && reach[v][u]) { cyclic[label[u]] = 1; }}}
         return cyclic;}
     // Per weak component of the requests: size - 1, or size when it holds a directed cycle of length >= 2.
-    template<class G>
+    template<typename G>
     int realizationCount(const G &g, const vector<vector<uint8_t>> &reach) {
         auto label = weakLabels(g); auto cyclic = cyclicLabels(label, reach); vector<int> size(g.n);
         for (int u = 0; u < g.n; ++u) { ++size[label[u]]; }
@@ -180,7 +180,7 @@ namespace {
         for (int u = 0; u < g.n; ++u) { if (size[u]) { res += size[u] - 1 + cyclic[u]; }}
         return res;}
     // Documented order: each weak component's vertices chained in tarjanScc group order, then (last, first) per cyclic component by first vertex.
-    template<class G>
+    template<typename G>
     vector<pair<int, int>> realizationOrder(const G &g, const vector<vector<uint8_t>> &reach) {
         auto label = weakLabels(g); auto cyclic = cyclicLabels(label, reach);
         vector<int> first(g.n, -1), last(g.n, -1); vector<pair<int, int>> res, closing;
@@ -193,7 +193,7 @@ namespace {
         sort(closing.begin(), closing.end());
         for (auto [u, v] : closing) { res.push_back({v, u}); }
         return res;}
-    template<class E = Full, class G>
+    template<typename E = Full, typename G>
     void graphCase(const G &g, const vector<vector<uint8_t>> &reach) {
         result<E>(g, E::tarjan(g), reach);
         if constexpr (!E::LITE) { result(g, E::kosaraju(g), reach); }
@@ -251,7 +251,7 @@ namespace {
                 for (auto e : g.edges) { relabeled.addEdge(permutation[e.u], permutation[e.v], 0); }
                 runCase(relabeled);}}
         cout << "PASS random multigraph closure, reversal/relabeling and extreme ignored weights rounds=" << rounds << '\n';}
-    template<class E = Full, class G>
+    template<typename E = Full, typename G>
     void largeCase(const G &g, bool cycle) {
         vector<lng> w(g.n); lll total = 0;
         for (int u = 0; u < g.n; ++u) { w[u] = (lng(1) << 62) - u; total += w[u]; }

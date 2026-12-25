@@ -16,26 +16,26 @@ struct SpanningForest {
         os << a.weight << ' ' << a.components;
         for (int id : a.edges) { os << ' ' << id; }
         return os;}
-    template<class Out> friend void debugView(const SpanningForest &a, Out &out) {
+    template<typename Out> friend void debugView(const SpanningForest &a, Out &out) {
         out("weight", a.weight); out("components", a.components); out("edges", a.edges);}
 };
 
 namespace mst_detail {
     // R: a before b by weight (descending when maximum), then by ID
-    template<class G = Graph>
+    template<typename G = Graph>
     bool edgeLess(const G &g, int a, int b, bool maximum) {
         lng flip = maximum ? -1 : 0;
         return pair(g.edges[a].w ^ flip, a) < pair(g.edges[b].w ^ flip, b);}
 
     // R: the edge IDs in edgeLess order
-    template<class G = Graph>
+    template<typename G = Graph>
     vector<int> edgeOrder(const G &g, bool maximum) {
         vector<int> order(g.edges.size()); iota(order.begin(), order.end(), 0);
         sort(order.begin(), order.end(), [&](int a, int b) { return edgeLess(g, a, b, maximum); });
         return order;}
 
     // R: a forest of the optimal weight with k components, or with the fewest when that is more
-    template<class G = Graph>
+    template<typename G = Graph>
     SpanningForest kruskal(const G &g, bool maximum, int k = 0) {
         assert(!g.directed); DSU dsu(g.n); SpanningForest res; res.components = g.n;
         for (int id : edgeOrder(g, maximum)) {
@@ -45,13 +45,13 @@ namespace mst_detail {
                 res.weight += lll(e.w); res.edges.push_back(id); --res.components;}}
         return res;}
 
-    template<class G = Graph>
+    template<typename G = Graph>
     std::optional<SpanningForest> kruskalComponents(const G &g, bool maximum, int k) {
         auto res = kruskal(g, maximum, k);
         if (res.components != k) { return std::nullopt; }
         return res;}
 
-    template<class G = Graph>
+    template<typename G = Graph>
     SpanningForest primSparse(const G &g, bool maximum) {
         assert(!g.directed); SpanningForest res;
         vector<bool> used(g.n); vector<int> best(g.n, -1);
@@ -70,7 +70,7 @@ namespace mst_detail {
                     best[v] = e.id; queue.insert(key(e.id, v));}}}
         return res;}
 
-    template<class G = Graph>
+    template<typename G = Graph>
     SpanningForest boruvka(const G &g, bool maximum) {
         assert(!g.directed); DSU dsu(g.n); SpanningForest res; res.components = g.n;
         vector<int> component(g.n), best(g.n);
@@ -188,7 +188,7 @@ namespace mst_detail {
             es.erase(es.begin() + count, es.end());}
     };
 
-    template<class G = Graph>
+    template<typename G = Graph>
     SpanningForest kargerKleinTarjan(const G &g, bool maximum, ulng seed) {
         assert(!g.directed);
         int m = int(g.edges.size()); lng flip = maximum ? -1 : 0;
@@ -208,19 +208,19 @@ namespace mst_detail {
     };
 
     // R: the edges of g, each of weight min(a[u], a[v]), max(a[u], a[v]) when maximum
-    template<class G = Graph>
+    template<typename G = Graph>
     EdgeGraph vertexWeighted(const G &g, const vector<lng> &a, bool maximum) {
         assert(!g.directed && int(a.size()) == g.n); EdgeGraph res{g.n, false, g.edges};
         for (auto &e : res.edges) { e.w = maximum ? max(a[e.u], a[e.v]) : min(a[e.u], a[e.v]); }
         return res;}
 
-    template<class G = Graph>
+    template<typename G = Graph>
     bool isForest(const G &g) {
         DSU dsu(g.n);
         return std::all_of(g.edges.begin(), g.edges.end(), [&](const GraphEdge &e) { return dsu.uniteSets(e.u, e.v); });}
 
     // R: pathMaximumSumAllPairs when maximum, else pathMinimumSumAllPairs
-    template<class G = Graph>
+    template<typename G = Graph>
     lll pathSumAllPairs(const G &g, bool maximum) {
         assert(!g.directed); DSU dsu(g.n); lll res = 0;
         for (int id : edgeOrder(g, !maximum)) {
@@ -231,22 +231,22 @@ namespace mst_detail {
 
 // T: O(n + m * log(m + 1)); M: O(n + m)
 // D: g undirected; R: a minimum-weight spanning forest, edges = its edge IDs in g
-template<class G = Graph>
+template<typename G = Graph>
 SpanningForest kruskal(const G &g) { return mst_detail::kruskal(g, false); }
 
 // T: O(n + m * log(m + 1)); M: O(n + m)
 // D: g undirected; R: a maximum-weight spanning forest
-template<class G = Graph>
+template<typename G = Graph>
 SpanningForest kruskalMaximum(const G &g) { return mst_detail::kruskal(g, true); }
 
 // T: O((n + m) * log(n + 1)); M: O(n)
 // D: g undirected; R: a minimum-weight spanning forest
-template<class G = Graph>
+template<typename G = Graph>
 SpanningForest primSparse(const G &g) { return mst_detail::primSparse(g, false); }
 
 // T: O((n + m) * log(n + 1)); M: O(n)
 // D: g undirected; R: a maximum-weight spanning forest
-template<class G = Graph>
+template<typename G = Graph>
 SpanningForest primSparseMaximum(const G &g) { return mst_detail::primSparse(g, true); }
 
 // T: O(n^2); M: O(n)
@@ -271,22 +271,22 @@ inline SpanningForest primDense(const DenseGraph &dense) {
 
 // T: O((n + m) * log(n + 1)); M: O(n)
 // D: g undirected; R: a minimum-weight spanning forest
-template<class G = Graph>
+template<typename G = Graph>
 SpanningForest boruvka(const G &g) { return mst_detail::boruvka(g, false); }
 
 // T: O((n + m) * log(n + 1)); M: O(n)
 // D: g undirected; R: a maximum-weight spanning forest
-template<class G = Graph>
+template<typename G = Graph>
 SpanningForest boruvkaMaximum(const G &g) { return mst_detail::boruvka(g, true); }
 
 // T: O(n + m) expected; M: O(n + m) expected
 // D: g undirected; R: the minimum-weight spanning forest, ties by ID, edges ascending, the same for every seed
-template<class G = Graph>
+template<typename G = Graph>
 SpanningForest kargerKleinTarjan(const G &g, ulng seed = CustomHash::rnd) { return mst_detail::kargerKleinTarjan(g, false, seed); }
 
 // T: O(n + m) expected; M: O(n + m) expected
 // D: g undirected; R: the maximum-weight spanning forest, ties by ID, edges ascending, the same for every seed
-template<class G = Graph>
+template<typename G = Graph>
 SpanningForest kargerKleinTarjanMaximum(const G &g, ulng seed = CustomHash::rnd) {
     return mst_detail::kargerKleinTarjan(g, true, seed);}
 
@@ -299,7 +299,7 @@ struct BottleneckResult {
 
     friend ostream &operator<<(ostream &os, const BottleneckResult &a) {
         return os << a.connected << ' ' << a.empty << ' ' << a.value << ' ' << a.edge;}
-    template<class Out> friend void debugView(const BottleneckResult &a, Out &out) {
+    template<typename Out> friend void debugView(const BottleneckResult &a, Out &out) {
         out("connected", a.connected); out("empty", a.empty); out("value", a.value); out("edge", a.edge);}
 };
 
@@ -317,7 +317,7 @@ struct KruskalReconstruction {
     // pairs[i] = the vertex pairs the first i merges join
     vector<lng> pairs;
 
-    template<class G = Graph>
+    template<typename G = Graph>
     explicit KruskalReconstruction(const G &g, bool maximum = false) : n(g.n), maximum(maximum) {
         assert(!g.directed && 0 <= n && 2 * lng(n) <= lng(INT_MAX) + 1);
         child.assign(n, {-1, -1}); parent.assign(n, -1); edge.assign(n, -1);
@@ -397,7 +397,7 @@ struct KruskalReconstruction {
     friend ostream &operator<<(ostream &os, const KruskalReconstruction &a) {
         for (int u = 0; u < int(a.parent.size()); ++u) { os << (u ? " " : "") << a.parent[u]; }
         return os;}
-    template<class Out> friend void debugView(const KruskalReconstruction &a, Out &out) {
+    template<typename Out> friend void debugView(const KruskalReconstruction &a, Out &out) {
         vector<int> st;
         for (int u = int(a.parent.size()) - 1; u >= 0; --u) { if (a.parent[u] == -1) { st.push_back(u); }}
         while (!st.empty()) {
@@ -408,7 +408,7 @@ struct KruskalReconstruction {
 
 protected:
     // D: pred holds on the ancestors of u up to one of them; R: that one, u when it holds on none
-    template<class F>
+    template<typename F>
     int climb(int u, F pred) const {
         while (parent[u] != -1 && pred(parent[u])) { u = pred(jump[u]) ? jump[u] : parent[u]; }
         return u;}
@@ -440,34 +440,34 @@ inline std::optional<KruskalReconstruction> ultrametricTree(const vector<vector<
 
 // T: O(n + m * log(m + 1)); M: O(n + m)
 // D: g undirected; R: sum over connected u < v of the greatest minimum edge of a u-v path, the path's minimum in a tree
-template<class G = Graph>
+template<typename G = Graph>
 lll pathMinimumSumAllPairs(const G &g) { return mst_detail::pathSumAllPairs(g, false); }
 // T: O(n + m * log(m + 1)); M: O(n + m)
 // D: g undirected, a[v] the weight of vertex v; R: as above with the least vertex of a path, its ends included
-template<class G = Graph>
+template<typename G = Graph>
 lll pathMinimumSumAllPairs(const G &g, const vector<lng> &a) {
     return mst_detail::pathSumAllPairs(mst_detail::vertexWeighted(g, a, false), false);}
 
 // T: O(n + m * log(m + 1)); M: O(n + m)
 // D: g undirected; R: sum over connected u < v of the least maximum edge of a u-v path, the path's maximum in a tree
-template<class G = Graph>
+template<typename G = Graph>
 lll pathMaximumSumAllPairs(const G &g) { return mst_detail::pathSumAllPairs(g, true); }
 // T: O(n + m * log(m + 1)); M: O(n + m)
 // D: g undirected, a[v] the weight of vertex v; R: as above with the greatest vertex of a path, its ends included
-template<class G = Graph>
+template<typename G = Graph>
 lll pathMaximumSumAllPairs(const G &g, const vector<lng> &a) {
     return mst_detail::pathSumAllPairs(mst_detail::vertexWeighted(g, a, true), true);}
 
 // T: O(n + m * log(m + 1)); M: O(n + m)
 // D: g a forest, a[v] the weight of vertex v; R: sum over connected u < v of the u-v path's greatest a minus its least
-template<class G = Graph>
+template<typename G = Graph>
 lll pathRangeSumAllPairs(const G &g, const vector<lng> &a) {
     assert(mst_detail::isForest(g));
     return pathMaximumSumAllPairs(g, a) - pathMinimumSumAllPairs(g, a);}
 
 // T: O(m * log(m + 1) + n * log(n + 1)); M: O(m + n * log(n + 1))
 // D: as KruskalReconstruction; R: res[u] = the sum over v u reaches, u included, of the least maximum a of a u-v path
-template<class G = Graph>
+template<typename G = Graph>
 vector<lll> pathMaximumSums(const G &g, const vector<lng> &a) {
     auto res = KruskalReconstruction(mst_detail::vertexWeighted(g, a, true)).bottleneckSums();
     for (int u = 0; u < g.n; ++u) { res[u] += a[u]; }
@@ -475,17 +475,17 @@ vector<lll> pathMaximumSums(const G &g, const vector<lng> &a) {
 
 // T: O(n + m * log(m + 1)); M: O(n + m)
 // D: g undirected; R: a minimum-weight forest of g with exactly k components; N: nullopt when g has none
-template<class G = Graph>
+template<typename G = Graph>
 std::optional<SpanningForest> kruskalComponents(const G &g, int k) { return mst_detail::kruskalComponents(g, false, k); }
 
 // T: O(n + m * log(m + 1)); M: O(n + m)
 // D: g undirected; R: a maximum-weight forest of g with exactly k components; N: nullopt when g has none
-template<class G = Graph>
+template<typename G = Graph>
 std::optional<SpanningForest> kruskalComponentsMaximum(const G &g, int k) { return mst_detail::kruskalComponents(g, true, k); }
 
 // T: O(n + m * log(m + 1)); M: O(n + m)
 // D: g undirected, n + m <= INT_MAX, n < INT_MAX; R: a least forest, one open vertex each, edge m + v opens v
-template<class G = Graph>
+template<typename G = Graph>
 SpanningForest kruskalVertexCosts(const G &g, const vector<lng> &cost) {
     assert(!g.directed && int(cost.size()) == g.n && g.n < INT_MAX && g.edges.size() <= size_t(INT_MAX - g.n));
     int m = int(g.edges.size()); mst_detail::EdgeGraph h{g.n + 1, false, g.edges};
@@ -496,7 +496,7 @@ SpanningForest kruskalVertexCosts(const G &g, const vector<lng> &cost) {
 
 // T: O(n + k + m * log(m + 1)); M: O(n + m)
 // D: a, b of size k, disjoint or weights >= 0; R: least sum of minimax paths a[i]-b[p[i]] over p; N: nullopt for none
-template<class G = Graph>
+template<typename G = Graph>
 std::optional<lll> bottleneckMatchingSum(const G &g, const vector<int> &a, const vector<int> &b) {
     assert(!g.directed && a.size() == b.size()); DSU dsu(g.n); lll res = 0; int left = 0;
     vector<int> extra(g.n);
@@ -515,7 +515,7 @@ std::optional<lll> bottleneckMatchingSum(const G &g, const vector<int> &a, const
 
 // T: O(n * log(n + 1)); M: O(n)
 // D: g a tree; R: the least weight of a complete graph on g's vertices with integer weights whose only MST is g
-template<class G = Graph>
+template<typename G = Graph>
 lll minimumCompleteGraphWeight(const G &g) {
     assert(int(g.edges.size()) == max(g.n - 1, 0) && mst_detail::isForest(g));
     return pathMaximumSumAllPairs(g) + lll(g.n) * (g.n - 1) / 2 - lll(g.edges.size());}

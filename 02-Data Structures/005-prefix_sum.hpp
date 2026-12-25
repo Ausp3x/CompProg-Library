@@ -97,7 +97,7 @@ struct PrefixSum {
 
     // T: O(n); M: O(n)
     friend ostream &operator<<(ostream &os, const PrefixSum &a) { return prefix_sum_detail::print(os, a.cells()); }
-    template<class Out> friend void debugView(const PrefixSum &a, Out &out) { out(a.cells()); }
+    template<typename Out> friend void debugView(const PrefixSum &a, Out &out) { out(a.cells()); }
 
 protected:
     vector<T> cells() const { return prefix_sum_detail::table(n, [&](int i) { return sum(i, i + 1); }); }
@@ -127,7 +127,7 @@ struct PrefixSum2D {
 
     // T: O((n + 1) * (m + 1)); M: O((n + 1) * (m + 1))
     friend ostream &operator<<(ostream &os, const PrefixSum2D &a) { return prefix_sum_detail::print(os, a.cells()); }
-    template<class Out> friend void debugView(const PrefixSum2D &a, Out &out) { out(a.cells()); }
+    template<typename Out> friend void debugView(const PrefixSum2D &a, Out &out) { out(a.cells()); }
 
 protected:
     vector<vector<T>> cells() const { return prefix_sum_detail::table(n, m, [&](int i, int j) { return sum(i, j, i + 1, j + 1); }); }
@@ -159,7 +159,7 @@ struct PrefixSum3D {
 
     // T: O((n + 1) * (m + 1) * (k + 1)); M: O((n + 1) * (m + 1) * (k + 1))
     friend ostream &operator<<(ostream &os, const PrefixSum3D &a) { return prefix_sum_detail::print(os, a.cells()); }
-    template<class Out> friend void debugView(const PrefixSum3D &a, Out &out) { out(a.cells()); }
+    template<typename Out> friend void debugView(const PrefixSum3D &a, Out &out) { out(a.cells()); }
 
 protected:
     int id(int x, int y, int z) const { return (x * (m + 1) + y) * (k + 1) + z; }
@@ -211,7 +211,7 @@ struct PrefixSumND {
 
     // T: O(N * (k + 1)); M: O(N)
     friend ostream &operator<<(ostream &os, const PrefixSumND &a) { return prefix_sum_detail::print(os, a.cells()); }
-    template<class Out> friend void debugView(const PrefixSumND &a, Out &out) { out("shape", a.n); out("cells", a.cells()); }
+    template<typename Out> friend void debugView(const PrefixSumND &a, Out &out) { out("shape", a.n); out("cells", a.cells()); }
 
 protected:
     vector<T> cells() const {
@@ -243,7 +243,7 @@ struct SubarraySums {
 
     // T: O(n); M: O(n)
     friend ostream &operator<<(ostream &os, const SubarraySums &a) { return prefix_sum_detail::print(os, a.cells()); }
-    template<class Out> friend void debugView(const SubarraySums &a, Out &out) { out(a.cells()); }
+    template<typename Out> friend void debugView(const SubarraySums &a, Out &out) { out(a.cells()); }
 
 protected:
     vector<T> cells() const { return prefix_sum_detail::table(n, [&](int i) { return sum(i, i + 1); }); }
@@ -291,7 +291,7 @@ struct DifferenceArray {
         return a;}
 
     friend ostream &operator<<(ostream &os, const DifferenceArray &a) { return prefix_sum_detail::print(os, a.values()); }
-    template<class Out> friend void debugView(const DifferenceArray &a, Out &out) { out(a.values()); }
+    template<typename Out> friend void debugView(const DifferenceArray &a, Out &out) { out(a.values()); }
 };
 
 // S: O((n + 1) * (m + 1)); U: O(1); Q: O((n + 1) * (m + 1)); M: O((n + 1) * (m + 1))
@@ -332,7 +332,7 @@ struct DifferenceArray2D {
         return a;}
 
     friend ostream &operator<<(ostream &os, const DifferenceArray2D &a) { return prefix_sum_detail::print(os, a.values()); }
-    template<class Out> friend void debugView(const DifferenceArray2D &a, Out &out) { out(a.values()); }
+    template<typename Out> friend void debugView(const DifferenceArray2D &a, Out &out) { out(a.values()); }
 };
 
 // S: O(n * m * k + n * m + n); U: O(1); Q: O(n * m * k + n * m + n); M: O(n * m * k)
@@ -373,7 +373,7 @@ struct DifferenceArray3D {
         return res;}
 
     friend ostream &operator<<(ostream &os, const DifferenceArray3D &a) { return prefix_sum_detail::print(os, a.values()); }
-    template<class Out> friend void debugView(const DifferenceArray3D &a, Out &out) { out(a.values()); }
+    template<typename Out> friend void debugView(const DifferenceArray3D &a, Out &out) { out(a.values()); }
 
 protected:
     int id(int x, int y, int z) const { return (x * m + y) * k + z; }
@@ -419,7 +419,7 @@ struct DifferenceArrayND {
         return a;}
 
     friend ostream &operator<<(ostream &os, const DifferenceArrayND &a) { return prefix_sum_detail::print(os, a.values()); }
-    template<class Out> friend void debugView(const DifferenceArrayND &a, Out &out) { out("shape", a.n); out("cells", a.values()); }
+    template<typename Out> friend void debugView(const DifferenceArrayND &a, Out &out) { out("shape", a.n); out("cells", a.values()); }
 };
 
 // S: O(n); U: as DifferenceArray; Q: O(1) amortized; M: O(n)
@@ -504,7 +504,7 @@ struct PolynomialDifferenceArray {
         return a;}
 
     friend ostream &operator<<(ostream &os, const PolynomialDifferenceArray &a) { return prefix_sum_detail::print(os, a.values()); }
-    template<class Out> friend void debugView(const PolynomialDifferenceArray &a, Out &out) { out(a.values()); }
+    template<typename Out> friend void debugView(const PolynomialDifferenceArray &a, Out &out) { out(a.values()); }
 };
 
 // S: O((n + 1) * (m + 1)); U: O(1); Q: O((n + 1) * (m + 1)); M: O((n + 1) * (m + 1))
@@ -541,7 +541,7 @@ struct TriangleDifferenceArray {
         return v;}
 
     friend ostream &operator<<(ostream &os, const TriangleDifferenceArray &a) { return prefix_sum_detail::print(os, a.values()); }
-    template<class Out> friend void debugView(const TriangleDifferenceArray &a, Out &out) { out(a.values()); }
+    template<typename Out> friend void debugView(const TriangleDifferenceArray &a, Out &out) { out(a.values()); }
 };
 
 
@@ -570,7 +570,7 @@ struct PrefixProduct {
 
     // T: O(n); M: O(n)
     friend ostream &operator<<(ostream &os, const PrefixProduct &a) { return prefix_sum_detail::print(os, a.cells()); }
-    template<class Out> friend void debugView(const PrefixProduct &a, Out &out) { out(a.cells()); }
+    template<typename Out> friend void debugView(const PrefixProduct &a, Out &out) { out(a.cells()); }
 
 protected:
     vector<S> cells() const { return prefix_sum_detail::table(n, [&](int i) { return prod(i, i + 1); }); }
@@ -610,7 +610,7 @@ struct PrefixSuffixProduct {
     // T: O(n + 1); M: O(n + 1)
     friend ostream &operator<<(ostream &os, const PrefixSuffixProduct &a) {
         return prefix_sum_detail::print(os, vector<vector<S>>{a.pre, a.suf});}
-    template<class Out> friend void debugView(const PrefixSuffixProduct &a, Out &out) { out("prefix", a.pre); out("suffix", a.suf); }
+    template<typename Out> friend void debugView(const PrefixSuffixProduct &a, Out &out) { out("prefix", a.pre); out("suffix", a.suf); }
 };
 
 
@@ -638,7 +638,7 @@ struct StepSum {
 
     // T: O(n); M: O(n)
     friend ostream &operator<<(ostream &os, const StepSum &a) { return prefix_sum_detail::print(os, a.cells()); }
-    template<class Out> friend void debugView(const StepSum &a, Out &out) { out(a.cells()); }
+    template<typename Out> friend void debugView(const StepSum &a, Out &out) { out(a.cells()); }
 
 protected:
     vector<T> cells() const { return prefix_sum_detail::table(n, [&](int i) { return sum(i % step, i, i + 1); }); }
@@ -657,7 +657,7 @@ struct PeriodicPrefixSum {
 
     // T: O(n); M: O(n)
     friend ostream &operator<<(ostream &os, const PeriodicPrefixSum &a) { return os << a.p; }
-    template<class Out> friend void debugView(const PeriodicPrefixSum &a, Out &out) { debugView(a.p, out); }
+    template<typename Out> friend void debugView(const PeriodicPrefixSum &a, Out &out) { debugView(a.p, out); }
 
 protected:
     T before(lng x) const { return T(x / p.n) * p.p[p.n] + p.p[size_t(x % p.n)]; }
@@ -678,7 +678,7 @@ struct PeriodicPrefixSum2D {
 
     // T: O(n * m); M: O(n * m)
     friend ostream &operator<<(ostream &os, const PeriodicPrefixSum2D &a) { return os << a.p; }
-    template<class Out> friend void debugView(const PeriodicPrefixSum2D &a, Out &out) { debugView(a.p, out); }
+    template<typename Out> friend void debugView(const PeriodicPrefixSum2D &a, Out &out) { debugView(a.p, out); }
 
 protected:
     T before(lng x, lng y) const {
@@ -717,7 +717,7 @@ struct RhombusSum {
 
     // T: O((n + 1) * (m + 1)); M: O((n + 1) * (m + 1))
     friend ostream &operator<<(ostream &os, const RhombusSum &a) { return prefix_sum_detail::print(os, a.cells()); }
-    template<class Out> friend void debugView(const RhombusSum &a, Out &out) { out(a.cells()); }
+    template<typename Out> friend void debugView(const RhombusSum &a, Out &out) { out(a.cells()); }
 
 protected:
     vector<vector<T>> cells() const { return prefix_sum_detail::table(n, m, [&](int i, int j) { return sum(i, j, 0); }); }
@@ -753,7 +753,7 @@ struct DiagonalPrefixSum {
 
     // T: O((n + 1) * (m + 1)); M: O((n + 1) * (m + 1))
     friend ostream &operator<<(ostream &os, const DiagonalPrefixSum &a) { return prefix_sum_detail::print(os, a.cells()); }
-    template<class Out> friend void debugView(const DiagonalPrefixSum &a, Out &out) { out(a.cells()); }
+    template<typename Out> friend void debugView(const DiagonalPrefixSum &a, Out &out) { out(a.cells()); }
 
 protected:
     size_t id(lng i, lng j) const { return size_t(i) * size_t(m + 1) + size_t(j); }
@@ -817,7 +817,7 @@ struct TrianglePrefixSum {
 
     // T: O((n + 1) * (m + 1)); M: O((n + 1) * (m + 1))
     friend ostream &operator<<(ostream &os, const TrianglePrefixSum &a) { return prefix_sum_detail::print(os, a.cells()); }
-    template<class Out> friend void debugView(const TrianglePrefixSum &a, Out &out) { out(a.cells()); }
+    template<typename Out> friend void debugView(const TrianglePrefixSum &a, Out &out) { out(a.cells()); }
 
 protected:
     // R: the sum of the cells with i' <= p and i' + j' <= s
@@ -869,7 +869,7 @@ struct TrianglePrefixSumSimple {
 
     // T: O((n + 1) * (m + 1)); M: O((n + 1) * (m + 1))
     friend ostream &operator<<(ostream &os, const TrianglePrefixSumSimple &a) { return prefix_sum_detail::print(os, a.cells()); }
-    template<class Out> friend void debugView(const TrianglePrefixSumSimple &a, Out &out) { out(a.cells()); }
+    template<typename Out> friend void debugView(const TrianglePrefixSumSimple &a, Out &out) { out(a.cells()); }
 
 protected:
     // R: the sum over the grid rows x + dir * s, s in [0, r], of the columns [lo, hi] = cols(s) inside the grid

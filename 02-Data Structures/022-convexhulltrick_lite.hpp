@@ -73,7 +73,7 @@ struct MonotoneCHTLite {
         while (ptr > 0 && notWorse(d[ptr - 1], d[ptr], x)) { --ptr; }
         return result(d[ptr], x);}
 
-    template<class Out> friend void debugView(const MonotoneCHTLite &a, Out &out) {
+    template<typename Out> friend void debugView(const MonotoneCHTLite &a, Out &out) {
         vector<tuple<T, T, int>> res;
         for (const Line &f : a.d) { res.emplace_back(MAX ? -f.m : f.m, MAX ? -f.b : f.b, f.id); }
         out("lines", res); out("ptr", a.ptr);}
@@ -139,7 +139,7 @@ struct RollbackCHTLite {
         auto [v, id] = query(x);
         return {id < 0 ? v : T(W(v) + W(a) * x * x), id};}
 
-    template<class Out> friend void debugView(const RollbackCHTLite &a, Out &out) {
+    template<typename Out> friend void debugView(const RollbackCHTLite &a, Out &out) {
         vector<tuple<T, T, int>> res;
         for (int i = 0; i < a.sz; ++i) { res.emplace_back(MAX ? -a.h[i].m : a.h[i].m, MAX ? -a.h[i].b : a.h[i].b, a.h[i].id); }
         out("lines", res); out("calls", int(a.his.size()));}
@@ -203,7 +203,7 @@ struct PerMonotoneCHTLite {
         auto [v, id] = query(ver, x);
         return {id < 0 ? v : T(W(v) + W(a) * x * x), id};}
 
-    template<class Out> friend void debugView(const PerMonotoneCHTLite &a, Out &out) {
+    template<typename Out> friend void debugView(const PerMonotoneCHTLite &a, Out &out) {
         vector<tuple<T, T, int, int>> res;
         for (const Node &u : a.ns) { res.emplace_back(MAX ? -u.f.m : u.f.m, MAX ? -u.f.b : u.f.b, u.f.id, u.par); }
         out("nodes", res); out("roots", a.roots);}
@@ -270,7 +270,7 @@ struct StaticSegmentCHTLite {
             res.push_back(y == std::numeric_limits<T>::max() ? NONE : MAX ? -y : y);}
         return res;}
 
-    template<class Out> friend void debugView(const StaticSegmentCHTLite &a, Out &out) { out("segments", a.segs); }
+    template<typename Out> friend void debugView(const StaticSegmentCHTLite &a, Out &out) { out("segments", a.segs); }
 
 protected:
     static bool bad(const pair<T, T> &f, const pair<T, T> &g, const pair<T, T> &h) {

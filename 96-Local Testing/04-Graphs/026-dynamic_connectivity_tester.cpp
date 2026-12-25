@@ -39,7 +39,7 @@ namespace {
                     if (col[y] == -1) { col[y] = col[q[i]] ^ 1; q.push_back(y); }
                     else if (col[y] == col[q[i]]) { return false; }}}}
         return true;}
-    template<class M>
+    template<typename M>
     void offlineRound(std::mt19937_64 &rng, int n, int T, M mon) {
         using S = typename M::S;
         OfflineDynamicConnectivity<M> odc(n, T, mon);

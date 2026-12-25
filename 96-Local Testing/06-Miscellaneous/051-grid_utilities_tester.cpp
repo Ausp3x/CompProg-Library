@@ -8,7 +8,7 @@ void check(bool ok, const string &what) {
     if (!ok) {
         cerr << "FAIL seed=" << test_seed << " smallest known reproducer=" << context
              << " operation=" << what << " expected=true actual=false\n"; std::exit(1);}}
-template<class T, class U> void checkEqual(const T &actual, const U &expected, const string &what) {
+template<typename T, typename U> void checkEqual(const T &actual, const U &expected, const string &what) {
     ++checks;
     if (!(actual == expected)) {
         cerr << "FAIL seed=" << test_seed << " smallest known reproducer=" << context
@@ -71,7 +71,7 @@ void cells(int limit) {
             check(std::all_of(seen.begin(), seen.end(), [](int c) { return c == 1; }), "index hits every cell once");}}}
 
 // Independent definitions: cell (i, j) of the source lands at these coordinates.
-template<class G>
+template<typename G>
 void checkTransforms(const G &a, int n, int m) {
     auto at = [&](const G &g, int x, int y) { return g[x][y]; };
     for (int k : {-9, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7, INT_MIN, INT_MIN + 1, INT_MAX - 1, INT_MAX}) {
@@ -105,7 +105,7 @@ void checkTransforms(const G &a, int n, int m) {
     check((m == 0 || Grid::transpose(t) == a) && Grid::flipRows(fr) == a && Grid::flipCols(fc) == a, "involutions");
     check(Grid::rotate90(a) == Grid::flipCols(t) && Grid::rotate90(a, 2) == Grid::flipRows(fc), "dihedral identities");}
 
-template<class G, class E>
+template<typename G, typename E>
 void checkPad(const G &a, int n, int m, int k, E fill) {
     G p = Grid::pad(a, k, fill);
     checkEqual(int(p.size()), n + 2 * k, "pad rows");

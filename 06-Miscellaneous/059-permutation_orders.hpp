@@ -35,7 +35,7 @@ inline bool nextTrotterJohnson(vector<int> &p) {
         st += !odd;}
     iota(p.begin(), p.end(), 0); return false;}
 // T: O(n + out) amortized, M: O(n); visit(p, i) on every permutation in order, i = -1 first, else p was reached by swapping positions i and i + 1; false iff visit stopped it.
-template<class F>
+template<typename F>
 bool forEachTrotterJohnson(int n, F &&visit) {
     assert(n >= 0); vector<int> p(n), c(size_t(n) + 1), o(size_t(n) + 1, 1); iota(p.begin(), p.end(), 0);
     if (!visit(std::as_const(p), -1)) { return false; }

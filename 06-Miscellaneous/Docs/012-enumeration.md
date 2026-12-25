@@ -134,6 +134,8 @@ Conditions (2026-11-27, MI15, experiment: none): Intel Core i9-11900H, Linux x86
 | 2026-11-27 | `python3 '96-Local Testing/02-integration.py'` | PASS, 192 standalone and aggregate headers, multi-TU, workspace; peak 1604 MB |
 | 2026-11-27 | `python3 '96-Local Testing/06-Miscellaneous/012-enumeration_benchmark.py'` | PASS, 27 rows, every implementation emitted the same sequence; peak 303 MB (Benchmarks) |
 
+Machine code (2026-12-25, header blob `fa22bd03be35`, base blob `a4acaa0da8ef`): identical against ed5217f1f54a, 3 builds, 3195 functions identical, 0 printing functions differ, g++-15 15.3.0
+
 ## Benchmarks
 
 `forEachGrayCombination` is the only operation with a dispatch: Algorithm R against BER's Algorithm 2 (user decision 2026-11-26: keep whichever is faster). The other successors have no dispatch, cutoff or speed claim, and their bounds follow from the arguments above.

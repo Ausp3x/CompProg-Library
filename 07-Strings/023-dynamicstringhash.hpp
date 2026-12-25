@@ -139,7 +139,7 @@ template<int KIND = 0> struct PointUpdateHash {
 
     friend ostream &operator<<(ostream &os, const PointUpdateHash &a) {
         return dynamic_hash_detail::print<KIND>(os, a.get(0, a.size()).value);}
-    template<class Out> friend void debugView(const PointUpdateHash &a, Out &out) {
+    template<typename Out> friend void debugView(const PointUpdateHash &a, Out &out) {
         out("digest", a.get(0, a.size()).value); out("base", a.base); out("symbols", a.symbols);}
 
 protected:
@@ -254,7 +254,7 @@ template<int KIND = 0> struct DequeHash {
 
     friend ostream &operator<<(ostream &os, const DequeHash &a) {
         return dynamic_hash_detail::print<KIND>(os, a.get(0, a.size()).value);}
-    template<class Out> friend void debugView(const DequeHash &a, Out &out) {
+    template<typename Out> friend void debugView(const DequeHash &a, Out &out) {
         out("digest", a.get(0, a.size()).value); out("base", a.base); out("size", a.size());}
 
 protected:

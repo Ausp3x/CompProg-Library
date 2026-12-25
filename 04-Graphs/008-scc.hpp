@@ -11,12 +11,12 @@ struct SccResult {
 
     // T: O(n); M: O(1)
     friend ostream &operator<<(ostream &os, const SccResult &r) { return graph_detail::writeLines(os, r.component, r.groups); }
-    template<class Out> friend void debugView(const SccResult &r, Out &out) { out("component", r.component); out("groups", r.groups); }
+    template<typename Out> friend void debugView(const SccResult &r, Out &out) { out("component", r.component); out("groups", r.groups); }
 };
 
 // T: O(n + m); M: O(n)
 // D: directed g
-template<class G = Graph>
+template<typename G = Graph>
 SccResult tarjanScc(const G &g) {
     assert(g.directed);
     SccResult out{vector<int>(g.n, -1), {}};
@@ -47,7 +47,7 @@ SccResult tarjanScc(const G &g) {
 
 // T: O(n + m); M: O(n + m)
 // D: directed g
-template<class G = Graph>
+template<typename G = Graph>
 SccResult kosarajuScc(const G &g) {
     assert(g.directed);
     vector<uint8_t> seen(g.n);
@@ -77,7 +77,7 @@ SccResult kosarajuScc(const G &g) {
 
 // T: O(n + m); M: O(k + d)
 // D: scc of directed g, k groups, d returned arcs; R: the simple unit-weight DAG on the group indices
-template<class G = Graph>
+template<typename G = Graph>
 Graph condensationDag(const G &g, const SccResult &scc) {
     assert(g.directed && scc.component.size() == size_t(g.n));
     int k = int(scc.groups.size()); Graph dag(k, true); vector<int> seen(k, -1);
@@ -90,7 +90,7 @@ Graph condensationDag(const G &g, const SccResult &scc) {
 
 // T: O(n + m); M: O(k)
 // D: scc of directed g, k groups; R: the indices of the groups no arc leaves, increasing
-template<class G = Graph>
+template<typename G = Graph>
 vector<int> attractingComponents(const G &g, const SccResult &scc) {
     assert(g.directed && scc.component.size() == size_t(g.n));
     int k = int(scc.groups.size()); vector<uint8_t> left(k);
@@ -103,7 +103,7 @@ vector<int> attractingComponents(const G &g, const SccResult &scc) {
 
 // T: O(n + m); M: O(k)
 // D: scc of directed g, k groups; R: whether each two vertices have a path one way, true for n = 0
-template<class G = Graph>
+template<typename G = Graph>
 bool isSemiconnected(const G &g, const SccResult &scc) {
     assert(g.directed && scc.component.size() == size_t(g.n));
     int k = int(scc.groups.size()), linked = 0; vector<uint8_t> next(k);
@@ -114,7 +114,7 @@ bool isSemiconnected(const G &g, const SccResult &scc) {
 
 // T: O(n + m); M: O(k + d)
 // D: scc of directed g, k groups, d arcs of its DAG; R: fewest arcs, between vertices groups[c][0], that make g one SCC
-template<class G = Graph>
+template<typename G = Graph>
 vector<pair<int, int>> strongConnectivityAugmentation(const G &g, const SccResult &scc) {
     Graph dag = condensationDag(g, scc); int k = dag.n;
     vector<pair<int, int>> res;
@@ -145,7 +145,7 @@ vector<pair<int, int>> strongConnectivityAugmentation(const G &g, const SccResul
 
 // T: O(n + m); M: O(k + d)
 // D: scc of directed g, k groups, d arcs of its DAG, n weights >= 0; R: {weight, groups} of a heaviest walk; N: {0, {}}
-template<class G = Graph>
+template<typename G = Graph>
 pair<lll, vector<int>> maximumWeightWalk(const G &g, const SccResult &scc, const vector<lng> &w) {
     assert(w.size() == size_t(g.n) && std::all_of(w.begin(), w.end(), [](lng x) { return x >= 0; }));
     Graph dag = condensationDag(g, scc); int k = dag.n;
@@ -163,7 +163,7 @@ pair<lll, vector<int>> maximumWeightWalk(const G &g, const SccResult &scc, const
 
 // T: O((n + m) * alpha(n)); M: O(n)
 // D: directed g, alpha = the inverse Ackermann function; R: fewest arcs with a path u -> v for every arc (u, v) of g
-template<class G = Graph>
+template<typename G = Graph>
 vector<pair<int, int>> reachabilityRealization(const G &g) {
     auto scc = tarjanScc(g); auto dsu = graphComponents(g);
     vector<int> first(g.n, -1), last(g.n, -1); vector<uint8_t> cyclic(g.n);

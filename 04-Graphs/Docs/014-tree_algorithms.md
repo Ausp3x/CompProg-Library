@@ -139,6 +139,8 @@ python3 '96-Local Testing/01-run.py' --mode full
 python3 '96-Local Testing/02-integration.py'
 ```
 
+Machine code (2026-12-25, header blob `1c5331a6eaa6`, base blob `a76d7c44fc06`): identical against ed5217f1f54a, 3 builds, 1283 functions identical, 0 printing functions differ, g++-15 15.3.0
+
 ## Sources
 
 See [the 2026-11-03 ledger](00-sources.md#fetched-2026-11-03-gr05): maspypy (rerooting, BFS numbering, compress tree, diameter, centroid), Nyaan and hitonanode (rerooting, auxiliary tree), ei1333 (weighted diameter), KACTL (CompressTree), OI Wiki (tree knapsack bound). No catalog code was copied.

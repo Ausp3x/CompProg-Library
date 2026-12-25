@@ -50,7 +50,7 @@ ulng low64(const Big &a) {
     ulng out = 0;
     for (int i = int(a.digits.size()) - 1; i >= 0; --i) { out = out * Big::BASE + a.digits[i]; }
     return out;}
-template<class M> int residue(const M &x) { return int(x.val()); }
+template<typename M> int residue(const M &x) { return int(x.val()); }
 ulng test_seed = 0;
 lng checks = 0, cases = 0;
 string context;
@@ -63,8 +63,8 @@ string number(lll x) {
     bool negative = x < 0; ulll value = negative ? ulll(0) - ulll(x) : ulll(x); string out;
     do { out += char('0' + value % 10); value /= 10; } while (value);
     if (negative) { out += '-'; } reverse(out.begin(), out.end()); return out;}
-template<class T> string number(const T &x) { std::ostringstream out; out << x; return out.str(); }
-template<class T> void checkEqual(const T &actual, const T &expected, const string &what) {
+template<typename T> string number(const T &x) { std::ostringstream out; out << x; return out.str(); }
+template<typename T> void checkEqual(const T &actual, const T &expected, const string &what) {
     ++checks;
     if (actual != expected) {
         cerr << "FAIL seed=" << test_seed << " smallest known reproducer=" << context
@@ -365,7 +365,7 @@ string show(const vector<int> &values, int total) {
     string out = "total=" + std::to_string(total) + " values=[";
     for (int x : values) { out += std::to_string(x) + ','; }
     return out + ']';}
-template<class T> void checkTable(const vector<T> &actual, const vector<T> &expected, const string &what) {
+template<typename T> void checkTable(const vector<T> &actual, const vector<T> &expected, const string &what) {
     checkEqual(actual.size(), expected.size(), what + " table length");
     for (size_t i = 0; i < actual.size(); ++i) {
         if (!(actual[i] == expected[i])) { context += " at=" + std::to_string(i); checkEqual(actual[i], expected[i], what); }}

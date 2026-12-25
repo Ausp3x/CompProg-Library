@@ -88,7 +88,7 @@ struct PointUpdateHashLite {
         if (k == r - l || k == b - a) { return (r - l > b - a) - (r - l < b - a); }
         return symbols[l + k] < symbols[a + k] ? -1 : 1;}
 
-    template<class Out> friend void debugView(const PointUpdateHashLite &a, Out &out) {
+    template<typename Out> friend void debugView(const PointUpdateHashLite &a, Out &out) {
         out("digest", a.get(0, a.size())); out("base", a.base); out("symbols", a.symbols);}
 
 protected:
@@ -153,7 +153,7 @@ protected:
     void flip(int v) { swap(t[v].l, t[v].r); t[v].rev = !t[v].rev; t[v].sum = HashMonoidLite::reverse(t[v].sum); }
     void push(int v) { if (t[v].rev) { flip(t[v].l); flip(t[v].r); t[v].rev = false; } }
     // E: f(the tree of [l, r) of v), then v = the whole again
-    template<class G> void range(int &v, int l, int r, G f) {
+    template<typename G> void range(int &v, int l, int r, G f) {
         assert(0 <= l && l <= r && r <= size(v));
         auto [a, b] = split(v, l);
         auto [mid, c] = split(b, r - l);
@@ -184,7 +184,7 @@ struct DequeHashLite {
         assert(0 <= l && l <= r && r <= size());
         return sub61Lite(prefix[r], mul61Lite(prefix[l], powers[r - l]));}
 
-    template<class Out> friend void debugView(const DequeHashLite &a, Out &out) {
+    template<typename Out> friend void debugView(const DequeHashLite &a, Out &out) {
         out("digest", a.get(0, a.size())); out("base", a.base); out("size", a.size());}
 
 protected:

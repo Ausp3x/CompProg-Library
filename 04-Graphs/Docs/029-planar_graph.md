@@ -155,6 +155,10 @@ llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of 
 
 `MaxFlow` cross-checks run only when every capacity is at most 2^61, because `MaxFlow::addEdge` asserts `cap + rev_cap ≤ LLONG_MAX`; the brute subset cuts cover the rest. The checked build uses quick-size mid drawings and a 40×40 grid, because libstdc++ debug mode re-checks the heap on every push and makes Dijkstra quadratic. In stress the checked and ASan builds run 2× rounds, and the optimized build 5× rounds with a 450×450 grid and 600,000-vertex trees and cycles.
 
+Machine code (2026-12-25, header blob `50fa799fa381`, base blob `fc1484e2dc81`): identical against ed5217f1f54a, 3 builds, 1464 functions identical, 0 printing functions differ, g++-15 15.3.0
+
+Machine code (2026-12-25, lite blob `acec9254159d`, base blob `69b2f9872c87`): identical against ed5217f1f54a, 3 builds, 1464 functions identical, 0 printing functions differ, g++-15 15.3.0
+
 ## Benchmarks
 
 None required (Contest profile, no Barrett or Montgomery reduction).

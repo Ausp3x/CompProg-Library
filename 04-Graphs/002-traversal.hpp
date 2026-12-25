@@ -10,7 +10,7 @@ struct CycleWitness {
 
     // T: O(n); M: O(1)
     friend ostream &operator<<(ostream &os, const CycleWitness &c) { return graph_detail::writeLines(os, c.vertices, c.arcs); }
-    template<class Out> friend void debugView(const CycleWitness &c, Out &out) { out("vertices", c.vertices); out("arcs", c.arcs); }
+    template<typename Out> friend void debugView(const CycleWitness &c, Out &out) { out("vertices", c.vertices); out("arcs", c.arcs); }
 };
 
 // T: O(n); M: O(n)
@@ -28,14 +28,14 @@ struct TraversalResult {
     // T: O(n); M: O(1)
     friend ostream &operator<<(ostream &os, const TraversalResult &t) {
         return graph_detail::writeLines(os, t.order, t.parent, t.parent_arc, t.depth, t.root, t.postorder, t.cycle);}
-    template<class Out> friend void debugView(const TraversalResult &t, Out &out) {
+    template<typename Out> friend void debugView(const TraversalResult &t, Out &out) {
         out("order", t.order); out("parent", t.parent); out("parent_arc", t.parent_arc); out("depth", t.depth);
         out("root", t.root); out("postorder", t.postorder); out("cycle", t.cycle);}
 };
 
 namespace traversal_detail {
     // D: a closes a cycle with tree arcs; R: the tree path from the common ancestor to a.from, a, the path back
-    template<class G = Graph>
+    template<typename G = Graph>
     CycleWitness treeCycle(const G &g, const vector<int> &parent_arc, const vector<int> &depth, int a) {
         int u = g.arcs[a].from, v = g.arcs[a].to;
         vector<int> left, right;
@@ -54,7 +54,7 @@ namespace traversal_detail {
 
 // T: O(n + m + k); M: O(n)
 // D: sources in [0, n), k = sources.size(); R: the order of a FIFO queue, postorder and cycle empty
-template<class G = Graph>
+template<typename G = Graph>
 TraversalResult bfs(const G &g, const vector<int> &sources) {
     TraversalResult out(g.n);
     for (int s : sources) {
@@ -73,7 +73,7 @@ TraversalResult bfs(const G &g, const vector<int> &sources) {
 
 // T: O(n + m + k); M: O(n)
 // D: sources in [0, n), k = sources.size(); R: the recursive orders, cycle = the first one closed, if any
-template<class G = Graph>
+template<typename G = Graph>
 TraversalResult dfs(const G &g, const vector<int> &sources) {
     TraversalResult out(g.n);
     vector<int> pos(g.n), path; vector<uint8_t> state(g.n);
@@ -101,7 +101,7 @@ TraversalResult dfs(const G &g, const vector<int> &sources) {
 
 // T: O(n + m); M: O(n)
 // R: dfs from every vertex in order, cycle = a cycle of g, if any
-template<class G = Graph>
+template<typename G = Graph>
 TraversalResult dfsForest(const G &g) {
     vector<int> sources(g.n); iota(sources.begin(), sources.end(), 0);
     return dfs(g, sources);}
@@ -115,13 +115,13 @@ struct ComponentsResult {
 
     // T: O(n); M: O(1)
     friend ostream &operator<<(ostream &os, const ComponentsResult &c) { return graph_detail::writeLines(os, c.count, c.id, c.groups); }
-    template<class Out> friend void debugView(const ComponentsResult &c, Out &out) {
+    template<typename Out> friend void debugView(const ComponentsResult &c, Out &out) {
         out("count", c.count); out("id", c.id); out("groups", c.groups);}
 };
 
 // T: O(n + m); M: O(n)
 // D: undirected g
-template<class G = Graph>
+template<typename G = Graph>
 ComponentsResult connectedComponents(const G &g) {
     assert(!g.directed);
     ComponentsResult out; out.id.assign(g.n, -1);
@@ -144,13 +144,13 @@ struct BipartiteResult {
 
     // T: O(n); M: O(1)
     friend ostream &operator<<(ostream &os, const BipartiteResult &b) { return graph_detail::writeLines(os, b.ok, b.color, b.cycle); }
-    template<class Out> friend void debugView(const BipartiteResult &b, Out &out) {
+    template<typename Out> friend void debugView(const BipartiteResult &b, Out &out) {
         out("ok", b.ok); out("color", b.color); out("cycle", b.cycle);}
 };
 
 // T: O(n + m); M: O(n)
 // D: undirected g
-template<class G = Graph>
+template<typename G = Graph>
 BipartiteResult bipartiteCheck(const G &g) {
     assert(!g.directed);
     BipartiteResult out; out.color.assign(g.n, -1);
@@ -174,7 +174,7 @@ enum class ArcKind { None = -1, Tree, Back, Forward, Cross };
 
 // T: O(n + m); M: O(n + m)
 // D: t = dfs or dfsForest of g; R: a kind per arc, both arcs of an undirected tree edge Tree, a loop Back
-template<class G = Graph>
+template<typename G = Graph>
 vector<ArcKind> classifyArcs(const G &g, const TraversalResult &t) {
     assert(int(t.parent_arc.size()) == g.n && t.order.size() == t.postorder.size());
     vector<int> pre(g.n, -1), post(g.n);
@@ -194,7 +194,7 @@ enum class BfsArcKind { None = -1, Tree, Level, Forward, Reverse };
 
 // T: O(m); M: O(m)
 // D: t = bfs of g; R: a kind per arc, both arcs of an undirected tree edge Tree, a loop Level
-template<class G = Graph>
+template<typename G = Graph>
 vector<BfsArcKind> classifyBfsArcs(const G &g, const TraversalResult &t) {
     assert(int(t.depth.size()) == g.n && t.postorder.empty());
     vector<BfsArcKind> res(g.arcs.size(), BfsArcKind::None);
@@ -209,7 +209,7 @@ vector<BfsArcKind> classifyBfsArcs(const G &g, const TraversalResult &t) {
 
 // T: O(n + d); M: O(n + d)
 // D: radius >= 0, d = the degree sum of the vertices kept; R: induced on the vertices within radius hops, in BFS order
-template<class G = Graph>
+template<typename G = Graph>
 Subgraph egoGraph(const G &g, int center, int radius) {
     assert(0 <= center && center < g.n && radius >= 0);
     vector<int> depth(g.n, -1), vs{center};

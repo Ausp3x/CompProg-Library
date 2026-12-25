@@ -45,7 +45,7 @@ struct SortedVector {
     friend ostream &operator<<(ostream &os, const SortedVector &a) {
         for (int i = 0; i < a.size(); ++i) { os << (i ? " " : "") << a.v[i]; }
         return os;}
-    template<class Out> friend void debugView(const SortedVector &a, Out &out) { out(a.v); }
+    template<typename Out> friend void debugView(const SortedVector &a, Out &out) { out(a.v); }
 
 protected:
     bool pick(int k, T &res) const {
@@ -173,7 +173,7 @@ struct OrderedMultiSet {
         int i = 0;
         for (const Key &k : a.tree) { os << (i++ ? " " : "") << k.first; }
         return os;}
-    template<class Out> friend void debugView(const OrderedMultiSet &a, Out &out) {
+    template<typename Out> friend void debugView(const OrderedMultiSet &a, Out &out) {
         vector<T> res;
         for (const Key &k : a.tree) { res.push_back(k.first); }
         out(res);}
@@ -220,7 +220,7 @@ struct OrderedMultiSetOffline {
     friend ostream &operator<<(ostream &os, const OrderedMultiSetOffline &a) {
         for (int k = 0; k < a.n; ++k) { os << (k ? " " : "") << a.findByOrder(k); }
         return os;}
-    template<class Out> friend void debugView(const OrderedMultiSetOffline &a, Out &out) {
+    template<typename Out> friend void debugView(const OrderedMultiSetOffline &a, Out &out) {
         vector<T> res;
         for (int k = 0; k < a.n; ++k) { res.push_back(a.findByOrder(k)); }
         out(res);}
@@ -274,5 +274,5 @@ struct ConsecutivePairs {
         int i = 0;
         for (const T &x : a.keys) { os << (i++ ? " " : "") << x; }
         return os;}
-    template<class Out> friend void debugView(const ConsecutivePairs &a, Out &out) { out("keys", a.keys); out("gaps", a.gaps); }
+    template<typename Out> friend void debugView(const ConsecutivePairs &a, Out &out) { out("keys", a.keys); out("gaps", a.gaps); }
 };

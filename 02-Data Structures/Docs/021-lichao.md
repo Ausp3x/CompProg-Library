@@ -494,6 +494,10 @@ llvm-cov ...  # 92 branches, 12 with an outcome never taken
 
 Listed as never run or never taken: the failure paths of the assertions at lines 21, 34, 39, 48, 118, 123, 131, 138, 226 and 235, reached only by the `--invalid` probes; lines 76, 271: the constant condition of `while (true)`.
 
+Machine code (2026-12-25, header blob `8b7d67c88b66`, base blob `fa39e09a4e9e`): identical against ed5217f1f54a, 4 builds, 6408 functions identical, 0 printing functions differ, g++-15 15.3.0
+
+Machine code (2026-12-25, lite blob `6963c4072cb9`, base blob `dbd536f87508`): identical against ed5217f1f54a, 4 builds, 6408 functions identical, 0 printing functions differ, g++-15 15.3.0
+
 ## Sources
 
 Fetched 2026-10-28 by the completeness sweep ([00-sources.md](00-sources.md#fetched-2026-10-28-ds11-sweep)); the implementation was written from the contract. The last two rows were fetched on 2026-12-21 ([00-sources.md](00-sources.md#fetched-2026-12-21-ds11-sweep)).

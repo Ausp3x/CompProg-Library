@@ -70,13 +70,13 @@ struct FunctionalGraph {
                 else { int v = children[u][i++]; tin[v] = timer++; path.push_back({v, 0}); }}}}
 
     // T: O(n); directed outdegree at most one.
-    template<class G = Graph>
+    template<typename G = Graph>
     static vector<int> successors(const G &g) {
         assert(g.directed); vector<int> next(g.n, -1);
         for (int u = 0; u < g.n; ++u) {
             assert(g[u].size() <= 1); if (!g[u].empty()) { next[u] = g.arcs[g[u][0]].to; }}
         return next;}
-    template<class G = Graph>
+    template<typename G = Graph>
     explicit FunctionalGraph(const G &g) : FunctionalGraph(successors(g)) {}
 
     void check(int u) const { assert(0 <= u && u < n); (void)u; }
@@ -122,14 +122,14 @@ struct FunctionalGraph {
         return time + 1;}
 
     // Q: O(n), M: O(number of cycles).
-    template<class M>
+    template<typename M>
     vector<typename M::S> cycleAggregates(const vector<typename M::S> &values, M mon = {}) const {
         assert(values.size() == size_t(n)); vector<typename M::S> out(cycles.size(), mon.e());
         for (int c = 0; c < int(cycles.size()); ++c) {
             for (int u : cycles[c]) { out[c] = mon.op(out[c], values[u]); }}
         return out;}
     // Q: O(cycle length).
-    template<class M>
+    template<typename M>
     pair<bool, typename M::S> cycleAggregate(int u, const vector<typename M::S> &values, M mon = {}) const {
         check(u); assert(values.size() == size_t(n));
         if (cycle[u] == -1) { return {false, mon.e()}; }
@@ -139,12 +139,12 @@ struct FunctionalGraph {
 };
 
 // T: O(1), M: O(1); count vertices folded from u, next follows them (-1 after a terminal).
-template<class T>
+template<typename T>
 struct FunctionalFoldResult { int next; ulng count; T value; };
 
 // Vertex labels under a monoid M (S, op, e), folded in walk order; k is a full ulng count.
 // S: O(n * log(n + 1)), Q: O(log(n + 1) + log(k + 1)), M: O(n * log(n + 1)).
-template<class M>
+template<typename M>
 struct FunctionalGraphFold {
     using S = typename M::S;
     [[no_unique_address]] M m;
@@ -186,7 +186,7 @@ struct FunctionalGraphFold {
         graph.check(u); int c = graph.cycle[u];
         if (c == -1) { return {false, m.e()}; }
         return {true, segment(graph.entry[u], int(graph.cycles[c].size())).value};}
-    template<class Pred>
+    template<typename Pred>
     ulng maxStep(int u, Pred pred, ulng limit = ULLONG_MAX) const {
         graph.check(u); assert(pred(m.e()));
         S acc = m.e(); ulng k = 0;

@@ -110,6 +110,8 @@ python3 '96-Local Testing/03-consistency.py' --braces '07-Strings/001-prefixfunc
 - `02-integration.py`: PASS, 190 standalone and aggregate headers, the scalar and available AVX2 multiple-translation-unit builds and the workspace.
 - `03-consistency.py`: no errors. `--braces`: no violations.
 
+Machine code (2026-12-25, header blob `838188bb4589`, base blob `a5b4f6e275f5`): identical against ed5217f1f54a, 3 builds, 834 functions identical, 0 printing functions differ, g++-15 15.3.0
+
 ## Benchmarks
 
 The algorithms are linear, with no backend choice or dispatch threshold; the contest profile requires no benchmark and no speed claim is made. Large adversaries check scalability.

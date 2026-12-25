@@ -4,7 +4,7 @@
 
 // S: O(1), U: O(log(n)), Q: O(1), M: O(n); n unit breakpoints; addLinear O(|a| * log(n)), evaluate O(n), merge O(min(n, m) * log(n + m)).
 // T signed integral or floating, unit slope changes; argminRange marks an unbounded end with -INF or INF.
-template<class T>
+template<typename T>
 struct SlopeTrick {
     static constexpr T INF = std::numeric_limits<T>::max();
     T mn = 0, addl = 0, addr = 0;
@@ -51,7 +51,7 @@ struct SlopeTrick {
 
 // S: O(1), U: expected O(log(n)), Q: expected O(log(n)), M: O(n); n nodes; merge expected O(m * log(n / m + 1)), minPlusConvolution expected O(m * log(n)), m <= n.
 // Signed integral T, weights w >= 0, sums in lll; +INF outside domain(); argminRange marks an unbounded end with -INF or INF.
-template<class T>
+template<typename T>
 struct WeightedSlopeTrick {
     static_assert(std::is_integral_v<T> && std::is_signed_v<T>);
     static constexpr T INF = std::numeric_limits<T>::max();
@@ -256,7 +256,7 @@ struct WeightedSlopeTrick {
 
 // S: O(1), U: O(min(|d|, n) * log(n)) shift, O(min(|a|, n) * log(n)) addXMinusA and addAMinusX, O((min(|a|, n) + b - a) * log(n)) slide, O(1) otherwise, Q: O(1), M: O(n); n domain width.
 // Signed integral T, f finite exactly on domain() (initially {0}), weights w >= 0; atZero returns INF when 0 is outside.
-template<class T>
+template<typename T>
 struct DualSlopeTrick {
     static_assert(std::is_integral_v<T> && std::is_signed_v<T>);
     static constexpr T INF = std::numeric_limits<T>::max();

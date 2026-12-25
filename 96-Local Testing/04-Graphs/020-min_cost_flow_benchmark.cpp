@@ -80,7 +80,7 @@ namespace {
             for (int v = 0; v < n; ++v) { if (u != v && rng() % 2) { net.es.push_back({u, v, rand(1, 10), rand(0, 1000)}); }}}
         return net;}
 
-    template<class F>
+    template<typename F>
     double time(F &&f) {
         auto start = std::chrono::steady_clock::now();
         f();

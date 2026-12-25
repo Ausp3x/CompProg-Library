@@ -9,14 +9,14 @@ struct FractionalSelectionLite {
     // items = the chosen indices, increasing
     vector<int> items;
 
-    template<class Out> friend void debugView(const FractionalSelectionLite &s, Out &out) {
+    template<typename Out> friend void debugView(const FractionalSelectionLite &s, Out &out) {
         out("num", s.num); out("den", s.den); out("items", s.items);}
 };
 
 inline const ulng rndLite = ulng(std::chrono::steady_clock::now().time_since_epoch().count());
 // T: O(n * log(n + 1)) expected; M: O(n)
 // D: sums of abs(a[i]) and of b[i] < 2^62, b[i] > 0, k in [1, n]; R: k items of largest num / den, for any seed
-template<class T>
+template<typename T>
 FractionalSelectionLite zeroOneFractionalSelectLite(const vector<T> &a, const vector<T> &b, int k, ulng seed = rndLite) {
     std::mt19937_64 rng(seed);
     int n = int(min(a.size(), b.size())); // guard

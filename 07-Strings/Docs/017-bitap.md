@@ -46,13 +46,13 @@ Wu–Manber: returns every end `e` in `[0, n]` such that some substring `text[s,
 
 `Guard` marks a statement that carries the tag `// guard`, with what it protects.
 
-- `template<class P> PatternMasks patternMasks(const P &pattern, int sigma = 256)`:
+- `template<typename P> PatternMasks patternMasks(const P &pattern, int sigma = 256)`:
   - Guard, `if (int c = bitap_detail::code(pattern[i]); 0 <= c && c < sigma) { res.bits[lng(c) * words + (i >> 6)] |= 1ULL << (i & 63); }}`: with assertions off, a symbol outside `[0, S)` sets no bit, so its position matches nothing, instead of a write outside the masks.
 - `inline PatternMasks patternMasks(const vector<vector<int>> &classes, int sigma)`:
   - Guard, `if (0 <= c && c < sigma) { res.bits[lng(c) * words + (i >> 6)] |= 1ULL << (i & 63); }}}`: as for a pattern.
 - `void set(int i, int c)`:
   - Guard, `if (!ok) { return; }`: with assertions off, a position or symbol out of range changes nothing instead of a write outside `text` or `bits`; the constructor leaves such a symbol of its text without a bit, and `get` reads 0 there.
-- `template<class P, class F> void scan(const P &pattern, int l, int r, F f) const`:
+- `template<typename P, typename F> void scan(const P &pattern, int l, int r, F f) const`:
   - Guard, `r = std::clamp(r, 0, min(n, INT_MAX - 1)); l = std::clamp(l, 0, r);`: with assertions off, a range past the text would allocate and scan up to `INT_MAX` candidates and read outside `bits`; the loop to `r = INT_MAX` for the empty pattern would never end, also on a text of `INT_MAX` symbols.
 
 ### Scope
@@ -133,6 +133,8 @@ python3 '96-Local Testing/02-integration.py'  # PASS, 129 standalone/aggregate h
 python3 '96-Local Testing/02-integration.py' --sanitizers  # FAIL outside this package: the Core 19-poly_tester.cpp self-test is linked alone and misses its second translation unit (otherUnitConvolution); all earlier stages passed
 python3 '96-Local Testing/03-consistency.py'  # PASS, errors: []
 ```
+
+Machine code (2026-12-25, header blob `f69fa5110854`, base blob `01f6abed8afe`): identical against ed5217f1f54a, 3 builds, 471 functions identical, 0 printing functions differ, g++-15 15.3.0
 
 ## Benchmarks
 

@@ -43,7 +43,7 @@ namespace {
             a.a[i] ^= x;}
         if (a.n % 64) { a.a.back() &= (ulng(1) << (a.n % 64)) - 1; }}
 
-    template<class Prepare, class Run, class Check>
+    template<typename Prepare, typename Run, typename Check>
     double measure(Prepare prepare, Run run, Check check, int repetitions, double milliseconds) {
         int iterations = 1; // Adaptive warmup caps the count at 2^26.
         auto trial = [&](int count) {

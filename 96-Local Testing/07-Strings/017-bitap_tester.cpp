@@ -4,7 +4,7 @@
 ulng test_seed = 0;
 lng checks = 0, cases = 0;
 string context;
-template<class A, class B> void expect(const A &actual, const B &expected, const string &op) {
+template<typename A, typename B> void expect(const A &actual, const B &expected, const string &op) {
     ++checks;
     if (actual == expected) { return; }
     cerr << "FAIL seed=" << test_seed << " smallest known reproducer=" << context << " operation=" << op << " expected=";

@@ -30,7 +30,7 @@ namespace {
         auto dp = trails(g); uint starts = 0;
         for (uint bits : dp.back()) { starts |= bits; }
         return starts;}
-    template<class G>
+    template<typename G>
     void result(const G &g, const EulerTrailResult &r, int start, bool exists) {
         check(r.exists == exists, "edge-subset path existence start=" + std::to_string(start));
         if (!exists) {
@@ -68,7 +68,7 @@ namespace {
         for (int u = 0; u < g.n; ++u) {
             if (solve(solve, 0, u)) { res[u] = {u}; res[u].insert(res[u].end(), best[0][u].begin(), best[0][u].end()); }}
         return res;}
-    template<class G>
+    template<typename G>
     void graphCase(const G &g, uint starts, const vector<vector<int>> &lex) {
         result(g, eulerianTrail(g), -1, !g.n || starts);
         for (int start = 0; start < g.n; ++start) {
@@ -106,7 +106,7 @@ namespace {
                 int x = min(id[e.u], id[e.v]);
                 if (id[e.u] != x || id[e.v] != x) { id[e.u] = id[e.v] = x; changed = true; }}}
         return id;}
-    template<class G>
+    template<typename G>
     void orientationCase(const G &g) {
         auto arcs = eulerianOrientation(g); bool ok = arcs.size() == g.edges.size(); vector<int> out(g.n), degree(g.n);
         for (int e = 0; e < int(arcs.size()) && ok; ++e) {
@@ -240,7 +240,7 @@ namespace {
             runCase(g);
             if (trial % 10 == 0) { runCase(g.reverse()); }}
         cout << "PASS random multigraphs/generated trails, reversal and extreme ignored weights rounds=" << rounds << '\n';}
-    template<class G>
+    template<typename G>
     void largeCase(const G &g, bool cycle) {
         result(g, eulerianTrail(g), -1, true);
         result(g, eulerianTrail(g, 0), 0, true);

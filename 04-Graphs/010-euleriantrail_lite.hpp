@@ -27,7 +27,7 @@ struct EulerTrailResultLite {
     // vertices[i], vertices[i + 1] = the ends of the i-th edge of the trail
     vector<int> vertices;
 
-    template<class Out> friend void debugView(const EulerTrailResultLite &r, Out &out) {
+    template<typename Out> friend void debugView(const EulerTrailResultLite &r, Out &out) {
         out("exists", r.exists); out("vertices", r.vertices);}
 };
 

@@ -8,7 +8,7 @@ int repetitions;
 double target_ms;
 std::mt19937_64 rng;
 
-template<class F> double measure(F f) {
+template<typename F> double measure(F f) {
     auto run = [&] (int count) -> double {
         auto start = Clock::now();
         for (int i = 0; i < count; ++i) { f(); asm volatile("" : : : "memory"); }
@@ -33,11 +33,11 @@ void emit(int width, bool fixed, ulng mod, const char *workload, const char *dis
          << ",\"exponent\":\"" << decimal(exponent) << "\",\"method\":\"" << method
          << "\",\"ns\":" << ns << "}\n";}
 
-template<class W, class D, W FIXED = 0> W nativeProduct(W a, W b, W m) {
+template<typename W, typename D, W FIXED = 0> W nativeProduct(W a, W b, W m) {
     if constexpr (FIXED) { return W(D(a) * b % FIXED); }
     return W(D(a) * b % m);}
 
-template<class W, class D, W FIXED = 0> W nativePow(W a, ulll e, W m) {
+template<typename W, typename D, W FIXED = 0> W nativePow(W a, ulll e, W m) {
     W r = W(m != 1);
     while (e) {
         if (e & 1) { r = nativeProduct<W, D, FIXED>(r, a, m); }
@@ -55,7 +55,7 @@ const vector<ulll> exponents = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 31, 32, 63, 64, 12
 
 // FIXED=0 deliberately hides the modulus from constant propagation. Every
 // Montgomery candidate returns ordinary residues and includes conversions.
-template<class W, class D, class B, class M, W FIXED = 0>
+template<typename W, typename D, typename B, typename M, W FIXED = 0>
 [[gnu::noinline]] void bench(W input) {
     constexpr bool STATIC = FIXED != 0;
     constexpr int BITS = 8 * sizeof(W);
@@ -137,7 +137,7 @@ template<class W, class D, class B, class M, W FIXED = 0>
                 if constexpr (STATIC) { return M(FIXED).pow(a, exponent); }
                 else { W m = mod; asm volatile("" : "+r"(m)); return M(m).pow(a, exponent); }});}}}
 
-template<class W, class D, class T, W FIXED = 0> [[gnu::noinline]] void benchType(W input) {
+template<typename W, typename D, typename T, W FIXED = 0> [[gnu::noinline]] void benchType(W input) {
     constexpr bool STATIC = FIXED != 0;
     constexpr int BITS = 8 * sizeof(W);
     W mod = FIXED;
@@ -173,7 +173,7 @@ template<class W, class D, class T, W FIXED = 0> [[gnu::noinline]] void benchTyp
             ulng r = 0; for (T a : bases) { r ^= nativePow<W, D, FIXED>(a.n, exponent, mod); } sink = r;}));}}
 
 // Signed native inputs: the type's word-width normalization against a 128-bit remainder.
-template<class W, class D, class T, W FIXED = 0> [[gnu::noinline]] void benchConstruct(W input) {
+template<typename W, typename D, typename T, W FIXED = 0> [[gnu::noinline]] void benchConstruct(W input) {
     constexpr bool STATIC = FIXED != 0;
     constexpr int BITS = 8 * sizeof(W);
     W mod = FIXED;
@@ -200,7 +200,7 @@ template<class W, class D, class T, W FIXED = 0> [[gnu::noinline]] void benchCon
         former(); check(kind);
         emit(BITS, STATIC, mod, "construction", kind, n, 0, "wide-percent", measure(former));}}
 
-template<class W, class D, class T, W FIXED = 0> [[gnu::noinline]] void benchInverse(W input) {
+template<typename W, typename D, typename T, W FIXED = 0> [[gnu::noinline]] void benchInverse(W input) {
     constexpr bool STATIC = FIXED != 0;
     constexpr int BITS = 8 * sizeof(W);
     W mod = FIXED;

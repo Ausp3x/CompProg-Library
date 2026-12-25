@@ -810,7 +810,7 @@ def recorded(ix: Index, i: int) -> set[str]:
 
 def inputs(ix: Index, i: int, inferred_only: bool = False) -> list[int]:
     """Library types function template unit i takes as arguments, which a whole unit keeps whole (the caller builds
-    them): the types its template parameter defaults name (`template<class G = Graph>`) and, for a type parameter without
+    them): the types its template parameter defaults name (`template<typename G = Graph>`) and, for a type parameter without
     a default of a unit outside detail namespaces, the first namespace-scope type outside them declaring (base classes
     included) every member the unit uses on an object of that parameter (parameters()), searched in the unit's own
     header, then its includes, nearest first, unless a standard sequence or the monoid protocol has them all

@@ -108,6 +108,8 @@ python3 '96-Local Testing/03-consistency.py' --braces '07-Strings/005-manacher.h
 - `02-integration.py`: PASS, 135 standalone and aggregate headers, the scalar and available AVX2 multiple-translation-unit builds and the workspace.
 - `03-consistency.py`: no errors. `--braces`: no violations.
 
+Machine code (2026-12-25, header blob `668070431f2b`, base blob `81149fff73be`): identical against ed5217f1f54a, 3 builds, 254 functions identical, 0 printing functions differ, g++-15 15.3.0
+
 ## Benchmarks
 
 Linear algorithm with no backend choice; no benchmark is required and no speed claim is made.

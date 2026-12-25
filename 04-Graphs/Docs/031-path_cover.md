@@ -87,6 +87,8 @@ python3 '96-Local Testing/02-integration.py' --sanitizers
 python3 '96-Local Testing/03-consistency.py'
 ```
 
+Machine code (2026-12-25, header blob `de011df93f59`, base blob `aa6bcde02a55`): identical against ed5217f1f54a, 3 builds, 734 functions identical, 0 printing functions differ, g++-15 15.3.0
+
 ## Benchmarks
 
 None required: Contest profile, no threshold.

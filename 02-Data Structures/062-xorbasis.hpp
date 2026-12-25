@@ -84,7 +84,7 @@ struct XorBasis {
 
 // T: O((n + q) * 64), M: O(n + q); calls f(i, e) for query i = [l, r) of a by increasing (r, i), e an echelon basis of a[l, r) (distinct leading bits, decreasing, not reduced).
 struct XorBasisCompanion {
-    template<class F>
+    template<typename F>
     static void rangeXorBasisQuery(const vector<ulng> &a, const vector<pair<int, int>> &qs, F f) {
         int n = int(a.size()), q = int(qs.size());
         vector<int> start(n + 2), order(q);

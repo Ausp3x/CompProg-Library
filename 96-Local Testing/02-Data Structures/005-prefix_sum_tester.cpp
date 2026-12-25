@@ -1105,7 +1105,7 @@ void stepSums() {
     checkEqual(moved.sum(0, 0, 4), lng(-1), "step copy/move"); checkEqual(e.sum(0, 0, 1), lng(5), "step reconstruction"); checkEqual(e.sum(2, 0, 1), lng(0), "step class k >= n");
     cout << "PASS step sums: exhaustive n<=" << limit << " step<=n+3 every k/l/r (" << cases << " arrays), random n<=200 trials=" << trials << ", 128-bit/modular/empty/INT_MAX step\n";}
 // The 2D shape queries of RhombusSum, TS (TrianglePrefixSum or its Lite form) and DiagonalPrefixSum at one center against a cell-by-cell scan.
-template<typename T, template<class> class TS = TrianglePrefixSum> struct Shapes {
+template<typename T, template<typename> typename TS = TrianglePrefixSum> struct Shapes {
     vector<vector<T>> a;
     RhombusSum<T> rs; TS<T> ts; DiagonalPrefixSum<T> ds; TrianglePrefixSumSimple<T> tss;
     explicit Shapes(const vector<vector<T>> &g) : a(g), rs(g), ts(g), ds(g), tss(g) {}
@@ -1146,7 +1146,7 @@ template<typename T> vector<vector<T>> randomGrid(std::mt19937_64 &rng, int n, i
     vector<vector<T>> a(n, vector<T>(m));
     for (auto &row : a) { for (auto &x : row) { x = value(rng); }}
     return a;}
-template<template<class> class TS = TrianglePrefixSum> void shapeGrids() {
+template<template<typename> typename TS = TrianglePrefixSum> void shapeGrids() {
     history.clear(); std::mt19937_64 rng(seed + 17); int limit = mode == "quick" ? 4 : mode == "full" ? 6 : 7; lng queries = 0;
     for (int n = 0; n <= limit; ++n) { for (int m = 0; m <= limit; ++m) {
         auto g = randomGrid<lng>(rng, n, m, [](std::mt19937_64 &r) { return lng(r() % 2001) - 1000; });
@@ -1155,7 +1155,7 @@ template<template<class> class TS = TrianglePrefixSum> void shapeGrids() {
         // Every center from which a shape reaches the grid, and every radius up to past the grid's diameter.
         for (int x = -pad; x < n + pad; ++x) { for (int y = -pad; y < m + pad; ++y) { for (int r = 0; r <= n + m + 1; ++r) { s.check(x, y, r); ++queries; }}}}}
     cout << "PASS shape grids: " << queries << " centers and radii on every grid up to " << limit << "x" << limit << ", centers outside included\n";}
-template<template<class> class TS = TrianglePrefixSum> void shapeExtremes() {
+template<template<typename> typename TS = TrianglePrefixSum> void shapeExtremes() {
     history.clear(); std::mt19937_64 rng(seed + 19);
     vector<int> coords = {INT_MIN, INT_MIN + 1, -(1 << 30), -3, -1, 0, 1, 2, 4, 1 << 30, INT_MAX - 1, INT_MAX}, radii = {0, 1, 3, 1 << 30, INT_MAX - 1, INT_MAX};
     for (auto [n, m] : vector<pair<int, int>>{{0, 0}, {3, 0}, {1, 1}, {3, 5}, {5, 3}, {1, 7}}) {
@@ -1177,7 +1177,7 @@ template<template<class> class TS = TrianglePrefixSum> void shapeExtremes() {
     context = "ulng grid"; Shapes<ulng, TS> u(randomGrid<ulng>(rng, 6, 8, [](std::mt19937_64 &r) { return ulng(r()); }));
     for (int x = -15; x < 21; ++x) { for (int y = -15; y < 23; ++y) { for (int r = 0; r <= 15; ++r) { u.check(x, y, r); }}}
     cout << "PASS shape extremes: coordinates and radii up to INT_MIN and INT_MAX, subset sums at the lng bound, ulng wrap\n";}
-template<template<class> class TS = TrianglePrefixSum> void shapeRandom() {
+template<template<typename> typename TS = TrianglePrefixSum> void shapeRandom() {
     history.clear(); std::mt19937_64 rng(seed + 23); int trials = mode == "quick" ? 6 : mode == "full" ? 40 : 160, queries = mode == "quick" ? 200 : 1000;
     for (int t = 0; t < trials; ++t) {
         int shape = t % 4, n = shape == 1 ? 1 : int(rng() % 40) + 1, m = shape == 2 ? 1 : int(rng() % 40) + 1;

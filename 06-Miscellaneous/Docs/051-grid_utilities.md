@@ -47,6 +47,8 @@ Conditions: Intel Core i9-11900H, Linux x86-64, GNU++20, CPython 3.14, GCC 16.2.
 | 2026-10-08 (MI32) | `python3 '96-Local Testing/02-integration.py' --sanitizers` | PASS; the header is warning-free with `-Wall -Wextra -Wconversion` on GCC 16.2 and 14.4 in a two-TU build through `999-all.hpp` |
 | 2026-10-08 (MI32) | `python3 '96-Local Testing/03-consistency.py'` | no errors |
 
+Machine code (2026-12-25, header blob `dc6f9802a2c5`, base blob `07770b7d3468`): identical against ed5217f1f54a, 3 builds, 694 functions identical, 0 printing functions differ, g++-15 15.3.0
+
 ## Benchmarks
 
 None: every operation is `O(1)` or a single pass over its output.

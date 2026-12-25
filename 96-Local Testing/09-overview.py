@@ -1421,7 +1421,7 @@ def code_blocks(over):
 
 HARNESS = '''int overview_bad = 0, overview_all = 0;
 string squeezed(const string &s) { string r; for (char c : s) { if (!isspace(static_cast<unsigned char>(c))) { r += c; } else if (!r.empty() && r.back() != ' ') { r += ' '; } } while (!r.empty() && r.back() == ' ') { r.pop_back(); } return r; }
-template<class T> string shown(const T &x) { std::ostringstream o; auto *b = cerr.rdbuf(o.rdbuf()); debug(x); cerr.rdbuf(b); string s = squeezed(o.str()); size_t i = s.find("]: "); return i == string::npos ? s : s.substr(i + 3); }
+template<typename T> string shown(const T &x) { std::ostringstream o; auto *b = cerr.rdbuf(o.rdbuf()); debug(x); cerr.rdbuf(b); string s = squeezed(o.str()); size_t i = s.find("]: "); return i == string::npos ? s : s.substr(i + 3); }
 void same(const string &got, const string &want, const char *what) { ++overview_all; if (got != squeezed(want)) { ++overview_bad; cout << what << " gives " << got << ", the document says " << want << "\\n"; } }
 void near(long double got, long double want, long double eps, const char *what) { ++overview_all; if (!(std::abs(got - want) <= eps)) { ++overview_bad; cout << what << " gives " << got << ", the document says about " << want << "\\n"; } }
 '''

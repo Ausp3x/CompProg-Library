@@ -420,6 +420,10 @@ Machine code (2026-12-24, header blob `0d4c4e4d0691`, base blob `f5b0e276f790`):
 
 Machine code (2026-12-24, lite blob `214b5ee39bd5`, base blob `214b5ee39bd5`): identical against 2b2b72bd86e9, 3 builds, 2907 functions identical, 0 printing functions differ, g++-15 15.3.0
 
+Machine code (2026-12-25, header blob `4e1d3e6f4e14`, base blob `0d4c4e4d0691`): identical against ed5217f1f54a, 3 builds, 2907 functions identical, 0 printing functions differ, g++-15 15.3.0
+
+Machine code (2026-12-25, lite blob `3f4c6e910dbb`, base blob `214b5ee39bd5`): identical against ed5217f1f54a, 3 builds, 2907 functions identical, 0 printing functions differ, g++-15 15.3.0
+
 ## Sources
 
 The completeness sweep fetched these on 2026-11-02 ([00-sources.md](00-sources.md#fetched-2026-11-02-ds28-sweep)). The mex sweep, both mex structures, the majority verification and the threshold sampling argument were written from the contracts above.

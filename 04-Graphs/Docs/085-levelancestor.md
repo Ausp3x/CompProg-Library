@@ -77,6 +77,8 @@ python3 '96-Local Testing/02-integration.py'
 python3 '96-Local Testing/03-consistency.py'
 ```
 
+Machine code (2026-12-25, header blob `82e27b868342`, base blob `7eddfdac522e`): identical against ed5217f1f54a, 3 builds, 652 functions identical, 0 printing functions differ, g++-15 15.3.0
+
 ## Benchmarks
 
 None is required (Contest profile, no reduction, no threshold). A scratch timing for orientation only, not committed: 2026-11-04, GCC 16.0.1, `-O2`, n = q = 500,000, root 0, uniform `u` and `k <= dep[u]`, medians of three runs, build time including allocation.

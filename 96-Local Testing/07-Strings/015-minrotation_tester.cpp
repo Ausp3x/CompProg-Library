@@ -14,23 +14,23 @@ void expectEqual(lng actual, lng expected, const string &op) {
     cerr << "FAIL seed=" << test_seed << " smallest known reproducer=" << context << " operation=" << op << " expected=" << expected << " actual=" << actual << '\n';
     std::exit(1);}
 // Brute force: rotation k is the slice [k, k + n) of key + key, compared element by element (bytes as unsigned).
-template<class S> auto keys(const S &s) {
+template<typename S> auto keys(const S &s) {
     using K = std::conditional_t<std::is_same_v<std::decay_t<decltype(s[0])>, char>, int, std::decay_t<decltype(s[0])>>;
     vector<K> res;
     for (auto c : s) {
         if constexpr (std::is_same_v<decltype(c), char>) { res.push_back(uint8_t(c)); }
         else { res.push_back(c); }}
     return res;}
-template<class K> vector<K> rotate(const vector<K> &s, int k) {
+template<typename K> vector<K> rotate(const vector<K> &s, int k) {
     vector<K> res(s.begin() + k, s.end());
     res.insert(res.end(), s.begin(), s.begin() + k);
     return res;}
-template<class K> int compareRotations(const vector<K> &dk, int a, int b, int n) {
+template<typename K> int compareRotations(const vector<K> &dk, int a, int b, int n) {
     for (int t = 0; t < n; ++t) {
         if (dk[a + t] != dk[b + t]) { return dk[a + t] < dk[b + t] ? -1 : 1; }}
     return 0;}
-template<class K> bool rotationIs(const vector<K> &dk, int k, const vector<K> &t) { return std::equal(t.begin(), t.end(), dk.begin() + k); }
-template<class S> void verify(const S &s) {
+template<typename K> bool rotationIs(const vector<K> &dk, int k, const vector<K> &t) { return std::equal(t.begin(), t.end(), dk.begin() + k); }
+template<typename S> void verify(const S &s) {
     ++cases;
     auto key = keys(s), dk = key;
     dk.insert(dk.end(), key.begin(), key.end());

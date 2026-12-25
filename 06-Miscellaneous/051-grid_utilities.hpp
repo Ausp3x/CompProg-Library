@@ -14,14 +14,14 @@ struct Grid {
         return d;}
     static constexpr bool inBounds(int i, int j, int n, int m) { return 0 <= i && i < n && 0 <= j && j < m; }
     static constexpr int index(int i, int j, int m) { return i * m + j; }
-    template<int K = 4, class F>
+    template<int K = 4, typename F>
     static void neighbors(int i, int j, int n, int m, F &&f) {
         static_assert(K == 4 || K == 8);
         for (int d = 0; d < 8; d += 8 / K) {
             int x = i + DIRS8[d].first, y = j + DIRS8[d].second;
             if (inBounds(x, y, n, m)) { f(x, y); }}}
 
-    template<class G>
+    template<typename G>
     static G remap(const G &a, bool t, bool fi, bool fj) {
         using Row = typename G::value_type;
         int n = int(a.size()), m = n ? int(a[0].size()) : 0;
@@ -32,14 +32,14 @@ struct Grid {
                 int x = fi ? n - 1 - i : i, y = fj ? m - 1 - j : j;
                 (t ? res[y][x] : res[x][y]) = a[i][j];}}
         return res;}
-    template<class G>
+    template<typename G>
     static G rotate90(const G &a, int k = 1) {
         k &= 3;
         return k ? remap(a, k & 1, k != 3, k != 1) : a;}
-    template<class G> static G transpose(const G &a) { return remap(a, true, false, false); }
-    template<class G> static G flipRows(const G &a) { return remap(a, false, true, false); }
-    template<class G> static G flipCols(const G &a) { return remap(a, false, false, true); }
-    template<class G>
+    template<typename G> static G transpose(const G &a) { return remap(a, true, false, false); }
+    template<typename G> static G flipRows(const G &a) { return remap(a, false, true, false); }
+    template<typename G> static G flipCols(const G &a) { return remap(a, false, false, true); }
+    template<typename G>
     static G pad(const G &a, int k, typename G::value_type::value_type fill) {
         assert(k >= 0);
         int n = int(a.size()), m = n ? int(a[0].size()) : 0;

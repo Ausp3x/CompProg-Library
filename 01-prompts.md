@@ -36,7 +36,7 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 
 ### Support
 
-36 of 51 verified, 20 with work left; the first 8 in order (`plan.py status support` lists all):
+37 of 51 verified, 19 with work left; the first 8 in order (`plan.py status support` lists all):
 
 - [!] **SUP40** (opus, M): Restructure R5: grab output and Lite selection; 1 follow-up(s).
 - [ ] **SUP43** (opus, M): Python debug and __repr__; waits for PY49.

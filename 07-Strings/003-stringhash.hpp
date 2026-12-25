@@ -67,7 +67,7 @@ template<int KIND = 0> struct StringHash {
             ulll t = ulll(a) * b;
             ulng x = (ulng(t) & P61) + ulng(t >> 61);
             return x >= P61 ? x - P61 : x;}}
-    template<class F> void build(int n, F code) {
+    template<typename F> void build(int n, F code) {
         assert(0 <= n && n < INT_MAX);
         if constexpr (KIND == 0) {
             for (int i = 0; i < 2; ++i) { assert(257 <= base[i] && base[i] < MOD[i]); }}

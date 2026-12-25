@@ -28,7 +28,7 @@ struct ShortestPathResultLite {
         reverse(res.begin(), res.end());
         return res;}
 
-    template<class Out> friend void debugView(const ShortestPathResultLite &r, Out &out) {
+    template<typename Out> friend void debugView(const ShortestPathResultLite &r, Out &out) {
         out("dist", r.dist); out("reachable", vector<int>(r.reachable.begin(), r.reachable.end()));
         out("negative", vector<int>(r.negative.begin(), r.negative.end()));
         out("parent", r.parent); out("negative_cycle", r.negative_cycle);}
@@ -124,7 +124,8 @@ struct DagPathResultLite {
     bool acyclic = false;
     ShortestPathResultLite paths;
 
-    template<class Out> friend void debugView(const DagPathResultLite &r, Out &out) { out("acyclic", r.acyclic); out("paths", r.paths); }
+    template<typename Out> friend void debugView(const DagPathResultLite &r, Out &out) {
+        out("acyclic", r.acyclic); out("paths", r.paths);}
 };
 
 // D: heads and sources in [0, n), any lng weights; R: minimum weight paths, maximum weight paths when longest
@@ -151,7 +152,7 @@ struct DagLongestPathResultLite {
     lll length = 0;
     vector<int> path;
 
-    template<class Out> friend void debugView(const DagLongestPathResultLite &r, Out &out) {
+    template<typename Out> friend void debugView(const DagLongestPathResultLite &r, Out &out) {
         out("acyclic", r.acyclic); out("length", r.length); out("path", r.path);}
 };
 
@@ -193,7 +194,7 @@ struct CriticalPathResultLite {
     vector<lll> earliest, latest;
     vector<pair<int, int>> critical;
 
-    template<class Out> friend void debugView(const CriticalPathResultLite &r, Out &out) {
+    template<typename Out> friend void debugView(const CriticalPathResultLite &r, Out &out) {
         out("acyclic", r.acyclic); out("length", r.length); out("earliest", r.earliest); out("latest", r.latest);
         out("critical", r.critical);}
 };

@@ -57,11 +57,12 @@ struct Rows {
             i = c + 1;}
         return false;}
     // gen() prepares the input (untimed), f() is the timed kernel, chk() digests its output; `per` is the units of work in one f().
-    template<class G, class F, class H> void run(const std::string &type, const std::string &name, double per, G gen, F f, H chk) {
+    template<typename G, typename F, typename H>
+    void run(const std::string &type, const std::string &name, double per, G gen, F f, H chk) {
         net(type, name, per, gen, f, nullptr, chk);}
     // As run, less the counters of base(), timed before f() in every repetition: the cost of f beyond a prefix both share,
     // such as touching 64 KB so that a lookup table has left the first-level cache.
-    template<class G, class F, class B, class H> void net(const std::string &type, const std::string &name, double per, G gen, F f, B base, H chk) {
+    template<typename G, typename F, typename B, typename H> void net(const std::string &type, const std::string &name, double per, G gen, F f, B base, H chk) {
         if (filter == "--where") { std::printf("%s|%s|%ld\n", type.c_str(), name.c_str(), where()); return; }
         if (!wanted(type + " " + name)) { return; }
         rng.seed(std::hash<std::string>{}(name) ^ 0x9e3779b97f4a7c15ULL);

@@ -5,20 +5,23 @@
 constexpr int N = 4096;
 static Rows *rows;
 
-template<class T> [[gnu::noinline, gnu::noipa]] void kAdd(T *a, const T *b, int n) { for (int i = 0; i < n; ++i) { a[i] += b[i]; } }
-template<class T> [[gnu::noinline, gnu::noipa]] void kSub(T *a, const T *b, int n) { for (int i = 0; i < n; ++i) { a[i] -= b[i]; } }
-template<class T> [[gnu::noinline, gnu::noipa]] void kMul(T *o, const T *a, const T *b, int n) { for (int i = 0; i < n; ++i) { o[i] = a[i] * b[i]; } }
-template<class T> [[gnu::noinline, gnu::noipa]] T kChain(const T *a, int n) { T r = 1; for (int i = 0; i < n; ++i) { r *= a[i]; } return r; }
-template<class T> [[gnu::noinline, gnu::noipa]] void kDiv(T *o, const T *a, const T *b, int n) { for (int i = 0; i < n; ++i) { o[i] = a[i] / b[i]; } }
-template<class T> [[gnu::noinline, gnu::noipa]] void kInv(T *o, const T *a, int n) { for (int i = 0; i < n; ++i) { o[i] = inv(a[i]); } }
-template<class T> [[gnu::noinline, gnu::noipa]] void kPow(T *o, const T *a, const ulng *e, int n) { for (int i = 0; i < n; ++i) { o[i] = pow(a[i], e[i]); } }
-template<class T, class X> [[gnu::noinline, gnu::noipa]] void kCtor(T *o, const X *x, int n) { for (int i = 0; i < n; ++i) { o[i] = T(x[i]); } }
-template<class T> [[gnu::noinline, gnu::noipa]] void kIn(T *o, const string &s, int n) { std::istringstream in(s); for (int i = 0; i < n; ++i) { in >> o[i]; } }
-template<class T> [[gnu::noinline, gnu::noipa]] ulng kOut(const T *a, int n) { std::ostringstream out; for (int i = 0; i < n; ++i) { out << a[i] << ' '; } return out.str().size(); }
+template<typename T> [[gnu::noinline, gnu::noipa]] void kAdd(T *a, const T *b, int n) { for (int i = 0; i < n; ++i) { a[i] += b[i]; } }
+template<typename T> [[gnu::noinline, gnu::noipa]] void kSub(T *a, const T *b, int n) { for (int i = 0; i < n; ++i) { a[i] -= b[i]; } }
+template<typename T> [[gnu::noinline, gnu::noipa]] void kMul(T *o, const T *a, const T *b, int n) { for (int i = 0; i < n; ++i) { o[i] = a[i] * b[i]; } }
+template<typename T> [[gnu::noinline, gnu::noipa]] T kChain(const T *a, int n) { T r = 1; for (int i = 0; i < n; ++i) { r *= a[i]; } return r; }
+template<typename T> [[gnu::noinline, gnu::noipa]] void kDiv(T *o, const T *a, const T *b, int n) { for (int i = 0; i < n; ++i) { o[i] = a[i] / b[i]; } }
+template<typename T> [[gnu::noinline, gnu::noipa]] void kInv(T *o, const T *a, int n) { for (int i = 0; i < n; ++i) { o[i] = inv(a[i]); } }
+template<typename T> [[gnu::noinline, gnu::noipa]] void kPow(T *o, const T *a, const ulng *e, int n) { for (int i = 0; i < n; ++i) { o[i] = pow(a[i], e[i]); } }
+template<typename T, typename X> [[gnu::noinline, gnu::noipa]] void kCtor(T *o, const X *x, int n) { for (int i = 0; i < n; ++i) { o[i] = T(x[i]); } }
+template<typename T> [[gnu::noinline, gnu::noipa]] void kIn(T *o, const string &s, int n) { std::istringstream in(s); for (int i = 0; i < n; ++i) { in >> o[i]; } }
+template<typename T> [[gnu::noinline, gnu::noipa]] ulng kOut(const T *a, int n) { std::ostringstream out; for (int i = 0; i < n; ++i) { out << a[i] << ' '; } return out.str().size(); }
 
-template<class T> ulng digest(const vector<T> &v) { ulng h = 0; for (const T &x : v) { h = h * 1000003 + ulng(x.val()); } return h; }
+template<typename T> ulng digest(const vector<T> &v) {
+    ulng h = 0;
+    for (const T &x : v) { h = h * 1000003 + ulng(x.val()); }
+    return h;}
 
-template<class T> void suite(const string &type) {
+template<typename T> void suite(const string &type) {
     using W = typename T::Word;
     const W mod = T::mod();
     std::mt19937_64 &rng = rows->rng;

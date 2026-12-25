@@ -5,12 +5,12 @@
 #include "020-min_cost_flow.hpp"
 
 // T: O(1), M: O(n + m); flow[i] is edge i's flow, value the s-t value, cost the total; infeasibleCut only when !ok, stCut and potentials when ok.
-template<class Cap>
+template<typename Cap>
 struct FlowWithDemandsResult { bool ok = false; Cap value = 0; lll cost = 0; vector<Cap> flow; vector<bool> infeasibleCut, stCut; vector<lll> potentials; };
 
 namespace flow_with_demands_detail {
     // T: O(n + m) plus one Net maximum flow (two when dir != 0) on n + 2 vertices and m + n + 2 arcs, M: O(n + m); s < 0 circulation; dir 1 max, -1 min, 0 any s-t value.
-    template<class Net, class Cap, class E>
+    template<typename Net, typename Cap, typename E>
     FlowWithDemandsResult<Cap> solve(int n, const vector<E> &es, const vector<Cap> &b, int s, int t, int dir) {
         constexpr bool costed = std::tuple_size_v<E> == 5;
         ulll w = 0;
@@ -68,27 +68,27 @@ namespace flow_with_demands_detail {
 } // namespace flow_with_demands_detail
 
 // T: O(n^2 * (n + m)), M: O(n + m); edges (u, v, lo, hi) with lo <= hi; supplies b[v] = outflow - inflow summing to 0, empty for none.
-template<class Cap>
+template<typename Cap>
 FlowWithDemandsResult<Cap> feasibleCirculation(int n, const vector<tuple<int, int, Cap, Cap>> &es, const vector<Cap> &b = {}) {
     return flow_with_demands_detail::solve<MaxFlow<Cap>>(n, es, b, -1, -1, 0);}
 // T: O(n^2 * (n + m)), M: O(n + m); as feasibleCirculation, except that s and t absorb a value (s's net outflow beyond b[s]) of any sign.
-template<class Cap>
+template<typename Cap>
 FlowWithDemandsResult<Cap> feasibleFlow(int n, const vector<tuple<int, int, Cap, Cap>> &es, int s, int t, const vector<Cap> &b = {}) {
     assert(0 <= s && s < n && 0 <= t && t < n && s != t);
     return flow_with_demands_detail::solve<MaxFlow<Cap>>(n, es, b, s, t, 0);}
 // T: O(n^2 * (n + m)), M: O(n + m); as feasibleFlow with the maximum value; stCut is the residual side of s.
-template<class Cap>
+template<typename Cap>
 FlowWithDemandsResult<Cap> maxFlowWithLowerBounds(int n, const vector<tuple<int, int, Cap, Cap>> &es, int s, int t, const vector<Cap> &b = {}) {
     assert(0 <= s && s < n && 0 <= t && t < n && s != t);
     return flow_with_demands_detail::solve<MaxFlow<Cap>>(n, es, b, s, t, 1);}
 // T: O(n^2 * (n + m)), M: O(n + m); as feasibleFlow with the minimum value, possibly negative; stCut excludes the residual side of t.
-template<class Cap>
+template<typename Cap>
 FlowWithDemandsResult<Cap> minFlowWithLowerBounds(int n, const vector<tuple<int, int, Cap, Cap>> &es, int s, int t, const vector<Cap> &b = {}) {
     assert(0 <= s && s < n && 0 <= t && t < n && s != t);
     return flow_with_demands_detail::solve<MaxFlow<Cap>>(n, es, b, s, t, -1);}
 
 // T: O(n + m) plus one Backend min-cost max flow on n + 2 vertices, m + n arcs, costs >= 0; M: O(n + m) plus the backend's; edges (u, v, lo, hi, cost).
-template<class Cap, class Cost, class Backend = MinCostFlow<Cap, Cost>>
+template<typename Cap, typename Cost, typename Backend = MinCostFlow<Cap, Cost>>
 FlowWithDemandsResult<Cap> minCostCirculationAdapter(int n, const vector<tuple<int, int, Cap, Cap, Cost>> &es, const vector<Cap> &b = {}) {
     auto rev = es;
     auto mag = [](auto x) { return x < 0 ? -ulll(x) : ulll(x); };

@@ -5,74 +5,74 @@
 constexpr int N = 4096;
 static Rows *rows;
 
-template<class T> [[gnu::noinline, gnu::noipa]] void kAdd(T *a, const T *b, int n) { for (int i = 0; i < n; ++i) { a[i] += b[i]; } }
-template<class T> [[gnu::noinline, gnu::noipa]] void kSub(T *a, const T *b, int n) { for (int i = 0; i < n; ++i) { a[i] -= b[i]; } }
-template<class T> [[gnu::noinline, gnu::noipa]] void kAxpy(T *t, const T *s, T c, int n) { for (int i = 0; i < n; ++i) { t[i] -= s[i] * c; } }
-template<class T> [[gnu::noinline, gnu::noipa]] T kSum(const T *a, int n) { T r = 0; for (int i = 0; i < n; ++i) { r += a[i]; } return r; }
-template<class T> [[gnu::noinline, gnu::noipa]] T kSubSum(const T *a, int n) { T r = 0; for (int i = 0; i < n; ++i) { r -= a[i]; } return r; }
-template<class T> [[gnu::noinline, gnu::noipa]] T kAlt(const T *a, int n) { T r = 0; for (int i = 0; i + 1 < n; i += 2) { r += a[i]; r -= a[i + 1]; } return r; }
-template<class T> [[gnu::noinline, gnu::noipa]] void kMul(T *o, const T *a, const T *b, int n) { for (int i = 0; i < n; ++i) { o[i] = a[i] * b[i]; } }
-template<class T> [[gnu::noinline, gnu::noipa]] T kChain(const T *a, int n) { T r = 1; for (int i = 0; i < n; ++i) { r *= a[i]; } return r; }
+template<typename T> [[gnu::noinline, gnu::noipa]] void kAdd(T *a, const T *b, int n) { for (int i = 0; i < n; ++i) { a[i] += b[i]; } }
+template<typename T> [[gnu::noinline, gnu::noipa]] void kSub(T *a, const T *b, int n) { for (int i = 0; i < n; ++i) { a[i] -= b[i]; } }
+template<typename T> [[gnu::noinline, gnu::noipa]] void kAxpy(T *t, const T *s, T c, int n) { for (int i = 0; i < n; ++i) { t[i] -= s[i] * c; } }
+template<typename T> [[gnu::noinline, gnu::noipa]] T kSum(const T *a, int n) { T r = 0; for (int i = 0; i < n; ++i) { r += a[i]; } return r; }
+template<typename T> [[gnu::noinline, gnu::noipa]] T kSubSum(const T *a, int n) { T r = 0; for (int i = 0; i < n; ++i) { r -= a[i]; } return r; }
+template<typename T> [[gnu::noinline, gnu::noipa]] T kAlt(const T *a, int n) { T r = 0; for (int i = 0; i + 1 < n; i += 2) { r += a[i]; r -= a[i + 1]; } return r; }
+template<typename T> [[gnu::noinline, gnu::noipa]] void kMul(T *o, const T *a, const T *b, int n) { for (int i = 0; i < n; ++i) { o[i] = a[i] * b[i]; } }
+template<typename T> [[gnu::noinline, gnu::noipa]] T kChain(const T *a, int n) { T r = 1; for (int i = 0; i < n; ++i) { r *= a[i]; } return r; }
 // A product and a converted source that stay the same through the loop: GCC computes them once when the header lets it see them.
-template<class T> [[gnu::noinline, gnu::noipa]] void kHoistMul(T *o, const T *a, T x, T y, int n) { for (int i = 0; i < n; ++i) { o[i] = a[i] + x * y; } }
-template<class T> [[gnu::noinline, gnu::noipa]] void kHoistCtor(T *o, const T *a, lng k, int n) { for (int i = 0; i < n; ++i) { o[i] = a[i] + k; } }
-template<class T> [[gnu::noinline, gnu::noipa]] void kHoistCtorInt(T *o, const T *a, int k, int n) { for (int i = 0; i < n; ++i) { o[i] = a[i] + k; } }
-template<class T> [[gnu::noinline, gnu::noipa]] void kHoistCtorUint(T *o, const T *a, uint k, int n) { for (int i = 0; i < n; ++i) { o[i] = a[i] + k; } }
-template<class T> [[gnu::noinline, gnu::noipa]] void kDet3(T *o, const T *a, int n) {
+template<typename T> [[gnu::noinline, gnu::noipa]] void kHoistMul(T *o, const T *a, T x, T y, int n) { for (int i = 0; i < n; ++i) { o[i] = a[i] + x * y; } }
+template<typename T> [[gnu::noinline, gnu::noipa]] void kHoistCtor(T *o, const T *a, lng k, int n) { for (int i = 0; i < n; ++i) { o[i] = a[i] + k; } }
+template<typename T> [[gnu::noinline, gnu::noipa]] void kHoistCtorInt(T *o, const T *a, int k, int n) { for (int i = 0; i < n; ++i) { o[i] = a[i] + k; } }
+template<typename T> [[gnu::noinline, gnu::noipa]] void kHoistCtorUint(T *o, const T *a, uint k, int n) { for (int i = 0; i < n; ++i) { o[i] = a[i] + k; } }
+template<typename T> [[gnu::noinline, gnu::noipa]] void kDet3(T *o, const T *a, int n) {
     for (int i = 0; i + 9 <= n; i += 9) {
         const T *m = a + i;
         o[i] = m[0] * (m[4] * m[8] - m[5] * m[7]) - m[1] * (m[3] * m[8] - m[5] * m[6]) + m[2] * (m[3] * m[7] - m[4] * m[6]);
         o[i + 1] = m[0] * m[1] * m[2] + m[3] * m[4] * m[5] + m[6] * m[7] * m[8];}}
-template<class T> [[gnu::noinline, gnu::noipa]] T kHorner(const T *a, int n, T x) {
+template<typename T> [[gnu::noinline, gnu::noipa]] T kHorner(const T *a, int n, T x) {
     T r = 0;
     for (int i = 0; i + 12 <= n; i += 12) {
         const T *c = a + i;
         r += ((((((((((c[0] * x + c[1]) * x + c[2]) * x + c[3]) * x + c[4]) * x + c[5]) * x + c[6]) * x + c[7]) * x + c[8]) * x + c[9]) * x + c[10]) * x + c[11];}
     return r;}
-template<class T> [[gnu::noinline, gnu::noipa]] void kNeg(T *o, const T *a, int n) { for (int i = 0; i < n; ++i) { o[i] = -a[i]; } }
-template<class T> [[gnu::noinline, gnu::noipa]] T kNegChain(const T *a, int n) { T r = 1; for (int i = 0; i < n; ++i) { r = -r + a[i]; } return r; }
-template<class T> [[gnu::noinline, gnu::noipa]] T kIncChain(const T *a, int n) { T r = 1; for (int i = 0; i < n; ++i) { ++r; r += a[i]; } return r; }
-template<class T> [[gnu::noinline, gnu::noipa]] T kDecChain(const T *a, int n) { T r = 1; for (int i = 0; i < n; ++i) { --r; r += a[i]; } return r; }
-template<class T> [[gnu::noinline, gnu::noipa]] void kInc(T *a, int n) { for (int i = 0; i < n; ++i) { ++a[i]; } }
-template<class T> [[gnu::noinline, gnu::noipa]] void kDec(T *a, int n) { for (int i = 0; i < n; ++i) { --a[i]; } }
+template<typename T> [[gnu::noinline, gnu::noipa]] void kNeg(T *o, const T *a, int n) { for (int i = 0; i < n; ++i) { o[i] = -a[i]; } }
+template<typename T> [[gnu::noinline, gnu::noipa]] T kNegChain(const T *a, int n) { T r = 1; for (int i = 0; i < n; ++i) { r = -r + a[i]; } return r; }
+template<typename T> [[gnu::noinline, gnu::noipa]] T kIncChain(const T *a, int n) { T r = 1; for (int i = 0; i < n; ++i) { ++r; r += a[i]; } return r; }
+template<typename T> [[gnu::noinline, gnu::noipa]] T kDecChain(const T *a, int n) { T r = 1; for (int i = 0; i < n; ++i) { --r; r += a[i]; } return r; }
+template<typename T> [[gnu::noinline, gnu::noipa]] void kInc(T *a, int n) { for (int i = 0; i < n; ++i) { ++a[i]; } }
+template<typename T> [[gnu::noinline, gnu::noipa]] void kDec(T *a, int n) { for (int i = 0; i < n; ++i) { --a[i]; } }
 // In place, as a loop over a container writes them: the vectorizer accepts some source forms of an operator and not others.
-template<class T> [[gnu::noinline, gnu::noipa]] void kNegIn(T *a, int n) { for (int i = 0; i < n; ++i) { a[i] = -a[i]; } }
-template<class T> [[gnu::noinline, gnu::noipa]] void kScale(T *a, T k, int n) { for (int i = 0; i < n; ++i) { a[i] *= k; } }
-template<class T> [[gnu::noinline, gnu::noipa]] void kSquare(T *a, int n) { for (int i = 0; i < n; ++i) { a[i] *= a[i]; } }
-template<class T> [[gnu::noinline, gnu::noipa]] void kAddK(T *a, T k, int n) { for (int i = 0; i < n; ++i) { a[i] += k; } }
-template<class T> [[gnu::noinline, gnu::noipa]] void kSubK(T *a, T k, int n) { for (int i = 0; i < n; ++i) { a[i] -= k; } }
-template<class T, class E> [[gnu::noinline, gnu::noipa]] void kPow(T *o, const T *a, const E *e, int n) { for (int i = 0; i < n; ++i) { o[i] = pow(a[i], e[i]); } }
-template<class T, class E> [[gnu::noinline, gnu::noipa]] void kPowDep(T *o, const T *a, const E *e, int n) { T r = a[0]; for (int i = 0; i < n; ++i) { o[i] = r = pow(r + a[i], e[i]); } }
-template<class T> [[gnu::noinline, gnu::noipa]] void kPowLiteral(T *o, const T *a, int n) { for (int i = 0; i < n; ++i) { o[i] = pow(a[i], 1000000005ULL); } }
-template<class T> [[gnu::noinline, gnu::noipa]] void kInv(T *o, const T *a, int n) { for (int i = 0; i < n; ++i) { o[i] = inv(a[i]); } }
-template<class T> [[gnu::noinline, gnu::noipa]] void kInvChain(T *o, const T *a, int n) { T x = a[0]; for (int i = 0; i < n; ++i) { x = inv(x) * a[i]; o[i] = x; } }
-template<class T> [[gnu::noinline, gnu::noipa]] bool kBatch(const vector<T> &a, vector<T> &o) { return batchInv(a, o); }
-template<class T> [[gnu::noinline, gnu::noipa]] ulng kTrySqrt(T *o, const T *a, int n) { ulng c = 0; for (int i = 0; i < n; ++i) { c += trySqrt(a[i], o[i]); } return c; }
-template<class T> [[gnu::noinline, gnu::noipa]] void kSqrtDep(T *o, const T *a, int n) { T r = a[0]; for (int i = 0; i < n; ++i) { o[i] = r = sqrt(r + a[i]); } }
-template<class T> [[gnu::noinline, gnu::noipa]] void kSqrt(T *o, const T *a, int n) { for (int i = 0; i < n; ++i) { o[i] = sqrt(a[i]); } }
-template<class T, class X> [[gnu::noinline, gnu::noipa]] void kCtor(T *o, const X *x, int n) { for (int i = 0; i < n; ++i) { o[i] = T(x[i]); } }
-template<class T> struct Open : T { static T put(typename T::Word w) { if constexpr (requires { T::from(w); }) { return T::from(w); } else { T r; r.n = w; return r; } } };
-template<class T> T put(typename T::Word w) { return Open<T>::put(w); } // a canonical word as a value of either form, through the header's protected helper
-template<class T> [[gnu::noinline, gnu::noipa]] void kRed(T *o, const typename T::Wide *x, int n) { for (int i = 0; i < n; ++i) { o[i] = put<T>(T::red(x[i])); } }
-template<class T> [[gnu::noinline, gnu::noipa]] void kFill(T *o, int n) { for (int i = 0; i < n; ++i) { o[i] = T(); } }
-template<class T> [[gnu::noinline, gnu::noipa]] void kFillLiteral(T *o, int n) { for (int i = 0; i < n; ++i) { o[i] = 0; } }
-template<class T> [[gnu::noinline, gnu::noipa]] void kAlloc(vector<T> &o, int n) { o = vector<T>(n); }
-template<class T> [[gnu::noinline, gnu::noipa]] void kFillOne(T *o, int n) { for (int i = 0; i < n; ++i) { o[i] = 1; } }
-template<class T> [[gnu::noinline, gnu::noipa]] void kAffineLiteral(T *o, const T *a, int n) { for (int i = 0; i < n; ++i) { o[i] = a[i] * 3 + 1; } }
-template<class T> [[gnu::noinline, gnu::noipa]] void kAffineMax(T *o, const T *a, int n) { for (int i = 0; i < n; ++i) { o[i] = a[i] * 3 + 4294967295u; } }
-template<class T> [[gnu::noinline, gnu::noipa]] void kAddLiteral(T *o, const T *a, int n) { for (int i = 0; i < n; ++i) { o[i] = a[i] + 5; } }
-template<class T> [[gnu::noinline, gnu::noipa]] void kSubLiteral(T *o, const T *a, int n) { for (int i = 0; i < n; ++i) { o[i] = a[i] - 5; } }
-template<class T> [[gnu::noinline, gnu::noipa]] T kAddLiteralChain(const T *a, int n) { T r = 1; for (int i = 0; i < n; ++i) { r += 5; r += a[i]; } return r; }
-template<class T> [[gnu::noinline, gnu::noipa]] T kSubLiteralChain(const T *a, int n) { T r = 1; for (int i = 0; i < n; ++i) { r -= 5; r += a[i]; } return r; }
-template<class T> [[gnu::noinline, gnu::noipa]] void kAddLiteralIn(T *a, int n) { for (int i = 0; i < n; ++i) { a[i] += 5; } }
-template<class T> [[gnu::noinline, gnu::noipa]] void kSubLiteralIn(T *a, int n) { for (int i = 0; i < n; ++i) { a[i] -= 5; } }
-template<class T, class X> [[gnu::noinline, gnu::noipa]] T kCtorSum(const X *x, int n) { T r = 0; for (int i = 0; i < n; ++i) { r += T(x[i]); } return r; }
-template<class T> [[gnu::noinline, gnu::noipa]] void kCountOne(T *o, const T *a, int n) { int c = 0; for (int i = 0; i < n; ++i) { c += a[i] == 1; } o[0] = c; }
-template<class T> [[gnu::noinline, gnu::noipa]] void kRead(T *o, istream &is, int n) { for (int i = 0; i < n; ++i) { is >> o[i]; } }
-template<class T> [[gnu::noinline, gnu::noipa]] void kWrite(ostream &os, const T *a, int n) { for (int i = 0; i < n; ++i) { os << a[i] << ' '; } }
-template<class T> [[gnu::noinline, gnu::noipa]] ulng kVal(const T *a, int n) { ulng s = 0; for (int i = 0; i < n; ++i) { s += a[i].val(); } return s; }
-template<class T> [[gnu::noinline, gnu::noipa]] void kRaw(T *o, const typename T::Word *w, int n) { for (int i = 0; i < n; ++i) { o[i] = T::raw(w[i]); } }
-template<class T> [[gnu::noinline, gnu::noipa]] ulng kLess(const T *a, const T *b, int n) { ulng c = 0; for (int i = 0; i < n; ++i) { c += a[i] < b[i]; } return c; }
+template<typename T> [[gnu::noinline, gnu::noipa]] void kNegIn(T *a, int n) { for (int i = 0; i < n; ++i) { a[i] = -a[i]; } }
+template<typename T> [[gnu::noinline, gnu::noipa]] void kScale(T *a, T k, int n) { for (int i = 0; i < n; ++i) { a[i] *= k; } }
+template<typename T> [[gnu::noinline, gnu::noipa]] void kSquare(T *a, int n) { for (int i = 0; i < n; ++i) { a[i] *= a[i]; } }
+template<typename T> [[gnu::noinline, gnu::noipa]] void kAddK(T *a, T k, int n) { for (int i = 0; i < n; ++i) { a[i] += k; } }
+template<typename T> [[gnu::noinline, gnu::noipa]] void kSubK(T *a, T k, int n) { for (int i = 0; i < n; ++i) { a[i] -= k; } }
+template<typename T, typename E> [[gnu::noinline, gnu::noipa]] void kPow(T *o, const T *a, const E *e, int n) { for (int i = 0; i < n; ++i) { o[i] = pow(a[i], e[i]); } }
+template<typename T, typename E> [[gnu::noinline, gnu::noipa]] void kPowDep(T *o, const T *a, const E *e, int n) { T r = a[0]; for (int i = 0; i < n; ++i) { o[i] = r = pow(r + a[i], e[i]); } }
+template<typename T> [[gnu::noinline, gnu::noipa]] void kPowLiteral(T *o, const T *a, int n) { for (int i = 0; i < n; ++i) { o[i] = pow(a[i], 1000000005ULL); } }
+template<typename T> [[gnu::noinline, gnu::noipa]] void kInv(T *o, const T *a, int n) { for (int i = 0; i < n; ++i) { o[i] = inv(a[i]); } }
+template<typename T> [[gnu::noinline, gnu::noipa]] void kInvChain(T *o, const T *a, int n) { T x = a[0]; for (int i = 0; i < n; ++i) { x = inv(x) * a[i]; o[i] = x; } }
+template<typename T> [[gnu::noinline, gnu::noipa]] bool kBatch(const vector<T> &a, vector<T> &o) { return batchInv(a, o); }
+template<typename T> [[gnu::noinline, gnu::noipa]] ulng kTrySqrt(T *o, const T *a, int n) { ulng c = 0; for (int i = 0; i < n; ++i) { c += trySqrt(a[i], o[i]); } return c; }
+template<typename T> [[gnu::noinline, gnu::noipa]] void kSqrtDep(T *o, const T *a, int n) { T r = a[0]; for (int i = 0; i < n; ++i) { o[i] = r = sqrt(r + a[i]); } }
+template<typename T> [[gnu::noinline, gnu::noipa]] void kSqrt(T *o, const T *a, int n) { for (int i = 0; i < n; ++i) { o[i] = sqrt(a[i]); } }
+template<typename T, typename X> [[gnu::noinline, gnu::noipa]] void kCtor(T *o, const X *x, int n) { for (int i = 0; i < n; ++i) { o[i] = T(x[i]); } }
+template<typename T> struct Open : T { static T put(typename T::Word w) { if constexpr (requires { T::from(w); }) { return T::from(w); } else { T r; r.n = w; return r; } } };
+template<typename T> T put(typename T::Word w) { return Open<T>::put(w); } // a canonical word as a value of either form, through the header's protected helper
+template<typename T> [[gnu::noinline, gnu::noipa]] void kRed(T *o, const typename T::Wide *x, int n) { for (int i = 0; i < n; ++i) { o[i] = put<T>(T::red(x[i])); } }
+template<typename T> [[gnu::noinline, gnu::noipa]] void kFill(T *o, int n) { for (int i = 0; i < n; ++i) { o[i] = T(); } }
+template<typename T> [[gnu::noinline, gnu::noipa]] void kFillLiteral(T *o, int n) { for (int i = 0; i < n; ++i) { o[i] = 0; } }
+template<typename T> [[gnu::noinline, gnu::noipa]] void kAlloc(vector<T> &o, int n) { o = vector<T>(n); }
+template<typename T> [[gnu::noinline, gnu::noipa]] void kFillOne(T *o, int n) { for (int i = 0; i < n; ++i) { o[i] = 1; } }
+template<typename T> [[gnu::noinline, gnu::noipa]] void kAffineLiteral(T *o, const T *a, int n) { for (int i = 0; i < n; ++i) { o[i] = a[i] * 3 + 1; } }
+template<typename T> [[gnu::noinline, gnu::noipa]] void kAffineMax(T *o, const T *a, int n) { for (int i = 0; i < n; ++i) { o[i] = a[i] * 3 + 4294967295u; } }
+template<typename T> [[gnu::noinline, gnu::noipa]] void kAddLiteral(T *o, const T *a, int n) { for (int i = 0; i < n; ++i) { o[i] = a[i] + 5; } }
+template<typename T> [[gnu::noinline, gnu::noipa]] void kSubLiteral(T *o, const T *a, int n) { for (int i = 0; i < n; ++i) { o[i] = a[i] - 5; } }
+template<typename T> [[gnu::noinline, gnu::noipa]] T kAddLiteralChain(const T *a, int n) { T r = 1; for (int i = 0; i < n; ++i) { r += 5; r += a[i]; } return r; }
+template<typename T> [[gnu::noinline, gnu::noipa]] T kSubLiteralChain(const T *a, int n) { T r = 1; for (int i = 0; i < n; ++i) { r -= 5; r += a[i]; } return r; }
+template<typename T> [[gnu::noinline, gnu::noipa]] void kAddLiteralIn(T *a, int n) { for (int i = 0; i < n; ++i) { a[i] += 5; } }
+template<typename T> [[gnu::noinline, gnu::noipa]] void kSubLiteralIn(T *a, int n) { for (int i = 0; i < n; ++i) { a[i] -= 5; } }
+template<typename T, typename X> [[gnu::noinline, gnu::noipa]] T kCtorSum(const X *x, int n) { T r = 0; for (int i = 0; i < n; ++i) { r += T(x[i]); } return r; }
+template<typename T> [[gnu::noinline, gnu::noipa]] void kCountOne(T *o, const T *a, int n) { int c = 0; for (int i = 0; i < n; ++i) { c += a[i] == 1; } o[0] = c; }
+template<typename T> [[gnu::noinline, gnu::noipa]] void kRead(T *o, istream &is, int n) { for (int i = 0; i < n; ++i) { is >> o[i]; } }
+template<typename T> [[gnu::noinline, gnu::noipa]] void kWrite(ostream &os, const T *a, int n) { for (int i = 0; i < n; ++i) { os << a[i] << ' '; } }
+template<typename T> [[gnu::noinline, gnu::noipa]] ulng kVal(const T *a, int n) { ulng s = 0; for (int i = 0; i < n; ++i) { s += a[i].val(); } return s; }
+template<typename T> [[gnu::noinline, gnu::noipa]] void kRaw(T *o, const typename T::Word *w, int n) { for (int i = 0; i < n; ++i) { o[i] = T::raw(w[i]); } }
+template<typename T> [[gnu::noinline, gnu::noipa]] ulng kLess(const T *a, const T *b, int n) { ulng c = 0; for (int i = 0; i < n; ++i) { c += a[i] < b[i]; } return c; }
 // A stream buffer over a string. Input: a get area of `chunk` bytes refilled from the text (LINE: one line at a time, as a terminal or an
 // interactive judge delivers it; 0: no area, every character a virtual call). Output: a put area of `chunk` bytes flushed to `sink`.
 struct Chunks : std::streambuf {
@@ -103,23 +103,23 @@ static vector<unsigned char> spill(1 << 16, 1); static ulng spilled;
 static vector<unsigned char> flood(size_t(64) << 20, 1);
 [[gnu::noinline, gnu::noipa]] void chill(size_t bytes) { for (size_t i = 0; i < bytes; i += 64) { ++flood[i]; } }
 constexpr int FEW = 64; // calls of a cold row: few enough that each finds its table line unread since the flood
-template<class T> [[gnu::noinline, gnu::noipa]] void kEvict(T *o, const T *a, int n) { ulng s = 0; for (int i = 0; i < n; ++i) { evict(i, s); o[i] = a[i]; } spilled = s; }
+template<typename T> [[gnu::noinline, gnu::noipa]] void kEvict(T *o, const T *a, int n) { ulng s = 0; for (int i = 0; i < n; ++i) { evict(i, s); o[i] = a[i]; } spilled = s; }
 // Each operand a value of [lo, lo + width) chosen by the inverse before it: the table's latency, not its throughput.
-template<class T> [[gnu::noinline, gnu::noipa]] void kInvDep(T *o, const T *a, int n, ulng lo, ulng width) {
+template<typename T> [[gnu::noinline, gnu::noipa]] void kInvDep(T *o, const T *a, int n, ulng lo, ulng width) {
     ulng v = lo;
     for (int i = 0; i < n; ++i) { T r = inv(T::raw(typename T::Word(v))); o[i] = r; v = lo + ((ulng(r.val()) + ulng(a[i].val())) & (width - 1)); }}
-template<class T> [[gnu::noinline, gnu::noipa]] ulng kTryInv(T *o, const T *a, int n) { ulng c = 0; for (int i = 0; i < n; ++i) { c += tryInv(a[i], o[i]); } return c; }
-template<class T> [[gnu::noinline, gnu::noipa]] void kInvEvict(T *o, const T *a, int n) { ulng s = 0; for (int i = 0; i < n; ++i) { evict(i, s); o[i] = inv(a[i]); } spilled = s; }
-template<class T> [[gnu::noinline, gnu::noipa]] void kWriteEvict(ostream &os, const T *a, int n) { ulng s = 0; for (int i = 0; i < n; ++i) { evict(i, s); os << a[i] << ' '; } spilled = s; }
-template<class T> [[gnu::noinline, gnu::noipa]] void kSqrtEvict(T *o, const T *a, int n) { ulng s = 0; for (int i = 0; i < n; ++i) { evict(i, s); o[i] = sqrt(a[i]); } spilled = s; }
+template<typename T> [[gnu::noinline, gnu::noipa]] ulng kTryInv(T *o, const T *a, int n) { ulng c = 0; for (int i = 0; i < n; ++i) { c += tryInv(a[i], o[i]); } return c; }
+template<typename T> [[gnu::noinline, gnu::noipa]] void kInvEvict(T *o, const T *a, int n) { ulng s = 0; for (int i = 0; i < n; ++i) { evict(i, s); o[i] = inv(a[i]); } spilled = s; }
+template<typename T> [[gnu::noinline, gnu::noipa]] void kWriteEvict(ostream &os, const T *a, int n) { ulng s = 0; for (int i = 0; i < n; ++i) { evict(i, s); os << a[i] << ' '; } spilled = s; }
+template<typename T> [[gnu::noinline, gnu::noipa]] void kSqrtEvict(T *o, const T *a, int n) { ulng s = 0; for (int i = 0; i < n; ++i) { evict(i, s); o[i] = sqrt(a[i]); } spilled = s; }
 [[gnu::noinline, gnu::noipa]] ulng kPrime(const ulng *p, int n) { ulng c = 0; for (int i = 0; i < n; ++i) { c += modint_detail::isPrime(p[i]); } return c; }
 [[gnu::noinline, gnu::noipa]] ulng kPrimeEvict(const ulng *p, int n) { ulng s = 0, c = 0; for (int i = 0; i < n; ++i) { evict(i, s); c += modint_detail::isPrime(p[i]); } spilled = s; return c; }
 [[gnu::noinline, gnu::noipa]] ulng kSumEvict(const ulng *p, int n) { ulng s = 0, c = 0; for (int i = 0; i < n; ++i) { evict(i, s); c += p[i]; } spilled = s; return c; }
 
-template<class T> ulng digest(const vector<T> &o) { ulng c = 0; for (const T &x : o) { c = c * 0x100000001b3ULL + x.val(); } return c; }
+template<typename T> ulng digest(const vector<T> &o) { ulng c = 0; for (const T &x : o) { c = c * 0x100000001b3ULL + x.val(); } return c; }
 
 // Arithmetic, powers, inverses, construction and stream rows of one type; `prime` adds the rows that need a field.
-template<class T> void suite(const string &type, bool prime) {
+template<typename T> void suite(const string &type, bool prime) {
     using W = typename T::Word;
     const W mod = T::mod();
     std::mt19937_64 &rng = rows->rng;
@@ -310,7 +310,7 @@ template<class T> void suite(const string &type, bool prime) {
     emit("area4096", 4096, false); emit("area16", 16, false); emit("nobuf", 0, false); emit("tied", 4096, true);}
 
 // Square roots of one prime modulus: random input, residues only, non-residues only, and residues with the tables evicted before each call.
-template<class T> void roots(const string &type) {
+template<typename T> void roots(const string &type) {
     using W = typename T::Word;
     const W mod = T::mod();
     std::mt19937_64 &rng = rows->rng;
@@ -339,7 +339,7 @@ static vector<ulng> primes(int bits, int s, size_t count = 1, bool spread = fals
 
 // The Montgomery-form types where the header has them, else the canonical ones: against a header without them the rows compare the two forms.
 namespace modint_detail { template<ulng M, int ID> struct MontContext; }
-template<class T> concept Complete = requires { sizeof(T); };
+template<typename T> concept Complete = requires { sizeof(T); };
 template<ulng M> using MontOr = std::conditional_t<Complete<modint_detail::MontContext<M, 0>>, modint_detail::Value<modint_detail::MontContext<M, 0>>, ModInt64<M>>;
 template<int ID> using DynMontOr = std::conditional_t<Complete<modint_detail::MontContext<0, ID>>, modint_detail::Value<modint_detail::MontContext<0, ID>>, DynModInt64<ID>>;
 template<ulng M> void mont64(const string &type) { suite<MontOr<M>>(type, MontOr<M>::isPrime()); }
@@ -348,7 +348,7 @@ template<ulng M> void fixed64(const string &type) { suite<ModInt64<M>>(type, Mod
 static void runtime32(const string &type, uint m) { DynModInt<0>::setMod(m); suite<DynModInt<0>>(type, DynModInt<0>::isPrime()); }
 static void runtime64(const string &type, ulng m) { DynModInt64<0>::setMod(m); suite<DynModInt64<0>>(type, DynModInt64<0>::isPrime()); }
 // A modulus known prime without the test of setMod: prm = 0 skips it, and the flag is set directly.
-template<class T> void givenPrime(ulng p) { T::setMod(typename T::Word(p), 0); T::is_prime = true; }
+template<typename T> void givenPrime(ulng p) { T::setMod(typename T::Word(p), 0); T::is_prime = true; }
 
 int main(int argc, char **argv) {
     Rows table(argc, argv); rows = &table;
@@ -395,7 +395,7 @@ int main(int argc, char **argv) {
     DynModInt64<1>::setMod(GOLD); roots<DynModInt64<1>>("D64-gold");
     // Bursts: b square roots after each change of the modulus, over 16 primes of one shape, whose exponents a branch predictor
     // learns, or (wide) over 4096, which it cannot.
-    auto burstOn = [&]<class T>(const string &type, const vector<ulng> &ps, int b, T, bool wide = false) {
+    auto burstOn = [&]<typename T>(const string &type, const vector<ulng> &ps, int b, T, bool wide = false) {
         int n = int(ps.size()) * b; vector<ulng> xs = vector<ulng>(size_t(n)); ulng acc = 0;
         table.run(type, "burst-" + std::to_string(b) + (wide ? "-wide" : ""), double(n), [&] { for (int j = 0; j < n; ++j) { xs[j] = rng() % ps[j / b]; } }, [&] {
             ulng c = 0;
@@ -403,7 +403,7 @@ int main(int argc, char **argv) {
                 if (j % b == 0) { givenPrime<T>(ps[j / b]); }
                 c = c * 31 + sqrt(T::raw(typename T::Word(xs[j]))).val();}
             acc = c;}, [&] { return acc; });};
-    auto burst = [&]<class T>(const string &type, int bits, int s, int b, T t, int pool = 16) { burstOn(type, primes(bits, s, size_t(pool), pool > 16), b, t, pool > 16); };
+    auto burst = [&]<typename T>(const string &type, int bits, int s, int b, T t, int pool = 16) { burstOn(type, primes(bits, s, size_t(pool), pool > 16), b, t, pool > 16); };
     for (int b : {1, 5, 9, 16, 17, 24, 33, 49, 64, 65, 97, 100, 129, 256, 1000, 4096}) { // orders whose first table has windows of 6, 7 and 8 bits
         burstOn("D32-s23", {377487361, 595591169, 880803841, 998244353}, b, DynModInt<2>()); burstOn("D32-s26", {469762049, 1811939329}, b, DynModInt<2>());
         burstOn("D32-s27", {2013265921, 2281701377}, b, DynModInt<2>()); burst("D64-s48", 60, 48, b, DynModInt64<2>()); burst("D64-s52", 60, 52, b, DynModInt64<2>(), 4);
@@ -426,7 +426,7 @@ int main(int argc, char **argv) {
         for (int s : {12, 16, 32, 48}) { burst("D64-s" + std::to_string(s), 60, s, b, DynModInt64<2>(), pool); }}
     { // b large inverses after each change of the modulus, over four primes just above 2^bits: values two bits below the prime, from a linear congruence
         ulng acc = 0;
-        auto bursts = [&]<class T>(const string &type, const string &name, int bits, std::initializer_list<int> counts, T) {
+        auto bursts = [&]<typename T>(const string &type, const string &name, int bits, std::initializer_list<int> counts, T) {
             vector<ulng> ps = primes(bits, 1, 4, false);
             for (int b : counts) {
                 table.run(type, name + "-" + std::to_string(b), 4.0 * b, [] {}, [&] {
@@ -441,7 +441,7 @@ int main(int argc, char **argv) {
         bursts("D32", "invburst20", 20, {8192, 32768, 131072, 524288, 4194304}, DynModInt<2>()); bursts("D32", "invburst21", 21, {8192, 32768, 131072, 524288, 4194304}, DynModInt<2>());
         for (int bits : {20, 21}) { bursts("D32", "invlong" + std::to_string(bits), bits, {262144, 1048576, 4194304, 16777216}, DynModInt<2>()); }
         for (int bits : {22, 23}) { bursts("D32", "invlong" + std::to_string(bits), bits, {262144, 1048576, 4194304}, DynModInt<2>()); }
-        auto wide = [&]<class T>(const string &type, T t) { // the 64-bit types: their builds cost more a word
+        auto wide = [&]<typename T>(const string &type, T t) { // the 64-bit types: their builds cost more a word
             bursts(type, "invburst", 30, {30000, 65536, 100000, 200000, 400000, 1048576, 4194304}, t); bursts(type, "invburst32", 31, {262144, 1048576}, t);
             bursts(type, "invburst22", 22, {8192, 65536, 1048576}, t); bursts(type, "invlong20", 20, {1048576, 4194304}, t);
             bursts(type, "invburst20", 20, {32768, 131072, 262144, 524288}, t); bursts(type, "invburst21", 21, {131072, 524288}, t);};

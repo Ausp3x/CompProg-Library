@@ -7,7 +7,7 @@ struct TraversalResultLite {
     // parent[v] = the tree parent, -1 without one; depth[v], root[v] = -1 where v is unreached; cycle = v, ..., v or empty
     vector<int> order, parent, depth, root, postorder, cycle;
 
-    template<class Out> friend void debugView(const TraversalResultLite &t, Out &out) {
+    template<typename Out> friend void debugView(const TraversalResultLite &t, Out &out) {
         out("order", t.order); out("parent", t.parent); out("depth", t.depth);
         out("root", t.root); out("postorder", t.postorder); out("cycle", t.cycle);}
 };

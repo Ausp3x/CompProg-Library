@@ -2,7 +2,7 @@
 
 using Clock = std::chrono::steady_clock;
 double ms(Clock::time_point a, Clock::time_point b) { return std::chrono::duration<double, std::milli>(b - a).count(); }
-template<class F> double median(F f, lng expected, const string &label) {
+template<typename F> double median(F f, lng expected, const string &label) {
     vector<double> times;
     for (int rep = 0; rep < 6; ++rep) {
         auto start = Clock::now();

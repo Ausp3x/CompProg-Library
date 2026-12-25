@@ -13,10 +13,10 @@ namespace {
         while (x != 0) { int d = int(x % 10); s += char('0' + (d < 0 ? -d : d)); x /= 10; }
         if (neg) { s += '-'; }
         std::reverse(s.begin(), s.end()); return s;}
-    template<class T>
+    template<typename T>
     using Matrix = vector<vector<T>>;
     using Mask = vector<vector<uint8_t>>;
-    template<class T>
+    template<typename T>
     string show(const Matrix<T> &a, const Mask &ok, bool maximize) {
         std::ostringstream out; out << "max=" << maximize << " a=";
         for (int i = 0; i < int(a.size()); ++i) {
@@ -25,7 +25,7 @@ namespace {
             out << ']';}
         return out.str();}
     // Every injective assignment of the smaller side, as (exact cost, row -> col); the oracle for dense operations.
-    template<class T>
+    template<typename T>
     vector<pair<lll, vector<int>>> enumerate(const Matrix<T> &a, const Mask &ok) {
         int R = int(a.size()), C = R ? int(a[0].size()) : 0;
         vector<pair<lll, vector<int>>> all;
@@ -39,7 +39,7 @@ namespace {
                 used[j] = 1; row[i] = j; rec(rec, i + 1, got + 1, s + a[i][j]); row[i] = -1; used[j] = 0;}};
         rec(rec, 0, 0, 0);
         return all;}
-    template<class T>
+    template<typename T>
     void denseCase(const Matrix<T> &a, const Mask &ok, bool maximize, int k) {
         ++cases; context = show(a, ok, maximize);
         int R = int(a.size()), C = R ? int(a[0].size()) : 0;
@@ -81,7 +81,7 @@ namespace {
                 check(0 <= row[i] && row[i] < C && !used[row[i]] && (ok.empty() || ok[i][row[i]]), "k-best assignment valid");
                 used[row[i]] = 1; s += a[i][row[i]]; ++cnt;}
             check(cnt == min(R, C) && s == lll(cost), "k-best assignment cost");}}
-    template<class T>
+    template<typename T>
     void sparseCase(int nl, int nr, const vector<tuple<int, int, T>> &es, bool maximize) {
         ++cases;
         std::ostringstream out; out << "sparse nl=" << nl << " nr=" << nr << " max=" << maximize << " edges=";
@@ -119,7 +119,7 @@ namespace {
             for (int j = 0; j <= size; ++j) { check(lll(res.curve[j]) == bestBy[j], "curve value at " + std::to_string(j)); }
             if (card) { check(size == top && lll(res.cost) == bestBy[top], "max-cardinality optimum"); }
             else { check(lll(res.cost) == bestBy[anySize] && size == anySize, "unrestricted optimum with fewest edges"); }}}
-    template<class T>
+    template<typename T>
     void randomDense(std::mt19937_64 &rng, int rounds, T bound, int maxSide) {
         for (int t = 0; t < rounds; ++t) {
             int R = int(rng() % (maxSide + 1)), C = int(rng() % (maxSide + 1));
@@ -134,7 +134,7 @@ namespace {
                 ok.assign(R, vector<uint8_t>(C));
                 for (auto &row : ok) { for (auto &x : row) { x = rng() % 4 != 0; } }}
             denseCase(a, ok, rng() % 2, 1 + int(rng() % 30));}}
-    template<class T>
+    template<typename T>
     void randomSparse(std::mt19937_64 &rng, int rounds, T bound) {
         for (int t = 0; t < rounds; ++t) {
             int nl = int(rng() % 6), nr = int(rng() % 6), E = nl && nr ? int(rng() % 11) : 0;

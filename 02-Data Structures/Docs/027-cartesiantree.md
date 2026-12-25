@@ -224,6 +224,8 @@ Listed as never run or never taken: line 26: a size assertion whose failing inpu
 
 Machine code (2026-12-21, header blob `ead09fe958c4`, base blob `028c934f6a51`): identical against f0deb569368b, 3 builds, 1982 functions identical, 0 printing functions differ, g++-15 15.3.0 -fno-inline
 
+Machine code (2026-12-25, header blob `97d17e418431`, base blob `ead09fe958c4`): identical against ed5217f1f54a, 3 builds, 410 functions identical, 0 printing functions differ, g++-15 15.3.0
+
 ## Sources
 
 Fetched 2026-10-14 by the completeness sweep ([00-sources.md](00-sources.md#fetched-2026-10-14-ds13ds29-sweep)); the implementation was written from the contract.

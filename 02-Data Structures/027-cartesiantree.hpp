@@ -14,7 +14,7 @@ struct CartesianTree {
     friend ostream &operator<<(ostream &os, const CartesianTree &a) {
         for (int i = 0; i < int(a.parent.size()); ++i) { os << (i ? " " : "") << a.parent[i]; }
         return os;}
-    template<class Out> friend void debugView(const CartesianTree &a, Out &out) {
+    template<typename Out> friend void debugView(const CartesianTree &a, Out &out) {
         out("root", a.root); out("parent", a.parent); out("leftChild", a.leftChild); out("rightChild", a.rightChild);
         out("range", a.range);}
 };

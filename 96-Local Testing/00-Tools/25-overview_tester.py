@@ -417,10 +417,10 @@ class Text(unittest.TestCase):
         def node(code):
             return L.Header(code + '\n').root.members[0]
         for code, want in {
-            'template<class T = pair<int, int>>\n[[nodiscard]] inline constexpr T f(int a) { return a; }': 'T',
+            'template<typename T = pair<int, int>>\n[[nodiscard]] inline constexpr T f(int a) { return a; }': 'T',
             'const vector<int> &f() { return x; }': 'const vector<int> &',
             'T& f() { return x; }': 'T &',
-            'template<class T> requires (A<T> && B<T>) lng f(T a) { return a; }': 'lng',
+            'template<typename T> requires (A<T> && B<T>) lng f(T a) { return a; }': 'lng',
             'inline auto f(int a) -> pair<int, lng> { return {a, a}; }': 'pair<int, lng>',
             'typename vector<S>::const_reference f(int i) const { return x[i]; }': 'const S &',
             'typename vector<S>::reference f(int i) { return x[i]; }': 'S &',
@@ -506,7 +506,7 @@ struct Real : shared_detail::Base {
         """A public function with the name of a helper leaves a copy list only when no piece calls it by its plain name."""
         texts = {'a_detail::power': 'inline int power(int x) { return x; }', 'power': 'inline int power(int x) { return a_detail::power(x); }',
                  'plain': 'inline int plain(int x) { return power(x); }', 'typed': 'inline int typed(int x) { return a_detail::power(x); }  // power',
-                 'member': 'template<class M> int member(M m) { return m.power(1); }'}
+                 'member': 'template<typename M> int member(M m) { return m.power(1); }'}
         with mock.patch.object(O, 'pasted', lambda ps: '#include\n' + '\n'.join(texts[q] for _, q in ps)), mock.patch.object(O, 'copy_error', lambda *a: None):
             for name, kept in (('plain', True), ('typed', False), ('member', False)):
                 pieces = [('h', q) for q in ('a_detail::power', 'power', name)]
@@ -544,7 +544,7 @@ struct Least {
     int x;
     static int op(int a, int b) { return min(a, b); }
     static int leaf(int a) { return a; }
-    template<class Out> friend void debugView(const Least &a, Out &out) { out(a.x); }
+    template<typename Out> friend void debugView(const Least &a, Out &out) { out(a.x); }
 
 protected:
     int help() { return 1; }
@@ -703,7 +703,7 @@ namespace a_detail {
 
 // T: O(1); M: O(1)
 // R: x
-template<class T>
+template<typename T>
     requires requires(T t) { t.f(); }
 int g(T t = {}, vector<int> w = {1}) {
     if (t) { return 1; }
@@ -740,7 +740,7 @@ protected:
     template<typename T> constexpr int DEPTH = 0;
     template<typename T> constexpr int DEPTH<vector<T>> = DEPTH<T> + 1;
     constexpr size_t PAGE = size_t(1) << 21, LAST = max(PAGE, 3), ROW[2] = {1, 2};
-    template<class C> decltype(auto) key(const C &c) { return (c); }
+    template<typename C> decltype(auto) key(const C &c) { return (c); }
     map<int, int> seen;
 } // namespace b_detail
 
@@ -824,7 +824,7 @@ template<> struct std::hash<Input<2>> {
         bad(inside, '`a_detail` stands above the label')
         label = inside[inside.index('// --- FIRST'):inside.index(block)]
         self.assertEqual(self.layout(inside.replace(label + block, block + '\n' + label)), [])
-        guide = '#pragma once\n\ntemplate<class T>\nstruct A {\n    T x;\n    A(T x) : x(x) {}\n};\n%stemplate<class T> A(T) -> A<T>;\n'
+        guide = '#pragma once\n\ntemplate<typename T>\nstruct A {\n    T x;\n    A(T x) : x(x) {}\n};\n%stemplate<typename T> A(T) -> A<T>;\n'
         self.assertEqual(self.layout(guide % ''), [])
         bad(guide % '\nint f();\n\n', '`A` directly follows')
         two = '''#pragma once
@@ -953,7 +953,7 @@ inline int u() { return a_detail::one(); }
         """What a move changes although every declaration keeps its text."""
         f, g, h = ('inline int %s() { return %d; }\n' % (n, i) for i, n in enumerate('fgh'))
         v, w = 'inline int v = 1;\n', 'namespace n_detail {\n    inline int w = 2;\n}\n'
-        over, uses, special = 'inline int f(double) { return 5; }\n', 'template<class T> int k(T x) { return f(x); }\n', 'template<> inline int f<int>(int) { return 7; }\n'
+        over, uses, special = 'inline int f(double) { return 5; }\n', 'template<typename T> int k(T x) { return f(x); }\n', 'template<> inline int f<int>(int) { return 7; }\n'
         struct = 'struct S {\n    int f();\nprotected:\n    int h();\n};\n'
         raw = 'inline const char *t = R"(a\n// b\n)";\n'
         for old, new, part in (
@@ -961,7 +961,7 @@ inline int u() { return a_detail::one(); }
                 (f + '#pragma GCC push_options\n' + g + '#pragma GCC pop_options\n', '#pragma GCC push_options\n' + g + f + '#pragma GCC pop_options\n', 'over a preprocessor line'),
                 ('#define X(a) \\\n    a + 1\n' + f, '#define X(a) \\\n    a + 2\n' + f, 'preprocessor lines differ'),
                 (v + w, w + v, 'moved against each other'), (over + uses, uses + over, None), (f + over + uses, f + uses + over, 'stand above it'),
-                ('template<class T> int f(T) { return 6; }\n' + special + uses, 'template<class T> int f(T) { return 6; }\n' + uses + special, 'stand above it'),
+                ('template<typename T> int f(T) { return 6; }\n' + special + uses, 'template<typename T> int f(T) { return 6; }\n' + uses + special, 'stand above it'),
                 (struct, struct.replace('protected', 'private'), 'access labels'), (raw, raw.replace('// b', '// c'), 'time(s) before'),
                 (f + '#include <x>\n' + g, g + '#include <x>\n' + f, None), (f + g + h, h + f + g, None)):
             found = L.moved(old, new)

@@ -133,6 +133,10 @@ python3 '96-Local Testing/03-consistency.py'  # no errors
 
 2026-10-30 SUP18: quick on x86-64 and on aarch64 under qemu-user, and full on g++ and g++-14, passed (counts not recorded).
 
+Machine code (2026-12-25, header blob `d42b154b25d1`, base blob `a024f47e2d25`): identical against ed5217f1f54a, 3 builds, 1213 functions identical, 0 printing functions differ, g++-15 15.3.0
+
+Machine code (2026-12-25, lite blob `d4b9c0cb3beb`, base blob `85ad802f49cc`): identical against ed5217f1f54a, 3 builds, 1213 functions identical, 0 printing functions differ, g++-15 15.3.0
+
 ## Benchmarks
 
 [`004-trie_benchmark.py`](<../../96-Local Testing/07-Strings/004-trie_benchmark.py>) times a full insert, query (`count + 3 * countPrefix + longestPrefix` over stored keys and stored prefixes) and erase pipeline for `Trie` and `TrieDense<26, 'a'>`; the checksums must agree. Run 2026-10-08 on the i9-11900H, GCC 16.2.1, `-O2 -DNDEBUG`, seed 20261008, one warmup and five rotating repetitions; local log `004-trie_benchmark.json` (git-ignored).

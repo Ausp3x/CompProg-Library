@@ -9,7 +9,7 @@ void check(bool ok, const string &op) {
     if (ok) { return; }
     cerr << "FAIL seed=" << test_seed << " smallest known reproducer=" << context << " operation=" << op << " expected=true actual=false\n";
     std::exit(1);}
-template<class T> string show(const vector<T> &s) {
+template<typename T> string show(const vector<T> &s) {
     string res = "[";
     for (int i = 0; i < int(s.size()) && i < 40; ++i) {
         if constexpr (std::is_same_v<T, string>) { res += (i ? "," : "") + s[i]; }
@@ -23,13 +23,13 @@ ulng nextRandom() {
     z = (z ^ (z >> 27)) * 0x94d049bb133111ebULL;
     return z ^ (z >> 31);}
 // Independent oracles: comparison-sorted suffixes and character-by-character LCP.
-template<class T> vector<int> naiveSa(const vector<T> &s) {
+template<typename T> vector<int> naiveSa(const vector<T> &s) {
     vector<int> sa(s.size());
     iota(sa.begin(), sa.end(), 0);
     const T *p = s.data(), *end = p + s.size();
     sort(sa.begin(), sa.end(), [&](int i, int j) { return std::lexicographical_compare(p + i, end, p + j, end); });
     return sa;}
-template<class T> vector<int> naiveLcp(const vector<T> &s, const vector<int> &sa) {
+template<typename T> vector<int> naiveLcp(const vector<T> &s, const vector<int> &sa) {
     vector<int> res;
     for (int k = 0; k + 1 < int(sa.size()); ++k) {
         int i = sa[k], j = sa[k + 1], len = 0;
@@ -79,7 +79,7 @@ void verifyBytes(const string &s) {
     check(sais(s) == expected, "sais string");
     check(lcpArray(s, expected) == naiveLcp(u, expected), "lcpArray string");
     check(lcpArray(string_view(s), expected) == naiveLcp(u, expected), "lcpArray string_view");}
-template<class T> void verifyGeneric(const vector<T> &s) {
+template<typename T> void verifyGeneric(const vector<T> &s) {
     ++cases;
     context = "generic size=" + std::to_string(s.size());
     auto expected = naiveSa(s);

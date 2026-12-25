@@ -17,25 +17,25 @@ struct Interactive {
     lng remaining() const { return budget - used; }
 
     // E: the tokens of a on one line, ranges expanded, not flushed
-    template<class... A>
+    template<typename... A>
     void writeLine(const A &...a) {
         [[maybe_unused]] bool first = true;
         (put(a, first), ...);
         out << '\n';}
     // D: used < budget; R: the reply to the line of a, counted in used
-    template<class R = lng, class... A>
+    template<typename R = lng, typename... A>
     R ask(const A &...a) {
         assert(used < budget);
         ++used; writeLine(a...);
         return readReply<R>();}
     // E: the line of a, flushed, not counted
-    template<class... A>
+    template<typename... A>
     void answer(const A &...a) {
         writeLine(a...);
         out.flush();}
 
     // D: error unset for an unsigned T above one byte; R: the next token, out flushed first; N: judgeErrorExit()
-    template<class T = lng>
+    template<typename T = lng>
     T readReply() {
         if constexpr (std::is_integral_v<T> && sizeof(T) > 1 && std::is_unsigned_v<T>) { assert(!error); }
         out.flush();
@@ -60,13 +60,13 @@ struct Interactive {
         os << io.budget << ' ' << io.used;
         if (io.error) { os << ' ' << *io.error; }
         return os;}
-    template<class Out> friend void debugView(const Interactive &io, Out &out) {
+    template<typename Out> friend void debugView(const Interactive &io, Out &out) {
         out("budget", io.budget); out("used", io.used);
         if (io.error) { out("error", *io.error); }}
 
 protected:
     // E: the tokens of x to out, apart by one space
-    template<class T>
+    template<typename T>
     void put(const T &x, bool &first) {
         if constexpr (std::ranges::range<T> && !std::is_convertible_v<const T &, string_view>) {
             for (const auto &e : x) { put(e, first); }}

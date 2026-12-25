@@ -143,7 +143,7 @@ inline string treeCanonicalStringLite(const vector<vector<int>> &g, int root = -
 
 // T: O(n); M: O(n)
 // D: g an undirected tree, n >= 1, root in [-1, n), M has M(int) and *=; R: those that fix root, all for root = -1
-template<class M>
+template<typename M>
 M automorphismCountLite(const vector<vector<int>> &g, int root = -1) {
     auto [par, order] = root == -1 ? centeredLite(g) : rootedLite(g, root);
     ClassesLite cl(par, order);

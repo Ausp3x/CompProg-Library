@@ -105,7 +105,7 @@ struct MonotoneCHT {
         int i = 0;
         for (const Line &f : v) { os << (i++ ? " " : "") << (MAX ? -f.m : f.m) << ' ' << (MAX ? -f.b : f.b); }
         return os;}
-    template<class Out> friend void debugView(const MonotoneCHT &a, Out &out) {
+    template<typename Out> friend void debugView(const MonotoneCHT &a, Out &out) {
         vector<tuple<T, T, int>> res;
         for (const Line &f : a.d) { res.emplace_back(MAX ? -f.m : f.m, MAX ? -f.b : f.b, f.id); }
         out("lines", res); out("ptr", a.ptr);}
@@ -185,7 +185,7 @@ struct RollbackCHT {
     friend ostream &operator<<(ostream &os, const RollbackCHT &a) {
         for (int i = 0; i < a.sz; ++i) { os << (i ? " " : "") << (MAX ? -a.h[i].m : a.h[i].m) << ' ' << (MAX ? -a.h[i].b : a.h[i].b); }
         return os;}
-    template<class Out> friend void debugView(const RollbackCHT &a, Out &out) {
+    template<typename Out> friend void debugView(const RollbackCHT &a, Out &out) {
         vector<tuple<T, T, int>> res;
         for (int i = 0; i < a.sz; ++i) { res.emplace_back(MAX ? -a.h[i].m : a.h[i].m, MAX ? -a.h[i].b : a.h[i].b, a.h[i].id); }
         out("lines", res); out("calls", int(a.his.size()));}
@@ -249,7 +249,7 @@ struct PerMonotoneCHT {
         for (int i = int(fs.size()) - 1; i >= 0; --i) {
             os << (i + 1 < int(fs.size()) ? " " : "") << (MAX ? -fs[i]->m : fs[i]->m) << ' ' << (MAX ? -fs[i]->b : fs[i]->b);}
         return os;}
-    template<class Out> friend void debugView(const PerMonotoneCHT &a, Out &out) {
+    template<typename Out> friend void debugView(const PerMonotoneCHT &a, Out &out) {
         vector<tuple<T, T, int, int>> res;
         for (const Node &u : a.ns) { res.emplace_back(MAX ? -u.f.m : u.f.m, MAX ? -u.f.b : u.f.b, u.f.id, u.par); }
         out("nodes", res); out("roots", a.roots);}
@@ -308,7 +308,7 @@ struct LineContainer {
         int i = 0;
         for (const Line &f : a.s) { os << (i++ ? " " : "") << (MAX ? f.m : -f.m) << ' ' << (MAX ? f.b : -f.b); }
         return os;}
-    template<class Out> friend void debugView(const LineContainer &a, Out &out) {
+    template<typename Out> friend void debugView(const LineContainer &a, Out &out) {
         vector<tuple<T, T, T>> res;
         for (const Line &f : a.s) { res.emplace_back(MAX ? f.m : -f.m, MAX ? f.b : -f.b, f.p); }
         out("lines", res);}
@@ -386,5 +386,5 @@ struct StaticSegmentCHT {
     friend ostream &operator<<(ostream &os, const StaticSegmentCHT &a) {
         for (size_t i = 0; i < a.segs.size(); ++i) { os << (i ? " " : "") << std::get<2>(a.segs[i]) << ' ' << std::get<3>(a.segs[i]); }
         return os;}
-    template<class Out> friend void debugView(const StaticSegmentCHT &a, Out &out) { out("segments", a.segs); }
+    template<typename Out> friend void debugView(const StaticSegmentCHT &a, Out &out) { out("segments", a.segs); }
 };

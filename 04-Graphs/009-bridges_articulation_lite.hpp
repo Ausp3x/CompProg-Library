@@ -30,7 +30,7 @@ struct LowlinkResultLite {
     vector<bool> is_art;
     vector<vector<int>> components, block_vertices;
 
-    template<class Out> friend void debugView(const LowlinkResultLite &r, Out &out) {
+    template<typename Out> friend void debugView(const LowlinkResultLite &r, Out &out) {
         out("tin", r.tin); out("low", r.low); out("parent_arc", r.parent_arc); out("roots", r.roots);
         out("component", r.component); out("bridges", r.bridges); out("orientation", r.orientation);
         out("is_art", r.is_art); out("components", r.components); out("block_vertices", r.block_vertices);}
@@ -84,7 +84,7 @@ struct StrongOrientationResultLite {
     // arcs[e] = {tail, head} of edge e, the edges {u, v}, u <= v, sorted
     vector<pair<int, int>> arcs;
 
-    template<class Out> friend void debugView(const StrongOrientationResultLite &r, Out &out) {
+    template<typename Out> friend void debugView(const StrongOrientationResultLite &r, Out &out) {
         out("ok", r.ok); out("bridge", r.bridge); out("disconnected", r.disconnected); out("arcs", r.arcs);}
 };
 
@@ -181,7 +181,7 @@ struct ReachabilityOrientationResultLite {
     // forced[e] = whether every orientation that serves the pairs has arcs[e]
     vector<bool> forced;
 
-    template<class Out> friend void debugView(const ReachabilityOrientationResultLite &r, Out &out) {
+    template<typename Out> friend void debugView(const ReachabilityOrientationResultLite &r, Out &out) {
         out("ok", r.ok); out("arcs", r.arcs); out("forced", r.forced);}
 };
 

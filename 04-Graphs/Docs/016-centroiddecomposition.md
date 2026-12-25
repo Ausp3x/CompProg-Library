@@ -148,6 +148,8 @@ python3 '96-Local Testing/02-integration.py' --sanitizers
 python3 '96-Local Testing/03-consistency.py'
 ```
 
+Machine code (2026-12-25, header blob `0ad49dc5f979`, base blob `c77595d695e9`): identical against ed5217f1f54a, 3 builds, 1744 functions identical, 0 printing functions differ, g++-15 15.3.0
+
 ## Benchmarks
 
 `016-centroiddecomposition_benchmark.py`, 2026-10-16: GCC 16.2.1, `-O2 -DNDEBUG`, Intel Core i9-11900H, seed 20260927, one warmup run, then medians of 5 runs; peak memory 352 MB. Every result is checked inside the run: naive squares equal `convolutionLong`, frequency totals equal `C(n, 2)`, and `ContourSum` equals `ContourFold` with the sum monoid.

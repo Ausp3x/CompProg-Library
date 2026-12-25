@@ -14,7 +14,7 @@ struct PackedSieve {
 
 using Clock = std::chrono::steady_clock;
 volatile ulng sink = 0;
-template<class S>
+template<typename S>
 void measure(const string &name, int n, const vector<int> &expected) {
     for (int rep = -1; rep < 5; ++rep) {
         auto start = Clock::now(); S sieve(n); auto end = Clock::now();

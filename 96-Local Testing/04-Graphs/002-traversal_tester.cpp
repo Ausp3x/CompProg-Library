@@ -9,12 +9,12 @@ namespace {
     void check(bool ok, const string &operation) {
         ++checks;
         if (!ok) { throw std::runtime_error(context + " operation=" + operation + " expected=true actual=false"); }}
-    template<class G>
+    template<typename G>
     string show(const G &g) {
         std::ostringstream out; out << "n=" << g.n << " directed=" << g.directed << " edges=";
         for (auto e : g.edges) { out << '(' << e.u << ',' << e.v << ',' << e.w << ')'; }
         return out.str();}
-    template<class T>
+    template<typename T>
     void same(const vector<T> &actual, const vector<T> &expected, const string &operation) {
         ++checks;
         if (actual == expected) { return; }
@@ -22,7 +22,7 @@ namespace {
         throw std::runtime_error(context + " operation=" + operation + " expected=" + text(expected) + " actual=" + text(actual));}
     struct Fifo { vector<int> order, parent, parent_arc, root; };
     // Plain FIFO queue: sources in list order, duplicates skipped, arcs in adjacency order.
-    template<class G>
+    template<typename G>
     Fifo fifo(const G &g, const vector<int> &sources) {
         Fifo f{{}, vector<int>(g.n, -1), vector<int>(g.n, -1), vector<int>(g.n, -1)};
         queue<int> q;
@@ -34,7 +34,7 @@ namespace {
                 int v = g.arcs[a].to;
                 if (f.root[v] == -1) { f.root[v] = f.root[u]; f.parent[v] = u; f.parent_arc[v] = a; q.push(v); }}}
         return f;}
-    template<class G>
+    template<typename G>
     void witness(const G &g, const CycleWitness &c, bool exists, bool odd = false) {
         check(!c.arcs.empty() == exists, "cycle existence");
         if (!exists) { check(c.vertices.empty(), "empty witness vertices"); return; }
@@ -47,7 +47,7 @@ namespace {
             check(vertices.insert(c.vertices[i]).second, "simple cycle vertices");
             check(ids.insert(g.arcs[a].id).second, "distinct logical cycle edges");}
         if (odd) { check(c.arcs.size() % 2 == 1, "odd witness length"); }}
-    template<class G>
+    template<typename G>
     void traversal(const G &g, const TraversalResult &r, const vector<int> &sources,
                    const vector<vector<int>> &distance, bool breadth) {
         vector<int> visited(g.n), source(g.n), hops(g.n, 1000000);
@@ -106,7 +106,7 @@ namespace {
               "recursive DFS discovery/finish/parent oracle");
         same(classifyArcs(g, r), kind, "classifyArcs recursive-colour-DFS oracle");}
     // Floyd radius filter of the FIFO order from center; kept edges are those with both ends inside.
-    template<class G>
+    template<typename G>
     void ego(const G &g, const vector<vector<int>> &distance) {
         for (int center = 0; center < g.n; ++center) {
             auto order = fifo(g, {center}).order;
@@ -127,14 +127,14 @@ namespace {
                     auto e = sub.graph.edges[i], s = g.edges[sub.edge[i]];
                     check(sub.vertex[e.u] == s.u && sub.vertex[e.v] == s.v && e.w == s.w,
                           "egoGraph edge endpoints/orientation/weight" + where);}}}}
-    template<class G>
+    template<typename G>
     vector<vector<int>> lists(const G &g) {
         vector<vector<int>> res(g.n);
         for (int u = 0; u < g.n; ++u) { for (int a : g[u]) { res[u].push_back(g.arcs[a].to); }}
         return res;}
     // A Lite result with the arcs its vertices stand for (the first arc into each child, the first closing arc that is no tree
     // edge), so that the checks of the full result apply; it must also equal the header's.
-    template<class G>
+    template<typename G>
     TraversalResult lifted(const G &g, const TraversalResultLite &r, const TraversalResult &full) {
         auto arc = [&](int u, int v, int id) {
             for (int a : g[u]) { if (g.arcs[a].to == v && g.arcs[a].id != id) { return a; }}
@@ -152,7 +152,7 @@ namespace {
         same(res.depth, full.depth, "Lite depth"); same(res.root, full.root, "Lite root");
         same(res.cycle.vertices, full.cycle.vertices, "Lite cycle"); same(res.cycle.arcs, full.cycle.arcs, "Lite cycle arcs");
         return res;}
-    template<class G>
+    template<typename G>
     void graphCase(const G &g, const vector<vector<int>> &distance, bool cyclic, bool bipartite) {
         vector<int> all(g.n); iota(all.begin(), all.end(), 0);
         vector<vector<int>> seeds{{}, all};
@@ -260,7 +260,7 @@ namespace {
             check(sub.graph.edges[0].u == 0 && sub.graph.edges[0].v == 1 && sub.graph.edges[1].u == 1 && sub.graph.edges[1].v == 1,
                   "d egoGraph(1, 1) relabelled edges");};
         run(twin, d); run(CsrGraph(twin), CsrGraph(d));}
-    template<class G>
+    template<typename G>
     void longGraph(const G &g) {
         vector<int> all(g.n); iota(all.begin(), all.end(), 0);
         auto b = bfs(g, {0}), d = dfsForest(g);

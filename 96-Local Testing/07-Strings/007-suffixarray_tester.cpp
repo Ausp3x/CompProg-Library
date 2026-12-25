@@ -16,28 +16,28 @@ void expectEqual(lng actual, lng expected, const string &op) {
     cerr << "FAIL seed=" << test_seed << " smallest known reproducer=" << context << " operation=" << op
          << " expected=" << expected << " actual=" << actual << '\n';
     std::exit(1);}
-template<class T> int directLcp(const vector<T> &a, int i, const vector<T> &b, int j) {
+template<typename T> int directLcp(const vector<T> &a, int i, const vector<T> &b, int j) {
     int k = 0;
     while (i + k < int(a.size()) && j + k < int(b.size()) && a[i + k] == b[j + k]) { ++k; }
     return k;}
-template<class T> bool sliceLess(const vector<T> &s, int i, int j, int n) {
+template<typename T> bool sliceLess(const vector<T> &s, int i, int j, int n) {
     return std::lexicographical_compare(s.begin() + i, s.begin() + i + n, s.begin() + j, s.begin() + j + n);}
 // Occurrence starts of every distinct substring of length len, in lexicographic order.
-template<class T> map<vector<T>, vector<int>> substrings(const vector<T> &s, int len) {
+template<typename T> map<vector<T>, vector<int>> substrings(const vector<T> &s, int len) {
     map<vector<T>, vector<int>> res;
     for (int i = 0; i + len <= int(s.size()); ++i) { res[vector<T>(s.begin() + i, s.begin() + i + len)].push_back(i); }
     return res;}
-template<class T> pair<int, int> repeatedOracle(const vector<T> &s, int k) {
+template<typename T> pair<int, int> repeatedOracle(const vector<T> &s, int k) {
     for (int len = int(s.size()); len > 0; --len) {
         for (auto &[word, starts] : substrings(s, len)) {
             if (int(starts.size()) >= k) { return {starts[0], len}; }}}
     return {0, 0};}
-template<class T> tuple<int, int, int> disjointOracle(const vector<T> &s) {
+template<typename T> tuple<int, int, int> disjointOracle(const vector<T> &s) {
     for (int len = int(s.size()); len > 0; --len) {
         for (auto &[word, starts] : substrings(s, len)) {
             if (starts.back() - starts[0] >= len) { return {starts[0], starts.back(), len}; }}}
     return {0, 0, 0};}
-template<class T> tuple<int, int, int> commonOracle(const vector<T> &a, const vector<T> &b) {
+template<typename T> tuple<int, int, int> commonOracle(const vector<T> &a, const vector<T> &b) {
     int x = 0, y = 0, best = 0;
     for (int i = 0; i < int(a.size()); ++i) {
         for (int j = 0; j < int(b.size()); ++j) {
@@ -45,16 +45,16 @@ template<class T> tuple<int, int, int> commonOracle(const vector<T> &a, const ve
             if (len > best || (len == best && sliceLess(a, i, x, len))) { best = len; x = i; y = j; }}}
     return {x, y, best};}
 // The Lite form with the interface of SuffixArray that the checks below read.
-template<class S> struct LiteIndex : SuffixArrayLite<S> {
+template<typename S> struct LiteIndex : SuffixArrayLite<S> {
     using SuffixArrayLite<S>::SuffixArrayLite;
     int size() const { return int(this->sa.size()); }
     pair<int, int> patternRange(const S &p) const { return patternRangeLite(this->text, this->sa, p); }
 };
-template<class S> tuple<int, int, int> common(const S &a, const S &b) {
+template<typename S> tuple<int, int, int> common(const S &a, const S &b) {
     auto res = longestCommonSubstring(a, b);
     check(longestCommonSubstringLite(a, b) == res, "longestCommonSubstringLite");
     return res;}
-template<class Index, class T> void patternCheck(const Index &index, const vector<T> &p) {
+template<typename Index, typename T> void patternCheck(const Index &index, const vector<T> &p) {
     int n = index.size(), m = int(p.size()), l = 0, r = 0;
     for (int pos : index.sa) {
         int k = directLcp(index.text, pos, p, 0);
@@ -64,7 +64,7 @@ template<class Index, class T> void patternCheck(const Index &index, const vecto
     auto got = index.patternRange(p);
     check(got == pair<int, int>{l, r}, "pattern range m=" + std::to_string(m) + " expected=" + std::to_string(l) + ',' + std::to_string(r)
         + " actual=" + std::to_string(got.first) + ',' + std::to_string(got.second));}
-template<class T> void verify(const vector<T> &s, bool byte_case = false) {
+template<typename T> void verify(const vector<T> &s, bool byte_case = false) {
     ++cases;
     int n = int(s.size());
     SuffixArray<T> index(s), plain(s, false);

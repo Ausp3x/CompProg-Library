@@ -109,7 +109,7 @@ namespace {
                 net.es.push_back(e);}
             if (k0 != 0 || !negativeCycle(net, vector<lll>(m))) { return net; }}}
 
-    template<class Cap, class Cost>
+    template<typename Cap, typename Cost>
     void add(MinCostFlow<Cap, Cost> &mf, const E &e, int id) {
         int got;
         if (e.convex) {
@@ -118,7 +118,7 @@ namespace {
             got = mf.addConvexEdge(e.u, e.v, p);}
         else { got = mf.addEdge(e.u, e.v, Cap(e.pieces[0].first), Cost(e.pieces[0].second)); }
         equal(id, got, "edge ids are sequential");}
-    template<class Cap, class Cost>
+    template<typename Cap, typename Cost>
     MinCostFlow<Cap, Cost> build(const Net &net) {
         MinCostFlow<Cap, Cost> mf(net.n);
         for (int i = 0; i < int(net.es.size()); ++i) { add(mf, net.es[i], i); }
@@ -189,14 +189,14 @@ namespace {
     struct Call { int s, t; lll limit, below; bool slope; };
     string show(const Call &c) {
         return " call=" + string(c.slope ? "slope(" : "flow(") + std::to_string(c.s) + "," + std::to_string(c.t) + ",limit=" + str(c.limit) + ",below=" + str(c.below) + ")";}
-    template<class Cap, class Cost>
+    template<typename Cap, typename Cost>
     Call randomCall(int n, lll lo, lll hi, lll limitHi) {
         Call c{randInt(0, n - 1), randInt(0, n - 2), lll(MinCostFlow<Cap, Cost>::MAX), lll(MinCostFlow<Cap, Cost>::INF), rng() % 2 == 0};
         c.t += c.t >= c.s;
         if (rng() % 3 == 0) { c.limit = rand(0, limitHi); }
         if (rng() % 3 == 0) { c.below = rand(lo, hi); }
         return c;}
-    template<class Cap, class Cost>
+    template<typename Cap, typename Cost>
     vector<pair<lll, lll>> run(MinCostFlow<Cap, Cost> &mf, const Call &c) {
         vector<pair<lll, lll>> res;
         if (c.slope) {
@@ -226,7 +226,7 @@ namespace {
 
     // Library state against the model: edge reads, conservation to the tracked divergence, the summed cost, and potentials
     // within [-3B, 2B] that give every residual arc a nonnegative reduced cost (min cost for the divergence).
-    template<class Cap, class Cost>
+    template<typename Cap, typename Cost>
     vector<lll> certify(MinCostFlow<Cap, Cost> &mf, const Net &net, const vector<lll> &div, lll total) {
         int m = int(net.es.size());
         vector<lll> x(m), bal(net.n);
@@ -254,7 +254,7 @@ namespace {
             if (x[i] > 0) { check(lll(p[me.v]) - p[me.u] - unitAt(me, x[i] - 1) >= 0, "backward residual reduced cost >= 0"); }}
         return x;}
     // A call that returned F stopped legitimately: limit reached, t unreachable, or p[t] - p[s] >= below bounds every residual path.
-    template<class Cap, class Cost>
+    template<typename Cap, typename Cost>
     void stopped(MinCostFlow<Cap, Cost> &mf, const Net &net, const vector<lll> &x, const Call &c, lll F) {
         if (F == c.limit) { return; }
         vector<char> seen(net.n);
@@ -268,7 +268,7 @@ namespace {
         auto p = mf.potentials();
         check(lll(p[c.t]) - p[c.s] >= c.below, "stopped below the bound: every residual s-t path costs >= below");}
     // MaxFlow::pathDecomposition on the min-cost flow's edges: its s-t paths carry the whole cost (flow cycles cost 0).
-    template<class Cap, class Cost>
+    template<typename Cap, typename Cost>
     void recipe(const MinCostFlow<Cap, Cost> &mf, const Net &net, int s, int t, lll cost) {
         MaxFlow<lll> g(net.n);
         lll sum = 0;
@@ -280,7 +280,7 @@ namespace {
         equal(cost, sum, "MaxFlow::pathDecomposition paths carry the whole min cost");}
 
     // Random call sequences (edges added between calls unless a negative residual cycle appears), each against the oracle curve.
-    template<class Cap, class Cost>
+    template<typename Cap, typename Cost>
     void scenario(Net net, int calls, bool exhaustive, lll lo, lll hi, lll capHi, lll lenHi) {
         auto mf = build<Cap, Cost>(net);
         vector<lll> div(net.n), x(net.es.size());
@@ -307,7 +307,7 @@ namespace {
             stopped(mf, net, certify(mf, net, div, total), c, F);
             if (k == 0 && linear && c.limit == lll(MinCostFlow<Cap, Cost>::MAX) && c.below == lll(MinCostFlow<Cap, Cost>::INF)) { recipe(mf, net, c.s, c.t, got.back().second); }
             ++cases;}}
-    template<class F>
+    template<typename F>
     void typed(int round, F &&f) {
         switch (round % 5) {
             case 0: f(MinCostFlow<lng, lng>()); break;
@@ -321,14 +321,14 @@ namespace {
         for (int r = 0; r < rounds; ++r) {
             Net net;
             do { net = randomNet(randInt(2, 5), randInt(0, 6), 3, -4, 6, 25, 3, 2); } while (space(net) > 4096);
-            typed(r, [&]<class Cap, class Cost>(MinCostFlow<Cap, Cost>) { scenario<Cap, Cost>(net, randInt(1, 4), true, -4, 6, 3, 2); });}
+            typed(r, [&]<typename Cap, typename Cost>(MinCostFlow<Cap, Cost>) { scenario<Cap, Cost>(net, randInt(1, 4), true, -4, 6, 3, 2); });}
         cout << "PASS small exhaustive networks rounds=" << rounds << '\n';}
     void mediumCases() {
         int rounds = mode == "quick" ? 20 : mode == "full" ? 300 : 1000;
         for (int r = 0; r < rounds; ++r) {
             int n = randInt(6, 24);
             Net net = randomNet(n, randInt(n, 4 * n), 8, -15, 30, 25, 4, 4);
-            typed(r, [&]<class Cap, class Cost>(MinCostFlow<Cap, Cost>) { scenario<Cap, Cost>(net, randInt(1, 5), false, -15, 30, 8, 4); });}
+            typed(r, [&]<typename Cap, typename Cost>(MinCostFlow<Cap, Cost>) { scenario<Cap, Cost>(net, randInt(1, 5), false, -15, 30, 8, 4); });}
         cout << "PASS medium unit-step oracle networks rounds=" << rounds << '\n';}
     // Every network on 3 vertices whose six ordered pairs each take a cap and a cost from small sets; s = 0, t = 2.
     void familyCases() {
@@ -363,7 +363,7 @@ namespace {
         cout << "PASS exhaustive three-vertex family networks=" << runs << '\n';}
 
     // Scaling caps by K and costs by L maps every breakpoint (F, C) to (K * F, K * L * C): oracle-checked networks at large magnitudes.
-    template<class Cap, class Cost>
+    template<typename Cap, typename Cost>
     void scaled(lll kHi, lll lHi) {
         Net net;
         do { net = randomNet(randInt(2, 5), randInt(1, 6), 3, -4, 6, 25, 3, 2); } while (space(net) > 4096);
@@ -391,7 +391,7 @@ namespace {
         cout << "PASS scaled networks rounds=" << rounds << " (capacities below 2^64, unit costs below 2^58)\n";}
 
     // Documented limits under UBSan: |cost| = LIM with cap MAX; chains whose |costs| sum to LIM, under alternating sinks.
-    template<class Cap, class Cost>
+    template<typename Cap, typename Cost>
     void boundCases(bool full) {
         using M = MinCostFlow<Cap, Cost>;
         lll lim = M::LIM, cmax = M::MAX;
@@ -497,7 +497,7 @@ namespace {
             cases += 2;}
         cout << "PASS assignment networks k=" << k << '\n';}
 
-    template<class Cap, class Cost>
+    template<typename Cap, typename Cost>
     vector<pair<lll, lll>> largeCall(MinCostFlow<Cap, Cost> &mf, const Net &net, vector<lll> &div, lll &total, const Call &c) {
         context = "large " + show(net) + show(c);
         auto sl = run(mf, Call{c.s, c.t, c.limit, c.below, true});

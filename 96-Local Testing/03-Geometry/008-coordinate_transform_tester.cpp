@@ -418,7 +418,7 @@ namespace test {
                     string("exact ") + PREDICATES[i % 6] + " of " + names[i / 6] + " vs Fraction expected=" + std::to_string(want));
             ++counts[want ? 5 : 6];}}
 
-    template<template<typename> class M> void exact() {
+    template<template<typename> typename M> void exact() {
         counts = {};
         const char *path = std::getenv("CP_TRANSFORM_EXACT"); require(path, "exact fixture environment");
         std::ifstream in(path); require(bool(in), "exact fixture opened");
@@ -440,7 +440,7 @@ namespace test {
     // text equals the header's under it, the nested PLite's own text being the debug format's.
     struct LiteView : ViewRecorder {
         using ViewRecorder::operator();
-        template<class T> void operator()(const char *name, const PLite<T> &p) { text << name << ": " << p.x << ' ' << p.y << '\n'; }
+        template<typename T> void operator()(const char *name, const PLite<T> &p) { text << name << ": " << p.x << ' ' << p.y << '\n'; }
     };
     // << writes the six coefficients (t as its two coordinates), the hook one line per field.
     void printing() {

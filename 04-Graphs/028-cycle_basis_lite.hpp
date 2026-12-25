@@ -53,7 +53,7 @@ struct XorWalkLite {
         for (int i = int(b.size()) - 1; i >= 0; --i, k >>= 1) { if (k & 1) { x ^= b[i]; }}
         return x;}
 
-    template<class Out> friend void debugView(const XorWalkLite &a, Out &out) {
+    template<typename Out> friend void debugView(const XorWalkLite &a, Out &out) {
         out("component", a.component); out("dist", a.dist); out("basis", a.basis);}
 
 protected:
@@ -106,5 +106,5 @@ struct CutSpaceHashLite {
             b.push_back(x);}
         return false;}
 
-    template<class Out> friend void debugView(const CutSpaceHashLite &a, Out &out) { out("label", a.label); }
+    template<typename Out> friend void debugView(const CutSpaceHashLite &a, Out &out) { out("label", a.label); }
 };

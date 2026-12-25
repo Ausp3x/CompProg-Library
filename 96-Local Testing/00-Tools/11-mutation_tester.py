@@ -345,7 +345,7 @@ if a.mode == 'full':
 sys.exit(0 if all(checks) else 'check failed')
 '''
 # toy on the shared Builder: its builds are traced, its runs go through the result cache, and each test logs what it ran
-SAME_TOY = ('#pragma once\ninline int twice(int x) { return x + x; }\ntemplate<class T> T spare(T x) {\n    return x + 1;}\n'
+SAME_TOY = ('#pragma once\ninline int twice(int x) { return x + x; }\ntemplate<typename T> T spare(T x) {\n    return x + 1;}\n'
             'inline int plus(int x) { return x + 0; }\ninline int clampHi(int x, int hi) {\n    if (x > hi) { return hi; }\n    return x;}\n'
             'inline const char *file() { return __FILE__; }\n')
 SAME_TESTER = r'''import argparse, hashlib, json, pathlib, sys, tempfile

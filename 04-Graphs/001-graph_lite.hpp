@@ -5,7 +5,7 @@
 // T: O(1); M: O(1)
 struct GraphEdgeLite {
     int u, v; lng w;
-    template<class Out> friend void debugView(const GraphEdgeLite &e, Out &out) { out("u", e.u); out("v", e.v); out("w", e.w); }
+    template<typename Out> friend void debugView(const GraphEdgeLite &e, Out &out) { out("u", e.u); out("v", e.v); out("w", e.w); }
 };
 
 // S: O(n); U: O(1) amortized; Q: O(1); M: O(n + m)
@@ -41,7 +41,7 @@ struct GraphLite {
         if (!directed) { adj[v].push_back({u, id}); }
         return id;}
 
-    template<class Out> friend void debugView(const GraphLite &g, Out &out) {
+    template<typename Out> friend void debugView(const GraphLite &g, Out &out) {
         bool unit = std::ranges::all_of(g.edges, [](const GraphEdgeLite &e) { return e.w == 1; });
         for (int u = 0; u < g.n; ++u) {
             string name = std::to_string(u);

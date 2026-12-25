@@ -59,6 +59,8 @@ MI02 `/finish` runs: Intel Core i9-11900H, Linux x86-64, GCC 16.2.1 and GCC 14.4
 | 2026-11-17 | `python3 '96-Local Testing/05-extraction.py' testers --filter 059-permutation_orders_tester` | PASS, quick run on the extracted build (5 names) |
 | 2026-11-17 | `python3 '96-Local Testing/02-integration.py' --sanitizers` | PASS, 192 standalone and aggregate headers (with the new `059-permutation_orders.hpp` and `060-permutation_problems.hpp`), scalar and available AVX2 multi-TU builds, workspace, sanitizer self-tests, rerun on the final headers; `MEMORY peak=2703MB` |
 
+Machine code (2026-12-25, header blob `158270515d1a`, base blob `b9349742beb3`): identical against ed5217f1f54a, 3 builds, 510 functions identical, 0 printing functions differ, g++-15 15.3.0
+
 ## Sources
 
 Read 2026-11-17; implemented locally, no code copied.

@@ -7,7 +7,8 @@ struct SccResultLite {
     vector<int> component;
     vector<vector<int>> groups;
 
-    template<class Out> friend void debugView(const SccResultLite &r, Out &out) { out("component", r.component); out("groups", r.groups); }
+    template<typename Out> friend void debugView(const SccResultLite &r, Out &out) {
+        out("component", r.component); out("groups", r.groups);}
 };
 
 // T: O(n + m); M: O(n)

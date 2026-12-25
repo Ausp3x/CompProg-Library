@@ -702,7 +702,7 @@ static_assert(Writable<Barycentric2> && Writable<TriangleApprox> && Writable<Tri
 // A recorder that also writes a PLite field as its two coordinates, as the header's point writes itself.
 struct LiteView : ViewRecorder {
     using ViewRecorder::operator();
-    template<class T> void operator()(const char *name, const PLite<T> &p) { text << name << ": " << p.x << ' ' << p.y << '\n'; }
+    template<typename T> void operator()(const char *name, const PLite<T> &p) { text << name << ": " << p.x << ' ' << p.y << '\n'; }
 };
 template<typename X> string liteView(const X &x) { LiteView out; debugView(x, out); return out.text.str(); }
 // The Lite point type every form of the file opens with: each member on lng, the order on both coordinates.

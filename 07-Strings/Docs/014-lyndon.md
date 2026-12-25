@@ -151,6 +151,10 @@ python3 '96-Local Testing/03-consistency.py' --braces '07-Strings/014-lyndon.hpp
 python3 '96-Local Testing/03-consistency.py'  # errors: []
 ```
 
+Machine code (2026-12-25, header blob `acd3cd1f1d38`, base blob `811dc1f4f1bf`): identical against ed5217f1f54a, 3 builds, 1359 functions identical, 0 printing functions differ, g++-15 15.3.0
+
+Machine code (2026-12-25, lite blob `cc6093fc636b`, base blob `4a4f2c57acfa`): identical against ed5217f1f54a, 3 builds, 1359 functions identical, 0 printing functions differ, g++-15 15.3.0
+
 ## Benchmarks
 
 Duval is linear and needs no benchmark. `lyndonArray` on `07`'s prefix-doubling suffix array (`doubling`) against `12` SA-IS (`sais`), identical outputs checked; ad-hoc driver under `_00_memory_cap.py` (peak 180 MB), i9-11900H, `g++` 16.2 `-std=gnu++20 -O2`, seed 1, median of 7 runs after one warm-up check run:

@@ -205,6 +205,10 @@ python3 '96-Local Testing/02-integration.py'
 python3 '96-Local Testing/03-consistency.py'
 ```
 
+Machine code (2026-12-25, header blob `f9f61bb94217`, base blob `a838ab0240a5`): identical against ed5217f1f54a, 3 builds, 1807 functions identical, 0 printing functions differ, g++-15 15.3.0
+
+Machine code (2026-12-25, lite blob `e5c221a4629c`, base blob `5a72727fe4fc`): identical against ed5217f1f54a, 3 builds, 1807 functions identical, 0 printing functions differ, g++-15 15.3.0
+
 ## Sources
 
 The implementation is independent code from the stated invariants; no source body was copied. These references were retrieved and read on 2026-09-27, including their degenerate-input conventions:

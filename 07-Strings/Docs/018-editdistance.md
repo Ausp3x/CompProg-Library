@@ -91,6 +91,8 @@ python3 '96-Local Testing/01-run.py' --mode quick --filter 07-Strings --seed 202
 python3 '96-Local Testing/03-consistency.py'  # only a pre-existing error outside this package ('Renamed/new verified suites missing from quick discovery', 19-poly_tester.py, from SUP06)
 ```
 
+Machine code (2026-12-25, header blob `f54b822f5b05`, base blob `03e564e22adb`): identical against ed5217f1f54a, 3 builds, 914 functions identical, 0 printing functions differ, g++-15 15.3.0
+
 ## Benchmarks
 
 No benchmark is required: there is no dispatch threshold and no Barrett or Montgomery arithmetic. Each function is the direct algorithm for its stated bound; choosing among `levenshtein`, `myersBitVector`, `diagonalEditDistance` and `thresholdEditDistance` is the caller's decision, guided by those bounds.

@@ -437,6 +437,8 @@ The move of 2026-12-24 (SUP51), the stage `006-sqrt_decomposition moved`; the li
 
 Machine code (2026-12-24, header blob `40e5bbdadd6a`, base blob `4ab1cee17cc9`): identical against 2b2b72bd86e9, 3 builds, 2644 functions identical, 0 printing functions differ, g++-15 15.3.0
 
+Machine code (2026-12-25, header blob `0dd9fd7c7806`, base blob `40e5bbdadd6a`): identical against ed5217f1f54a, 3 builds, 2644 functions identical, 0 printing functions differ, g++-15 15.3.0
+
 ## Sources
 
 References inspected on 2026-09-27; the DS02 rows on 2026-11-12 ([00-sources.md](00-sources.md#fetched-2026-11-12-ds02-sweep)).

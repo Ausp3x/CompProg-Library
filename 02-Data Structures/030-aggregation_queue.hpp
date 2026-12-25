@@ -41,7 +41,7 @@ struct SWAGQueue {
 
     // T: O(n); M: O(n)
     friend ostream &operator<<(ostream &os, const SWAGQueue &a) { return aggregation_queue_detail::print(os, a.elements()); }
-    template<class Out> friend void debugView(const SWAGQueue &a, Out &out) { out(a.elements()); }
+    template<typename Out> friend void debugView(const SWAGQueue &a, Out &out) { out(a.elements()); }
 
 protected:
     vector<S> elements() const {
@@ -83,7 +83,7 @@ struct SWAGDeque {
 
     // T: O(n); M: O(n)
     friend ostream &operator<<(ostream &os, const SWAGDeque &a) { return aggregation_queue_detail::print(os, a.elements()); }
-    template<class Out> friend void debugView(const SWAGDeque &a, Out &out) { out(a.elements()); }
+    template<typename Out> friend void debugView(const SWAGDeque &a, Out &out) { out(a.elements()); }
 
 protected:
     S frProd() const { return fr.empty() ? m.e() : fr.back().second; }
@@ -124,7 +124,7 @@ struct SWAGStack {
 
     // T: O(n); M: O(n)
     friend ostream &operator<<(ostream &os, const SWAGStack &a) { return aggregation_queue_detail::print(os, a.elements()); }
-    template<class Out> friend void debugView(const SWAGStack &a, Out &out) { out(a.elements()); }
+    template<typename Out> friend void debugView(const SWAGStack &a, Out &out) { out(a.elements()); }
 
 protected:
     vector<S> elements() const {

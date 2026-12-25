@@ -255,7 +255,7 @@ class Checks(unittest.TestCase):
         record = lambda b: f'Coverage run (2026-12-20, header blob `{b}`)\n'
         printing = ('#pragma once\nstruct W {\n    int a = 1;  // a comment\n    int get() const { return a; }\n'
                     '    friend std::ostream &operator<<(std::ostream &os, const W &w) { return os << w.shown(); }\n\n'
-                    'protected:\n    int shown() const { return a; }\n    template<class O>\n    friend void debugView(const W &w, O &out) { out("a", w.a); }\n};\n')
+                    'protected:\n    int shown() const { return a; }\n    template<typename O>\n    friend void debugView(const W &w, O &out) { out("a", w.a); }\n};\n')
         cases = ((old, None, 'unchanged'), (printing, base, 'printing, a helper only it calls, an access label and a comment'),
                  (printing.replace('return a; }\n    friend', 'return a + 1; }\n    friend'), None, 'another function changed'),
                  (printing.replace('w.shown()', 'w.a') + 'inline int other(W w) { return w.shown(); }\n', None, 'a helper other code calls'),
@@ -448,11 +448,11 @@ class Checks(unittest.TestCase):
         self.assertRegex(text, r'(?m)^UNEMITTED g\+\+ [\d.]+: 0 function bodies of 02-Data Structures/005-t.hpp ')
 
     def test_bodies(self):
-        src = ('template<class T> concept C = requires (T a) {\n    a + a;\n};\n'
-               'template<class T> requires requires (T a) { a * a; }\nT sq(T a) {\n    return a * a;\n}\n'
+        src = ('template<typename T> concept C = requires (T a) {\n    a + a;\n};\n'
+               'template<typename T> requires requires (T a) { a * a; }\nT sq(T a) {\n    return a * a;\n}\n'
                'struct M {\n    int v, w;\n    M(int n) : v{n}, w(n) {\n        v += 1;\n    }\n'
                '    int inv() const requires (sizeof(int) == 4) {\n        return v;\n    }\n'
-               '    template<class U> U adj(U u) const requires C<U> {\n        return u;\n    }\n'
+               '    template<typename U> U adj(U u) const requires C<U> {\n        return u;\n    }\n'
                '    auto f() -> int requires true {\n        return 1;\n    }\n'
                '    int g() { return "{"[0] + /* } */ 0; } // {\n};\n')
         self.assertEqual(CHECKS.bodies(src), [(5, 7), (10, 12), (13, 15), (16, 18), (19, 21), (22, 22)],
@@ -474,8 +474,8 @@ class Checks(unittest.TestCase):
 
     def test_coverage_unused(self):
         self.tools()
-        header = self.TOY + ('inline int g(int x) {\n    return x * 3;\n}\ntemplate<class T> T h(T a) {\n    return a * 2;\n}\n'
-                             'template<class T> struct S {\n    T v;\n    T used() const { return v; }\n    T unused() const {\n        return v + 1;\n    }\n};\n')
+        header = self.TOY + ('inline int g(int x) {\n    return x * 3;\n}\ntemplate<typename T> T h(T a) {\n    return a * 2;\n}\n'
+                             'template<typename T> struct S {\n    T v;\n    T used() const { return v; }\n    T unused() const {\n        return v + 1;\n    }\n};\n')
         lite = '#pragma once\ninline int fLite(int x) {\n    if (x > 100) return -x;\n    return x + 1;\n}\ninline int gLite(int x) {\n    return x;\n}\n'
         cases = ('#include "../../02-Data Structures/005-t.hpp"\n#include "../../02-Data Structures/005-t_lite.hpp"\n'
                  'int main() { S<int> s{1}; return f(1) + fLite(2) + s.used() == 6 ? 0 : 1; }\n')
@@ -487,7 +487,7 @@ class Checks(unittest.TestCase):
         self.assertRegex(text, r'(?m)^COVERAGE 02-Data Structures/005-t.hpp blob \w+, 02-Data Structures/005-t_lite.hpp blob \w+ ')
         self.assertRegex(text, r'(?m)^LINES .* lines of 02-Data Structures/005-t.hpp with a counter in 2 builds, 3 never executed\n  4: return -x;\n  8: inline int g\(int x\) \{\n  9: return x \* 3;$',
                          'an inline function no test calls keeps its counters')
-        self.assertRegex(text, r'(?m)^UNEMITTED .*: 2 function bodies of 02-Data Structures/005-t.hpp .*\n  11-13: template<class T> T h\(T a\) \{\n  17-19: T unused\(\) const \{$')
+        self.assertRegex(text, r'(?m)^UNEMITTED .*: 2 function bodies of 02-Data Structures/005-t.hpp .*\n  11-13: template<typename T> T h\(T a\) \{\n  17-19: T unused\(\) const \{$')
         self.assertRegex(text, r'(?m)^LINES .* lines of 02-Data Structures/005-t_lite.hpp with a counter in 2 builds, 2 never executed\n  6: inline int gLite')
         self.assertRegex(text, r'(?m)^BRANCHES clang\+\+ .* of 02-Data Structures/005-t_lite.hpp in 2 binaries, 1 with an outcome never taken$')
 

@@ -47,7 +47,7 @@ namespace {
         auto now = std::chrono::steady_clock::now();
         double s = std::chrono::duration<double>(now - std::exchange(last, now)).count();
         return " time=" + std::to_string(int(s * 100) / 100.0).substr(0, 5) + "s";}
-    template<class T>
+    template<typename T>
     string str(const T &x) {
         if constexpr (std::is_convertible_v<T, string>) { return string(x); }
         else if constexpr (std::is_integral_v<T>) { return std::to_string(x); }
@@ -65,7 +65,7 @@ namespace {
                 s += str(y) + ' ';}
             return s + "]";}}
     // First mismatch of two ranges, so long vectors stay readable.
-    template<class A, class B>
+    template<typename A, typename B>
     string diff(const A &a, const B &b) {
         if constexpr (requires { a.begin(); b.begin(); } && !std::is_convertible_v<A, string>) {
             auto i = a.begin();
@@ -74,7 +74,7 @@ namespace {
                 if (!(*i == *j)) { return " first_mismatch=" + std::to_string(k) + " expected=" + str(*j) + " actual=" + str(*i); }}
             return " size expected=" + std::to_string(std::size(b)) + " actual=" + std::to_string(std::size(a));}
         else { return ""; }}
-    template<class A, class B>
+    template<typename A, typename B>
     void same(const A &actual, const B &expected, const char *op) {
         ++checks;
         if (!(actual == expected)) { throw std::runtime_error(context + at + " operation=" + op + " expected=" + str(expected) + " actual=" + str(actual) + diff(actual, expected)); }}
@@ -144,7 +144,7 @@ namespace {
         return es;}
 
     // Index of the first element of sorted a whose key is >= x; hand-written because libstdc++ debug mode makes std::lower_bound check the whole range.
-    template<class T, class K>
+    template<typename T, typename K>
     int lowerIndex(const vector<T> &a, K x, K key(const T &)) {
         int l = 0, r = int(a.size());
         while (l < r) {
@@ -417,7 +417,7 @@ namespace {
         at = "";}
 
     // Independent witness check: closed walk on 4 distinct vertices whose arcs exist with matching endpoints.
-    template<class G>
+    template<typename G>
     void witness(const G &g, const CycleWitness &w, bool exists) {
         if (!exists) {
             same(w.vertices.size() + w.arcs.size(), size_t(0), "findC4 empty without a 4-cycle");
@@ -433,7 +433,7 @@ namespace {
             check(0 <= a && a < int(g.arcs.size()), "findC4 arc id in range");
             same(g.arcs[a].from, w.vertices[i], "findC4 arc tail"); same(g.arcs[a].to, w.vertices[i + 1], "findC4 arc head");}}
     // Every undirected operation against the expectation, plus identities between the operations.
-    template<class G>
+    template<typename G>
     void verify(const G &g, const Graph &src, const Expect &x, std::mt19937_64 &rng) {
         int n = g.n;
         ++cases;
@@ -679,7 +679,7 @@ namespace {
         else if (res == "030") { res += std::ranges::count(out, 1) == 3 ? "C" : "T"; }
         else if (res == "120") { res += out[third] == 2 ? "D" : in[third] == 2 ? "U" : "C"; }
         return res;}
-    template<class F>
+    template<typename F>
     int tricode(F arc, int a, int b, int c) { return arc(a, b) + 2 * arc(b, a) + 4 * arc(a, c) + 8 * arc(c, a) + 16 * arc(b, c) + 32 * arc(c, b); }
     // Census by classifying every vertex triple through TRICODES.
     Census censusBrute(const Graph &g) {
@@ -1170,7 +1170,7 @@ namespace {
             for (lng i = 0; i < count[b]; ++i) { g.addEdge(pairs[b][i % 2], pairs[b][1 - i % 2]); }}
         return g;}
     // Per-edge counts against per-block closed forms computed in lll: below 2^63 when exact, else countC4PerEdge modulo 2^64.
-    template<class G>
+    template<typename G>
     void blockCheck(const G &g, const vector<lng> &count, const vector<lll> &te, const vector<lll> &qe, lng t, lng c4, bool exact) {
         auto tri = countTrianglesPerEdge(g);
         auto quad = countC4PerEdge(g);
