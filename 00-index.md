@@ -1,29 +1,33 @@
-# Ultra Competitive Programming Library
+# CompProg Library
 
-Start with [CLAUDE.md](CLAUDE.md) (Claude Code) or [AGENTS.md](AGENTS.md) (other agents), then the [guideline index](00-Guidelines/00-index.md). Work is scheduled in the [session checklist](01-prompts.md), rendered from the plan manifest in `00-Guidelines/13-Plan/`. People start at [README.md](README.md) and [CONTRIBUTING.md](CONTRIBUTING.md); licensing is in [LICENSE](LICENSE) and [THIRD-PARTY.md](THIRD-PARTY.md).
+New here? [README.md](README.md) explains how to use the library, and [CONTRIBUTING.md](CONTRIBUTING.md) how to work on it. The licences are in [LICENSE](LICENSE) and [THIRD-PARTY.md](THIRD-PARTY.md).
 
-| Folder | Purpose |
+Agents start with [CLAUDE.md](CLAUDE.md) (Claude Code) or [AGENTS.md](AGENTS.md) (any other agent), then the [guideline index](00-Guidelines/00-index.md). The [session checklist](01-prompts.md) says what to work on next.
+
+## Folders
+
+| Folder | What It Holds |
 |---|---|
-| [00-Guidelines](00-Guidelines/00-index.md) | Focused standing instructions and decision history |
-| [01-Core](01-Core/00-index.md) | Foundational full and mini types; full types receive extreme optimization |
-| [02-Data Structures](<02-Data Structures/00-index.md>) | Contest data structures |
+| [00-Guidelines](00-Guidelines/00-index.md) | The rules of the project, its plan, and its decisions |
+| [01-Core](01-Core/00-index.md) | The template, debug printing, and basic types, in fast full versions and short mini versions |
+| [02-Data Structures](<02-Data Structures/00-index.md>) | Data structures |
 | [03-Geometry](03-Geometry/00-index.md) | Exact and approximate geometry |
 | [04-Graphs](04-Graphs/00-index.md) | Graph and tree algorithms |
-| [05-Mathematics](05-Mathematics/00-index.md) | Contest mathematics, including scalar FFT/NTT/FPS |
-| [06-Miscellaneous](06-Miscellaneous/00-index.md) | General contest utilities and techniques |
+| [05-Mathematics](05-Mathematics/00-index.md) | Mathematics, including FFT, NTT, and formal power series |
+| [06-Miscellaneous](06-Miscellaneous/00-index.md) | General utilities and techniques |
 | [07-Strings](07-Strings/00-index.md) | String algorithms |
-| [08-Python](08-Python/00-index.md) | Deliberate Python subset |
-| [09-Contest Testing](<09-Contest Testing/00-index.md>) | Small problem-specific batch/interactive/scored testing tools |
-| [95-Resources](95-Resources/00-index.md) | Offline books, papers, team notebooks and lecture references |
-| [96-Local Testing](<96-Local Testing/00-index.md>) | Maintained library regression suites |
-| [97-Online Testing](<97-Online Testing/00-index.md>) | Judge solutions and generated submission files |
-| [98-Team Notebook](<98-Team Notebook/00-index.md>) | Configurable canonical-source notebook and contest notes |
-| [99-Workspace](99-Workspace) | Standalone `template.cpp` and `template_lite.cpp`, and temporary contest work |
-| [OLD](OLD/00-index.md) | Preserved legacy sources/materials; not active library dependencies |
+| [08-Python](08-Python/00-index.md) | A chosen part of the library in Python |
+| [09-Contest Testing](<09-Contest Testing/00-index.md>) | Tools for a contest: `grab`, stress tests, checkers, and interactors |
+| [95-Resources](95-Resources/00-index.md) | Books, papers, team notebooks, and lecture notes to read offline |
+| [96-Local Testing](<96-Local Testing/00-index.md>) | The tests of the library |
+| [97-Online Testing](<97-Online Testing/00-index.md>) | Solutions to judge problems, and the tool that bundles them into single files |
+| [98-Team Notebook](<98-Team Notebook/00-index.md>) | The generators of the printable notebook and the website (both in progress), and contest notes |
+| [99-Workspace](99-Workspace) | `template.cpp`, `template_lite.cpp`, and your own contest files |
+| [OLD](OLD/00-index.md) | The archived originals, which the library no longer uses |
 
 ## Topics
 
-Every topic of the folder inventories with the folders holding its rows and how many, rendered by `plan.py render` (`00-Guidelines/02-structure.md`, Topics).
+Every topic, with the folders that cover it and the number of entries in each. `plan.py render` writes this table.
 
 <!-- topics:begin -->
 

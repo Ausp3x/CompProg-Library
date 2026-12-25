@@ -1,19 +1,21 @@
 # Third-Party Material
 
-[LICENSE](LICENSE) (CC0-1.0) covers the original work in this repository. It does not cover:
+The original work in this repository is in the public domain under [CC0-1.0](LICENSE). That does not cover:
 
-- `95-Resources/`: reference documents by other authors, kept for study under their own terms; no licence is granted for them.
-- `OLD/`: the archived originals, including the co-authored team notebook; no licence is granted for them.
-- The third-party-derived code below, which keeps its source's licence. Each file opens with a one-line notice pointing here.
+- **`95-Resources/`:** documents by other authors, kept for study under their own terms. This repository grants no licence for them.
+- **`OLD/`:** the archived originals, including a team notebook with several authors. This repository grants no licence for them.
+- **The files below:** they contain code or data adapted or copied from other projects, and those parts keep the licence of their source. A notice at the top of each file points here.
 
 | File | Derived part | Source | Licence |
 |---|---|---|---|
-| `98-Team Notebook/_06_markdown.py` | `MATH`, `DISPLAY` and `INFO` (adapted) | [pymdown-extensions](https://github.com/facelessuser/pymdown-extensions) `arithmatex`, `superfences` | MIT |
+| `98-Team Notebook/_06_markdown.py` | `MATH`, `DISPLAY`, and `INFO` (adapted) | [pymdown-extensions](https://github.com/facelessuser/pymdown-extensions) `arithmatex`, `superfences` | MIT |
 | `98-Team Notebook/06-site.py` | the `MATHJAX` configuration (adapted) | [Material for MkDocs](https://github.com/squidfunk/mkdocs-material) documentation, `reference/math.md` | MIT |
-| `96-Local Testing/04-Graphs/035-subgraph_enumeration_tester.cpp` | the `TRICODES` and triad-name tables (verbatim), the `cluster.py` oracles (transliterated) | [NetworkX](https://github.com/networkx/networkx) `triads.py`, `cluster.py` | BSD-3-Clause |
-| `09-Contest Testing/_11_search_t2s.tsv` | the whole file: OpenCC's Traditional-to-Simplified phrases and characters, its Taiwan and Hong Kong variant phrases, variant characters and regional phrases, and mainland word classes linked by its phrase pairs (adapted: Chinese-character entries only, first values; recipe in [00-search.md](<96-Local Testing/Docs/00-search.md>)) | [OpenCC](https://github.com/ByVoid/OpenCC) `data/dictionary` at `fae2a0a` | Apache-2.0 |
+| `96-Local Testing/04-Graphs/035-subgraph_enumeration_tester.cpp` | the `TRICODES` and triad-name tables (copied), and the test oracles from `cluster.py` (translated to C++) | [NetworkX](https://github.com/networkx/networkx) `triads.py`, `cluster.py` | BSD-3-Clause |
+| `09-Contest Testing/_11_search_t2s.tsv` | the whole file (adapted, see [OpenCC](#opencc-apache-20)) | [OpenCC](https://github.com/ByVoid/OpenCC) `data/dictionary` at `fae2a0a` | Apache-2.0 |
 
-The SplitMix64 finalizer used across headers and tests (`06-Miscellaneous/002-customhash.hpp` and others) follows [splitmix64.c](https://prng.di.unimi.it/splitmix64.c), which Sebastiano Vigna dedicated to the public domain in 2015, so it needs no exclusion. Provenance audit and method: [00-contribution.md](00-Guidelines/13-Plan/Docs/00-contribution.md).
+The SplitMix64 mixing function in `06-Miscellaneous/002-customhash.hpp` and other files follows [splitmix64.c](https://prng.di.unimi.it/splitmix64.c). Its author, Sebastiano Vigna, dedicated it to the public domain, so it needs no entry here.
+
+The licence of each source follows. [00-contribution.md](00-Guidelines/13-Plan/Docs/00-contribution.md) records how the repository was searched for third-party code.
 
 ## pymdown-extensions (MIT)
 
@@ -41,7 +43,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-The `FENCE` and `OPTION` patterns come from `superfences`, whose notice reads:
+The `FENCE` and `OPTION` patterns come from `superfences`, which carries this notice:
 
 > `superfences.py` is derived from Python Markdown's fenced_code extension.
 
@@ -120,7 +122,16 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## OpenCC (Apache-2.0)
 
-Open Chinese Convert (OpenCC) Dictionary, https://github.com/ByVoid/OpenCC, licensed under the Apache License 2.0 below. `_11_search_t2s.tsv` is a modified derivative: its first line states the source commit and the change.
+Open Chinese Convert (OpenCC) Dictionary, https://github.com/ByVoid/OpenCC, licensed under the Apache License 2.0 below.
+
+`_11_search_t2s.tsv` is a modified version of these dictionaries. It holds:
+
+- phrases and characters that convert Traditional to Simplified Chinese
+- phrases and characters written differently in Taiwan and Hong Kong
+- regional phrases, where Taiwan or Hong Kong uses another word than the mainland
+- groups of mainland words that the phrase pairs link
+
+Only entries in Chinese characters were kept. The first line of the file names the source commit and the changes. [00-search.md](<96-Local Testing/Docs/00-search.md>) has the full recipe.
 
 ```text
 Apache License
