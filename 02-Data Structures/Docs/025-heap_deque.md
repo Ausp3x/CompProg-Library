@@ -130,7 +130,7 @@ Fetched 2026-10-13 by the completeness sweep ([00-sources.md](00-sources.md#fetc
 
 ## Limits and Handoffs
 
-- Row 25 is partial: `LeftistHeap::applyAffine` and `SkewHeap::applyAffine` (returned by SUP26) and `RunningMedian` (added by SUP38) are missing. SUP38 (restructure R3, 2026-12-15) moved `DAryHeap::chmin` to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>): no contest source asks for exactly it.
+- Row 25 is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left. SUP38 (restructure R3, 2026-12-15) moved `DAryHeap::chmin` to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>): no contest source asks for exactly it.
 - Left out with reasons in [00-notes.md](00-notes.md#ds09ds10ds48-omissions): `decreaseKey` on binomial and leftist heaps, handle `erase` on the other meldable heaps, pool `clear`, sorted dumps, Brodal and soft heaps.
 - The file keeps its planned stem although the deque structures left the row; a rename is a separately scoped task (`02-structure.md`, Names).
 - Row 31 owns radix heaps, row 45 kinetic heaps, row 48 persistent leftist heaps; Graphs Dijkstra and Miscellaneous optimal merge consume these heaps.

@@ -41,7 +41,7 @@ Read 2026-11-17 and implemented locally; no code copied.
 
 ## Limits and Handoffs
 
-- The row is verified: every operation it lists has a test. SUP38 (restructure R3, 2026-12-15) moved `sortingBySignedReversals`, `sortingByReversalsApprox`, `sortingByTranspositionsApprox`, `reversalDistanceApproximation` and `signedReversalDistance` from its missing list to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>): no contest source asks for them exactly (`09-sources.md`, Scope Matching; user decision 2026-12-15).
+- The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left. SUP38 (restructure R3, 2026-12-15) moved `sortingBySignedReversals`, `sortingByReversalsApprox`, `sortingByTranspositionsApprox`, `reversalDistanceApproximation` and `signedReversalDistance` from its missing list to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>): no contest source asks for them exactly (`09-sources.md`, Scope Matching; user decision 2026-12-15).
 - Only the lexicographically largest answer is returned. The smallest is the largest answer for k' = n(n-1)/2 - k, reversed with values complemented, a one-line caller composition.
 - Counting permutations with k inversions (the Mahonian numbers, CSES 2229) is handed to MA26/MA41/MA52.
 

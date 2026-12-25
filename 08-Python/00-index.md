@@ -169,7 +169,7 @@ Scope: the subset `04-python.md` defines. No module is an automatic port of a C+
 
 | Module | Tier | Operations | Status |
 |---|---|---|---|
-| `027-randomized.py` | Advanced | randomBase; reservoirSample; randomPermutation; randomTree | planned; PYRIVAL, STDLIB, GFG, LEETCODE, TITAN |
+| `027-randomized.py` | Advanced | randomBase; reservoirSample; randomPermutation; randomTree; randomPrime | planned; PYRIVAL, STDLIB, GFG, LEETCODE, TITAN, KEMUNIKU |
 
 ## Dynamic Programming
 

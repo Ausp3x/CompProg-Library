@@ -129,7 +129,7 @@ Legacy: `OLD/Team Notebook/src/graph/old_kuhn.cpp` was inspected. It returns aft
 
 ## Limits and Handoffs
 
-- The row is `partial`: `graphPathGame`, `maximumMatchingLexicographic` and `konigVertexCoverLexicographic` are missing.
+- The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
 - Weighted assignment is row 23; general matching is rows 22 and 64; maximum antichain and DAG path and chain covers are row 31; bipartite edge colouring is row 34.
 - Rank-maximal matching and automatic bipartition stay out, with reasons in [00-notes.md](00-notes.md#gr07gr10gr11-omissions).
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.

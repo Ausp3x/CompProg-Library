@@ -93,7 +93,7 @@ Fetched 2026-10-14 by the completeness sweep ([00-sources.md](00-sources.md#fetc
 
 ## Limits and Handoffs
 
-- Row 28 is partial: `DisjointSparseTable::maxRight`, `DisjointSparseTable::minLeft` (returned by SUP26) and `staticRangeMinArpa` are missing. The xor-indexed table is planned Esoteric row 72 (`XorDisjointSparseTable`).
+- Row 28 is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left. The xor-indexed table is planned Esoteric row 72 (`XorDisjointSparseTable`).
 - Left out with reasons in [00-notes.md](00-notes.md#ds13ds29-omissions): the blocked variant with naive in-block queries, the 2D associative product on a segment tree, Alon–Schieber.
 - Row 04 owns the idempotent sparse table, row 34 the sqrt tree, row 54 linear RMQ, row 30 sliding-window aggregation.
 

@@ -34,3 +34,9 @@ Reviewed-source traps (contracts in [00-notes.md](00-notes.md)): PyRival `fst.py
 The page the SUP26 re-review read to confirm the return of `_10.rabinKarp`.
 
 - <https://cp-algorithms.com/string/rabin-karp.html>
+
+## Fetched 2026-12-25 (Omission Sweep)
+
+KEMUNIKU had `randomPrime` before its first AI sign, so it counts as the contest source that returns the operation from the backlog. Its C++ row is `05-Mathematics/007-primality_factorization.hpp`.
+
+- <https://github.com/kemuniku/cplib/blob/fc8f17f/src/cplib/utils/random_helper.nim>: a uniform prime in an inclusive integer range, by rejection sampling with a primality test. Filed in `14-Web Pages/087-library_checker_profiles-cited_files_and_statements.zip`.

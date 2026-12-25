@@ -147,7 +147,7 @@ Machine code (2026-12-25, header blob `fe7e2d430d8f`, base blob `775f5956d2b9`):
 
 ## Limits and Handoffs
 
-- Row 29 is partial: `connectedSetKnapsack` and `modularSubsetSum` (Potępa, witness) are planned and not implemented.
+- Row 29 is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
 - `smallWeightKnapsack` runs its own SMAWK; the package implementing Mathematics `53` concave max-plus convolution (MA36/MA37) switches it to that (user decision 2026-10-23, recorded in MA36/MA37's plan note).
 - Under `NDEBUG`, a violated asserted precondition may read or write out of bounds; `03-cpp.md` requires only termination without a hang or unbounded allocation (user decisions 2026-10-23 and 2026-10-24).
 - Meet in the middle and subset-sum counts by cardinality (maspypy `subset_sum_count_by_size`) belong to row `30`; Boolean bitset subset sum is row `22`.

@@ -6797,7 +6797,7 @@
       "support_targets": [],
       "focus": "Offline and randomized algorithms. No RNG type: routines take a `random.Random`.",
       "evidence": [],
-      "note": ""
+      "note": "Omission sweep 2026-12-25: implement randomPrime in `027-randomized.py`. Contract and source: `08-Python/Docs/00-sources.md`, Fetched 2026-12-25."
     },
     {
       "id": "PY22",

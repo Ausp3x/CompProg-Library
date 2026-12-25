@@ -157,3 +157,4 @@ The date of each stands in its Source Keys row. All eight had been public for mo
 
 - 2026-12-25: scan at the user's request; 23 source keys added, 338 rows left in [omissions.md](../omissions.md) for `/omission-sweep apply`.
 - 2026-12-25: applied: 200 operations in 112 inventory rows, 166 entries or leads in [backlog.md](../backlog.md), one omission in the Graphs notes. Contracts and links are in each folder's `Docs/00-sources.md`, Fetched 2026-12-25.
+- 2026-12-25: independent check of the apply: no operation lost; `ImplicitKaryTree` (Graphs row 007) rewritten to what BOJ 11812, ATCODER abc321_e and WERY ask, `randomPrime` returned to `08-Python/027-randomized.py`, and the stale `missing:` lists of header documents replaced by links to their rows.

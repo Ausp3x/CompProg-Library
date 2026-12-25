@@ -1,6 +1,6 @@
 # 006-circle.hpp — Evidence
 
-Package GE02 owns this header together with `005-closestpair.hpp`, `007-rotatingcalipers.hpp` and `008-coordinate_transform.hpp`. Every operation in the row has a test with an independent oracle.
+Package GE02 owns this header together with `005-closestpair.hpp`, `007-rotatingcalipers.hpp` and `008-coordinate_transform.hpp`. Every implemented operation in the row has a test with an independent oracle.
 
 ## Contracts
 

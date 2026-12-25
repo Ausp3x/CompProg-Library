@@ -205,7 +205,7 @@ The cluster lifting follows Berthomieu, Lecerf and Quintin, "Polynomial root fin
 
 ## Limits and Handoffs
 
-- The row is `partial`: `kthPowerResidueCount` and `kthRootModCompositeAll` are missing.
+- The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
 - `sqrtModComposite` and the k-th root functions return a deterministic root, not the least. The least square root is `sqrtModAll(a, m)[0].first`.
 - k-th roots of a unit modulo `p^e` call row 11 `kthRootModPrime`, so a large prime power `q^s || p - 1` with `q^2 | p - 1` costs `O(q^(1/2))`.
 - `rootsModP` here is a private Cantor–Zassenhaus over `F_p` for 64-bit `p`. When row 46 `rootsModPrime` (prime-field polynomial roots) is implemented, that package makes this header call it rather than keep two equivalent kernels.

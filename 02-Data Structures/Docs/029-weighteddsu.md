@@ -240,8 +240,7 @@ The tool [`grab`](<../../09-Contest Testing/10-grab.py>) prints any function or 
 Package DS25. It closes the weighted and parity part of the row 01 legacy handoff ([001-dsu.md](001-dsu.md#legacy-mapping)) and reuses row 09's undo contract ([009-rollbackdsu.md](009-rollbackdsu.md)) by inheritance; row 09 does not depend on this header. Groups are row 00 monoids with `inv` ([000-monoids.md](000-monoids.md#group-contract)). Each call asserts its preconditions once; `WeightedDSU::findSet` asserts and calls the recursive `root`, whose depth is at most `floor(log2(n)) + 1` under union by size.
 
 - Row 09 owns the generic undo substrate, row 63 drives rollback structures for offline deletion, and Graphs `026-dynamic_connectivity.hpp` owns bipartiteness under deletions. Component-wide actions with point reads are row 65 `DualDSU`.
-- The row is verified: every operation it lists has a test. SUP38 (restructure R3, 2026-12-15) moved `WeightedDSU::makeSet` from its missing list to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>): no contest source asks for them exactly (`09-sources.md`, Scope Matching; user decision 2026-12-15).
-- Left out with reasons in [00-notes.md](00-notes.md#ds25ds32ds52-omissions): a persistent weighted DSU.
+- The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left. SUP38 (restructure R3, 2026-12-15) moved `WeightedDSU::makeSet` from its missing list to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>): no contest source asks for them exactly (`09-sources.md`, Scope Matching; user decision 2026-12-15).
 
 ### Relations and Groups
 

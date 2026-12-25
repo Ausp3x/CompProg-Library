@@ -1,6 +1,6 @@
 # 009-triangle.hpp — Evidence
 
-Implementation: [009-triangle.hpp](../009-triangle.hpp), owned by package GE23 and included by both geometry aggregates. Its prerequisites C01, C05 and C06 and GE02 are verified; GE01 is in progress, and the row 01 and 02 operations this header calls are verified there. Every operation in the row has a test with an independent oracle.
+Implementation: [009-triangle.hpp](../009-triangle.hpp), owned by package GE23 and included by both geometry aggregates. Its prerequisites C01, C05 and C06 and GE02 are verified; GE01 is in progress, and the row 01 and 02 operations this header calls are verified there. Every implemented operation in the row has a test with an independent oracle.
 
 ## Contracts
 

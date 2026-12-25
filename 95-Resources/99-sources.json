@@ -36411,7 +36411,36 @@
         "04-Graphs/Docs/00-sources.md",
         "05-Mathematics/Docs/00-sources.md",
         "06-Miscellaneous/Docs/00-sources.md",
-        "07-Strings/Docs/00-sources.md"
+        "07-Strings/Docs/00-sources.md",
+        "08-Python/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/088-boj_11812-kary_tree.html",
+      "title": "Baekjoon 11812: K진 트리 (K-ary tree)",
+      "source_page": "https://www.acmicpc.net/problem/11812",
+      "downloaded": "2026-12-25",
+      "bytes": 28240,
+      "sha256": "2cf9f0173e36a5db9e703cfd0f1547292fe1ff8b606cce0a3065436dbbac2de5",
+      "cited_in": [
+        "04-Graphs/Docs/00-sources.md"
+      ],
+      "provided_by": "session",
+      "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",
+      "committed": false
+    },
+    {
+      "file": "14-Web Pages/088-atcoder_abc321_e-complete_binary_tree.html",
+      "title": "AtCoder ABC321 E: Complete Binary Tree",
+      "source_page": "https://atcoder.jp/contests/abc321/tasks/abc321_e",
+      "downloaded": "2026-12-25",
+      "bytes": 21420,
+      "sha256": "8f62f901fa339aebb631c38d5b4aecab8eeb1c3f975676706b3830191ceb21d7",
+      "cited_in": [
+        "04-Graphs/Docs/00-sources.md"
       ],
       "provided_by": "session",
       "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",

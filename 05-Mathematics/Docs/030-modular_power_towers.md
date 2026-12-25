@@ -91,7 +91,7 @@ Fetched 2026-10-19 by `@researcher` ([00-sources.md](00-sources.md), MA41 sweep)
 ## Limits and Handoffs
 
 - Multiplicative orders are row 11; reducing exponents by orders or by suisen's exact preperiods gives the same values by another route and is not a separate operation.
-- The row is `partial`: `ackermannMod` and `infiniteTetrationMod (base 2)` are missing; SUP38 (restructure R3, 2026-12-15) narrowed infinite towers to base 2, the case a contest source asks, and moved the general `infiniteTetrationMod` to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>).
+- The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left; SUP38 (restructure R3, 2026-12-15) narrowed infinite towers to base 2, the case a contest source asks, and moved the general `infiniteTetrationMod` to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>).
 - Pentation and exact comparison of two towers stay out ([00-notes.md](00-notes.md), MA41 Research Decisions).
 - No `97-Legacy` excerpt existed for this row.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.

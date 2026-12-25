@@ -170,7 +170,7 @@ Legacy: `OLD/algorithms.cpp:3823-3933` (`FastConv`); its local excerpt was remov
 
 ## Limits and Handoffs
 
-- The row is `partial`: `transformPolynomialEval` is missing.
+- The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
 - Index transforms ignore index 0. Callers needing `gcd(0, x) = x` handle 0 separately.
 - Möbius transforms and inverses need additive inverses. Max/min (semigroup) zeta is a call-site loop or a Kronecker kernel over a semiring type; see the rejected candidates in [00-notes.md](00-notes.md).
 - Set power series (exp, log, composition, power projection) are row 66. Online subset transforms were handed off there or to row 52.

@@ -1,6 +1,6 @@
 # 008-coordinate_transform.hpp — Evidence
 
-Owned by package GE02 (closest pair, circles, calipers and transforms, with `005-closestpair.hpp`, `006-circle.hpp` and `007-rotatingcalipers.hpp`). Every operation in the row has a test with an independent oracle.
+Owned by package GE02 (closest pair, circles, calipers and transforms, with `005-closestpair.hpp`, `006-circle.hpp` and `007-rotatingcalipers.hpp`). Every implemented operation in the row has a test with an independent oracle.
 
 ## Contracts
 

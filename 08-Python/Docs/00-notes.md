@@ -81,6 +81,10 @@ User decision 2026-11-22 (`/tidy`) applied `04-python.md` (Style) to every row. 
 
 SUP26 re-read every omission recorded here before 2026-11-08 and kept them all; the decision is in [omissions.md](<../../00-Guidelines/23-Sweep Ledgers/omissions.md>) and the reading in [the re-review](<../../00-Guidelines/23-Sweep Ledgers/Docs/00-duplicate-rereview.md>).
 
+## Omission Sweep 2026-12-25
+
+The scan of the libraries that Library Checker users link ([00-profile-libraries.md](<../../00-Guidelines/23-Sweep Ledgers/Docs/00-profile-libraries.md>)) covered folders 02 to 07. One of its finds also answers a backlog entry of this folder: `randomPrime` returns to row 027, since KEMUNIKU counts as its contest source ([00-sources.md](00-sources.md#fetched-2026-12-25-omission-sweep)).
+
 ## Backlog
 
 Operations that no contest catalog asks for exactly wait in the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>), section 08-Python, until a contest source asks for exactly one of them (`09-sources.md`, Scope Matching); restructure R3 (SUP38, 2026-12-15) moved 9 of this folder's planned or missing operations there ([research](<../../00-Guidelines/23-Sweep Ledgers/Docs/00-scope-research.md>)). The dated sections above record what each sweep adopted, returned or planned on its day: an operation they name that its row no longer lists is in the backlog, and the inventory row decides.

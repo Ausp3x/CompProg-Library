@@ -108,7 +108,7 @@ The bitset Hopcroft–Karp layering and the split-DAG cut argument are this pack
 ## Limits and Handoffs
 
 - The chain cover needs O(n²/w) memory (about 12.5 MB at n = 10,000). `maximumWeightedAntichain` with unit weights gives the width on larger sparse DAGs without chains.
-- The row is `partial`: `minimumChainCover` for digraphs with cycles is missing; until it lands, condense with row 08 first ([00-notes.md](00-notes.md#gr69gr12gr28-omissions)).
+- The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left; until it lands, condense with row 08 first ([00-notes.md](00-notes.md#gr69gr12gr28-omissions)).
 - Bipartite matching and flows are rows 21 and 19.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 

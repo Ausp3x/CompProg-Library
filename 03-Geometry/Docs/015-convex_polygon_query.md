@@ -1,6 +1,6 @@
 # 015-convex_polygon_query.hpp — Evidence
 
-Owned by package GE05, with [013-segment_union.md](013-segment_union.md) and [014-minimumenclosingcircle.md](014-minimumenclosingcircle.md). Every implemented operation has a test; the row is partial because `maxAreaInscribedTriangleQuadratic` (two monotone pointers per root vertex, `O(n^2)`) is not yet implemented.
+Owned by package GE05, with [013-segment_union.md](013-segment_union.md) and [014-minimumenclosingcircle.md](014-minimumenclosingcircle.md). Every implemented operation has a test; the row is partial: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
 
 ## Contracts
 
@@ -201,7 +201,7 @@ The implementation was written independently. Sources of the completeness sweep 
 
 ## Limits and Handoffs
 
-- `maxAreaInscribedTriangleQuadratic` is missing from this row; GE05 implements it.
+- `maxAreaInscribedTriangleQuadratic` (two monotone pointers per root vertex, `O(n^2)`) is planned in the row. The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left; GE05 implements them.
 - The `Smawk` k-gons reach the standard bound `O(k * n + n * log(n))`. For `k` well above `log(n)`, k-link path methods (Aggarwal–Schieber–Tokuyama, Schieber) are faster in theory and are planned as `059-kgon_klink.hpp` (GE49). `k = 3` and `k = 4` are linear.
 - An exact maximum-perimeter k-gon would compare sums of square roots, an open problem; distances and perimeters stay rounded, while their squares and doubled areas are exact.
 - Degenerate hulls with `n <= 2` are rejected; use `002-line_segment.hpp`.

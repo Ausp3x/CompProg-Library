@@ -128,7 +128,7 @@ The bottleneck-forest compression is this package's derivation from Kruskal's in
 
 ## Limits and Handoffs
 
-- The row is `partial`: `OfflineDynamicConnectivityLct` (DS 37 link-cut, deletion-time maximum spanning forest) is missing.
+- The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
 - Online fully dynamic connectivity is row 63; incremental SCC is row 70; offline dynamic MST is row 71.
 - `OfflineDynamicConnectivity` needs a commutative monoid; non-commutative or potential-valued components (XOR paths, parity with values) go through a weighted rollback DSU (Data Structures 29) in a custom `OfflineDeletion` run.
 - Grid decremental connectivity and offline 2-edge-connectivity over time stay out ([00-notes.md](00-notes.md#gr69gr12gr28-omissions)).

@@ -197,7 +197,7 @@ The binarization, the two-bank subtraction identity and the per-centroid squarin
 
 ## Limits and Handoffs
 
-- The row is `partial`: `MarkedDiameter` (`toggle`, `diameter`, the farthest marked pair) is missing.
+- The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
 - The contour structures, `treeDistanceFrequency`, `ContourFold` and `ContourApply` use edge counts. No catalog offers weighted contours or contours on edges.
 - `NearestMarked` heap memory grows with the number of effective `mark` calls.
 - Static (update-free) contour sums are `ContourSum` without updates.

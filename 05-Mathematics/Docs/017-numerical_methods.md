@@ -260,7 +260,7 @@ The sources read on 2026-11-22 are recorded in [00-sources.md](00-sources.md#fet
 
 ## Limits and Handoffs
 
-- The row is `partial`: `hornerDerivativeTable` and the `DualNumber` elementary functions `sqrt`, `exp`, `log`, `sin`, `cos` are missing. SUP38 (restructure R3, 2026-12-15) moved `falsePositionRoot` and `doubleExponentialIntegrateInfinite` to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>): no contest source asks for exactly them.
+- The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left. SUP38 (restructure R3, 2026-12-15) moved `falsePositionRoot` and `doubleExponentialIntegrateInfinite` to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>): no contest source asks for exactly them.
 - Polynomial real-root isolation and complex roots belong to row 29, contour integrals (`045-contourintegral.hpp`) to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>) (SUP38, 2026-12-15), and real searches by predicate to row 02.
 - Multidimensional integration nests `simpsonAdaptive` or `gaussLegendreIntegrate`.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.

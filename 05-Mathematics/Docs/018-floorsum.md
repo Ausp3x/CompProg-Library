@@ -158,7 +158,7 @@ Fetched 2026-10-18 by `@researcher` ([00-sources.md](00-sources.md), MA10 sweep)
 
 ## Limits and Handoffs
 
-- The row is `partial`: `forEachCeilQuotientBlock`, `enumerateQuotientsCount`, `floorSumInRange`, `minOfModOfLinearInRange`, `minOfModOfLinearSegments` and `countRepresentableSylvester` are missing.
+- The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
 - Polynomial-weighted floor sums `sum i^a floor^b` for general `a`, `b`, the universal Euclidean monoid product and convex floor sums are row 55.
 - Recursion depth is at most `log2(m) + 1` for the extrema, `2 log2(m) + 2` for the first hit and `O(log(m))` for `floorSumMoments`.
 - `OLD/5-Mathematics/14-miscellaneous.hpp` stays in `OLD`; there was no `97-Legacy` excerpt.

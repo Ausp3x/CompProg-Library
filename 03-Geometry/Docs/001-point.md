@@ -1,6 +1,6 @@
 # 001-point.hpp — Evidence
 
-Owned by package GE01 (geometry foundations, with `002-line_segment.hpp`, `003-polygon.hpp` and `004-convexhull.hpp`). Every operation in the row has a test.
+Owned by package GE01 (geometry foundations, with `002-line_segment.hpp`, `003-polygon.hpp` and `004-convexhull.hpp`). Every implemented operation in the row has a test.
 
 ## Contracts
 

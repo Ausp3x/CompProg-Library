@@ -1,6 +1,6 @@
 # 013-segment_union.hpp — Evidence
 
-Owned by package GE05, with [014-minimumenclosingcircle.md](014-minimumenclosingcircle.md) and [015-convex_polygon_query.md](015-convex_polygon_query.md). Every implemented operation in the row has a test; `IncrementalRectangleUnion` is missing (Limits and Handoffs).
+Owned by package GE05, with [014-minimumenclosingcircle.md](014-minimumenclosingcircle.md) and [015-convex_polygon_query.md](015-convex_polygon_query.md). Every implemented operation in the row has a test; the row is partial: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
 
 ## Contracts
 
@@ -217,7 +217,7 @@ The implementation was written independently. Completeness-sweep sources: [00-so
 
 ## Limits and Handoffs
 
-- `IncrementalRectangleUnion` (`add` of an anchored `[0, x] × [0, y]`, `area`; maspypy `incremental_rectangle_union`) is in the row as missing, so the row is `partial`.
+- `IncrementalRectangleUnion` (`add` of an anchored `[0, x] × [0, y]`, `area`; maspypy `incremental_rectangle_union`) is planned in the row. The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
 - `rectangleCoverageArea` answers one `k` in `O(n * k * log(n))` for `k <= 16` and `O(n * sqrt(n))` above, with `O(n)` memory. The whole depth distribution in `O(n^1.5 * log(n))` (Barbay et al.) belongs to row 58 `rectangleDepthDistribution` (GE48, planned).
 - `rectangleUnionBoundary` is `O((n + out) * log(n))`. `rectangleUnionBoundaryGuting` and `rectangleUnionContours` reach the optimal `O(n * log(n) + out)` at `O(n * log(n))` working memory. A linear-memory contour sweep (Güting's contracted segment tree) is row 58 `rectangleUnionBoundaryLinearMemory` (GE48, planned).
 - Floating coordinates are exact in structure and rounded in sums; nearly equal coordinates are never merged by a tolerance.

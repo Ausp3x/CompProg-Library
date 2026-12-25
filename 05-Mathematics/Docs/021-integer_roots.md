@@ -103,7 +103,7 @@ No timing benchmark: every operation is O(1), or bounded by a small constant tim
 
 ## Limits and Handoffs
 
-- The row is `partial`: `floorLog` and `ceilLog` are missing.
+- The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
 - The `isqrt` helpers inside `020-continued_fraction.hpp`, `034-quadratic_congruence.hpp`, Geometry `019-lattice_geometry.hpp` and `005-closestpair.hpp`, and Data Structures `014-segtreebeats.hpp`, plus the floor k-th root `primality_detail::kthRoot` in `007-primality_factorization.hpp`, are detail copies owned by their packages. Migrating them to this header is a follow-up for those packages.
 - Roots of `InfInt` values belong to Core.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.

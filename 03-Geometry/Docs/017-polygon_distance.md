@@ -1,6 +1,6 @@
 # 017-polygon_distance.hpp — Evidence
 
-Owned by package GE25; the package's other headers are listed in [010-halfplaneintersection.md](010-halfplaneintersection.md). Every implemented operation has a test; the row is partial because `penetrationDepth` (added by SUP38) is not yet implemented. SUP38 (restructure R3, 2026-12-15) moved `widestSeparatingStripApprox`, `commonTangents` and `polygonsIntersect (rings)` to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>): no contest source asks for exactly them.
+Owned by package GE25; the package's other headers are listed in [010-halfplaneintersection.md](010-halfplaneintersection.md). Every implemented operation has a test; the row is partial: its `missing:` list in [00-index.md](../00-index.md) names the operations left. SUP38 (restructure R3, 2026-12-15) moved `widestSeparatingStripApprox` and `polygonsIntersect (rings)` to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>): no contest source asks for exactly them.
 
 ## Contracts
 
@@ -98,7 +98,7 @@ Written independently. Sources of the completeness sweep are in [00-sources.md](
 
 ## Limits and Handoffs
 
-- **Missing operations.** `penetrationDepth` is planned in this row; GE25 implements it. The three operations the SUP26 re-review returned are in the backlog (SUP38).
+- **Missing operations.** The row's `missing:` list in [00-index.md](../00-index.md) names them; GE25 implements them.
 - **General functions.** `polygonsIntersect` and `polygonDistanceApprox` are `O(n * m)` decided 2026-10-10 (no recorded decider). The optimal `O((n + m) * log(n + m))` intersection test needs the Shamos–Hoey sweep of row 12 (`anyIntersection`, `polygonSimple`), and the optimal general distance a constrained Delaunay triangulation or a segment Voronoi diagram (rows 45 and 46). Rewire both functions when those rows are verified.
 - **Exact rational squared distance between convex polygons.** Not provided: comparing candidates exceeds 128 bits at `|coordinate| <= 10^9`.
 - **Convex point queries.** `O(log(n))` point distance and containment belong to row 15.

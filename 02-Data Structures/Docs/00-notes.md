@@ -295,7 +295,7 @@ Left out from the candidates of the 2026-11-28 sample of the sources the user pl
 - Randomized finger search trees (MEHTASAHNI): second implementations of `FingerSearchTree` with the same expected O(log d) bounds.
 - Topology trees (MEHTASAHNI): a second implementation of row 39 `TopTree` link, cut and path or subtree aggregates with the same O(log n) bounds.
 - Concurrent data structures (MEHTASAHNI): `01-principles.md` (Profiles) fixes single-threaded execution as the baseline, and sequentially these are second implementations of rows 25, 30, 61 and 20 with the same bounds.
-- Most-specific-range matching (MEHTASAHNI, a reference): for nonintersecting and conflict-free ranges the most specific match is the shortest containing range, an argument form of `IntervalTree::stabMax` with priority minus length, which waits in the backlog (SUP38).
+- Most-specific-range matching (MEHTASAHNI, a reference): for nonintersecting and conflict-free ranges the most specific match is the shortest containing range, an argument form of `IntervalTree::stabMax` with priority minus length, planned in its row.
 - LOUDS lowest common ancestor (NAVARRO): slower (O(depth)) than row 41 `BalancedParenthesesTree::lca` and DFUDS lca in the same domain; Priority admits no slower second form here (`01-principles.md`, Priority).
 - Secondary-memory succinct structures (NAVARRO): disk layouts of the in-memory rows 40, 60, 41, 43 and Strings 36 with the same operations and no better RAM-model bound.
 
