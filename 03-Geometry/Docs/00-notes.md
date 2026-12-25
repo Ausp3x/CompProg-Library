@@ -222,11 +222,15 @@ Four `@researcher` passes, one per GE01 row; sources are in [00-sources.md](00-s
 - **Aliases, not operations (another name or form of an operation the row has):** ECN `rotate(u)` is `cmul`, `unrotate(u)` is `cmul(conj(u), a)`, hitonanode's `inv` is `cdivApprox({1, 0}, a)`, ECN `angle_less_upto` is the half-open `(base, base + 2 pi]` form of `polarLessFrom`, BENQ 3D `op` is `sameDirection(a, -b)`; hull area and hull perimeter (UVA 11096, KATTIS robotprotection, CP4) are aggregates of `convexHull` (`09-sources.md`, Scope Matching, Instances count).
 - **Not Adopted, Dominated:** per-x interpolation without connectivity (NTNU), flood-fill and convex-only scanline fills (NTNU), Kirkpatrick–Seidel (same bound as row 41 `chanHull`), the star-shaped and monotone-polygon Graham variants (`convexHullMelkman` covers them), the incremental hull for static input (row 20 is the online form) and the cubic brute-force hull.
 - **Handed to Other Packages (follow-ups):** L1 and L-infinity point distances to row 21 (GE09, NEAL); cylindrical coordinates to row 27 (GE18, OI 坐标系); the angular range count of ATCODER ABC442 E to row 29 (GE32); `segmentInPolygon`, now asked by ITMOTB and JHUI, to row 30's backlog line (GE06); diagonal splits into region cycles to row 18 (GE26, TRUNG, TOOMER); the longest segment inside a polygon, simple polygonization of a point set, the smallest regular polygon through three points, the largest polygon from side lengths, the star polygon area and the Bentley–Faust–Preparata approximate hull to row 80 (GE71).
-- **Backlog (unconfirmed leads):** `sectionPoint` (OI Wiki vector page states a formula only), Xiaolin Wu antialiased lines (NTNU links them without code), listing every grid cell a segment crosses (no contest source found), voxel DDA traversal (NTNU ray marching, rows 26 or 28) and the relative convex hull (NTNU Geodesic heading only).
+- **Backlog (unconfirmed leads):** Xiaolin Wu antialiased lines (NTNU links them without code), listing every grid cell a segment crosses (no contest source found), voxel DDA traversal (NTNU ray marching, rows 26 or 28) and the relative convex hull (NTNU Geodesic heading only).
 
 ## Omission Sweep 2026-12-22
 
 RE05 read the full indexes of maspypy, Nyaan, ei1333, hitonanode, noshi91, suisen, tko919, OI Wiki and CSES against every inventory (`00-Guidelines/23-Sweep Ledgers/Docs/00-index-reread.md`; one verdict per entry in `00-Guidelines/23-Sweep Ledgers/index-reread.tsv`). It adopted operations into rows 041, 083, 088, each named in its owning package's plan note or follow-up.
+
+## Omission Sweep 2026-12-25
+
+The scan of the libraries that Library Checker users link ([00-profile-libraries.md](<../../00-Guidelines/23-Sweep Ledgers/Docs/00-profile-libraries.md>)) adopted operations into rows 001, 003, 008, 009, 013, 015, 017, 020, 023, 025, 026, 028, 029, 031, 033, 034, 042, 045, 065, 080, each named in its owning package's plan note or follow-up; [00-sources.md](00-sources.md#fetched-2026-12-25-omission-sweep) gives their contracts and sources. 26 candidates or leads went to the backlog.
 
 ## Backlog
 

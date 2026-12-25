@@ -36405,7 +36405,13 @@
       "bytes": 733646,
       "sha256": "cccb63998b0bd183251ba6d95b6ee333a847eb34f095c74b3bcce3ccc0af1904",
       "cited_in": [
-        "00-Guidelines/23-Sweep Ledgers/Docs/00-profile-libraries.md"
+        "00-Guidelines/23-Sweep Ledgers/Docs/00-profile-libraries.md",
+        "02-Data Structures/Docs/00-sources.md",
+        "03-Geometry/Docs/00-sources.md",
+        "04-Graphs/Docs/00-sources.md",
+        "05-Mathematics/Docs/00-sources.md",
+        "06-Miscellaneous/Docs/00-sources.md",
+        "07-Strings/Docs/00-sources.md"
       ],
       "provided_by": "session",
       "reuse_note": "Personal study copy; terms do not permit public redistribution, so the file stays local (git-ignored).",

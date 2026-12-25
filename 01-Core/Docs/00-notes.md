@@ -108,7 +108,7 @@ Folder-wide contracts, numeric policies and cross-folder ownership. Operation li
 - Bitset is the shared primitive for BitMatrix, subset DP and graph search. Its contract defines size mismatch, padding, shifts at or above the length, tail masking, proxy invalidation and mutation aliasing. It does not depend on BitMatrix (no dependency cycle).
 - Not adopted from the 2026-10-06 sweep: `join`/append (resize plus `combineRange`), `reversed`, index collection and `forEach` visitors (`findNext` loops), intersection visitors (`countAnd`/`&`), prefix parity, a checked `toUllong` (`blocks()[0]`), `isProperSubsetOf`, `lowbit` (`findFirst`), lexicographic ordering and hashing (ordering and hashing compose from the supported API).
 - Not promised, since they compose from the supported API: growable word append, formatted stream extraction, unset-bit scans and proxy compound assignment.
-- Compressed (Roaring) bitmaps and sparse set representations have no owner.
+- Compressed (Roaring) bitmaps have no owner; Data Structures `036-fastset.hpp` owns the sparse set (`SparseSet`, planned).
 - The Harley–Seal carry-save population count is not implemented (C15 measures it, its follow-up 1); AVX-512 VPOPCNTDQ lies outside the instruction set of `03-cpp.md` (Toolchain and Judges).
 
 ## Fast I/O

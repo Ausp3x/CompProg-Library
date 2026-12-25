@@ -1,6 +1,6 @@
 # Library Checker Profile Libraries 2026-12-25
 
-The user asked on 2026-12-25 for the libraries that Library Checker users link on their profiles, as further sources for operations that wait in the backlog, limited to the top submitters. This record says which profiles and libraries were read, which became sources and what they gave. The operations themselves are rows of [omissions.md](../omissions.md), and noteworthy implementations are in [00-profile-library-ideas.md](00-profile-library-ideas.md).
+The user asked on 2026-12-25 for the libraries that Library Checker users link on their profiles, as further sources for operations that wait in the backlog, limited to the top submitters. This record says which profiles and libraries were read, which became sources and what they gave. The operations were applied the same day (History), and noteworthy implementations are in [00-profile-library-ideas.md](00-profile-library-ideas.md).
 
 ## Contracts
 
@@ -24,9 +24,9 @@ The user asked on 2026-12-25 for the libraries that Library Checker users link o
 | 07-Strings | 18 | 1 | 21 |
 
 - **Adopt:** 81 rest on a library without an AI sign, 96 on a judge problem, and 11 on what an AI-assisted library held before its first sign.
-- **Ask:** 12 have a question of their own ([omissions.md](../omissions.md), Open Questions).
+- **Ask:** 12 had a question of their own; the user adopted all of them ([omissions.md](../omissions.md), Recorded Decisions, 2026-12-25).
 - **Backlog:** 119 are only in AI-assisted libraries, 5 only in a project contributor's library, 13 match an existing row or entry only in part, and 1 is another form of an operation a row has.
-- **Asked in Part:** 29 of these operations are wider than what the problem asks. The asked part is adopted, and the rest has a ledger row of its own, for the backlog. The table counts each operation once.
+- **Asked in Part:** 29 of these operations are wider than what the problem asks. The asked part is adopted, and the rest is in the backlog as an entry of its own. The table counts each operation once.
 - 22 of the operations to adopt are in the backlog today and return from it.
 
 ## Libraries
@@ -156,3 +156,4 @@ The date of each stands in its Source Keys row. All eight had been public for mo
 ## History
 
 - 2026-12-25: scan at the user's request; 23 source keys added, 338 rows left in [omissions.md](../omissions.md) for `/omission-sweep apply`.
+- 2026-12-25: applied: 200 operations in 112 inventory rows, 166 entries or leads in [backlog.md](../backlog.md), one omission in the Graphs notes. Contracts and links are in each folder's `Docs/00-sources.md`, Fetched 2026-12-25.

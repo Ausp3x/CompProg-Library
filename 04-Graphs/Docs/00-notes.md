@@ -130,7 +130,7 @@ The 2026-10-16 sweeps ([sources](00-sources.md#fetched-2026-10-16-gr06)) added `
 The 2026-10-18 sweeps ([sources](00-sources.md#fetched-2026-10-18-gr69gr12gr28)) added the all-roots `DirectedMst`, `IncrementalBridgeConnectivity: find`, `componentSizeAfterRemovingVertex`/`Edge`, `mandatoryVertexCount`, `simplePathVertexCount` and `twoEdgeConnectivityAugmentation`. The other candidates stay out:
 
 - Gabow–Galil–Spencer–Tarjan O(m + n log n): Fibonacci heaps, no catalog implementation, no contest gain over O(m log m).
-- Component counts per time and XOR-path presets of offline dynamic connectivity: `run` callbacks over `count()` or a weighted DSU (Data Structures 29).
+- Component counts per time of offline dynamic connectivity: a `run` callback over `count()`. XOR paths joined row 026 as `OfflineDynamicConnectivityPotential` (user decision 2026-12-25).
 - Offline 2-edge-connectivity over time: in no catalog.
 - OGDF `insertNode`, `repVertex` and an incremental `blockOf`: SPQR maintenance internals; incremental block ids change under merges, so `sameBlock` is the stable query.
 - Vertex-biconnectivity augmentation: joined row 45 as `vertexConnectivityAugmentation` (any k) once SCHRIJVER named it (omission sweep 2026-11-28); set-of-terminals block queries (SDOI2018) are a row 14 virtual tree over `BlockCutTree::tree`.
@@ -317,6 +317,14 @@ NetworkX candidates the 2026-11-10 re-review had found but not recorded ([00-dup
 
 - `isAperiodic` (NX): `digraphPeriod(...) == 1` on a strongly connected graph, a form of the same operation.
 - `transitiveClosureDag` (NX): row 040 `transitiveClosure` gives the same closure, for any digraph.
+
+## Omission Sweep 2026-12-25
+
+The scan of the libraries that Library Checker users link ([00-profile-libraries.md](<../../00-Guidelines/23-Sweep Ledgers/Docs/00-profile-libraries.md>)) adopted operations into rows 005, 007, 008, 012, 013, 014, 015, 016, 017, 026, 031, 042, 043, 048, 052, 053, 055, 062, 069, 071, 073, 084, 086, 095, 096, each named in its owning package's plan note or follow-up; [00-sources.md](00-sources.md#fetched-2026-12-25-omission-sweep) gives their contracts and sources. 25 candidates or leads went to the backlog.
+
+Left out:
+
+- `addConvexEdge` with a callable marginal cost (DROGSKOL): pieces of one unit passed to row 020 `addConvexEdge` give the same edge, another form of the same operation (`03-cpp.md`, One API per Operation).
 
 ## Backlog
 

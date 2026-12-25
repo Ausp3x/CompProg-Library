@@ -329,7 +329,11 @@ Left out:
 
 - `UpperTriangular3d` (HIT): a narrowing of the monoid `MatrixProduct` in Data Structures `000-monoids.hpp` with the same results (`03-cpp.md`, One API per Operation).
 - Jordan normal form (OI): the page states definitions and theorems, no algorithm; `diagonalizeTriangular` covers the computed case a library has.
-- No contest source found (an independent check of about 30 contest libraries, 2026-12-22), so Core alone has them: Kronecker product, `conj`, `ldl`, loop hafnian, Hankel solve, block Wiedemann, BiCGSTAB, GMRES, preconditioners, `subresultants` and general Hermite interpolation.
+- No contest source found (an independent check of about 30 contest libraries, 2026-12-22), so Core alone has them: `conj`, `ldl` (a lead since 2026-12-25, in the backlog), loop hafnian, Hankel solve, block Wiedemann, BiCGSTAB, GMRES, preconditioners, `subresultants` and general Hermite interpolation.
+
+## Omission Sweep 2026-12-25
+
+The scan of the libraries that Library Checker users link ([00-profile-libraries.md](<../../00-Guidelines/23-Sweep Ledgers/Docs/00-profile-libraries.md>)) adopted operations into rows 002, 003, 007, 012, 014, 016, 017, 018, 022, 025, 026, 028, 040, 049, 053, 064, 067, 077, each named in its owning package's plan note or follow-up; [00-sources.md](00-sources.md#fetched-2026-12-25-omission-sweep) gives their contracts and sources. 38 candidates or leads went to the backlog.
 
 ## Backlog
 

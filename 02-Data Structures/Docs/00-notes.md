@@ -183,7 +183,6 @@ Candidates from the 2026-10-17 sweep ([00-sources.md](00-sources.md#fetched-2026
 
 Candidates from the 2026-10-23 sweep ([00-sources.md](00-sources.md#fetched-2026-10-23-ds25ds32ds52-sweep)) left out of rows 29, 36 and 65:
 
-- Persistent weighted DSU: no catalog has one.
 - Monoid-only component actions such as chmax: `DualDSU` cancels the absorbing root's tag with `inv`, which a monoid lacks.
 - FastSet `clear`/`reset` (maspypy, hitonanode): constructing a new set does the same. `fillOne`: `build` with a true predicate. `toString`: debug output. Counting and k-th: Fenwick `lowerBound` (row 02).
 
@@ -309,6 +308,10 @@ Left out:
 - `Fenwick::maxRight` with the end index in the predicate (MAS `max_right_with_index`): `maxRight` over a (sum, count) value type passes the same length to the predicate (`03-cpp.md`, One API per Operation).
 
 Adopted without a contest source (user decision 2026-12-22; `00-Guidelines/23-Sweep Ledgers/omissions.md`): `ImplicitRedBlackTree::maxRight` (row 020; maspypy has the search only on its weight-balanced tree) and `PiecewiseConstantSlide::min`, `max` over a range (row 071; MAS `piecewise_constant_acted_RMQ` stores the aggregate but has no query that returns it).
+
+## Omission Sweep 2026-12-25
+
+The scan of the libraries that Library Checker users link ([00-profile-libraries.md](<../../00-Guidelines/23-Sweep Ledgers/Docs/00-profile-libraries.md>)) adopted operations into rows 004, 005, 006, 007, 008, 017, 019, 024, 026, 028, 029, 030, 031, 032, 033, 036, 046, 047, 065, 068, 070, 071, 077, each named in its owning package's plan note or follow-up; [00-sources.md](00-sources.md#fetched-2026-12-25-omission-sweep) gives their contracts and sources. 21 candidates or leads went to the backlog.
 
 ## Backlog
 

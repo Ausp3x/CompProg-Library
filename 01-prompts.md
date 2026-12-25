@@ -23,16 +23,16 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 
 ### Contest
 
-33 of 425 verified, 422 with work left; the first 8 in order (`plan.py status contest` lists all):
+33 of 425 verified, 424 with work left; the first 8 in order (`plan.py status contest` lists all):
 
-- [!] **DS01** (opus, M): 02-Data Structures — dsu, fenwick, segmenttree, sparsetable; 1 follow-up(s).
-- [!] **DS02** (opus, M): 02-Data Structures — prefix sum, sqrt decomposition, ordered set, monotone stack; 1 follow-up(s).
-- [!] **GE01** (opus, L): 03-Geometry — point, line segment, polygon, convexhull; 2 follow-up(s).
+- [!] **DS01** (opus, M): 02-Data Structures — dsu, fenwick, segmenttree, sparsetable; 2 follow-up(s).
+- [!] **DS02** (opus, M): 02-Data Structures — prefix sum, sqrt decomposition, ordered set, monotone stack; 2 follow-up(s).
+- [!] **GE01** (opus, L): 03-Geometry — point, line segment, polygon, convexhull; 3 follow-up(s).
 - [!] **GR01** (opus, M): 04-Graphs — graph, traversal, toposort, dsu; 1 follow-up(s); waits for DS49.
-- [!] **GR03** (opus, L): 04-Graphs — lca, scc, bridges articulation, euleriantrail; 1 follow-up(s).
+- [!] **GR02** (opus, L): 04-Graphs — shortest path, mst; 1 follow-up(s).
+- [!] **GR03** (opus, L): 04-Graphs — lca, scc, bridges articulation, euleriantrail; 2 follow-up(s).
 - [!] **GR26** (opus, M): 04-Graphs — functionalgraph; 3 follow-up(s).
-- [!] **MA01** (opus, M): 05-Mathematics — mod arithmetic, search algorithms, equation solvers; 3 follow-up(s).
-- [!] **MA02** (opus, M): 05-Mathematics — sieve algorithms, combinatorics, segmentedsieve; 4 follow-up(s).
+- [!] **MA01** (opus, M): 05-Mathematics — mod arithmetic, search algorithms, equation solvers; 4 follow-up(s).
 
 ### Support
 
