@@ -76,8 +76,8 @@ On 2026-12-26, with CPython 3.14.10:
 
 | Run | Result |
 |---|---|
-| `20-consistency_tester.py`, quick mode | 47 tests passed, 11 of them in `Documents` |
-| `20-consistency_tester.py`, full mode | 47 tests passed, 11 of them in `Documents` |
+| `20-consistency_tester.py`, quick mode | 48 tests passed, 12 of them in `Documents` |
+| `20-consistency_tester.py`, full mode | 48 tests passed, 12 of them in `Documents` |
 | `03-consistency.py` | no errors |
 
 ```bash
