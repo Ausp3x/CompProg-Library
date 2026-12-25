@@ -1610,6 +1610,14 @@ class Facts(Base):
                        '### Sweep (2026-12-03)\n\n**Left Out:**\n\n- **g:** DS23 has it.\n- **h:** DS24 has it.\n\n## Backlog\n\nDS23: `i` was filed.\n')
         self.assertEqual(GAPS.omissions(doc, self.tmp, ours), ['Docs/00-notes.md:5: - **A:** DS23 defers it.', 'Docs/00-notes.md:19: - **c:** slower.',
                                                                'Docs/00-notes.md:39: - **g:** DS23 has it.', 'Docs/00-notes.md:44: DS23: `i` was filed.'])
+        shape = '# N\n\n## Left Out\n\n### Omission Sweep (2026-12-01)\n\n%s\n\n**Left Out:**%s\n\n- **f:** slower.\n  - %s\n'
+        found = lambda *parts: [l.split(': ', 1)[1] for l in GAPS.omissions(doc, self.tmp, ours)] if doc.write_text(shape % parts) else None
+        self.assertEqual(found('Rows 012 and 013 (DS23).', '', 'a part'), ['- **f:** slower.'])  # the package in the first line alone
+        self.assertEqual(found('Rows 012 and 013 (DS23).', ' (from ACL)', 'a part'), ['- **f:** slower.'])
+        self.assertEqual(found('Rows 012 and 013 (DS23).', ' (user decision 2026-12-01)', 'a part'), [])
+        self.assertEqual(found('Rows of DS24.', '', 'DS23 lacks it'), ['- DS23 lacks it'])  # in a sub-item alone
+        self.assertEqual(found('Rows of DS24. All is a user decision of 2026-12-01.', '', 'DS23 lacks it'), [])
+        self.assertEqual(found('DS23: `g` is left out and deferred.', '', 'a part'), ['DS23: `g` is left out and deferred.', '- **f:** slower.'])
         self.assertEqual(GAPS.omissions(self.tmp / 'none.md', self.tmp, ours), [])
 
     def emit(self, sections, skill=None, key='K', root=None):

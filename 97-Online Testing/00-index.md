@@ -30,7 +30,7 @@ Run these commands in the main folder of the library.
 
 ## Bundling a Solution
 
-1. Put your solution into a folder under `src`. It can include the library's headers directly.
+1. Put your solution into the folder of its judge and topic under `src`, such as `src/01-Yosupo/02-Big Integers`. Each word of a folder name starts with a capital letter. It can include the library's headers directly.
 2. Run the first command of the table.
 3. Submit the file from `expanded`. The solution `src/a/b.cpp` becomes `expanded/a/b.expanded.cpp`.
 

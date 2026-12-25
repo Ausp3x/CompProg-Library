@@ -249,25 +249,30 @@ def grep(path, pattern, root, keep=lambda line: True):
 
 def omissions(path, root, keep):
     """What a folder's notes leave out for the package without a user decision. Under `## Left Out` (02-structure.md, Other Documents) these are
-    the items below `**Left Out:**` when the item or the `###` heading above names the package, unless the item or the text between that
-    heading and its first list names the decision. Elsewhere, and in notes not yet in that shape, they are the lines DEFERRAL matches."""
+    the items below `**Left Out:**` when the item, the `###` heading above or the text between that heading and its first list names the
+    package, and the sub-items that name it alone, unless the item or that text, which holds for every item, names the decision. Outside
+    those lists, and in notes not yet in that shape, they are the lines DEFERRAL matches."""
     if not path.is_file():
         return []
-    out, inside, named, decided, items, listed = [], False, False, False, False, False
+    out, inside, named, decided, items, listed, whole, item = [], False, False, False, False, False, False, False
     for i, line in enumerate(path.read_text(errors='replace').splitlines(), 1):
         if re.match(r'##? ', line):
             inside = line.strip() == '## Left Out'
             named = decided = items = listed = False
         elif inside and line.startswith('### '):
             named, decided, items, listed = keep(line), False, False, False
-        elif inside and (m := re.fullmatch(r'\*\*(Added|Left Out|Kept):\*\*\s*', line)):
-            items, listed = m[1] == 'Left Out', True
+        elif inside and (m := re.match(r'\*\*(Added|Left Out|Kept):\*\*', line)):
+            items, listed, whole = m[1] == 'Left Out', True, bool(DECIDED.search(line))
         elif inside and not listed:
-            decided = decided or bool(DECIDED.search(line))
-        if not inside:
-            hit = DEFERRAL.search(line) and keep(line)
+            named, decided = named or keep(line), decided or bool(DECIDED.search(line))
+        if inside and listed and (m := re.match(r'(\s*)[-*] ', line)):
+            if m[1]:
+                hit = items and not (decided or whole or item) and keep(line)  # item: the one above is reported or decided
+            else:
+                hit = items and not (decided or whole) and (named or keep(line))
+                item = hit or bool(DECIDED.search(line))
         else:
-            hit = items and re.match(r'[-*] ', line) and (named or keep(line)) and not decided
+            hit = DEFERRAL.search(line) and keep(line) and not (inside and line.startswith('#'))
         if hit and not DECIDED.search(line):
             out.append(f'{path.relative_to(root)}:{i}: {line.strip()[:160]}')
     return out

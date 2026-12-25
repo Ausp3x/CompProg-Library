@@ -1,6 +1,6 @@
 # Resources
 
-This folder holds books and notes about algorithms that you can read offline. Open only the one you need. The code printed in them has not been tested here. The folder is also where the maintainer keeps the papers and web pages that the library's documents cite. The rules for writing library code are in the [guidelines](../00-Guidelines/00-index.md).
+This folder holds books and notes about algorithms that you can read offline. Open only the book, chapter, or page you need. The code printed in them has not been tested here. The folder is also where the maintainer keeps the papers and web pages that the library's documents cite. The rules for writing library code are in the [guidelines](../00-Guidelines/00-index.md).
 
 ## What Is Here
 
@@ -69,10 +69,10 @@ In these patterns, `NN` is a number with two digits, and `NNN` one with three. N
 
 - **`13-Papers`:** `NNN-short_title-author_year`, with the surname of the first author.
 - **`14-Web Pages`:** `NNN-website_page-short_title`, where `page` is the website's own number or name for the page. For example, `007-codeforces_blog_83467-queue_like_undoing.pdf` is blog 83467 of Codeforces.
-- **Books `01` to `10` and the notes in `12`:** `NN-short_title-author_year`. The files that were here from the start (2026-09-27) have no year, and most of them have no author.
+- **Books `01` to `10` and the notes in `12`:** `NN-short_title-author_year`. The files that were here from the start have no year, and most of them have no author.
 - **Notes in `11`:** `NN`, then the original title as it was.
 
-In `13-Papers` and `14-Web Pages`, the number tells the order in which files were asked for, starting on 2026-11-22. Web pages that were asked for together share a number.
+In `13-Papers` and `14-Web Pages`, the number tells the order in which files were asked for. Web pages that were asked for together share a number.
 
 ## What May Be Public
 
@@ -107,6 +107,7 @@ These are the rules of [`00-sources.py`](00-sources.py), and of the sessions of 
 
 ### Filing
 
+- **Start of the Numbers:** the files that were here from the start date from 2026-09-27. The numbers in `13-Papers` and `14-Web Pages` start on 2026-11-22.
 - **When:** every source file the work reads is filed when it is first cited, whether the user placed it or the session downloaded it. That holds in any checkout, with or without a skill (user decision 2026-11-27).
 - **What `file` Does:** it moves the file into `13-Papers` or `14-Web Pages`, adds its entry, and deletes its request line. For the maintainer it also commits the file to the private repository at once.
 - **Statements Not Filed:** the exception for a research pass over many statements (restructure R3) is a user decision of 2026-12-12. The cache of the statements it does not file stays git-ignored on the maintainer's machine.

@@ -134,7 +134,7 @@ This document covers the runner [`01-stress.py`](../01-stress.py), its short for
 
 ## Feature-to-Test Map
 
-The tester is [`01-contest_tester.py`](<../../96-Local Testing/00-Tools/01-contest_tester.py>). Quick runs 8 smoke and regression tests, and full 30 deterministic ones. Stress runs these 30, 12 seeded cases of exact and token comparison, and 6 seeded shrinking histories with 12 proposals each, whose result is computed independently. All tests run from an unrelated directory whose path has spaces. Names below leave out the prefix `test_`.
+The tester is [`01-contest_tester.py`](<../../96-Local Testing/00-Tools/01-contest_tester.py>). Quick runs 8 smoke and regression tests, and full 30 deterministic ones. Stress runs these 30, 12 seeded cases of exact and token comparison, and 6 seeded shrinking histories with 12 proposals each, whose result is computed independently. All tests run from an unrelated directory whose path has spaces. Names below leave out the prefix `test_`. The rules for testers stand in [05-testing.md](../../00-Guidelines/05-testing.md).
 
 | Feature | Test |
 |---|---|

@@ -40,7 +40,7 @@ The maintainer has not run the Windows and macOS setups, so please open a GitHub
 
 3. Run the install commands it prints, then open a new login shell so that the new tools are found.
 4. Repeat until the last line says `PASS`.
-5. Download the papers and web pages that anyone may download:
+5. Download the few papers and web pages that anyone may download:
 
    ```bash
    python3 '95-Resources/00-sources.py' fetch

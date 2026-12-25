@@ -104,7 +104,7 @@ The sections run in this order, each in one shape. Their tables stay plain Markd
 
 ## Other Documents
 
-Every document that a person may read and that is no header's document opens with a few plain sentences and continues in the one shape of its kind (user decision 2026-12-26). The kinds are pages, tool and sweep documents, folder notes, lists, records, and guides. The root pages `README.md`, `CONTRIBUTING.md`, `THIRD-PARTY.md`, and `00-index.md` are pages too. `CLAUDE.md`, `AGENTS.md`, the skills, and the agent files are none of them. `python3 '96-Local Testing/_00_documents.py' <doc>` checks a document, `--kinds` lists every document with its kind, and the validator checks all of them but those still listed in `DOCUMENTS_PENDING`. Below, *(judged)* marks what a person or `@reviewer` decides.
+Every document that a person may read and that is no header's document opens with a few plain sentences and continues in the one shape of its kind (user decision 2026-12-26). The kinds are pages, tool and sweep documents, folder notes, lists, records, and guides. The root pages `README.md`, `CONTRIBUTING.md`, `THIRD-PARTY.md`, and `00-index.md` are pages too. `CLAUDE.md`, `AGENTS.md`, the skills, the agent files, and the site's articles are none of them. `python3 '96-Local Testing/_00_documents.py' <doc>` checks a document, `--kinds` lists every document with its kind, and the validator checks all of them but those still listed in `DOCUMENTS_PENDING`. Below, *(judged)* marks what a person or `@reviewer` decides.
 
 ### Opening
 

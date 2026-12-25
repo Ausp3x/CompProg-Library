@@ -34,11 +34,11 @@ This document covers [_00_documents.py](../_00_documents.py) and its use in [03-
 
 ### Checks
 
-- **Opening:** its place, at most 150 words, at most three sentences in a guide, and no date, package id, or decision outside code spans and link targets.
-- **Strict Text:** no sentence over 25 words, an average of at most 15, and no semicolon outside code spans. A page is strict from top to bottom, except in Details, Decisions, tables, code, and generated blocks.
+- **Opening:** its place, at most 150 words, at most three sentences in a guide, and no date, package id, or decision outside code spans and link targets. A name that looks like a package id, such as that of the language `C17`, therefore stands in a code span.
+- **Strict Text:** no sentence over 25 words, an average of at most 15, and no semicolon outside code spans. A page is strict from top to bottom, except in Details, Decisions, tables, code, and generated blocks, and there it names no date, package id, or decision either.
 - **Sections:** their names and their order, and for the kinds that need them the sections that are always there.
-- **Tables:** the columns that Other Documents names, in their order. A missing column passes, because a column that no row fills is left out.
-- **Labels:** each outer list item in the sections that hold rules starts with `**Label:**`. A list whose sentence above ends in a colon completes that sentence and needs none.
+- **Tables:** the columns that Other Documents names, in their order. A missing column passes, because a column that no row fills is left out. A table of a page that starts with `Command` has exactly the columns `Command` and `What It Does`.
+- **Labels:** each outer list item in the sections that hold rules starts with `**Label:**`. A list whose sentence directly above ends in a colon completes that sentence and needs none. A heading, a table, or a code block between them ends that.
 - **Length:** at most 100 words in a paragraph or an item. Table cells and History are not counted.
 - **Judged Rules:** what the guide marks as judged is not checked. A pass says nothing about whether a text is clear or true.
 
@@ -67,6 +67,7 @@ This document covers [_00_documents.py](../_00_documents.py) and its use in [03-
 | Source lists | `test_sources` |
 | Inventories, legacy indexes, and the other lists | `test_lists` |
 | `--lost` | `test_lost` |
+| The command line and its exit status | `test_cli` |
 | The pending list and the real documents | `test_real` |
 
 ## Commands and Results

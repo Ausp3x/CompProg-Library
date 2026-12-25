@@ -145,5 +145,5 @@ These are made only when a problem needs them:
 
 - **Generators:** for graphs and trees, strings, and sequences of operations. Others would write difficult values, such as the largest integers or points on one line. For a field, these are its extreme elements, such as 0 and `p - 1` modulo a prime `p`. Every generator would mix all tiny cases, special shapes, and random ones. It keeps to the allowed inputs, and `--input-validator` checks that separately.
 - **Checkers:** for paths, cuts, matchings, decompositions, and other answers that are not unique. Checkers for real numbers would state the error they allow, as an absolute, a relative, or another bound. Whole numbers are still compared exactly.
-- **Interactors and scorers:** for other kinds of problems than the two examples.
+- **Interactors and scorers:** for other kinds of problems than the two examples, which show the usual course of an interactive problem.
 - **Smaller inputs:** programs for `08-shrink.py` that keep a graph a graph and a tree a tree, or a sequence of operations allowed. Today, smaller always means fewer bytes. Interactive problems and problems with a score have no such tool yet.

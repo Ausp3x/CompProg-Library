@@ -851,7 +851,12 @@ class Documents(unittest.TestCase):
 
     def test_page(self):
         self.one(P, 'Run the tool.', ' '.join(['word'] * 26) + '.', 'Tasks: a sentence has 26 words')
-        self.one(P, 'It prints a list.', 'It prints a list (user decision 2026-12-01).', 'the table of `## Decisions`')
+        for added in ('(user decision 2026-12-01)', 'as decided on 2026-12-01', 'for SUP53', 'by a contributor decision'):
+            self.one(P, 'It prints a list.', f'It prints a list {added}.', 'Tasks names no date, package or decision')
+        table = 'It prints a list.\n\n| Command | What It Does |\n|---|---|\n| `a.py` | Lists the files. |'
+        self.assertEqual(DOCS.violations(P, PAGE.replace('It prints a list.', table)), [])
+        self.one(P, 'It prints a list.', table.replace('What It Does', 'Effect'), 'a table of commands has the columns')
+        self.assertEqual(DOCS.violations(P, PAGE.replace('It prints a list.', 'It prints an R&amp;D list.\n\n~~~\na; b (user decision 2026-12-01)\n~~~')), [])
         self.one(P, '- **Exact Rule:** it reads', '- it reads', 'starts with a label')
         self.one(P, '| Rule | Date |', '| Date | Rule |', 'has the columns Rule, Date')
         planned = '## Planned\n\n- a list that needs no label\n\n'
@@ -864,6 +869,9 @@ class Documents(unittest.TestCase):
         self.one(N, '**Empty Ranges:**', '**Empty Ranges**:', 'starts with a label')
         self.one(N, 'returns the identity.', 'word ' * 100, 'more than 100')
         self.one(G, '**Case:** names', 'names', 'starts with a label')
+        for between in ('### Other', '```bash\nls\n```', '| a |\n|---|\n| b |'):  # each ends the reach of the sentence before the list
+            self.one(G, '- one\n- two\n', f'- one\n- two\n\n{between}\n\n- an unlabelled rule stands here\n', 'starts with a label')
+        self.one(G, '- **Order:** the parts run so:\n', '- **Order:** the parts run.\n\n  They are:\n- an unlabelled rule stands here\n', 'starts with a label')
         self.assertEqual(DOCS.violations(N, NOTES.replace('**Empty Ranges:**', '**`kth` Without a Rank:**').replace('Without a', 'without a')), [])
 
     def test_tool(self):
@@ -876,6 +884,9 @@ class Documents(unittest.TestCase):
         self.one(T, '| Feature | Test | Oracle |', '| Test | Feature | Oracle |', 'has the columns Feature')
         self.one(T, 'None.', 'Nothing is open.', 'or the word `None.`')
         self.one(T, '- 2026-12-02: second', '- Second', 'starts with its date')
+        self.assertIn('History has no entry', DOCS.violations(T, TOOL[:TOOL.index('## History')] + '## History\n')[0])
+        benchmarks = TOOL[TOOL.index('## Benchmarks'):TOOL.index('## Limits and Handoffs')]
+        self.one(T, benchmarks, '## Benchmarks\n\nIt takes 5 s.\n\n', 'one `###` for each question')
         self.one(T, '- 2026-12-02: second', '- 2026-11-02: second', 'from the oldest date')
         self.assertEqual(DOCS.violations(T, TOOL.replace('| Test | Oracle |\n|---|---|---|', '| Test |\n|---|---|').replace(' | a second list |', ' |')), [])
 
@@ -918,6 +929,26 @@ class Documents(unittest.TestCase):
         self.assertFalse([f for f in kinds if f.startswith('.') or '/97-Legacy/' in f and not f.endswith('00-index.md')])
         for f in kinds.keys() - set(pending):
             self.assertEqual(DOCS.violations(f, (DOCS.ROOT / f).read_text()), [], f)
+        self.assertIn('errors.extend(documents.violations(target, ', VALIDATOR.read_text())
+        self.assertIn("f'DOCUMENTS_PENDING lists {target}, which is no document", VALIDATOR.read_text())
+
+    def test_cli(self):
+        """The command line on real files: the figures of --strict, --kinds, --lost against a commit, and the exit statuses."""
+        def run(*args):
+            r = subprocess.run([sys.executable, str(DOCS.ROOT / '96-Local Testing/_00_documents.py'), *args], capture_output=True, text=True, cwd=DOCS.ROOT)
+            return r.returncode, r.stdout
+        code, out = run('--strict', P)
+        self.assertEqual(code, 0, out)
+        self.assertRegex(out, rf'^{P}: \d+ strict sentences, [\d.]+ words on average, at most \d+\nno violations of Other Documents\n$')
+        self.assertEqual(run('CLAUDE.md'), (1, 'Document: CLAUDE.md: Other Documents does not hold for it\n'))
+        code, out = run('--kinds')
+        self.assertEqual(code, 0)
+        self.assertIn(f'page\t{P}\n', out)
+        self.assertNotIn('CLAUDE.md', out)
+        self.assertEqual(run('--lost', 'HEAD', 'LICENSE'), (0, 'nothing lost\n'))
+        code, out = run('--lost', 'HEAD', 'LICENSE', '00-Guidelines/01-principles.md')
+        self.assertEqual(code, 0)
+        self.assertRegex(out, r'(?m)^date \d{4}-\d\d-\d\d: [1-9]\d* -> 0$')
 
 
 class Run(unittest.TestCase):

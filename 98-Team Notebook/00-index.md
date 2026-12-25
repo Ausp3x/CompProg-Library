@@ -35,7 +35,7 @@ Everything also works without a browser. Run these commands in this folder:
 | `python3 01-notebook.py generate` | Writes the LaTeX file. |
 | `python3 01-notebook.py build` | Writes the PDF and tells you how many pages it has, and how many of them are too many. |
 
-- **What to print:** the library is much too large to print. Choose what fits the rules of your contest and your number of pages. The lists of the folders mark each file as Basic, Advanced, or Esoteric. Choose from the first two. A rare algorithm is worth its lines only if it really helps you.
+- **What to print:** the library is much too large to print. Choose what fits the rules of your contest and your number of pages. The lists of `02` to `07` mark each file as Basic, Advanced, or Esoteric. Choose from the first two. The list of `01-Core` marks only which files are basic. A rare algorithm is worth its lines only if it really helps you.
 - **Order:** files are printed in the order that you choose. Files that the tool adds stand before the file that needs them. Files that you chose yourself are never moved.
 - **Whole files:** each chosen file is printed in full. Files of `01-Core` whose name ends in `mini` are short versions, which save space. Above each file, a line `Needs:` names the files it includes, and marks those you did not choose.
 - **Code for printing:** many library types have code that only prints their values, with `cout` or for debugging. It is grey, with a line beside it. Type it only if you print such a value. `save --no-printing` leaves it out.

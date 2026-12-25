@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import collections
+import html
 import importlib.util
 import re
 import subprocess
@@ -41,6 +42,7 @@ SMALL = overview.SMALL | set('about above across after against along around befo
                              'inside like near nor off onto out outside past per since so than through throughout till toward until up upon versus via '
                              'when while within without yet'.split())
 PACKAGE = re.compile(r'\b(?:SUP|RE|PY|DS|GE|GR|MA|MI|ST|C)\d\d\b')
+DECISION = re.compile(r'(?:user|maintainer|contributor) decision')
 MARKED = re.compile(r'(?ms)^<!-- .*?begin.*?-->.*?^<!-- .*?end.*?-->$')
 
 
@@ -80,7 +82,7 @@ def documents(root=ROOT):
 
 def prose(text):
     """Markdown without code blocks, tables, generated blocks, headings and HTML tags."""
-    text = re.sub(r'(?ms)^[ \t]*```.*?^[ \t]*```[ \t]*$', '', MARKED.sub('', text))
+    text = re.sub(r'(?ms)^[ \t]*(```|~~~).*?^[ \t]*\1[ \t]*$', '', MARKED.sub('', text))
     return re.sub(r'(?m)^[ \t]*\|.*$|^#.*$|</?[a-z][^>\n]*>|<!--.*?-->', '', text)
 
 
@@ -105,7 +107,7 @@ def title_case(label):
 
 
 def _strict(text, say, where, counts):
-    for s in sentences(prose(text)):
+    for s in sentences(html.unescape(prose(text))):
         n = len(s.split())
         counts.append(n)
         if n > 25:
@@ -117,9 +119,12 @@ def _strict(text, say, where, counts):
 def _labels(text, say, where):
     """Each item of an outer list starts with a label, unless its list completes the sentence above it or numbers steps."""
     completes = False
-    for indent, mark, t, above in blocks(text):
-        if not mark:
+    text = re.sub(r'(?ms)^(```|~~~).*?^\1[ \t]*$', '\n\nA block.\n\n', MARKED.sub('\n\nA block.\n\n', text))
+    for indent, mark, t, above in blocks(re.sub(r'(?m)^(?:#+ .*|\|.*)$', '\n\nA block.\n\n', text)):  # each ends the reach of a sentence
+        if not mark and not indent:
             completes = t.endswith(':')
+        elif not mark:
+            continue
         elif not indent and mark in '-*' and not completes:
             m = re.match(r'(?:[-*]) \*\*((?:`[^`]*`|[^*])+?):\*\*(?: |$)', t)
             if not m:
@@ -167,17 +172,19 @@ def violations(rel, text, figures=None):
         say(f'the opening has {words(first)} words before its first list, table or heading, more than 150')
     if k == 'guide' and len(sentences(first)) > 3:
         say(f'the opening of a guide has {len(sentences(first))} sentences, more than three')
-    seen = re.sub(r'`[^`]*`|\]\((?:<[^>]*>|[^)]*)\)', ' ', prose(opening))
-    if m := re.search(r'\d{4}-\d\d-\d\d', seen) or PACKAGE.search(seen) or re.search(r'user decision', seen):
-        say(f'the opening names no date, package or decision: {m[0]}')
+    for h, b in tops if k == 'page' else [('', opening)]:
+        seen = re.sub(r'`[^`]*`|\]\((?:<[^>]*>|[^)]*)\)', ' ', prose(b))
+        if h not in ('Details', 'Decisions') and (m := re.search(r'\d{4}-\d\d-\d\d', seen) or PACKAGE.search(seen) or DECISION.search(seen)):
+            say(f'{h or "the opening"} names no date, package or decision' + (' (a page has `## Details` and `## Decisions` for them)' if h else '') + f': {m[0]}')
     if k != 'page':
         _strict(opening, say, 'opening', counts)
     else:
         for h, b in tops:
             if h not in ('Details', 'Decisions'):
                 _strict(b, say, h or 'opening', counts)
-                if '(user decision' in prose(b):
-                    say(f'{h or "opening"}: a decision stands in the table of `## Decisions`, not in the text')
+                for heads in overview.table_heads(b):
+                    if heads[0] == 'Command' and heads != ['Command', 'What It Does']:
+                        say(f'{h or "opening"}: a table of commands has the columns Command, What It Does, not {", ".join(heads)}')
         if [h for h in names if h in PAGE_END] != names[len(names) - sum(h in PAGE_END for h in names):] or \
                 [h for h in names if h in PAGE_END] != [h for h in PAGE_END if h in names]:
             say(f'a page ends with {", ".join(PAGE_END)}, those it has, in this order')
@@ -191,6 +198,8 @@ def violations(rel, text, figures=None):
         parts = outline(body.get('Contracts', ''), 3)
         if parts[0][1].strip() or [h for h, _ in parts[1:2]] != ['Scope']:
             say('Contracts starts with `### Scope`')
+        if 'Benchmarks' in body and (len(outline(body['Benchmarks'], 3)) < 2 or outline(body['Benchmarks'], 3)[0][1].strip()):
+            say('Benchmarks holds one `###` for each question and nothing above the first')
         for h, b in outline(body.get('Benchmarks', ''), 3)[1:]:
             if not re.search(r'(?m)^\*\*Conclusion:\*\* ', b):
                 say(f'Benchmarks: {h}: no line starts with **Conclusion:**')
@@ -203,7 +212,9 @@ def violations(rel, text, figures=None):
         if 'Limits and Handoffs' in body and limits != 'None.' and (not limits or any(not re.match(r'- |\s', l) for l in limits.split('\n') if l)):
             say('Limits and Handoffs is a list, or the word `None.`')
         dates = [re.match(r'- (\d{4}-\d\d-\d\d)', l) for l in body.get('History', '').split('\n') if l and not l.startswith(' ')]
-        if not all(dates):
+        if 'History' in body and not dates:
+            say('History has no entry')
+        elif not all(dates):
             say('each bullet of History starts with its date')
         elif [d[1] for d in dates] != sorted(d[1] for d in dates):
             say('History runs from the oldest date to the newest')

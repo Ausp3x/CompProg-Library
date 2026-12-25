@@ -226,7 +226,7 @@ The oracles:
 
 - GitHub's own parser (`cmarkgfm`, in the Python of an engine or of the tester). It runs on every copied document, with `MATH` in place of its inline formulas, and on the fixed forms and random documents. Its page of the original and Python-Markdown's page of the rewritten text must show the same:
   - runs of text in the same blocks (list starts, items, quotes, cells, headings, code with its spaces);
-  - emphasis, code spans, breaks, task boxes, links, titles, images and their alternative text, and table rows;
+  - emphasis, code spans, breaks, task boxes, links, titles, images and their alternative text, and table rows.
 - The headings' shown text, from which the tester computes GitHub's ids. The written ids must equal them.
 - Python-Markdown and pymdown-extensions themselves, run by an engine's `#!` Python, for formulas, boxes, and the ids of every page.
 - Fixture pages and engine messages computed by hand.
