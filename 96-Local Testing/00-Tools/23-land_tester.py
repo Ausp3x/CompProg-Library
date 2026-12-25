@@ -51,11 +51,12 @@ filings land, --message, a named follow-up list, a field added and one removed, 
 stops while a filing's is held, another live session's change of the entry named in the reason, a field without a change
 refused, an ended entry whole, a key without --fields refused -> test_fields; a stopped --finish's PENDING folder and a
 running landing's lock refuse, dry run included, the lock shared with another land.py and held against --finish while
-land.py runs, and one that waited for a landing reads the plan after it -> test_pending; the guard refuses an edit of a
+land.py runs, one that waited for a landing reads the plan after it, no flock, Windows (no fcntl, no SIGHUP) and an invalid plan refuse
+-> test_pending; landings and commits beside a loop of saves all succeed -> test_beside_saves; the guard refuses an edit of a
 plan file set back by a landing, not one waiting for a hand merge, and a landing's journal line is no session's change ->
 test_journal_writers, test_journal; text outside a rendered block held, landed with
 --with-text -> test_with_text; a hook refusal holds every filing for one more try, one on the own entry stops ->
-test_hook_holds; a SIGTERM after master moved still finishes the report -> test_stop_after_move; a hook refusal, a render
+test_hook_holds; a SIGTERM or SIGHUP after master moved still finishes the report -> test_stop_after_move; a hook refusal, a render
 failing on the own entry and at HEAD leave master, index and worktrees as they were -> test_failures; master moved
 once: rebuilt on it; moved every time: stops after three tries -> test_master_moved; index.lock held before the
 fast-forward: nothing moves; taken right after it: master moved, the report names the recovery command, which works ->
@@ -85,6 +86,7 @@ import os
 from pathlib import Path
 import random
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -880,6 +882,20 @@ class Land(Base):
             out, err = p.communicate()
         self.assertEqual((p.returncode, self.packages()), (0, [pkg('A', note='x'), pkg('B', note='y')]), err)
         self.assertClean()
+        self.env = {}
+        self.write({PLAN: self.plan([pkg('A', note='z'), pkg('B', note='y')])})
+        before, head = self.snapshot(), self.head()
+        cmd, env = self.args('A', ())
+        for broken, why in (("import errno, fcntl\ndef flock(*a):\n    raise OSError(errno.ENOLCK, 'no locks')\nfcntl.flock = flock\n", 'no locks'),
+                            ("import signal, sys\nsys.modules['fcntl'] = None\ndel signal.SIGHUP\n", 'fcntl')):  # as on Windows
+            probe = broken + 'import runpy, sys\nsys.argv.pop(0)\nrunpy.run_path(sys.argv[0], run_name="__main__")\n'
+            run = subprocess.run([cmd[0], '-c', probe, *cmd[1:]], capture_output=True, text=True, env=env)
+            self.assertUnmoved(run, head, before, f'the landing lock {folder}.lock cannot be taken')
+            self.assertIn(why, run.stderr)
+            self.assertNotIn('Traceback', run.stderr)
+        self.write({PLAN: '{'})
+        before = self.snapshot()
+        self.assertUnmoved(self.land('A'), head, before, 'is not valid JSON')
 
     def test_log_lines(self):
         """finish-log.tsv: the landing key's new lines land where the working copy has them, within a changed block too, a
@@ -940,23 +956,61 @@ class Land(Base):
         self.assertUnmoved(self.land('A'), head, before, 'the commit hook refuses')
 
     def test_stop_after_move(self):
-        """A SIGTERM after master moved waits for the index reset and the report."""
+        """A SIGTERM after master moved waits for the index reset and the report, and so does a SIGHUP."""
         log, expect = self.fixture()
+        self.stopped(signal.SIGTERM, expect)
+        self.env = {}
+        self.write({PLAN: self.plan([p | {'note': 'hangup'} if p['id'] == 'OWN' else p for p in expect])})
+        self.stopped(signal.SIGHUP, [p | {'note': 'hangup'} if p['id'] == 'OWN' else p for p in expect])
+
+    def stopped(self, stop, expect):
         before, head = self.snapshot(), self.head()
         self.env = {'LOCK_AFTER': '1'}
         proc = self.spawn('OWN', '--lock-wait', '3')
         deadline = time.time() + 60
         while self.head() == head and proc.poll() is None and time.time() < deadline:
             time.sleep(0.02)
-        proc.terminate()
+        proc.send_signal(stop)
         out, err = proc.communicate(timeout=60)
         (self.repo / '.git/index.lock').unlink()
-        self.assertEqual(proc.returncode, 143, err)
+        self.assertEqual(proc.returncode, 128 + stop, err)
         rep = json.loads(out)
         self.assertIn('index reset failed', rep['error'])
         self.assertTrue(rep['notices'])
         subprocess.run(rep['recover'], shell=True, cwd=self.repo, check=True, env=ENV)
         self.assertEqual((self.snapshot(), self.packages()), (before, expect))
+        self.assertClean()
+
+    def test_beside_saves(self):
+        """Landings beside a loop of plan writes (plan.replace, which save() uses): no landing and no commit of a session's own
+        file fails, and no index.lock stays. The plan is over 32 KB, from which git maps a file it hashes, so that a write in
+        place would kill it."""
+        sys.path.insert(0, str(ROOT / '00-Guidelines/13-Plan'))
+        import plan
+        big, note, stop = [pkg(f'P{i}', focus='word ' * 4000) for i in range(100)], ['0'], threading.Event()
+        self.init([pkg('OWN'), *big])
+        text = lambda k: self.plan([pkg('OWN', note=note[0]), pkg('P0', note=str(k), focus='word ' * 4000), *big[1:]])
+
+        def saves():
+            k = 0
+            while not stop.is_set():
+                k += 1
+                plan.replace(self.repo / PLAN, text(k % 7).encode())
+        writer = threading.Thread(target=saves)
+        writer.start()
+        try:
+            for r in range(2 * ROUNDS if MODE == 'stress' else 6):
+                note[0] = f'round {r}'
+                time.sleep(0.2)
+                run = self.land('OWN')
+                self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+                self.assertEqual(self.packages()[0], pkg('OWN', note=f'round {r}'))
+                self.commit({'own.txt': str(r)}, 'own file')
+            self.assertTrue(writer.is_alive(), 'the writes went on')
+        finally:
+            stop.set()
+            writer.join()
+        self.assertFalse((self.repo / '.git/index.lock').exists())
         self.assertClean()
 
     def test_move_held(self):

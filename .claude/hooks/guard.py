@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """PreToolUse guard: protect archives, generated files, git's own files (.git/, any repository) and the experiments the
-user accepted (.claude/harness.json, any checkout), and block context-blowing reads."""
+user accepted (.claude/harness.json, any checkout), block edits of a shared plan file that a landing will overwrite (user
+decision 2026-12-26), and block context-blowing reads."""
 import json
 import re
 import sys

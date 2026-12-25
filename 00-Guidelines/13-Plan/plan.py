@@ -70,8 +70,42 @@ AREAS = [('folders 01–07', r'0[1-7]-[^/]+/'), ('08-Python', r'08-Python/'), ('
 FLIGHT = ('.claude/finish', '.claude/pause')  # git-ignored work in flight: /finish ledgers and /pause handoffs
 
 
+class Plan(dict):
+    """The manifest as load() returns it, with the bytes it was read from."""
+
+
 def load(root=ROOT):
-    return json.loads((root / PLAN / 'packages.json').read_text())
+    raw = (root / PLAN / 'packages.json').read_bytes()
+    data = json.loads(raw.decode())
+    if isinstance(data, dict):  # shape() reports anything else
+        data = Plan(data)
+        data.raw = raw
+    return data
+
+
+def bytes_at(path):
+    return path.read_bytes() if path.exists() else None
+
+
+def replace(path, data, read=...):
+    """Write bytes to path atomically (a temporary file beside it, then a rename), keeping its mode: writing in place would
+    show readers half a file and kill a git command that is hashing it, which leaves its index.lock behind. With `read`,
+    the bytes the caller read there (None: no file), write nothing and return False when they have changed since. A kill
+    before the rename leaves the temporary file, which .gitignore lists."""
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f'.{path.name}.')
+    try:
+        with os.fdopen(fd, 'wb') as f:
+            f.write(data)
+        os.chmod(tmp, path.stat().st_mode & 0o7777 if path.exists() else 0o644)
+        if read is not ... and bytes_at(path) != read:
+            os.unlink(tmp)
+            return False
+        os.replace(tmp, path)
+    except BaseException:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+        raise
+    return True
 
 
 PENDING = 'worktree-finish-pending'  # folder in the git directory while worktree.py --finish lands beside uncommitted plan copies
@@ -123,13 +157,27 @@ def guard_save(root):
                          "python3 '00-Guidelines/13-Plan/worktree.py' '<its worktree>' --finish first.")
 
 
+def writable(root, *names):
+    """Refuse, before anything is saved, a file that is write-protected or a symlink: replace() would put a new one in its place."""
+    for name in (*names, '01-prompts.md', '00-index.md'):
+        if (root / name).is_symlink() or (root / name).exists() and not os.access(root / name, os.W_OK):
+            raise SystemExit(f'Nothing is saved: {name} is write-protected or a symlink.')
+
+
 def save(root, data):
+    """Write the plan, unless the file no longer holds what load() read: an edit made meanwhile would be lost."""
+    writable(root, f'{PLAN}/packages.json')
     renderable(root, data)
+    path = root / PLAN / 'packages.json'
+    read, raw = getattr(data, 'raw', None) or bytes_at(path), (json.dumps(data, indent=2, ensure_ascii=False) + '\n').encode()
+    if not replace(path, raw, read):
+        raise SystemExit('The plan is not changed: another session edited packages.json while this command ran. Rerun it.')
+    if isinstance(data, Plan):
+        data.raw = raw
     try:
-        before = load(root)
-    except (OSError, ValueError):
+        before = json.loads(read or b'{}')
+    except ValueError:
         before = {}
-    (root / PLAN / 'packages.json').write_text(json.dumps(data, indent=2, ensure_ascii=False) + '\n')
     journal(root, before, data, os.environ.get('CLAUDE_CODE_SESSION_ID', ''))
 
 
@@ -178,7 +226,7 @@ def journal(root, before, after, session, skip=(), unsure=False, landed=False):
     worktree.py --finish wrote here, no session's own change, with each entry's digest() after it, so that no Bash command
     running meanwhile is charged with an entry it left so. Past PRUNE bytes the
     lines of processes that have ended, and of lines without one older than a week, are dropped, under the same lock
-    as appends. Without a session id or process, or when the journal is unwritable, nothing is recorded."""
+    as appends. Without a session id or process (but for a `landed` line), or when the journal is unwritable, nothing is recorded."""
     B, A = ({p.get('id'): p for p in d.get('packages', []) if isinstance(p, dict)} for d in (before, after))
     ids = sorted(i for i in B.keys() | A.keys() if isinstance(i, str) and B.get(i) != A.get(i) and i not in skip)
     proc = claude_process()
@@ -245,7 +293,7 @@ def inventories(root=ROOT, topics=False):
     rows = {}
     for folder in sorted(p for p in root.iterdir() if re.match(r'0[1-8]-', p.name) and (p / '00-index.md').is_file()):
         topic = None
-        for line in (folder / '00-index.md').read_text().splitlines():
+        for line in (folder / '00-index.md').read_text(encoding='utf-8').splitlines():
             topic = line[3:] if line.startswith('## ') else topic
             c = cells(line) if line.startswith('|') else []
             if c and TARGET.fullmatch(c[0]) and len(c) == 4:
@@ -351,7 +399,7 @@ def between(name, text, marks, block):
 
 
 def rendered_file(root, data):
-    text, block = (root / '01-prompts.md').read_text() if (root / '01-prompts.md').exists() else '', render_text(root, data)
+    text, block = (root / '01-prompts.md').read_text(encoding='utf-8') if (root / '01-prompts.md').exists() else '', render_text(root, data)
     done = between('01-prompts.md', text, (BEGIN, END), block)
     return block + '\n' + ('\n' + text if text.strip() else '') if done is None else done
 
@@ -367,16 +415,21 @@ def topic_index(root):
     block = [TOPICS[0], '', '| Topic | Rows |', '|---|---|'] + [
         f'| {t} | ' + ', '.join(f'[{f.replace("-", " ", 1)}](<{f}/00-index.md#{anchor(t)}>) {n}' for f, n in sorted(c.items())) + ' |'
         for t, c in sorted(found.items())] + ['', TOPICS[1]]
-    text = (root / '00-index.md').read_text() if (root / '00-index.md').exists() else ''
+    text = (root / '00-index.md').read_text(encoding='utf-8') if (root / '00-index.md').exists() else ''
     done = between('00-index.md', text, TOPICS, '\n'.join(block))
     return text.rstrip('\n') + '\n\n## Topics\n\n' + '\n'.join(block) + '\n' if done is None else done
 
 
 def render(root, data):
-    """Write the plan block of 01-prompts.md and the topic block of the root 00-index.md, both or neither."""
+    """Write the plan block of 01-prompts.md and the topic block of the root 00-index.md, both or neither. A file
+    edited meanwhile is rendered again from its new text; when that edit broke its markers, the command stops there with the
+    other file already rendered."""
+    writable(root)
     renderable(root, data)
-    for name, text in {'01-prompts.md': rendered_file(root, data), '00-index.md': topic_index(root)}.items():
-        (root / name).write_text(text)
+    left = {'01-prompts.md': lambda: rendered_file(root, data), '00-index.md': lambda: topic_index(root)}
+    while left:
+        made = {name: (bytes_at(root / name), text()) for name, text in left.items()}
+        left = {name: text for name, text in left.items() if not replace(root / name, made[name][1].encode(), made[name][0])}
 
 
 def renderable(root, data):
@@ -384,7 +437,7 @@ def renderable(root, data):
     if 'models' in data and (bad := [p['id'] for p in data['packages'] if p['model'] not in data['models']]):
         raise SystemExit(f'Bad model: {", ".join(bad)} (packages.json models: {", ".join(data["models"])})')
     for name, marks in (('01-prompts.md', (BEGIN, END)), ('00-index.md', TOPICS)):
-        between(name, (root / name).read_text() if (root / name).exists() else '', marks, '')
+        between(name, (root / name).read_text(encoding='utf-8') if (root / name).exists() else '', marks, '')
 
 
 def gh(root, *args):
@@ -601,7 +654,7 @@ def check(root=ROOT):
     known = all(p['model'] in data['models'] for p in pl)  # with a Bad model (above) the plan block cannot be rendered
     for name, block, text in [('01-prompts.md', 'plan', lambda: rendered_file(root, data))] * known + [('00-index.md', 'topic', lambda: topic_index(root))]:
         try:
-            require((root / name).exists() and text() == (root / name).read_text(), f'{name} {block} block out of sync; run plan.py render')
+            require((root / name).exists() and text() == (root / name).read_text(encoding='utf-8'), f'{name} {block} block out of sync; run plan.py render')
         except SystemExit as e:  # its markers (between)
             errors.append(str(e))
     return errors
@@ -1565,4 +1618,5 @@ def main():
 
 
 if __name__ == '__main__':
+    sys.stdout.reconfigure(errors='backslashreplace')  # a text the terminal's encoding lacks never stops a command half done
     sys.exit(main())

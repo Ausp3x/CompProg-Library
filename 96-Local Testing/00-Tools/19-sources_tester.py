@@ -10,8 +10,9 @@ script's docstring; git's own record of the private history.
 
 Feature map:
 file moves an inbox file into 13-Papers or 14-Web Pages, adds the manifest entry with every field, keeps the manifest's
-format and non-ASCII text, deletes only its own request line, records the user as provider -> test_file_from_inbox;
-every --cited-in document in order -> test_file_from_inbox; refusals (folder, name pattern, the same bytes or path
+format and non-ASCII text, replaces it whole, deletes only its own request line, records the user as provider -> test_file_from_inbox;
+every --cited-in document in order -> test_file_from_inbox; files filed at once, each entry kept, the manifest's mode kept, a
+write-protected manifest and a symlink refused -> test_file_at_once; refusals (folder, name pattern, the same bytes or path
 already in the manifest, an unlisted file at the destination, a missing source, missing options, a --cited-in document
 with a line number or missing from the checkout, a --download-url naming changing GitHub content (a branch, a short SHA,
 a blob page) while a full commit SHA, a tag or another site passes) leave everything in place -> test_file_refusals;
@@ -31,6 +32,7 @@ test_fetch.
 """
 import argparse
 import datetime
+import fcntl
 import hashlib
 import json
 import os
@@ -39,6 +41,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import _00_memory_cap
@@ -131,7 +134,10 @@ class Sources(unittest.TestCase):
         mine = '- 2026-11-27 | P900 | X | https://example.invalid/x | x.pdf'
         other = '- 2026-11-27 | P901 | Y | https://example.invalid/y | y.pdf'
         (self.inbox / '00-requests.md').write_text(f'{head}{mine}\n{other}\n')
-        r = self.file(src, '13-Papers/002-coolest-ruskey_2009.pdf', '--pages', '3')
+        old = (self.res / '99-sources.json').read_bytes()
+        with (self.res / '99-sources.json').open('rb') as f:
+            r = self.file(src, '13-Papers/002-coolest-ruskey_2009.pdf', '--pages', '3')
+            self.assertEqual(f.read(), old, 'a new file in its place, never written over')
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn('filed 13-Papers/002-coolest-ruskey_2009.pdf (SHA-256 ' + sha(b'paper\n') + '); cite it by that path in Docs/a.md',
                       r.stdout)
@@ -153,6 +159,40 @@ class Sources(unittest.TestCase):
                          ['https://example.invalid/y.pdf', ['Docs/a.md', 'Docs/b c.md']], 'every citing document, in order')
         self.assertTrue((self.res / '14-Web Pages/003-site_1-page.pdf').is_file())
         self.assertEqual((self.inbox / '00-requests.md').read_text(), head)
+
+    def test_file_at_once(self):
+        """A command waits for one that is filing and keeps its entry, and so do commands started together; a write-protected manifest and a symlink refuse with nothing moved."""
+        cmd = lambda src, k: [sys.executable, str(self.res / '00-sources.py'), 'file', str(src), f'13-Papers/{k:03}-x-a_1.pdf',
+                              '--title', 'T', '--url', 'u', '--cited-in', 'Docs/a.md']
+        start = lambda k: subprocess.Popen(cmd(self.place(f'{k}.pdf', b'%d' % k), k), cwd=self.main, stdout=subprocess.DEVNULL,
+                                           stderr=subprocess.PIPE, text=True, env=ENV)
+        lock = os.open(self.res, os.O_RDONLY)
+        fcntl.flock(lock, fcntl.LOCK_EX)  # another command that has read the manifest and not yet written it
+        run = start(9)
+        time.sleep(1)
+        self.assertEqual((run.poll(), (self.inbox / 'Papers/9.pdf').exists()), (None, True), 'it waits with nothing moved')
+        self.write_manifest(self.res, [ENTRY, ENTRY | {'file': '13-Papers/008-x-a_1.pdf', 'sha256': '8' * 64}])
+        os.close(lock)
+        self.assertEqual((run.communicate(timeout=120)[1], run.returncode), ('', 0))
+        runs = [start(k) for k in range(10, 18)]
+        errors = [r.communicate(timeout=120)[1] for r in runs]
+        self.assertEqual([r.returncode for r in runs], [0] * 8, errors)
+        self.assertEqual(sorted(e['file'] for e in self.manifest()), sorted([ENTRY['file'], *(f'13-Papers/{k:03}-x-a_1.pdf' for k in range(8, 18))]))
+        path, src = self.res / '99-sources.json', self.place('last.pdf', b'last')
+        path.chmod(0o640)
+        self.assertEqual(self.file(src, '13-Papers/042-x-a_1.pdf').returncode, 0)
+        self.assertEqual(path.stat().st_mode & 0o777, 0o640, 'the mode is kept')
+        src, before = self.place('refused.pdf', b'refused'), path.read_bytes()
+        for link in (False, True):
+            path.chmod(0o644 if link else 0o444)
+            if link:
+                path.rename(self.main / 'target')
+                path.symlink_to(self.main / 'target')
+            elif os.geteuid() == 0:  # root writes there all the same
+                continue
+            r = self.file(src, '13-Papers/043-x-a_1.pdf')
+            self.assertEqual((r.returncode, src.exists(), path.read_bytes()), (1, True, before))
+            self.assertIn('is write-protected or a symlink; nothing is moved', r.stderr)
 
     def test_file_refusals(self):
         src = self.place('x.pdf', b'paper\n')

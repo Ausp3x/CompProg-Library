@@ -70,18 +70,19 @@ import plan  # noqa: E402  beside this file
 PLAN_JSON = '00-Guidelines/13-Plan/packages.json'
 SOURCES_JSON = '95-Resources/99-sources.json'  # parallel worktrees file sources (user decision 2026-11-26)
 GENERATED = {'01-prompts.md', '00-index.md', PLAN_JSON, SOURCES_JSON}  # 00-index.md: its topic block (plan.py render)
-HELD = {signal.SIGTERM, signal.SIGINT, signal.SIGHUP}  # stops that wait while a landing writes
+HELD = {getattr(signal, s) for s in ('SIGTERM', 'SIGINT', 'SIGHUP') if hasattr(signal, s)}  # stops that wait while a landing writes
 PENDING = plan.PENDING  # the folder; plan.py's saves and land.py refuse while it exists
+replace = plan.replace
 
 
 def take_lock(main_root, exclusive):
     """The PENDING folder's path, once this process holds the landing lock (plan.take_lock): exclusive for a landing,
-    shared for the check of a --finish that no landing runs, and for land.py; refuses while another process keeps it (a
-    landing meeting another --finish's brief check refuses as if that one were landing)."""
+    shared for the check of a --finish that no landing runs, and for land.py; refuses when another process
+    still keeps it after plan.LOCK_WAIT seconds."""
     marker = main_root / git('rev-parse', '--git-path', PENDING, cwd=main_root).stdout.strip()
     try:
         free = plan.take_lock(marker, exclusive)
-    except OSError as e:
+    except (ImportError, OSError) as e:  # no fcntl (Windows), or a file system without flock
         raise SystemExit(f'cannot land: the landing lock {marker}.lock cannot be taken ({e}); master unchanged')
     if not free:
         raise SystemExit('cannot land: another landing (worktree.py --finish or land.py) or a plan.py save runs in this checkout; master unchanged, rerun '
@@ -176,7 +177,7 @@ def merge_json(path, rel=PLAN_JSON):
     clashes = []
     merged = merge3(base, ours, theirs, Path(rel).name, clashes)
     if not clashes:
-        (path / rel).write_text(json.dumps(merged, indent=2, ensure_ascii=False) + '\n')
+        (path / rel).write_text(json.dumps(merged, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
     return clashes
 
 
@@ -505,19 +506,6 @@ def fast_forward(main_root, branch, sessions_dir):
     finally:
         sys.stdout.flush()
         signal.pthread_sigmask(signal.SIG_UNBLOCK, HELD)
-
-
-def replace(path, data):
-    """Write bytes to path atomically (a temporary file beside it, then a rename), keeping its mode."""
-    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f'.{path.name}.')
-    try:
-        with os.fdopen(fd, 'wb') as f:
-            f.write(data)
-        os.chmod(tmp, path.stat().st_mode & 0o7777 if path.exists() else 0o644)
-        os.replace(tmp, path)
-    except BaseException:
-        os.unlink(tmp)
-        raise
 
 
 def recovery(main_root):

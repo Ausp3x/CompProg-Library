@@ -30,6 +30,7 @@ import datetime
 import functools
 import hashlib
 import json
+import os
 import re
 import shlex
 import shutil
@@ -222,7 +223,18 @@ def drifted(root):
     return out
 
 
+def one_at_a_time():
+    """Hold a lock on the resources folder until this process ends, so that two `file` commands at once each keep their entry.
+    Where no lock can be taken (Windows, a file system without flock) they go on without one."""
+    try:
+        import fcntl
+        fcntl.flock(os.open(WORK, os.O_RDONLY), fcntl.LOCK_EX)
+    except (ImportError, OSError):
+        pass
+
+
 def file_(a):
+    one_at_a_time()
     src = Path(a.source).resolve()
     folder, _, name = a.dest.partition('/')
     if folder not in FOLDERS or not NAME.fullmatch(name):
@@ -241,6 +253,9 @@ def file_(a):
     target = WORK / a.dest
     if target.exists():
         sys.exit(f'file: {target} exists without a manifest entry; add its entry or choose another name')
+    manifest = HERE / '99-sources.json'
+    if manifest.is_symlink() or not os.access(manifest, os.W_OK):
+        sys.exit(f'file: {manifest} is write-protected or a symlink; nothing is moved')
     inbox = src.is_relative_to(INBOX.resolve())
     entry = {'file': a.dest, 'title': a.title, 'source_page': a.url, **({'download_url': a.download_url} if a.download_url else {}),
              'downloaded': str(datetime.date.today()), 'bytes': src.stat().st_size, **({'pages': a.pages} if a.pages else {}),
@@ -248,10 +263,12 @@ def file_(a):
              'reuse_note': a.reuse_note or LOCAL, 'committed': False}
     target.parent.mkdir(parents=True, exist_ok=True)
     shutil.move(src, target)
-    manifest = HERE / '99-sources.json'
-    data = json.loads(manifest.read_text())
+    data = json.loads(manifest.read_text(encoding='utf-8'))
     data['resources'].append(entry)
-    manifest.write_text(json.dumps(data, indent=2, ensure_ascii=False) + '\n')
+    part = manifest.with_name('99-sources.json.part')  # renamed into place: a write in place kills a git command hashing the file
+    part.write_text(json.dumps(data, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
+    shutil.copymode(manifest, part)
+    part.replace(manifest)
     if inbox:
         drop_request(src.name)
     print(f'filed {a.dest} (SHA-256 {digest}); cite it by that path in {", ".join(a.cited_in)}')

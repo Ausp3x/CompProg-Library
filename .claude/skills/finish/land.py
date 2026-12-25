@@ -16,7 +16,7 @@ names a file of another session that record took in). Then the session appends i
 message `<key>: plan entries` and --since the HEAD before its first commit, and sends each message of the output's
 `notices` with SendMessage, so every other live session in this checkout learns what landed and what stays.
 
-Without a package (/reflect, /tidy, the sweeps; user decision 2026-12-19): the skill first commits its other files, then
+Without a package (/reflect, /tidy, the sweeps, /optimization-check, /judge-sources; user decisions 2026-12-19, 2026-12-26): the skill first commits its other files, then
 runs this with its name as the key, --since the HEAD before that commit and --fields naming each field of another
 package's entry it edited (`--fields SUP35:focus C16:note,targets`, or nothing when it only filed), and sends the
 notices. A named field lands whole, as the working copy has it, even while its package is open, so name only a field
@@ -49,12 +49,11 @@ not, is held, and the rest lands; when the commit hook refuses, every filing and
 try. The landing package and named fields are never held: land.py stops when its own change fails. A move of packages
 and any other top-level change are held for a landing by hand, and so is every other difference, other ids' finish-log
 lines and removed or changed ones included. The working copy is never written: only master and the index entries of the landed
-paths move, those another session staged meanwhile excepted (`index_kept`); SIGTERM and SIGINT wait from the
+paths move, those another session staged meanwhile excepted (`index_kept`); SIGTERM, SIGINT and SIGHUP wait from the
 fast-forward until the report is printed. The output (JSON) lists the commit, what landed, what was held with its
 reason, and the notices; on a failure after master moved it also names the command that finishes the index reset."""
 import argparse
 import difflib
-import fcntl
 import functools
 import json
 import os
@@ -77,7 +76,7 @@ REWORD = 0.6  # an added follow-up line this similar to a removed one (difflib r
 TRAILER = 'Landed-by: land.py'
 NAMED = 'named field'  # classify()'s reason for a field --fields names
 JOURNAL = '.claude/hooks/.state/plan-journal.jsonl'  # plan.py journal(): which session changed which entries
-STOPS = {signal.SIGTERM, signal.SIGINT}
+STOPS = {getattr(signal, s) for s in ('SIGTERM', 'SIGINT', 'SIGHUP') if hasattr(signal, s)}
 
 
 def git(*args, cwd=ROOT, check=True):
@@ -85,6 +84,14 @@ def git(*args, cwd=ROOT, check=True):
     if check and run.returncode:
         raise SystemExit(f'land.py: git {" ".join(args)} failed: {run.stderr.strip() or run.stdout.strip()}')
     return run
+
+
+def working_plan(root):
+    """The working copy's plan; stops while a session's edit has left it invalid."""
+    try:
+        return json.loads((root / PLAN).read_text())
+    except ValueError as e:
+        raise SystemExit(f'land.py: the working copy of {PLAN} is not valid JSON ({e}); rerun once it is repaired')
 
 
 def sessions(root, folder):
@@ -127,10 +134,11 @@ def edited(root, procs, sids, sure=False):
     line without a process counts by its session id, a line marked landed (worktree.py --finish) not at all, and with
     `sure` neither one marked unsure (a Bash command's). Read under the journal's lock, which its pruning takes."""
     try:
+        import fcntl  # here, so that on Windows main() refuses for the landing lock instead of failing at import
         with (root / JOURNAL).open() as f:
             fcntl.flock(f, fcntl.LOCK_SH)
             lines = f.read().splitlines()
-    except OSError:
+    except (ImportError, OSError):
         return set()
     out, procs = set(), {(int(p), str(t)) for p, t in procs}
     for l in lines:
@@ -289,7 +297,7 @@ def build(root, own, others, me, tree, carry, forced, fields):
     ended = functools.cache(lambda i: i not in touched and not unfinished(root, i, names)
                             and (i in mine or landed_without_plan(root, i)))
     show = lambda p: git('show', f'{base}:{p}', cwd=root).stdout
-    head, work = json.loads(show(PLAN)), json.loads((root / PLAN).read_text())
+    head, work = json.loads(show(PLAN)), working_plan(root)
     log, lines, logged = log_lines(show(LOG), (root / LOG).read_text(), own)
     git('worktree', 'add', '-q', '--detach', str(tree), base, cwd=root)
     known = compose(tree, head, show(LOG))
@@ -414,7 +422,8 @@ def main():
     ap.add_argument('--lock-wait', type=float, default=30, help=argparse.SUPPRESS)  # seconds each index.lock wait lasts
     a = ap.parse_args()
     root, me = Path(a.root).resolve(), os.environ.get('CLAUDE_CODE_SESSION_ID', '')
-    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))  # a timeout's SIGTERM still runs the cleanup
+    for s in STOPS - {signal.SIGINT}:  # a timeout's SIGTERM or a closed terminal's SIGHUP still runs the cleanup
+        signal.signal(s, lambda n, _: sys.exit(128 + n))
     if not a.dry_run and not (a.message_file or a.message):
         raise SystemExit('land.py: --message-file or --message is required')
     if (root / git('rev-parse', '--git-common-dir', cwd=root).stdout.strip()).resolve() != (root / '.git').resolve():
@@ -437,7 +446,7 @@ def main():
     since = git('rev-parse', '--verify', '-q', f'{a.since or "HEAD"}^{{commit}}', cwd=root, check=False).stdout.strip()
     if not since:
         raise SystemExit(f'land.py: --since {a.since} is not a commit')
-    work = {p['id']: p for p in json.loads((root / PLAN).read_text())['packages']}
+    work = {p['id']: p for p in working_plan(root)['packages']}
     head = {p['id']: p for p in json.loads(git('show', f'HEAD:{PLAN}', cwd=root).stdout)['packages']}
     known, fields = a.id in work or a.id in head or a.fields is not None, named_fields(a.fields, head, work)
     _, add, logged = log_lines(git('show', f'HEAD:{LOG}', cwd=root).stdout, (root / LOG).read_text(), a.id)

@@ -180,7 +180,7 @@ Run from `/tmp`; the tester caps itself. Rows without a date ran on 2026-11-01.
 | `--mode full` as root (`unshare -r` before the second `python3`) (2026-12-23, before the `gh pr view` check) | PASS, 96 tests, the longest part (all of `Gates`) 422 s, peak 200 MB |
 | `21-checks_tester.py --mode full --seed 1` and `12-hooks_tester.py --mode quick` (2026-12-22; the shared input lists and the skill changed) | PASS, 16 and 53 tests |
 | Replay of the 60 `master` commits up to `1caaa30` against pull request 5's gates (2026-12-22, `slow_gates` and `stale` called on each) | 42 rerun nothing; of the last seven, SUP22's two rerun extraction alone |
-| `10-merge_tester.py --mode full`, split into four parallel parts (2026-12-26, SUP47; `worktree.py`'s landing lock and `unfinished` changed) | PASS, 101 tests |
+| `10-merge_tester.py --mode full`, split into three parallel parts (2026-12-26, SUP47; `worktree.py`'s landing lock and `unfinished` changed) | PASS, 101 tests |
 | `12-hooks_tester.py`, `23-land_tester.py` and `08-plan_tester.py`, each `--mode quick --seed 1` (2026-12-20; `worktree.py` and the `/finish` skill changed) | PASS, 47, 3 and 90 tests; the `/finish` skill's re-attach room 2501 (at least 2500) |
 | `CP_USER=1 bash '.claude/finish/SUP19-proto/e2e-git-side.sh' MI17` (2026-12-20, run by the user, since it pushes; below) | PASS, 19:08:45 to 19:38:56 |
 | `docker run --rm --security-opt seccomp=unconfined --security-opt apparmor=unconfined --memory 2g -v /var/tmp/sup19-bwrap:/var/tmp -v <proto folder>:/work:ro ubuntu:26.04 bash /work/bwrap-ubuntu.sh` (2026-12-20) | Ubuntu 26.04.1 LTS, bubblewrap 0.11.1, kernel 7.3.6-arch1-2: the overlay probe exits 0 and the file lands in the upper layer only (`/var/tmp` on btrfs) |

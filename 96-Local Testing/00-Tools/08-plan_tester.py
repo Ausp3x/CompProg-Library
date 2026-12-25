@@ -198,7 +198,8 @@ follow-ups (user decision 2026-11-26): the `[!]` marker and follow-up count of t
 test_syn_follow_up_cli; `plan.py follow-up` (one-line text, refusals, --done by number, the field dropped with the last,
 saved and re-rendered) -> test_syn_follow_up_cli; a landing's PENDING folder and lock (saves refuse before the plan is
 read or wait, and hold the lock until they have written; render and reading run, a linked worktree unaffected) -> test_syn_pending_landing; saves at
-once, also released together by a landing, each kept, a blocked one refused, no flock -> test_syn_saves_at_once; a verified package with follow-ups as ready work in its place in ready/next,
+once, also released together by a landing and in a linked worktree, each kept, a blocked one refused, no flock -> test_syn_saves_at_once;
+a save and render replace their files whole, and refuse or render again after another session's edit made meanwhile -> test_syn_save_beside_edit; a verified package with follow-ups as ready work in its place in ready/next,
 its show block with the follow-up claim, waiting's follow-up claims -> test_syn_follow_up_ready_and_show,
 test_syn_waiting; check's format rule, doctor's partial row and check's undecided limits in a verified package, both
 allowed while follow-ups are open -> test_syn_follow_up_check_and_doctor;
@@ -2390,12 +2391,16 @@ class Synthetic(Base):
 
     def test_syn_saves_at_once(self):
         """Saving commands started together, also while they all wait for a landing, each keep their change; one that another
-        save blocks past SAVE_WAIT refuses with the plan unchanged; where flock is unsupported saves go on."""
+        save blocks past SAVE_WAIT refuses with the plan unchanged; where flock is unsupported saves go on. The fifth round
+        runs in a linked worktree (.git a file), which has no landing lock."""
         ids = [p['id'] for p in json.loads(self.manifest.read_text())['packages']][:6]
         cli = lambda *a: self.run_py(self.cli, *a, cwd=self.root, role='maintainer')
         lines = {i: [] for i in ids}
         with concurrent.futures.ThreadPoolExecutor(len(ids)) as pool, open(self.root / '.git' / f'{PLAN.PENDING}.lock', 'a') as f:
-            for r in range(4):
+            for r in range(5):
+                if r == 4:
+                    shutil.move(self.root / '.git', self.tmp / 'git')
+                    (self.root / '.git').write_text('gitdir: elsewhere\n')
                 if r % 2:
                     fcntl.flock(f, fcntl.LOCK_EX)
                 runs = [pool.submit(cli, 'follow-up', i, f'line {r} of {i}') for i in ids]
@@ -2404,8 +2409,10 @@ class Synthetic(Base):
                 self.assertEqual([x.result().returncode for x in runs], [0] * len(ids), [x.result().stderr for x in runs])
                 for i in ids:
                     lines[i].append(f'line {r} of {i}')
+        (self.root / '.git').unlink()
+        shutil.move(self.tmp / 'git', self.root / '.git')
         got = {p['id']: p.get('followups', []) for p in json.loads(self.manifest.read_text())['packages']}
-        self.assertEqual({i: got[i][-4:] for i in ids}, lines)
+        self.assertEqual({i: got[i][-5:] for i in ids}, lines)
         before = self.manifest.read_bytes()
         probe = ("import errno, fcntl, sys\nsys.path.insert(0, sys.argv.pop(1))\nimport plan\nplan.SAVE_WAIT = 0.2\n"
                  "if sys.argv.pop(1) == 'nolock':\n    def flock(*a):\n        raise OSError(errno.ENOLCK, 'no locks')\n    fcntl.flock = flock\nplan.main()\n")
@@ -2417,6 +2424,61 @@ class Synthetic(Base):
             self.assertEqual((r.returncode, self.manifest.read_bytes()), (1, before))
             self.assertIn('another plan.py command has been saving it', r.stderr)
             self.assertEqual(run('nolock').returncode, 0)
+
+    def test_syn_save_beside_edit(self):
+        """A save writes a new file in the old one's place, its mode kept, so that a reader holding the old one still sees all
+        of it. An edit of packages.json made after the command read it stops the save and stays; one of 01-prompts.md made
+        while render runs stays beside the new block."""
+        prompts, index = self.root / '01-prompts.md', self.root / '00-index.md'
+        cli = lambda *a: self.run_py(self.cli, *a, cwd=self.root, role='maintainer')
+        self.assertEqual(cli('render').returncode, 0)
+        files = self.manifest, prompts, index
+        self.manifest.chmod(0o640)
+        olds = [(f, f.read_bytes(), f.open('rb')) for f in files]
+        self.assertEqual(cli('follow-up', 'DS01', 'first').returncode, 0)
+        for f, text, old in olds:
+            with old:
+                self.assertEqual(old.read(), text, f)
+        self.assertEqual(self.manifest.stat().st_mode & 0o777, 0o640)
+        probe = ("import sys\nsys.path.insert(0, sys.argv.pop(1))\nimport plan\nname, rel, old, new = sys.argv[1:5]\ndel sys.argv[1:5]\n"
+                 "real = getattr(plan, name)\ndef edit(root, *a):\n    out = real(root, *a)\n    f = root / rel\n"
+                 "    f.write_text(f.read_text().replace(old, new, 1))\n    return out\nsetattr(plan, name, edit)\nplan.main()\n")
+        run = lambda *a: subprocess.run([sys.executable, '-c', probe, str(self.cli.parent), *a], cwd=self.root, capture_output=True, text=True)
+        edited = self.manifest.read_text().replace('"first"', '"first, reworded"')
+        r = run('renderable', '00-Guidelines/13-Plan/packages.json', '"first"', '"first, reworded"', 'follow-up', 'DS01', 'second')
+        self.assertEqual((r.returncode, self.manifest.read_text()), (1, edited), r.stderr)
+        self.assertIn('The plan is not changed: another session edited packages.json', r.stderr)
+        prompts.write_text('MARK 0\n' + prompts.read_text())
+        r = run('rendered_file', '01-prompts.md', 'MARK 0', 'MARK 1', 'follow-up', 'DS01', 'second')
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(prompts.read_text().split('\n')[0], 'MARK 1')
+        self.assertIn('2 follow-up(s)', prompts.read_text())
+        self.assertNotIn('out of sync', cli('check').stdout)
+        for f in files:
+            was, text = [g.read_bytes() for g in files], f.read_bytes()
+            for protect in (lambda: f.chmod(0o444), lambda: (f.chmod(0o644), f.rename(self.tmp / 'target'), f.symlink_to(self.tmp / 'target'))):
+                protect()
+                if not f.is_symlink() and os.geteuid() == 0:  # root writes there all the same
+                    continue
+                self.assertEqual(cli('render').returncode, int(f != self.manifest), 'render only reads the plan')
+                r = cli('follow-up', 'DS01', 'third')
+                self.assertEqual((r.returncode, [g.read_bytes() for g in files]), (1, was), f)
+                self.assertIn(f'{f.relative_to(self.root)} is write-protected or a symlink', r.stderr)
+            f.unlink()
+            f.write_bytes(text)
+        prompts.write_text('naïve – 数\n' + prompts.read_text(), encoding='utf-8')
+        latin = ("import io, pathlib, sys\nsys.path.insert(0, sys.argv.pop(1))\nreal = io.text_encoding\n"
+                 "io.text_encoding = lambda e, *a: 'latin-1' if e is None else real(e, *a)\nimport plan\nplan.main()\n")
+        for text in ('zwölf', 'dreizehn'):  # the second save also reads non-ASCII text from the plan
+            r = subprocess.run([sys.executable, '-c', latin, str(self.cli.parent), 'follow-up', 'DS01', text], cwd=self.root, capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(prompts.read_text(encoding='utf-8').split('\n')[0], 'naïve – 数')
+        self.assertIn('zwölf', self.manifest.read_text(encoding='utf-8'))
+        r = subprocess.run([sys.executable, str(self.cli), 'follow-up', 'DS01', '数'], cwd=self.root, capture_output=True, encoding='latin-1',
+                           env=dict(os.environ, PYTHONIOENCODING='latin-1'))
+        self.assertEqual((r.returncode, '\\u6570' in r.stdout), (0, True), r.stderr)
+        self.assertNotIn('out of sync', cli('check').stdout)
+        self.assertEqual([p for f in files for p in f.parent.glob(f'.{f.name}.*')], [], 'no temporary file left')
 
     def test_syn_follow_up_check_and_doctor(self):
         """check's followups rule (a non-empty list of distinct one-line texts, absent when none), and doctor's partial row and
