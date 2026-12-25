@@ -159,7 +159,7 @@ Code is independently implemented.
 - [suisen `trie_array` / `trie_map`](https://suisen-cp.github.io/cp-library-cpp/) and [Nyaan `string/trie.hpp`](https://nyaannyaan.github.io/library/string/trie.hpp) (fetched 2026-10-08): fixed-alphabet arrays and a node cursor (`move`/`find`).
 - [ei1333 `structure/trie/trie.hpp`](https://ei1333.github.io/library/structure/trie/trie.hpp) (fetched 2026-10-08): `query(str, f)` visiting stored prefixes of a query, the basis of `forEachPrefixOf`; parity with the planned Python `longestPrefix`.
 - Preserved `OLD/Team Notebook/src/algs.cpp` lines 2374–2397 and `algsbetter.cpp` lines 3332–3402 (lowercase-26 trie with terminal and pass counters and erase-one) are accounted for by `TrieDense<26, 'a'>`; original bytes unchanged.
-- Catalog sweep 2026-10-08 and ST02 re-sweep 2026-11-14 in [00-sources.md](00-sources.md#st02-re-sweep-2026-11-14).
+- Catalog sweep 2026-10-08 and ST02 re-sweep 2026-11-14 in [00-sources.md](00-sources.md#fetched-2026-11-14-st02-re-sweep).
 
 ## Limits and Handoffs
 

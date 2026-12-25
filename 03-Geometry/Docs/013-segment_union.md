@@ -207,7 +207,7 @@ The blocks cost does not depend on `k`, while the tree grows linearly with `k`. 
 
 ## Sources
 
-The implementation was written independently. Completeness-sweep sources: [00-sources.md](00-sources.md#ge05ge27ge44-completeness-sweep-fetched-2026-10-18).
+The implementation was written independently. Completeness-sweep sources: [00-sources.md](00-sources.md#fetched-2026-10-18-ge05ge27ge44-completeness-sweep).
 
 - [cp-algorithms: length of the union of segments](https://cp-algorithms.com/geometry/length-of-segments-union.html) and [OI Wiki 扫描线](https://oi-wiki.org/geometry/scanning/): the 1D union and the area and perimeter sweeps (POJ 1177).
 - [CSES 1740 Intersection Points](https://cses.fi/problemset/task/1740), [CSES 1741 Area of Rectangles](https://cses.fi/problemset/task/1741) and [suisen geom/segment_intersections.hpp](https://suisen-cp.github.io/cp-library-cpp/library/geom/segment_intersections.hpp): the orthogonal count (closed ranges there too) and the union area.

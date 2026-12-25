@@ -88,7 +88,7 @@ Code is independently implemented from the cited descriptions.
 - [Nyaan `number-of-subsequences.hpp`](https://nyaannyaan.github.io/library/string/number-of-subsequences.hpp) and [suisen `number_of_subsequences.hpp`](https://suisen-cp.github.io/cp-library-cpp/library/dp/number_of_subsequences.hpp) (fetched 2026-10-10): nonempty count convention.
 - [AtCoder ARC 081 E](https://atcoder.jp/contests/arc081/tasks/arc081_c) (fetched 2026-10-10): lexicographically smallest shortest absent subsequence.
 - [luogu article v381e762](https://www.luogu.com.cn/article/v381e762) and [cnblogs BlankAo](https://www.cnblogs.com/BlankAo/p/15826647.html) (fetched 2026-10-10): position lists with binary search for large alphabets.
-- Catalog sweep in [00-sources.md](00-sources.md#st08st20st23-sweeps-2026-10-10).
+- Catalog sweep in [00-sources.md](00-sources.md#fetched-2026-10-10-st08st20st23-sweeps).
 
 ## Limits and Handoffs
 

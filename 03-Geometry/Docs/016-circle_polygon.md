@@ -111,7 +111,7 @@ None required: the areas are `O(n)` and the arc sweep is one sort.
 
 ## Sources
 
-Written independently. Sources of the completeness sweep are in [00-sources.md](00-sources.md#ge03ge24ge25-completeness-sweep-fetched-2026-10-10).
+Written independently. Sources of the completeness sweep are in [00-sources.md](00-sources.md#fetched-2026-10-10-ge03ge24ge25-completeness-sweep).
 
 - [KACTL `CirclePolygonIntersection.h`](https://raw.githubusercontent.com/kth-competitive-programming/kactl/main/content/geometry/CirclePolygonIntersection.h): the edge-by-edge fan decomposition with chord clipping.
 - [ei1333 `geometry/common_area_cp.hpp`](https://ei1333.github.io/library/geometry/common_area_cp.hpp) (verified on AOJ CGL_7_H) and tko919 `Geometry/geometry.hpp`: the same decomposition.

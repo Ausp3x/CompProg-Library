@@ -1,6 +1,14 @@
 # Duplicates
 
-Same-context forms and second implementations under `00-Guidelines/03-cpp.md`, One API per Operation. `/duplicate-sweep` writes the package sections and `/package <id>` applies them (`.claude/skills/package/duplicates.md`). SUP26 re-classified every package section and kept entry under the 2026-11-08 rule on 2026-11-10 ([Docs/00-duplicate-rereview.md](Docs/00-duplicate-rereview.md)).
+This list holds operations that do the same as another one: a second form in the same context, or a second implementation. The rule behind it is One API per Operation in `03-cpp.md`. Read Keeps before you report a duplicate, because it may stay on purpose. The command `/duplicate-sweep` writes the sections of the packages, and `/package <id>` applies them (`.claude/skills/package/duplicates.md`).
+
+Each package has a table with these columns:
+
+- `Item`, `Location`: the duplicate, and the file with its line
+- `Provided by`: what does the same and stays
+- `Decision`, `Reason`: remove, keep, or `ask`, and why
+- `Tests to move`: tests that must move to what stays
+- `Dependents`: files that use the duplicate and must change
 
 ## Recorded Decisions
 
@@ -433,6 +441,8 @@ Keep decisions of `/duplicate-sweep` that apply the user's rulings and clarified
 | PY15/PY16 | `bisectionRoot` (`_50` (:79)) | Named composition mirroring C++ `bisectionRoot`: calls the real bisection on the sign of f |
 
 ## Conventions
+
+SUP26 re-classified every package section and kept entry under the 2026-11-08 rule on 2026-11-10 ([Docs/00-duplicate-rereview.md](Docs/00-duplicate-rereview.md)).
 
 Locations are relative to the package's folder and tests to `96-Local Testing/<folder>/`; "row NN" is the `00-index.md` row of header `NN-`, "clarified rule" cites `03-cpp.md`, One API per Operation, and "ruling N" the Nth of the Rulings above. A `remove (row only)` item has no code to change, or its code is a pinned extraction whose body stays until the package rewrites it.
 

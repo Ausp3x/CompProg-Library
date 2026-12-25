@@ -60,7 +60,7 @@ The Lite forms of this folder (`<prefix>-<stem>_lite.hpp`; `03-cpp.md`, Lite For
 
 ## Catalog Sweep 2026-10-06
 
-Left out from the catalogs of the 2026-10-06 sweep ([00-sources.md](00-sources.md#catalog-pages-fetched-2026-10-06)), each with its owner or reason; every KACTL and ACL entry maps to an existing row.
+Left out from the catalogs of the 2026-10-06 sweep ([00-sources.md](00-sources.md#fetched-2026-10-06-catalog-sweep)), each with its owner or reason; every KACTL and ACL entry maps to an existing row.
 
 - Nyaan `misc/compress.hpp` and `math/enumerate-quotient.hpp`: coordinate compression and quotient enumeration are not string operations.
 - maspypy `split.hpp`, `binary_lyndon_list.txt`, `suffix_tree.png`: utility, data and image files.

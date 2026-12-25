@@ -178,12 +178,12 @@ No dispatch threshold and no Barrett/Montgomery: every operation is one algorith
 
 ## Sources
 
-Code is independently implemented from the cited descriptions; catalog sweep in [00-sources.md](00-sources.md#st21st09-sweeps-2026-10-16).
+Code is independently implemented from the cited descriptions; catalog sweep in [00-sources.md](00-sources.md#fetched-2026-10-16-st21st09-sweeps).
 
 - [cp-algorithms, Suffix array](https://cp-algorithms.com/string/suffix-array.html) and [OI Wiki, SA](https://oi-wiki.org/string/sa/) (fetched 2026-10-16): substring comparison, prefix doubling names, the sum of LCPs over all pairs.
 - maspypy `string/{all_pairs_lcp, many_string_compare, sort_substrings, lex_max_suffix_for_all_prefix, lex_min_suffix_for_all_prefix, suffix_lcp_change}.hpp` and suisen `compare_substring`, `substring_set` (fetched 2026-10-16 by the researcher): conventions (half-open ranges, -1/0/1, per-prefix arrays of `n + 1`, 0-based `k`).
 - [arXiv 1312.2738](https://arxiv.org/abs/1312.2738) and [Mieno et al., CPM 2017](https://drops.dagstuhl.de/entities/document/10.4230/LIPIcs.CPM.2017.24) (fetched 2026-10-16): minimal unique substrings and point SUS queries. Barton et al. 2014 and Crochemore–Mignosi–Restivo 1998 on minimal absent words were seen in search results only. The node/left-extension formulation and its O(n + sigma + out) bound are argued above.
-- [CSES 2110, Substring Distribution](https://cses.fi/problemset/task/2110) (fetched 2026-10-19): `distinctSubstringsByLength`, the only catalog source with counts by length (re-sweep in [00-sources.md](00-sources.md#st21st09-re-sweep-2026-10-19)).
+- [CSES 2110, Substring Distribution](https://cses.fi/problemset/task/2110) (fetched 2026-10-19): `distinctSubstringsByLength`, the only catalog source with counts by length (re-sweep in [00-sources.md](00-sources.md#fetched-2026-10-19-st21st09-re-sweep)).
 - The online maximal-suffix-per-prefix scan is derived here; no fetched source gives an online version (maspypy's is offline over the suffix array).
 
 ## Limits and Handoffs

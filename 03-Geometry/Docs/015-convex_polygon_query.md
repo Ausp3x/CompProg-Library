@@ -192,7 +192,7 @@ A stored table would hold `k * (n − k)` predecessors: about 330 MB and 3 GB of
 
 ## Sources
 
-The implementation was written independently. Sources of the completeness sweep are in [00-sources.md](00-sources.md#ge05ge27ge44-completeness-sweep-fetched-2026-10-18).
+The implementation was written independently. Sources of the completeness sweep are in [00-sources.md](00-sources.md#fetched-2026-10-18-ge05ge27ge44-completeness-sweep).
 
 - [KACTL PointInsideHull.h and LineHullIntersection.h](https://github.com/kth-competitive-programming/kactl/tree/main/content/geometry), [cp-algorithms point in convex polygon](https://cp-algorithms.com/geometry/point-in-convex-polygon.html) and [maspypy geo/convex_polygon.hpp](https://maspypy.github.io/library/geo/convex_polygon.hpp) (`side`, `min_dot`/`max_dot`, `visible_range`, `boundary_cross_line`, `area_between`, `left_area`): the query family. The algorithms here use angular lower bounds and chain splits instead of KACTL's `extrVertex` case analysis.
 - [ei1333 convex_polygon_cut](https://ei1333.github.io/library/geometry/convex_polygon_cut.hpp): an `O(n)` cut; the cut here locates its two crossings in `O(log(n))`.

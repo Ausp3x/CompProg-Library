@@ -56,7 +56,7 @@ Every geometry Lite form (`03-cpp.md`, Lite Forms) takes points as `PLite<T>`: f
 
 ## 2026-09-27 Audit: Not Adopted
 
-These catalog items of the [2026-09-27 audit](00-sources.md#2026-09-27-audit-provenance) stay out:
+These catalog items of the [2026-09-27 audit](00-sources.md#read-2026-09-27-inventory-audit) stay out:
 
 - maspypy `definite_integral` and `modint_real`: numerical integration is Mathematics `017-numerical_methods.hpp`, and modular reals are not geometry.
 - hitonanode `point2d_w_error` as a public type: it is absorbed as the `IntervalPoint2` filter inside row 36 rather than a separate header.
@@ -104,7 +104,7 @@ The GE23 re-audit (2026-11-15, user decisions 2026-11-15) added `Triangle2::circ
 
 ## GE05/GE27/GE44 Completeness Decisions (2026-10-18)
 
-Five `@researcher` passes, one per row; sources are in [00-sources.md](00-sources.md#ge05ge27ge44-completeness-sweep-fetched-2026-10-18). The user settled the duplicate questions, recorded in `duplicates.md` (Keeps).
+Five `@researcher` passes, one per row; sources are in [00-sources.md](00-sources.md#fetched-2026-10-18-ge05ge27ge44-completeness-sweep). The user settled the duplicate questions, recorded in `duplicates.md` (Keeps).
 
 - **Decided by the User (2026-10-18):**
   - `coverageCount` is the 1D depth histogram;
@@ -134,7 +134,7 @@ The user requested this audit after the first verification; the decisions are re
 
 ## GE05/GE27/GE44 Round-3 Decisions (2026-10-19)
 
-A user-requested audit compared every operation of rows 13, 14, 15, 19 and 54 (and Mathematics `floorSumWide`) with the best known algorithms for bound, exactness, accepted inputs, memory and test gaps; sources are in [00-sources.md](00-sources.md#ge05ge27ge44-round-3-audit-sources-fetched-2026-10-19). Proven lower bounds, and randomized expected bounds kept beside their deterministic variants, stay by design.
+A user-requested audit compared every operation of rows 13, 14, 15, 19 and 54 (and Mathematics `floorSumWide`) with the best known algorithms for bound, exactness, accepted inputs, memory and test gaps; sources are in [00-sources.md](00-sources.md#fetched-2026-10-19-ge05ge27ge44-round-3-audit-sources). Proven lower bounds, and randomized expected bounds kept beside their deterministic variants, stay by design.
 
 - **Filed as Esoteric Rows** (bounds impractical now, and scope items the user asked to track): `056-circle_placement.hpp` (GE46), `057-enclosing_shapes.hpp` (GE47), `058-rectangle_depth.hpp` (GE48), `059-kgon_klink.hpp` (GE49) and `060-wordram_geometry.hpp` (GE50); the user filed the word-RAM bounds (Chan–Pătraşcu) although they are expected to be slower at contest sizes.
 - **Decided by the User:** a deterministic grid with sorted cells joins row 54 as a variant of `GridHash`; rational lattice domains are not widened again.
@@ -162,7 +162,7 @@ SUP26 re-read every omission recorded here before 2026-11-08 under `00-Guideline
 
 ## GE01 Re-audit Decisions (2026-11-11)
 
-Four `@researcher` passes, one per GE01 row; sources are in [00-sources.md](00-sources.md#ge01-re-audit-fetched-2026-11-11).
+Four `@researcher` passes, one per GE01 row; sources are in [00-sources.md](00-sources.md#fetched-2026-11-11-ge01-re-audit).
 
 - **Added to `001-point.hpp`:** `Angle` fields `v`, `t` and members `half`, `t90`, `t180`, `t360` (KACTL); `argumentSort` (Library Checker order, a composition of `polarLess`); `scalarProjectionApprox` (cp-algorithms `proj`); `normalApprox` in 2D and 3D forms. By user decision 2026-11-12: `rotateCW`, stream `<<` and `>>` for `Point2` and `Point3` (KACTL, maspypy), and `argumentSortApprox` (any `T`, floating included, so wider than `argumentSort`).
 - **Added to `002-line_segment.hpp`:** `lineIntersectionApprox` (any `Point2<T>`, floating included, so wider than `intersect`); `linearDistance2` (exact squared distance of every point, segment, ray and line pair as Core `Rational<lll>`; user decision 2026-11-11) and `linearDistanceApprox`; by user decision 2026-11-12, `lineFromEquation` (false when fewer than two lattice points fit).
@@ -175,7 +175,7 @@ Four `@researcher` passes, one per GE01 row; sources are in [00-sources.md](00-s
 
 ## GE02 Re-audit Decisions (2026-11-14)
 
-Four `@researcher` passes, one per GE02 row; sources are in [00-sources.md](00-sources.md#ge02-re-audit-fetched-2026-11-14). Rows 05 and 06 had no missing operation.
+Four `@researcher` passes, one per GE02 row; sources are in [00-sources.md](00-sources.md#fetched-2026-11-14-ge02-re-audit). Rows 05 and 06 had no missing operation.
 
 - **Added to `007-rotatingcalipers.hpp`:** `ConvexCalipers::expectedBoxAreaApprox` (OI Wiki's calipers exercise CF 1578F). It is a one-problem algorithm with its own `atan2` event sweep over the struct's hull, kept as a `ConvexCalipers` member in Basic row 07 rather than an Esoteric header (user decision 2026-11-14).
 - **Added to `008-coordinate_transform.hpp`:** the `Affine2` coefficients and its exact factories `translation`, `scaling`, `rotation` (rational cosine and sine), `projection`, `reflection` and `similarity` (CGAL `Aff_transformation_2`; the exact counterparts of the `Affine2Approx` factories). By user decisions 2026-11-27: `applyLinear` (segments, rays and lines as two points) and `applyLine` (the equation `A x + B y = K`) on both maps, `Affine2Approx::applyDirection` (the unit image direction), `operator==` on both, and on `Affine2` the exact factory-membership predicates `isTranslation`, `isScaling`, `isRotation`, `isProjection`, `isReflection` and `isSimilarity` (CGAL `Aff_transformation_2`'s `is_*`, decided from the coefficients instead of a stored tag). `Affine2Approx` gets no predicates: rounding breaks the coefficient identities (the computed cosine and sine of `rotation(0.5)` do not square-sum to 1), and the folder admits tolerances only on membership queries of row 06.
@@ -213,7 +213,7 @@ Left out from the candidates of the 2026-11-28 sample of the sources the user pl
 
 ## GE01 Re-audit Decisions (2026-12-20)
 
-Four `@researcher` passes, one per GE01 row; sources are in [00-sources.md](00-sources.md#ge01-re-audit-fetched-2026-12-20).
+Four `@researcher` passes, one per GE01 row; sources are in [00-sources.md](00-sources.md#fetched-2026-12-20-ge01-re-audit).
 
 - **Added to `001-point.hpp`:** `conj`, `cmul` and `cdivApprox` (ECN, BENQ: complex product and quotient of points), `degToRad` and `radToDeg` (EI1333, SHOHAG), `primitiveDirection` (ECN `int_unit`, the sign kept; `canonicalDirection` now flips it), `polarLessFrom` and `angleBetween` (ECN `angle_less_from`, `angle_between`), `sameDirection` and `isReflex` (ECN), `parallel` for 2D and 3D vectors (BENQ `isMult`, MASPYPY `is_parallel`), `withLengthApprox` (SHOHAG `truncate`), `yxLess` (TOURIST, NEAL), `argumentSortAround` (SHOHAG `polar_sort(v, o)`), and from the plan `fromPolarApprox` (follow-up of GE02) and `AngleRange` (UFMG, open arcs as its `angle_range`); `AngleRangeApprox`, UFMG's form on real angles, followed after the review of 2026-12-21.
 - **Added to `002-line_segment.hpp`:** `closestPointOnSegmentApprox`, `perpendicularLineApprox`, `shiftLineApprox`, `pointAlongApprox`, `lineEquationApprox`, `lineFromEquationApprox` (SHOHAG, TRUNG, INDY), `lineFromSlopeApprox` (TRUNG), `segmentsCross` (BENQ `strictIsect`, INDY `isCrossIntersect`), `bresenhamLine` (NTNU, from the plan) and `ddaLineApprox` (NTNU's DDA, a slower algorithm kept as wider: real endpoints; `01-principles.md`, Priority).

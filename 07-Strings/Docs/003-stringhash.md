@@ -109,7 +109,7 @@ Code is independently implemented.
 - [maspypy `rolling_hash.hpp` and `rolling_hash_field.hpp`](https://github.com/maspypy/library/blob/main/string/rolling_hash.hpp): object-local base, concatenation, substring LCP, `eval`; the `2^61 - 1` field variant.
 - [Nyaan `internal/internal-hash.hpp`](https://github.com/NyaanNyaan/library/blob/master/internal/internal-hash.hpp) (fetched 2026-10-08): Mersenne folding `(t & p) + (t >> 61)` and primitive-root base selection over the factors of `2^61 - 2`.
 - [hitonanode `rolling_hash_1d.hpp`](https://hitonanode.github.io/cplib-cpp/string/rolling_hash_1d.hpp): digest ordering for container keys.
-- Catalog sweep 2026-10-08 and ST02 re-sweep 2026-11-14 in [00-sources.md](00-sources.md#st02-re-sweep-2026-11-14). `OLD` contains container hashes only (Miscellaneous), no rolling hash.
+- Catalog sweep 2026-10-08 and ST02 re-sweep 2026-11-14 in [00-sources.md](00-sources.md#fetched-2026-11-14-st02-re-sweep). `OLD` contains container hashes only (Miscellaneous), no rolling hash.
 
 ## Limits and Handoffs
 

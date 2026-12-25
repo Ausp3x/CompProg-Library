@@ -1,6 +1,6 @@
 # 03 Geometry — Inventory
 
-Scope: planar and solid geometry with exact integral predicates and explicitly approximate long-double constructions: points, lines, polygons, circles, hulls, sweeps, triangulations, Voronoi/arrangement structures and their query APIs. Mathematics owns floor sums, polynomial root isolation and general LP; Data Structures owns range-tree, Fenwick and convex-hull-trick engines that geometry reuses; Graphs owns combinatorial planar embeddings and duals. Contracts, ownership rules and legacy obligations are in [00-notes.md](Docs/00-notes.md); the source ledger is in [00-sources.md](Docs/00-sources.md).
+Scope: This folder holds geometry in the plane and in space. It covers points, lines, polygons, circles, hulls, sweeps, triangulations, Voronoi diagrams, arrangements, and queries on them. Predicates are exact on integers. Constructions in `long double` are marked as approximate. Mathematics owns floor sums, the roots of polynomials, and general linear programming (LP). Data Structures owns the range trees, Fenwick trees, and convex hull trick that geometry reuses. Graphs owns the combinatorial embeddings and duals of planar graphs. Contracts, ownership rules, and legacy obligations are in [00-notes.md](Docs/00-notes.md), and sources in [00-sources.md](Docs/00-sources.md).
 
 ## Primitives
 

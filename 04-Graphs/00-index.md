@@ -1,6 +1,6 @@
 # 04 Graphs — Inventory
 
-Scope: combinatorial graph and tree algorithms over the canonical `Graph`/`CsrGraph`/`DenseGraph` types with stable edge and arc IDs: traversal, shortest paths, spanning trees, connectivity, flows, matchings, decompositions, counting adapters and certificates. Data Structures owns the DSU, link-cut, Euler-tour-tree and top-tree engines that rows here adapt; Mathematics owns determinant, permanent, polynomial and generating-function kernels used by graph counting; Miscellaneous owns small-to-large/DSU-on-tree merging, generic cycle finding and exchange-rule scheduling; Geometry owns Manhattan MST and geometric graphs. Contracts and ownership rules live in [00-notes.md](Docs/00-notes.md), the source ledger in [00-sources.md](Docs/00-sources.md).
+Scope: This folder holds graph and tree algorithms: traversal, shortest paths, spanning trees, connectivity, flows, matchings, decompositions, counting adapters, and certificates. They work on the shared types `Graph`, `CsrGraph`, and `DenseGraph`, whose edges and arcs keep stable ids. Data Structures owns the DSU, link-cut trees, Euler tour trees, and top trees that rows adapt. Mathematics owns the determinants, permanents, polynomials, and generating functions behind graph counting. Miscellaneous owns DSU on tree, generic cycle finding, and scheduling by exchange rules. Geometry owns the Manhattan MST and geometric graphs. Contracts and ownership rules are in [00-notes.md](Docs/00-notes.md), and sources in [00-sources.md](Docs/00-sources.md).
 
 ## Graphs and Traversal
 

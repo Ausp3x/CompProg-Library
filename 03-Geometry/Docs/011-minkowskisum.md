@@ -92,7 +92,7 @@ None required: the merge is linear and allocation-bound, and the 200,000-vertex 
 
 ## Sources
 
-The implementation was written independently. Sources of the completeness sweep are in [00-sources.md](00-sources.md#ge03ge24ge25-completeness-sweep-fetched-2026-10-10).
+The implementation was written independently. Sources of the completeness sweep are in [00-sources.md](00-sources.md#fetched-2026-10-10-ge03ge24ge25-completeness-sweep).
 
 - [cp-algorithms: Minkowski sum of convex polygons](https://cp-algorithms.com/geometry/minkowski.html): the edge merge and the distance application. That page starts from the lowest point, then the leftmost; this header uses the library's lexicographic hull convention.
 - [maspypy `geo/minkowski_sum.hpp`](https://maspypy.github.io/library/geo/minkowski_sum.hpp): strict output and translation of a single point; it cites CF 87E for sums of several polygons.

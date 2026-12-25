@@ -78,10 +78,10 @@
   "files": [
     {
       "path": "OLD/00-index.md",
-      "bytes": 1217,
-      "sha256": "e5d1df4616e7764ce2110b12a719d06b954a0a32f016b356902d62023cc8b7eb",
+      "bytes": 1565,
+      "sha256": "beb329cef4930f08bf0f5045dd522b6407dd83602eaa68608888f893cb3a20d5",
       "extension": ".md",
-      "lines": 7,
+      "lines": 18,
       "classification": "archive-notes",
       "targets": [],
       "read_scope": "Mutable archive routing index updated for the current 205-file map; archived algorithm/source bytes remain unchanged.",

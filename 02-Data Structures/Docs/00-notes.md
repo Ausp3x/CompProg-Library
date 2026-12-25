@@ -45,7 +45,7 @@ Input convention of this folder's Lite forms (`00-Guidelines/03-cpp.md`, Lite Fo
 
 ## Catalog Sweep 2026-10-06
 
-Left out from the catalogs of the 2026-10-06 sweep ([00-sources.md](00-sources.md#fetched-2026-10-06)), with their owners or reasons:
+Left out from the catalogs of the 2026-10-06 sweep ([00-sources.md](00-sources.md#fetched-2026-10-06-catalog-sweep)), with their owners or reasons:
 
 - `area_of_union_of_rectangles`, union-rectangle (EI, TKO, MAS, HIT): Geometry `013-segment_union.hpp` owns it.
 - kd-tree nearest, kNearest, radius and box reporting (MAS, HIT, TKO): Geometry `028-spatial_index.hpp` owns point-facing kd-trees; the acted-monoid rectangle engine is `LazyKdTree` in row 15 (DS07/DS08/DS26).
@@ -315,4 +315,4 @@ The scan of the libraries that Library Checker users link ([00-profile-libraries
 
 ## Backlog
 
-Operations that no contest catalog asks for exactly wait in the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>), section 02-Data Structures, until a contest source asks for exactly one of them (`09-sources.md`, Scope Matching); restructure R3 (SUP38, 2026-12-15) moved 144 of this folder's planned or missing operations there ([research](<../../00-Guidelines/23-Sweep Ledgers/Docs/00-scope-research.md>)); five returned on 2026-12-18 ([00-sources.md](00-sources.md#returned-from-the-backlog-user-decision-2026-12-18)). The dated sections above record what each sweep adopted, returned or planned on its day: an operation they name that its row no longer lists is in the backlog, and the inventory row decides.
+Operations that no contest catalog asks for exactly wait in the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>), section 02-Data Structures, until a contest source asks for exactly one of them (`09-sources.md`, Scope Matching); restructure R3 (SUP38, 2026-12-15) moved 144 of this folder's planned or missing operations there ([research](<../../00-Guidelines/23-Sweep Ledgers/Docs/00-scope-research.md>)); five returned on 2026-12-18 ([00-sources.md](00-sources.md#returned-from-the-backlog-2026-12-18-user-decision)). The dated sections above record what each sweep adopted, returned or planned on its day: an operation they name that its row no longer lists is in the backlog, and the inventory row decides.

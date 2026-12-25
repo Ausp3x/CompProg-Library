@@ -181,7 +181,7 @@ Headline (n = 4,000,000): random binary and 26-letter texts with every seventh p
 
 ## Sources
 
-Code is independently implemented from the cited descriptions; catalog sweep in [00-sources.md](00-sources.md#st21st09-sweeps-2026-10-16).
+Code is independently implemented from the cited descriptions; catalog sweep in [00-sources.md](00-sources.md#fetched-2026-10-16-st21st09-sweeps).
 
 - [P. Clifford, R. Clifford, "Simple deterministic wildcard matching", preprint](https://ics.uci.edu/~goodrich/teach/cs262P/notes/StringMatchingWithFFT.pdf) (pages 1–3 read 2026-10-16): the three-convolution sum, block splitting for O(n log m), and the Fischer–Paterson and Kalai references.
 - [Library Checker `wildcard_pattern_matching` task](https://github.com/yosupo06/library-checker-problems/blob/master/string/wildcard_pattern_matching/task.md) (fetched 2026-10-16): both-sided wildcards, 0/1 per start.

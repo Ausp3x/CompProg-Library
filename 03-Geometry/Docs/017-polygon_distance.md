@@ -90,7 +90,7 @@ None required: the convex operations are one linear merge, and the general ones 
 
 ## Sources
 
-Written independently. Sources of the completeness sweep are in [00-sources.md](00-sources.md#ge03ge24ge25-completeness-sweep-fetched-2026-10-10).
+Written independently. Sources of the completeness sweep are in [00-sources.md](00-sources.md#fetched-2026-10-10-ge03ge24ge25-completeness-sweep).
 
 - [cp-algorithms: Minkowski sum](https://cp-algorithms.com/geometry/minkowski.html): distance between convex polygons as the origin's distance to `P ⊕ (−Q)`.
 - [Wikipedia: Rotating calipers](https://en.wikipedia.org/wiki/Rotating_calipers): the catalogue of two-polygon calipers problems (minimum and maximum distance, separation).

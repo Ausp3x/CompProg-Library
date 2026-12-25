@@ -1,6 +1,14 @@
 # Scope Research Statements
 
-This appendix of [00-scope-research.md](00-scope-research.md), whose History covers it, lists the sources filed behind the operations restructure R3 kept or added (SUP38).
+This list names the saved sources behind the operations that the scope research kept or added. The research asked for each planned operation whether a contest really needs it. Read [00-scope-research.md](00-scope-research.md) for its method, its results, and the history of this list.
+
+Each row is one source:
+
+- `n`: its number
+- `Key`: its short name, explained in [09-sources.md](../../09-sources.md) under Source Keys
+- `Source`: its address, or its path in a library
+- `Filed`: the saved copy
+- `Operations`: the operations that it asks for, each with its header. `(+3)` means three more.
 
 | n | Key | Source | Filed | Operations |
 |---|---|---|---|---|

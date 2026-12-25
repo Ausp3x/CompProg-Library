@@ -189,7 +189,7 @@ No dispatch threshold and no Barrett/Montgomery: each structure is one algorithm
 
 ## Sources
 
-Code is independently implemented from the cited descriptions; catalog sweep in [00-sources.md](00-sources.md#st21st09-sweeps-2026-10-16).
+Code is independently implemented from the cited descriptions; catalog sweep in [00-sources.md](00-sources.md#fetched-2026-10-16-st21st09-sweeps).
 
 - [maspypy `alg/monoid/rolling_hash.hpp`](https://raw.githubusercontent.com/maspypy/library/main/alg/monoid/rolling_hash.hpp) and [`string/deque_rolling_hash.hpp`](https://raw.githubusercontent.com/maspypy/library/main/string/deque_rolling_hash.hpp) (fetched 2026-10-16 by the researcher): the `(B^len, hash)` monoid and the inverse-base front push.
 - [suisen `DynamicRollingHash`](https://suisen-cp.github.io/cp-library-cpp/library/string/dynamic_rolling_hash.hpp) and [Nyaan `rolling-hash-on-segment-tree`](https://nyaannyaan.github.io/library/string/rolling-hash-on-segment-tree.hpp) (fetched 2026-10-16): point replace and equality on dynamic sequences.

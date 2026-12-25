@@ -129,7 +129,7 @@ The linear kernel is 5.3–6.4× faster on stars and 15× faster on spirals, whe
 
 ## Sources
 
-The implementation was written independently. The legacy notebook routine was read for its feature list only; its epsilon predicates and its `±2 * 10^9` box are not adopted. Sources of the completeness sweep are in [00-sources.md](00-sources.md#ge03ge24ge25-completeness-sweep-fetched-2026-10-10).
+The implementation was written independently. The legacy notebook routine was read for its feature list only; its epsilon predicates and its `±2 * 10^9` box are not adopted. Sources of the completeness sweep are in [00-sources.md](00-sources.md#fetched-2026-10-10-ge03ge24ge25-completeness-sweep).
 
 - [cp-algorithms: Half-plane intersection](https://cp-algorithms.com/geometry/halfplane-intersection.html): the deque structure, pop order and the bounding-box convention this header replaces.
 - [OI Wiki: 半平面交](https://oi-wiki.org/geometry/half-plane/) and tko919 `Geometry/geometry.hpp`: same-direction handling and empty results.

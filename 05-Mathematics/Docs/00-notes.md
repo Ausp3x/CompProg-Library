@@ -81,7 +81,7 @@ Explanations moved out of the Operations cells of rows not yet verified, one bul
 
 ## Catalog Sweep 2026-10-06
 
-Left out from the catalogs of the 2026-10-06 sweep ([00-sources.md](00-sources.md#catalog-sweep-fetched-2026-10-06)), each with its owner or reason.
+Left out from the catalogs of the 2026-10-06 sweep ([00-sources.md](00-sources.md#fetched-2026-10-06-catalog-sweep)), each with its owner or reason.
 
 - Library Checker `number_of_subsequences` (distinct subsequence count): Strings/DP family, not arithmetic.
 - Library Checker `intersection_of_f2_vector_spaces`, maspypy `linalg/xor`, ei1333 `binary-basis`, suisen `xor_base`, Nyaan `sweep`: XOR basis is Data Structures `062-xorbasis.hpp`.
@@ -337,4 +337,4 @@ The scan of the libraries that Library Checker users link ([00-profile-libraries
 
 ## Backlog
 
-Operations that no contest catalog asks for exactly wait in the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>), section 05-Mathematics, until a contest source asks for exactly one of them (`09-sources.md`, Scope Matching); restructure R3 (SUP38, 2026-12-15) moved 545 of this folder's planned or missing operations there ([research](<../../00-Guidelines/23-Sweep Ledgers/Docs/00-scope-research.md>)); two returned on 2026-12-18 ([00-sources.md](00-sources.md#returned-from-the-backlog-user-decision-2026-12-18)). The dated sections above record what each sweep adopted, returned or planned on its day: an operation they name that its row no longer lists is in the backlog, and the inventory row decides.
+Operations that no contest catalog asks for exactly wait in the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>), section 05-Mathematics, until a contest source asks for exactly one of them (`09-sources.md`, Scope Matching); restructure R3 (SUP38, 2026-12-15) moved 545 of this folder's planned or missing operations there ([research](<../../00-Guidelines/23-Sweep Ledgers/Docs/00-scope-research.md>)); two returned on 2026-12-18 ([00-sources.md](00-sources.md#returned-from-the-backlog-2026-12-18-user-decision)). The dated sections above record what each sweep adopted, returned or planned on its day: an operation they name that its row no longer lists is in the backlog, and the inventory row decides.

@@ -161,7 +161,7 @@ Per tenfold radius the hull walk grows 4.3–7.3× (`10^(2/3) ≈ 4.6`, with tes
 
 ## Sources
 
-The implementation was written independently. Sources of the completeness sweep are in [00-sources.md](00-sources.md#ge05ge27ge44-completeness-sweep-fetched-2026-10-18).
+The implementation was written independently. Sources of the completeness sweep are in [00-sources.md](00-sources.md#fetched-2026-10-18-ge05ge27ge44-completeness-sweep).
 
 - [cp-algorithms: lattice points inside non-lattice polygon](https://cp-algorithms.com/geometry/lattice-points.html): the per-edge floor sums. It leaves boundary points to manual care; the symbolic shift here settles them.
 - [maspypy convex/lattice_point_count.hpp](https://maspypy.github.io/library/convex/lattice_point_count.hpp): halfplane input with closed constraints.

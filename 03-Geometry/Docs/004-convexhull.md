@@ -166,13 +166,13 @@ python3 '96-Local Testing/03-Geometry/00-foundations_benchmark.py' --seed 202609
 
 ## Sources
 
-GE01 run of 2026-12-20 (sources with their SHA-256 and the parts read): [00-sources.md](00-sources.md#ge01-re-audit-fetched-2026-12-20).
+GE01 run of 2026-12-20 (sources with their SHA-256 and the parts read): [00-sources.md](00-sources.md#fetched-2026-12-20-ge01-re-audit).
 
-The implementation was written independently from the algorithms below. Notebook implementations were compared, not copied as correctness guarantees. Completeness-sweep sources: [00-sources.md](00-sources.md#ge01-completeness-sweep-fetched-2026-10-07); candidates not adopted: [00-notes.md](00-notes.md#ge01-completeness-decisions-2026-10-07). GE01 re-audit sources: [00-sources.md](00-sources.md#ge01-re-audit-fetched-2026-11-11); its decisions: [00-notes.md](00-notes.md#ge01-re-audit-decisions-2026-11-11).
+The implementation was written independently from the algorithms below. Notebook implementations were compared, not copied as correctness guarantees. Completeness-sweep sources: [00-sources.md](00-sources.md#fetched-2026-10-07-ge01-completeness-sweep); candidates not adopted: [00-notes.md](00-notes.md#ge01-completeness-decisions-2026-10-07). GE01 re-audit sources: [00-sources.md](00-sources.md#fetched-2026-11-11-ge01-re-audit); its decisions: [00-notes.md](00-notes.md#ge01-re-audit-decisions-2026-11-11).
 
 - [KACTL team notebook PDF](https://raw.githubusercontent.com/kth-competitive-programming/kactl/main/kactl.pdf), November 24, 2024 edition, printed pp. 16–18 (hull): operations, overflow warnings and degeneracy conventions.
 - [cp-algorithms: Convex hull construction](https://cp-algorithms.com/geometry/convex-hull.html), inspected September 27, 2026.
-- A. A. Melkman, "On-line construction of the convex hull of a simple polyline", Information Processing Letters 25 (1987) 11–12, read in full on 2026-11-22 from the local copy ([00-sources.md](00-sources.md#fetched-2026-11-22-source-check)): Algorithm Hull, the Theorem and its proof back `convexHullMelkman` (compared under Correctness). The implementation was also compared with CGAL's `ch_melkman_impl.h` (fetched 2026-11-11, [00-sources.md](00-sources.md#ge01-re-audit-fetched-2026-11-11)).
+- A. A. Melkman, "On-line construction of the convex hull of a simple polyline", Information Processing Letters 25 (1987) 11–12, read in full on 2026-11-22 from the local copy ([00-sources.md](00-sources.md#fetched-2026-11-22-source-check)): Algorithm Hull, the Theorem and its proof back `convexHullMelkman` (compared under Correctness). The implementation was also compared with CGAL's `ch_melkman_impl.h` (fetched 2026-11-11, [00-sources.md](00-sources.md#fetched-2026-11-11-ge01-re-audit)).
 
 ## Limits and Handoffs
 

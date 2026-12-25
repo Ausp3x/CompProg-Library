@@ -1,6 +1,6 @@
 # 06 Miscellaneous — Inventory
 
-Scope: reusable contest algorithms and utilities whose primary API no other topic owns, in the topics below. Mathematics owns integer and real search (`02`), algebraic transforms, DP optimizations (Monge, Knuth, SMAWK and alien, `27`) and combinatorial counts. Graphs owns explicit-graph shortest paths, tree DP engines and Hamiltonian and TSP APIs. Core owns fast stream I/O (`01-Core/23-fastio.hpp`). Data Structures owns range-query engines, Mo, heaps and rollback and persistent containers; this folder keeps the generic rollback log and persistent arena (`42`, `43`). Strings owns text indexes and LCS. Contracts and ownership rules are in [00-notes.md](Docs/00-notes.md); the source ledger is in [00-sources.md](Docs/00-sources.md).
+Scope: This folder holds contest algorithms and utilities that fit no other folder. Mathematics owns integer and real search (`02`), algebraic transforms, combinatorial counts, and the DP optimizations Monge, Knuth, SMAWK, and alien (`27`). Graphs owns shortest paths on explicit graphs, tree DP engines, Hamiltonian paths, and TSP. Core owns fast stream I/O (`01-Core/23-fastio.hpp`). Data Structures owns range queries, Mo, heaps, and rollback and persistent containers. The generic rollback log and persistent arena stay here (`42`, `43`). Strings owns text indexes and the longest common subsequence (LCS). Contracts and ownership rules are in [00-notes.md](Docs/00-notes.md), and sources in [00-sources.md](Docs/00-sources.md).
 
 ## Randomization
 
