@@ -7,7 +7,9 @@ Planned work is cut into packages, and each package looks after certain files. A
 - `Id`: a short name and number for the gap
 - `Operation`, `Row`: what is missing, and the file it belongs to, which is a row in its folder's `00-index.md`
 - `Purpose`, `Sources`: what it is for, and who has it
-- `Decision`, `Reason`: adopt, omit, or `ask`, and why
+- `Decision`, `Reason`: adopt, omit, or `ask`, and why. Each `ask` waits for the user and stands under Open Questions too
+
+A gap that needs a new file stands in a table under New Rows. Its other columns are the proposed name of the file (`Proposed header`), how common its task is (`Tier`), and who would write it (`Owner`).
 
 Then `/omission-sweep apply` moves the decided gaps into rows, packages, and folder notes, and deletes them here. So there may be no such section now.
 

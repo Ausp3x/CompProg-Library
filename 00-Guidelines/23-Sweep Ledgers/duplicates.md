@@ -1,12 +1,12 @@
 # Duplicates
 
-This list holds operations that do the same as another one. Either one operation can be called in two ways in the same place, such as in one struct, or it is written twice. The rule behind it is One API per Operation in `03-cpp.md`. Read the section Keeps before you report a duplicate, because it may stay on purpose. The command `/duplicate-sweep` writes the sections of the packages, and `/package <id>` applies them (`.claude/skills/package/duplicates.md`).
+This list holds operations that do the same as another one. Either one operation can be called in two ways in the same place, such as in one struct, or it is written twice. The rule behind it is One API per Operation in `03-cpp.md`. Read the sections Keeps and Kept by the Sweep before you report a duplicate, because it may stay on purpose. The command `/duplicate-sweep` writes the sections of the packages, and `/package <id>` applies them (`.claude/skills/package/duplicates.md`).
 
 Each package has a table with these columns:
 
-- `Item`, `Location`: the duplicate, and the file with its line
+- `Item`, `Location`: the duplicate, and the file with its line, or its row in the folder's `00-index.md` when there is no code yet
 - `Provided by`: what does the same and stays
-- `Decision`, `Reason`: remove, keep, or `ask`, and why
+- `Decision`, `Reason`: what to do, and why. `remove` takes it out of the code and the row. `remove (row only)` takes it out of the row, because there is no code to change. `ask` waits for the user
 - `Tests to move`: tests that must move to what stays
 - `Dependents`: files that use the duplicate and must change
 

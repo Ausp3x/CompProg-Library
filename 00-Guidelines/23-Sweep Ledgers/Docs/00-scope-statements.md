@@ -2,13 +2,13 @@
 
 This list names the saved sources behind the operations that the scope research kept or added. The research asked for each planned operation whether a contest really needs it. Read [00-scope-research.md](00-scope-research.md) for its method, its results, and the history of this list.
 
-Each row is one source:
+Each row is one source, or a few that ask for the same operations:
 
 - `n`: its number
 - `Key`: its short name, explained in [09-sources.md](../../09-sources.md) under Source Keys
 - `Source`: its address, or its path in a library
 - `Filed`: the saved copy
-- `Operations`: the operations that it asks for, each with its header. `(+3)` means three more.
+- `Operations`: the operations that it asks for, each with its header. `(+3)` means three more. After `asked case` stands the only case that the source asks for. The operation before it waits in the backlog, or the user returned it
 
 | n | Key | Source | Filed | Operations |
 |---|---|---|---|---|
