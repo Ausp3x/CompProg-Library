@@ -1,0 +1,94 @@
+# _00_documents.py
+
+## Overview
+
+This script checks the documents of this repository that people read and that describe no single header. It looks at two things. The first is whether a document opens with a short, plain text. The second is whether it then has the sections, tables, and lists of its kind. Use it after you edit such a document, to see at once what breaks a rule. The rules themselves stand in [02-structure.md](../../00-Guidelines/02-structure.md), under Other Documents. For the document of a header, use `09-overview.py` instead.
+
+**Terms:**
+
+- **Validator:** the script `03-consistency.py`. It checks the whole repository after an edit and before each commit.
+- **Kind:** what sort of document a file is, such as a page, a guide, or the notes of a folder. The path of the file decides it.
+- **Strict text:** the part that must be easy for a newcomer. Its sentences are counted.
+
+### How to Use It
+
+| Command | What It Does |
+|---|---|
+| `python3 '96-Local Testing/_00_documents.py' <doc>` | Prints each rule that the document breaks |
+| `python3 '96-Local Testing/_00_documents.py' --strict <doc>` | Also prints how long the sentences of the strict text are |
+| `python3 '96-Local Testing/_00_documents.py' --kinds` | Lists every document with its kind |
+| `python3 '96-Local Testing/_00_documents.py' --lost <commit> <doc>` | Lists numbers, dates, code names, and links that the document had at that commit and now has less often |
+
+## Contracts
+
+### Scope
+
+This document covers [_00_documents.py](../_00_documents.py) and its use in [03-consistency.py](../03-consistency.py). SUP53 owns both parts. The sentence counter and the reader of headings are those of [09-overview.py](../09-overview.py), described in [00-layout.md](00-layout.md).
+
+### Kinds
+
+- **Path Decides:** `kind` derives the kind from the path alone, so a new document is checked from its first commit without being registered.
+- **Outside the Rules:** header documents, `CLAUDE.md`, `AGENTS.md`, the skills, the agent files, and the site's articles have no kind, and nothing here checks them.
+- **Two Briefs:** `00-readability.md` and `00-documents.md` in `00-Guidelines/13-Plan/Docs` have no kind either. They are deleted when SUP51 and SUP53 land.
+- **Printed Notes:** `98-Team Notebook/03-notes.md` has the kind `printed`, for which no rule can be checked.
+
+### Checks
+
+- **Opening:** its place, at most 150 words, at most three sentences in a guide, and no date, package id, or decision outside code spans and link targets.
+- **Strict Text:** no sentence over 25 words, an average of at most 15, and no semicolon outside code spans. A page is strict from top to bottom, except in Details, Decisions, tables, code, and generated blocks.
+- **Sections:** their names and their order, and for the kinds that need them the sections that are always there.
+- **Tables:** the columns that Other Documents names, in their order. A missing column passes, because a column that no row fills is left out.
+- **Labels:** each outer list item in the sections that hold rules starts with `**Label:**`. A list whose sentence above ends in a colon completes that sentence and needs none.
+- **Length:** at most 100 words in a paragraph or an item. Table cells and History are not counted.
+- **Judged Rules:** what the guide marks as judged is not checked. A pass says nothing about whether a text is clear or true.
+
+### Lost Facts
+
+- **What Is Compared:** `--lost` counts numbers, dates, code names, and links in both texts. Further old paths after the document name the files its text came from.
+- **Candidates Only:** a listed fact may have been said twice before or be superseded. A person decides, and a changed sentence without such a fact is not found.
+
+### Validator
+
+- **Pending Documents:** `DOCUMENTS_PENDING` in `03-consistency.py` lists the documents that have not taken their shape yet. The validator checks every other one. A document leaves the list in the commit that rewrites it.
+- **Stale Entries:** an entry that names no document of a kind is an error, so a renamed or deleted file cannot stay on the list.
+
+## Feature-to-Test Map
+
+[20-consistency_tester.py](../00-Tools/20-consistency_tester.py), class `Documents`, runs the same tests in quick and full mode. Each case changes one place of a clean document made by hand, and the expected message is written in the test.
+
+| Feature | Test |
+|---|---|
+| A clean document of each kind passes | `test_clean` |
+| The kind of a path | `test_kind` |
+| Opening and strict text | `test_opening`, `test_page` |
+| Labels and the length of items | `test_items` |
+| Sections and tables of tool documents | `test_tool` |
+| Folder notes | `test_notes` |
+| Source lists | `test_sources` |
+| Inventories, legacy indexes, and the other lists | `test_lists` |
+| `--lost` | `test_lost` |
+| The pending list and the real documents | `test_real` |
+
+## Commands and Results
+
+On 2026-12-26, with CPython 3.14.10:
+
+| Run | Result |
+|---|---|
+| `20-consistency_tester.py`, quick mode | 47 tests passed, 11 of them in `Documents` |
+| `20-consistency_tester.py`, full mode | 47 tests passed, 11 of them in `Documents` |
+| `03-consistency.py` | no errors |
+
+```bash
+python3 '96-Local Testing/00-Tools/20-consistency_tester.py' --mode quick
+python3 '96-Local Testing/00-Tools/20-consistency_tester.py' --mode full
+python3 '96-Local Testing/03-consistency.py'
+```
+
+## Limits and Handoffs
+
+None.
+
+## History
+
+- 2026-12-26: Script, validator check, and tests written with the rules of Other Documents (SUP53).

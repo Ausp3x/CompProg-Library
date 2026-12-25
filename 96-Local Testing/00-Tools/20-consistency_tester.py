@@ -68,6 +68,12 @@ counts against its header's or module's row -> test_row_of. --home: /home/<name>
 -> test_home. --links: a fragment naming a GitHub heading id (inline code, link text, a repeated heading's -1) passes, one
 naming a second repeat, a heading inside a code fence or none of the target's fails, a missing file fails once, a code span, an
 external URL and a fragment into a non-Markdown file are not checked, the links of HTML tables are -> test_links.
+_00_documents.py, the documents that are no header's (02-structure.md, Other Documents), on one clean document of each kind and one fault at a
+time: the clean ones -> test_clean; the kind of a path -> test_kind; opening: missing, too long, a long sentence, the average, a semicolon, a date
+or package -> test_opening; pages: the voice of the whole page, a decision in the text, the last sections -> test_page; labels and items over 100
+words -> test_items; sections, columns, Conclusion, Limits and History of a tool document -> test_tool; folder notes -> test_notes; source lists ->
+test_sources; inventories and legacy indexes -> test_lists; facts an older text held more often -> test_lost; DOCUMENTS_PENDING and every document
+off it in the real library -> test_real.
 """
 import ast
 import json
@@ -81,6 +87,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import _00_memory_cap
 
 _00_memory_cap.ensure()
+import _00_documents as DOCS  # noqa: E402
 import _00_tool_tests  # noqa: E402
 
 VALIDATOR = Path(__file__).resolve().parents[1] / '03-consistency.py'
@@ -674,6 +681,245 @@ class Headers(unittest.TestCase):
         self.assertEqual(self.check('tools/x.py', 'type Pair = int\n'), (0, []), 'outside the library and contest tools')
 
 
+TOOL = '''# a.py
+
+## Overview
+
+This tool lists the files. Read this page before you change it.
+
+**Terms:**
+
+- **File:** one entry of the list.
+
+### How to Use It
+
+| Command | What It Does |
+|---|---|
+| `a.py` | Lists the files. |
+
+## Contracts
+
+### Scope
+
+- **Files:** it covers `a.py`; its package is SUP01.
+
+## Feature-to-Test Map
+
+| Feature | Test | Oracle |
+|---|---|---|
+| list | `test_list` | a second list |
+
+## Benchmarks
+
+### Is It Fast? (2026-12-01)
+
+| Size | Time |
+|---|---|
+| 1 | 2 s |
+
+**Conclusion:** yes.
+
+## Limits and Handoffs
+
+None.
+
+## History
+
+- 2026-12-01: first run.
+- 2026-12-02: second run.
+'''
+PAGE = '''# Tools
+
+This folder holds tools. To test a solution, open another folder.
+
+## Tasks
+
+Run the tool. It prints a list.
+
+## Details
+
+- **Exact Rule:** it reads each file once; a missing one is an error (user decision 2026-12-01).
+
+## Planned
+
+- a list that needs no label
+
+## Decisions
+
+| Rule | Date |
+|---|---|
+| One list | 2026-12-01 |
+'''
+NOTES = '''# 02 Data Structures — Notes
+
+These notes hold the rules that all files of the folder share.
+
+## Shared Contracts
+
+- **Empty Ranges:** a query on one returns the identity.
+
+## Ownership Boundaries
+
+| Folder | What It Owns | What Stays Here |
+|---|---|---|
+| 04 | trees | lists |
+
+## Left Out
+
+### Sweep (2026-12-01)
+
+**Left Out:**
+
+- **a very long operation name of some other library here:** slower than `f`.
+
+**Kept:**
+
+- **g:** wider.
+
+### DS01 (2026-12-02)
+
+**Added:**
+
+- **h:** asked for by a judge.
+'''
+SOURCES = '''# 02 Data Structures — Sources
+
+This list names what was read for this folder.
+
+## Source Keys
+
+| Key | Source | What Was Read |
+|---|---|---|
+| ACL | AtCoder | all |
+
+## Fetched 2026-12-01 (Sweep)
+
+| Row | Key | URL | Finding |
+|---|---|---|---|
+| 1 | ACL | u | f |
+
+## Read 2026-12-02 (DS01)
+
+| Operation | Source | Read |
+|---|---|---|
+| f | s | p. 1 |
+'''
+INVENTORY = '# 02 Data Structures — Inventory\n\nScope: this folder holds data structures. Trees are in another folder.\n\n## Lists\n\n| Header | Tier | Operations | Status |\n|---|---|---|---|\n| a | b | c | d |\n'
+GUIDE = '---\npaths:\n  - "x"\n---\n\n# Style\n\nThese are the rules for style. Read them before you write code.\n\n## Names\n\n- **Case:** names are lowercase.\n- **Order:** the parts run so:\n  - first\n  - second\n\nThe parts are:\n\n- one\n- two\n'
+LEGACY = '# Old Files\n\nThese files are kept for reference.\n\n| File | What It Holds | Known Problems |\n|---|---|---|\n| [a](a) | b | c |\n'
+AT = {'98-Team Notebook/Docs/00-a.md': TOOL, '09-Contest Testing/00-index.md': PAGE, '02-Data Structures/Docs/00-notes.md': NOTES,
+      '02-Data Structures/Docs/00-sources.md': SOURCES, '02-Data Structures/00-index.md': INVENTORY, '00-Guidelines/03-cpp.md': GUIDE,
+      '04-Graphs/97-Legacy/00-index.md': LEGACY}
+T, P, N, S, I, G, L = AT
+
+
+class Documents(unittest.TestCase):
+    def one(self, rel, old, new, message):
+        """Replacing old by new in the clean document of rel gives exactly one message, which holds message."""
+        self.assertEqual(AT[rel].count(old), 1, old)
+        found = DOCS.violations(rel, AT[rel].replace(old, new))
+        self.assertEqual(len(found), 1, found)
+        self.assertIn(message, found[0])
+
+    def test_clean(self):
+        for rel, text in AT.items():
+            with self.subTest(rel):
+                self.assertEqual(DOCS.violations(rel, text), [])
+
+    def test_kind(self):
+        for rel, kind in ((T, 'tool'), (P, 'page'), (N, 'notes'), (S, 'sources'), (I, 'inventory'), (G, 'guide'), (L, 'legacy'), ('OLD/00-index.md', 'archive'),
+                          ('00-Guidelines/10-decisions.md', 'record'), ('00-Guidelines/History/2026-12-14-package-ids.md', 'record'),
+                          ('00-Guidelines/23-Sweep Ledgers/backlog.md', 'ledger'), ('00-Guidelines/23-Sweep Ledgers/00-index.md', 'page'),
+                          ('00-Guidelines/23-Sweep Ledgers/Docs/00-a.md', 'tool'), ('00-Guidelines/13-Plan/Docs/00-landing.md', 'tool'),
+                          ('01-Core/Docs/00-renumber.md', 'tool'), ('README.md', 'page'), ('01-prompts.md', 'page'), ('98-Team Notebook/03-notes.md', 'printed'),
+                          ('02-Data Structures/Docs/001-dsu.md', ''), ('CLAUDE.md', ''), ('AGENTS.md', ''), ('.claude/skills/tidy/SKILL.md', ''), ('01-Core/01-template.hpp', '')):
+            self.assertEqual(DOCS.kind(rel), kind, rel)
+
+    def test_opening(self):
+        long = ' '.join(['word'] * 26)
+        self.one(P, 'This folder holds tools.', f'{long}.', '26 words, more than 25')
+        self.one(P, 'This folder holds tools.', 'This folder holds tools; it has two.', 'semicolon')
+        self.one(P, 'This folder holds tools.', 'This folder holds tools of 2026-12-01.', 'names no date')
+        self.one(P, 'This folder holds tools.', 'This folder holds tools of SUP01.', 'names no date')
+        self.one(P, 'This folder holds tools.', ('It holds tools. ' * 30 + '\n\n') * 2, 'more than 150')
+        self.one(P, 'This folder holds tools. To test a solution, open another folder.', ' '.join(['One' + ' two' * 23 + '.'] * 4), 'on average')
+        self.one(P, 'This folder holds tools. To test a solution, open another folder.\n\n', '', 'directly under the title')
+        self.one(P, '# Tools\n\n', '# Tools\n', 'title and an empty line')
+        self.one(T, '# a.py\n\n', '# a.py\n\nA line.\n\n', 'nothing stands between')
+        self.one(G, 'These are the rules for style.', 'One. Two. These are the rules for style.', 'more than three')
+        self.assertEqual(DOCS.violations(P, PAGE.replace('holds tools.', 'holds [tools](2026-12-01-a.md) and `a; SUP01`.')), [])
+
+    def test_page(self):
+        self.one(P, 'Run the tool.', ' '.join(['word'] * 26) + '.', 'Tasks: a sentence has 26 words')
+        self.one(P, 'It prints a list.', 'It prints a list (user decision 2026-12-01).', 'the table of `## Decisions`')
+        self.one(P, '- **Exact Rule:** it reads', '- it reads', 'starts with a label')
+        self.one(P, '| Rule | Date |', '| Date | Rule |', 'has the columns Rule, Date')
+        planned = '## Planned\n\n- a list that needs no label\n\n'
+        self.assertEqual(len(found := DOCS.violations(P, PAGE.replace(planned, '').replace('## Details', planned + '## Details'))), 1, found)
+        self.assertIn('ends with Details, Planned, Decisions', found[0])
+
+    def test_items(self):
+        self.one(N, '**Empty Ranges:**', '**Empty ranges:**', 'Title Case')
+        self.one(N, '**Empty Ranges:**', '**One Two Three Four Five Six:**', 'one to five words')
+        self.one(N, '**Empty Ranges:**', '**Empty Ranges**:', 'starts with a label')
+        self.one(N, 'returns the identity.', 'word ' * 100, 'more than 100')
+        self.one(G, '**Case:** names', 'names', 'starts with a label')
+        self.assertEqual(DOCS.violations(N, NOTES.replace('**Empty Ranges:**', '**`kth` Without a Rank:**').replace('Without a', 'without a')), [])
+
+    def test_tool(self):
+        self.one(T, '## Limits and Handoffs\n\nNone.\n\n## History', '## History', 'the sections are')
+        self.one(T, '## Benchmarks', '## Campaign Cost', 'the sections are')
+        self.one(T, '### Scope', '### Files', 'starts with `### Scope`')
+        self.one(T, '**Conclusion:** yes.', 'Yes.', 'no line starts with **Conclusion:**')
+        self.one(T, '### How to Use It', '### Usage', 'not Usage')
+        self.one(T, '| Command | What It Does |', '| Command | Effect |', 'has the columns Command')
+        self.one(T, '| Feature | Test | Oracle |', '| Test | Feature | Oracle |', 'has the columns Feature')
+        self.one(T, 'None.', 'Nothing is open.', 'or the word `None.`')
+        self.one(T, '- 2026-12-02: second', '- Second', 'starts with its date')
+        self.one(T, '- 2026-12-02: second', '- 2026-11-02: second', 'from the oldest date')
+        self.assertEqual(DOCS.violations(T, TOOL.replace('| Test | Oracle |\n|---|---|---|', '| Test |\n|---|---|').replace(' | a second list |', ' |')), [])
+
+    def test_notes(self):
+        self.one(N, '# 02 Data Structures — Notes', '# Notes', 'the title is')
+        self.one(N, '## Left Out\n', '## Omissions\n', 'the sections are')
+        self.one(N, '### Sweep (2026-12-01)', '### Sweep of December', 'a heading is `### <Packages or Sweep>')
+        self.one(N, '### Sweep (2026-12-01)', '### Sweep (2026-12-03)', 'in date order')
+        self.one(N, '**Kept:**', '**Rejected:**', 'not Rejected')
+        self.one(N, '- **g:** wider.', '- g is wider.', 'an item is `**<operation>:** <reason>`')
+        self.one(N, '| Folder | What It Owns |', '| Folder | Owner |', 'has the columns Folder')
+
+    def test_sources(self):
+        self.one(S, '# 02 Data Structures — Sources', '# Sources', 'the title is')
+        self.one(S, '## Source Keys', '## Keys', '`## Source Keys` is the first')
+        self.one(S, '| Key | Source | What Was Read |', '| Source | Key | What Was Read |', 'Source Keys: a table')
+        self.one(S, '## Fetched 2026-12-01 (Sweep)', '## Sweep', 'a heading is `## Fetched')
+        self.one(S, '## Fetched 2026-12-01 (Sweep)', '## Fetched 2026-12-03 (Sweep)', 'in date order')
+        self.one(S, '| Row | Key | URL | Finding |', '| Key | Row | URL | Finding |', 'has the columns Row')
+
+    def test_lists(self):
+        self.one(I, 'Scope: this', 'This', 'starts with `Scope:`')
+        self.one(L, '| File | What It Holds | Known Problems |', '| File | Contents | Known Problems |', 'has the columns File')
+
+    def test_lost(self):
+        old = 'It takes 5 s with `--fast` (user decision 2026-12-01), see [a](b.md). It takes 5 s.'
+        self.assertEqual(DOCS.lost(old, old), [])
+        self.assertTrue(DOCS.lost(old, old.replace('5 s with', '6 s with')))
+        self.assertTrue(DOCS.lost(old, old.replace('2026-12-01', '2026-12-02')))
+        self.assertTrue(DOCS.lost(old, old.replace('--fast', '--slow')))
+        self.assertTrue(DOCS.lost(old, old.replace('b.md', 'c.md')))
+
+    def test_real(self):
+        """DOCUMENTS_PENDING holds documents of the six kinds alone, each once, and every other one of the real library passes."""
+        node = next(n for n in ast.parse(VALIDATOR.read_text()).body if isinstance(n, ast.Assign) and getattr(n.targets[0], 'id', '') == 'DOCUMENTS_PENDING')
+        pending, kinds = ast.literal_eval(node.value), DOCS.documents()
+        self.assertEqual(len(set(pending)), len(pending))
+        self.assertFalse([f for f in pending if f not in kinds or f in DOCS.ROOTS])
+        self.assertTrue({'README.md', 'CONTRIBUTING.md', '09-Contest Testing/00-index.md'} <= kinds.keys())
+        self.assertFalse([f for f in kinds if f.startswith('.') or '/97-Legacy/' in f and not f.endswith('00-index.md')])
+        for f in kinds.keys() - set(pending):
+            self.assertEqual(DOCS.violations(f, (DOCS.ROOT / f).read_text()), [], f)
+
+
 class Run(unittest.TestCase):
     def test_sources(self):
         """--sources: a kind other than contest or reference; a planned row with only reference keys, an unknown key or none, and
@@ -898,6 +1144,6 @@ class Run(unittest.TestCase):
 if __name__ == '__main__':
     args = _00_tool_tests.parser(__doc__, random=False).parse_args()
     MODE = args.mode
-    suite = _00_tool_tests.tests((Comments, Headers, Run), args.k)
+    suite = _00_tool_tests.tests((Comments, Headers, Documents, Run), args.k)
     print(f'consistency checks: mode={MODE} tests={suite.countTestCases()}', flush=True)
     raise SystemExit(_00_tool_tests.run(suite, args.k))

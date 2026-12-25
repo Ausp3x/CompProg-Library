@@ -172,9 +172,9 @@ def changed_headers(root, changed):
 def overviews(root, headers, changed):
     """[(stage name without ` overview`, arguments of `09-overview.py check`)]: the documents with an Overview that belong to a header or
     changed themselves, and each header without one whose pieces another document's copy list takes; every document when the
-    template or the debug header changed, since each example is compiled after them."""
+    template or the debug header changed, since each example is compiled after them. A tool document (`00-`) has an Overview of its own shape."""
     docs = {f'{p.parent.parent.name}/{p.stem}.hpp': text for p in sorted(root.glob('0[1-7]-*/Docs/[0-9]*.md'))
-            if '\n## Overview\n' in (text := p.read_text(encoding='utf-8', errors='replace'))}
+            if not p.name.startswith('00-') and '\n## Overview\n' in (text := p.read_text(encoding='utf-8', errors='replace'))}
     if docs and {'01-Core/01-template.hpp', '01-Core/02-debug.hpp'} & {*headers, *changed}:
         return [('every', [])]
     whole = [h for h in docs if h in headers or f'{h.split("/")[0]}/Docs/{Path(h).stem}.md' in changed]

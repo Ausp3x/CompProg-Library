@@ -976,3 +976,13 @@ SUP48 put the decisions of the Testing Audit (2026-12-24) into force: the rules 
 - **Skipped Tests.** A pass with a skipped test counts for the landing run, which names each skip. Refusing it would keep any change to `land.py` from landing out of a worktree, where one of its tests cannot run.
 - **Listed Lines.** A line that a header's document lists excuses each condition on it that quick mode saw going only one way, since requiring full mode would run both modes of such headers every time.
 - **Headers without a Tester.** A changed contest header without a tester lands with a note, so that a change across all headers is not blocked by one that still waits for its tests.
+
+## 2026-12-26 Readable Documents
+
+SUP53 rewrites every document that people read and that is no header's document. The user approved its plan with six samples (user decisions 2026-12-26; [00-documents.md](13-Plan/Docs/00-documents.md)). The rules stand in `02-structure.md` (Other Documents):
+
+- **All Kinds.** Pages, tool and sweep documents, folder notes, lists, records, and guides each get a short plain opening and one fixed shape. The decision log, `History`, the sweep ledgers, the source lists, the contest notes, and the legacy indexes are included. Header documents, `CLAUDE.md`, `AGENTS.md`, the skills, and the agent files are not rewritten.
+- **Dense Parts Too.** Only the opening of most documents, and a whole page, must read easily. The exact parts below keep their detail but take one form of item and one order.
+- **Guides Keep Their Meaning.** No rule becomes weaker, stronger, or ambiguous.
+- **A Package of Its Own.** SUP53 runs beside SUP51, which does the header documents.
+- **What Changed with the Rules.** The validator checks each document that is not on `DOCUMENTS_PENDING`. `00-Guidelines/00-index.md` names when `02-structure.md` loads. `CLAUDE.md` has agents skip the Overview of a tool's document as well. `.claude/skills/omission-sweep/SKILL.md` and `scan.js` write and read the new Left Out, `.claude/skills/tidy/SKILL.md` audits by the new section, and `.claude/agents/reviewer.md` reviews by it.

@@ -43,7 +43,7 @@ const items = [
 ]
 
 const COMMON = `Read-only completeness scan of the CompProg Library; edit nothing. ` +
-  `First read the folder's 00-index.md (Scope), Docs/00-notes.md (ownership and recorded omissions) including its dated catalog-sweep lists of candidates not adopted. ` +
+  `First read the folder's 00-index.md (Scope), Docs/00-notes.md (Ownership Boundaries, Row Notes, and the recorded omissions: the dated lists under Left Out, or in dated catalog-sweep sections of their own where the notes are not rewritten yet). ` +
   `Skip aliases under 00-Guidelines/03-cpp.md, One API per Operation; a one-problem algorithm a catalog names is "missing", for an Esoteric row (00-Guidelines/01-principles.md, Completeness; 02-structure.md, Tiers); *mini.hpp rows mirror their full type (00-Guidelines/02-structure.md, Inventory Contract) and 08-Python modules follow their C++ rows (00-Guidelines/04-python.md). In 02–07 rows, a standard slower algorithm for a row's problem is "missing" when it meets 00-Guidelines/01-principles.md, Priority; give the reason in "purpose". ` +
   `Revisit a recorded omission only with a concrete reason it fails, quoted in "recorded"; one recorded as dominated, subsumed or slower before 2026-11-05 is revisited against Priority. List the URLs you fetched and the failed fetches; invent none (Library Checker problems: github.com/yosupo06/library-checker-problems).`
 

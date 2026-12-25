@@ -1596,6 +1596,22 @@ class Facts(Base):
                                                       'Docs/01-x.md:19: ' + ('## ' + 'Limit ' * 40).strip()[:160]])
         self.assertEqual(GAPS.limits(self.tmp / 'none.md', self.tmp), [])
 
+    def test_gaps_omissions(self):
+        """gaps.omissions: under `## Left Out` the items below **Left Out:** of a heading or an item that names the package, those with a
+        user decision in the item or above the first list aside; elsewhere, and in notes without that section, the lines DEFERRAL matches."""
+        doc = self.tmp / 'Docs/00-notes.md'
+        doc.parent.mkdir()
+        ours = lambda line: 'DS23' in line
+        doc.write_text('# N\n\nDS23: `a` is left out.\nDS23: `b` is left out (user decision 2026-12-01).\nDS24: `c` is left out.\nDS23: `d` is in.\n')
+        self.assertEqual(GAPS.omissions(doc, self.tmp, ours), ['Docs/00-notes.md:3: DS23: `a` is left out.'])
+        doc.write_text('# N\n\n## Testing\n\n- **A:** DS23 defers it.\n\n## Left Out\n\n### DS23 (2026-12-01)\n\nFrom a sweep.\n\n**Added:**\n\n- **b:** later.\n\n'
+                       '**Left Out:**\n\n- **c:** slower.\n  - a part\n- **d:** slower (user decision 2026-12-01).\n\n**Kept:**\n\n- **e:** left out elsewhere.\n\n'
+                       '### DS23, DS24 (2026-12-02)\n\nEvery item is a user decision of 2026-12-02.\n\n**Left Out:**\n\n- **f:** slower.\n\n'
+                       '### Sweep (2026-12-03)\n\n**Left Out:**\n\n- **g:** DS23 has it.\n- **h:** DS24 has it.\n\n## Backlog\n\nDS23: `i` was filed.\n')
+        self.assertEqual(GAPS.omissions(doc, self.tmp, ours), ['Docs/00-notes.md:5: - **A:** DS23 defers it.', 'Docs/00-notes.md:19: - **c:** slower.',
+                                                               'Docs/00-notes.md:39: - **g:** DS23 has it.', 'Docs/00-notes.md:44: DS23: `i` was filed.'])
+        self.assertEqual(GAPS.omissions(self.tmp / 'none.md', self.tmp, ours), [])
+
     def emit(self, sections, skill=None, key='K', root=None):
         """gaps.emit's printed text for the given sections, with SKILL.md of the given text beside a stand-in gaps.py
         (None: no SKILL.md); the facts file goes under root (default tmp/root)."""

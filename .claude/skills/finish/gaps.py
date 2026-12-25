@@ -247,6 +247,32 @@ def grep(path, pattern, root, keep=lambda line: True):
             for i, line in enumerate(path.read_text(errors='replace').splitlines(), 1) if pattern.search(line) and keep(line)]
 
 
+def omissions(path, root, keep):
+    """What a folder's notes leave out for the package without a user decision. Under `## Left Out` (02-structure.md, Other Documents) these are
+    the items below `**Left Out:**` when the item or the `###` heading above names the package, unless the item or the text between that
+    heading and its first list names the decision. Elsewhere, and in notes not yet in that shape, they are the lines DEFERRAL matches."""
+    if not path.is_file():
+        return []
+    out, inside, named, decided, items, listed = [], False, False, False, False, False
+    for i, line in enumerate(path.read_text(errors='replace').splitlines(), 1):
+        if re.match(r'##? ', line):
+            inside = line.strip() == '## Left Out'
+            named = decided = items = listed = False
+        elif inside and line.startswith('### '):
+            named, decided, items, listed = keep(line), False, False, False
+        elif inside and (m := re.fullmatch(r'\*\*(Added|Left Out|Kept):\*\*\s*', line)):
+            items, listed = m[1] == 'Left Out', True
+        elif inside and not listed:
+            decided = decided or bool(DECIDED.search(line))
+        if not inside:
+            hit = DEFERRAL.search(line) and keep(line)
+        else:
+            hit = items and re.match(r'[-*] ', line) and (named or keep(line)) and not decided
+        if hit and not DECIDED.search(line):
+            out.append(f'{path.relative_to(root)}:{i}: {line.strip()[:160]}')
+    return out
+
+
 def sweep_rows(path, pkg, root, keep):
     """Lines about the package outside the settled sections of a sweep ledger: its own section in full, and the lines
     `keep` ties to it in a section it shares with other packages (`## GE05/GE27/GE44 — ...`, one package before
@@ -541,7 +567,7 @@ def main():
         section(f'Follow-ups of {pkg["id"]} (close each one done: plan.py follow-up {pkg["id"]} --done <n>)',
                 [f'{i}. {x}' for i, x in enumerate(fu, 1)])
         section('Agent-made omissions and deferrals (notes lines without a user decision)',
-                [hit for f in notes for hit in grep(f, DEFERRAL, root, lambda line: mentions(line, pkg['id']) and not DECIDED.search(line))])
+                [hit for f in notes for hit in omissions(f, root, lambda line: mentions(line, pkg['id']))])
         record = root / '.claude/finish' / f'{key}.review.json'
         if record.is_file():  # /finish step 2: one full review per package (user decisions 2026-11-17, 2026-11-26)
             data, now = json.loads(record.read_text()), blobs(root, review_paths(root, key, pkg), store=True)

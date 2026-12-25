@@ -53,6 +53,7 @@ overview_spec = importlib.util.spec_from_file_location('library_overview_check',
 overview = importlib.util.module_from_spec(overview_spec)
 sys.modules[overview_spec.name] = overview
 overview_spec.loader.exec_module(overview)
+import _00_documents as documents  # noqa: E402  after the overview tool, which it shares
 layout = overview.layout  # _00_layout.py
 SCOPE, declaration = layout.SCOPE, layout.declaration
 errors = []
@@ -251,6 +252,42 @@ LAYOUT_PENDING = ('01-Core/07-modint.hpp', '01-Core/08-modintmini.hpp', '03-Geom
                   '07-Strings/023-dynamicstringhash_lite.hpp', '07-Strings/029-bwt.hpp',
                   '07-Strings/029-bwt_lite.hpp',)
 UNGROUPED = re.compile(r'01-Core/(?:01-template|02-debug(?:_lite)?)\.hpp|0\d-[^/]+/99[89]-[^/]+')  # never held to the layout: no groups of functions
+
+# documents that wait for SUP53 to take the opening and the shape of their kind (02-structure.md, Other Documents); it goes when it is empty
+DOCUMENTS_PENDING = ('00-Guidelines/00-index.md', '00-Guidelines/01-principles.md', '00-Guidelines/02-structure.md',
+                     '00-Guidelines/03-cpp.md', '00-Guidelines/04-python.md', '00-Guidelines/05-testing.md', '00-Guidelines/06-online.md',
+                     '00-Guidelines/07-notebook.md', '00-Guidelines/08-contest-tools.md', '00-Guidelines/09-sources.md',
+                     '00-Guidelines/10-decisions.md', '00-Guidelines/13-Plan/00-index.md', '00-Guidelines/13-Plan/Docs/00-contribution.md',
+                     '00-Guidelines/13-Plan/Docs/00-harness-audit.md', '00-Guidelines/13-Plan/Docs/00-harness-review.md',
+                     '00-Guidelines/13-Plan/Docs/00-landing.md', '00-Guidelines/13-Plan/Docs/00-mechanical-checks.md',
+                     '00-Guidelines/13-Plan/Docs/00-plan.md', '00-Guidelines/23-Sweep Ledgers/00-index.md',
+                     '00-Guidelines/23-Sweep Ledgers/Docs/00-catalog-survey.md',
+                     '00-Guidelines/23-Sweep Ledgers/Docs/00-duplicate-rereview.md',
+                     '00-Guidelines/23-Sweep Ledgers/Docs/00-index-reread.md', '00-Guidelines/23-Sweep Ledgers/Docs/00-omission-sweep.md',
+                     '00-Guidelines/23-Sweep Ledgers/Docs/00-operation-renames.md',
+                     '00-Guidelines/23-Sweep Ledgers/Docs/00-profile-libraries.md',
+                     '00-Guidelines/23-Sweep Ledgers/Docs/00-profile-library-ideas.md',
+                     '00-Guidelines/23-Sweep Ledgers/Docs/00-scope-research.md',
+                     '00-Guidelines/23-Sweep Ledgers/Docs/00-scope-statements.md', '00-Guidelines/23-Sweep Ledgers/Docs/00-topics.md',
+                     '00-Guidelines/23-Sweep Ledgers/backlog.md', '00-Guidelines/23-Sweep Ledgers/duplicates.md',
+                     '00-Guidelines/23-Sweep Ledgers/omissions.md', '00-Guidelines/23-Sweep Ledgers/process.md',
+                     '00-Guidelines/History/2026-09-27-core-migration.md', '00-Guidelines/History/2026-09-27-inventory-audit.md',
+                     '00-Guidelines/History/2026-09-27-migration.md', '00-Guidelines/History/2026-09-27-monolith-transfer.md',
+                     '00-Guidelines/History/2026-12-14-package-ids.md', '01-Core/00-index.md', '01-Core/Docs/00-notes.md',
+                     '01-Core/Docs/00-renumber.md', '01-Core/Docs/00-sources.md', '01-prompts.md', '02-Data Structures/00-index.md',
+                     '02-Data Structures/Docs/00-notes.md', '02-Data Structures/Docs/00-sources.md', '03-Geometry/00-index.md',
+                     '03-Geometry/Docs/00-notes.md', '03-Geometry/Docs/00-sources.md', '04-Graphs/00-index.md',
+                     '04-Graphs/97-Legacy/00-index.md', '04-Graphs/Docs/00-notes.md', '04-Graphs/Docs/00-sources.md',
+                     '05-Mathematics/00-index.md', '05-Mathematics/Docs/00-notes.md', '05-Mathematics/Docs/00-sources.md',
+                     '06-Miscellaneous/00-index.md', '06-Miscellaneous/Docs/00-notes.md', '06-Miscellaneous/Docs/00-sources.md',
+                     '07-Strings/00-index.md', '07-Strings/Docs/00-notes.md', '07-Strings/Docs/00-sources.md', '08-Python/00-index.md',
+                     '08-Python/Docs/00-notes.md', '08-Python/Docs/00-sources.md', '96-Local Testing/00-index.md',
+                     '96-Local Testing/Docs/00-comments.md', '96-Local Testing/Docs/00-compare.md',
+                     '96-Local Testing/Docs/00-extraction.md', '96-Local Testing/Docs/00-judge.md', '96-Local Testing/Docs/00-keyword.md',
+                     '96-Local Testing/Docs/00-layout.md', '96-Local Testing/Docs/00-memory-safety.md',
+                     '96-Local Testing/Docs/00-migration.md', '96-Local Testing/Docs/00-mutation.md',
+                     '96-Local Testing/Docs/00-parallel.md', '96-Local Testing/Docs/00-search.md', 'OLD/00-index.md',
+                     )
 
 def comment_of(line, mark='//'):
     """(code, comment text or None) of a C++ line: the first `//` (or `mark`, `/*`) outside a string or character literal."""
@@ -1354,6 +1391,11 @@ for target in CONVERTED:  # whatever its status: a converted header keeps the co
 errors.extend(method_order_violations({t: ROOT / t for t in CONVERTED if t not in LAYOUT_PENDING and (ROOT / t).is_file()}))
 for target in LAYOUT_PENDING:
     require(target in CONVERTED and not UNGROUPED.fullmatch(target) and (ROOT / target).is_file(), f'LAYOUT_PENDING lists {target}, which is no converted header with groups of functions; remove it')
+kinds = documents.documents(ROOT)
+for target in kinds:
+    errors.extend(documents.violations(target, (ROOT / target).read_text(encoding='utf-8')) if target not in DOCUMENTS_PENDING else [])
+for target in DOCUMENTS_PENDING:
+    require(target in kinds, f'DOCUMENTS_PENDING lists {target}, which is no document of Other Documents (02-structure.md); remove it')
 for target in listed('0[1-7]-*/*.hpp', '96-Local Testing/*.hpp', '96-Local Testing/*.cpp'):  # git's `*` crosses folders
     if '97-Legacy' not in Path(target).parts and (ROOT / target).is_file() and target not in CLASS_PENDING:
         errors.extend(keyword_violations(ROOT / target))

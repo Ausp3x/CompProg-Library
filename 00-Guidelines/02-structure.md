@@ -1,8 +1,13 @@
 ---
 paths:
-  - "0[1-8]-*/00-index.md"
+  - "**/00-index.md"
   - "**/Docs/*.md"
   - "00-Guidelines/13-Plan/**"
+  - "00-Guidelines/23-Sweep Ledgers/**"
+  - "00-Guidelines/10-decisions.md"
+  - "00-Guidelines/History/**"
+  - "01-prompts.md"
+  - "98-Team Notebook/03-notes.md"
   - "**/998-basic.hpp"
   - "**/999-all.hpp"
   - "08-Python/998-basic.py"
@@ -25,7 +30,7 @@ Algorithm folders are `01-Core` … `07-Strings` and `08-Python`; `09-Contest Te
 - Documents are written for a human reader (user decision 2026-11-22): plain full sentences, each fact once, concise but complete. In a header's document that holds for its Overview; the rest may be dense, but a person can still follow it, and it still states each fact once (Header Documents; user decision 2026-12-23). Run narrative, restated rules, resolved findings and superseded figures go; every contract, decision (with its date and who made it), reason, number and source stays. Headings and the bold run-in labels that open list items (user decision 2026-11-24) are Chicago-style Title Case: major words capitalized; articles, coordinating conjunctions and prepositions lowercase unless first or last; after a prefix such as re-, pre- or auto- the second element stays lowercase (`Commands and Results`, `Feature-to-Test Map`, `Boundedness without Assertions`, `Re-audit Retired`). Code spans, identifiers, file names and package labels keep their case, so a heading naming operations keeps them as written. A prose citation of a section uses its current heading text (user decision 2026-11-22). A list of three or more takes a comma before its "and" or "or" in all text written from now on; old text gets it when its line is rewritten anyway (user decision 2026-12-23).
 - A plan entry's id is its folder's prefix (`C`, `DS`, `GE`, `GR`, `MA`, `MI`, `ST`, `PY`, `SUP` for support and `RE` for research) and the next number of that prefix (`C03`, `SUP37`), assigned once by `plan.py add` and never reused; a claim branch is `<id>-<user>` (`CLAUDE.md`, Git), and old `P001`–`P352` ids are decoded by `00-Guidelines/History/2026-12-14-package-ids.md` (user decision 2026-12-11, One Kind of Package).
 - A prefix is a stable identifier. It is assigned once and never reused; a new row takes the next number above every prefix its folder's inventory and backlog section (`23-Sweep Ledgers/backlog.md`) use, so a row moved to the backlog keeps its prefix should it return; 998 and 999 belong to the aggregates. Algorithm folders nest only `Docs/` and `97-Legacy/`. Rows run in importance order within their topic and tier (Topics), not numeric order. Rename or renumber an existing file only as an explicitly scoped task that updates includes, imports, tests, judge sources, notebook selection, maps and inventory together.
-- Companion documents live in the folder's `Docs/`: `00-notes.md` (folder-wide contracts, ownership inside the folder and across folders), `00-sources.md` (source ledger: its source keys first, then dated sections in date order, while candidates left out go to `00-notes.md`; user decision 2026-12-20), and one `<NN-name>.md` per header or module with its prefix and stem (`04-python.md`, Evidence) (Overview, contracts, feature-to-test map, commands and results, benchmarks, provenance, in the shape of Header Documents). No other document shape exists: a package's evidence is its headers' documents, and a support pass records its evidence in `Docs/00-<topic>.md` of the folder it owns. Site articles (`07-notebook.md`) are not evidence.
+- Companion documents live in the folder's `Docs/`: `00-notes.md` (folder-wide contracts, ownership inside the folder and across folders), `00-sources.md` (source ledger: its source keys first, then dated sections in date order, while candidates left out go to `00-notes.md`; user decision 2026-12-20), and one `<NN-name>.md` per header or module with its prefix and stem (`04-python.md`, Evidence) (Overview, contracts, feature-to-test map, commands and results, benchmarks, provenance, in the shape of Header Documents). Every other document follows Other Documents: a package's evidence is its headers' documents, and a support pass records its evidence in `Docs/00-<topic>.md` of the folder it owns. Site articles (`07-notebook.md`) are not evidence.
 - An evidence document records the latest run only: current contracts, the feature-to-test map, the commands with their most recent results and date, current benchmark tables, sources and open limits. Resolved findings, superseded tables and old hashes are deleted, except a dated table that is the sole evidence for a current threshold or decision: it stays, captioned with its date, until the follow-up filed on its package replaces it (user decision 2026-12-20). `## History` lists every run, the latest included, one line each, sorted by date (`2026-10-07: re-audit, 3 findings fixed, full suite passed on g++ and g++-14`).
 - `## Limits and Handoffs` lists only work the package could do within its scope and did not: a missing or partial operation, an untested input class, a run, measurement or source not done, a stale probe, or work handed to another package. Each item names its `user decision <date>`, which `/merge-pr` (DECISIONS) confirms for a contributor. An item a rule hands to another package (`01-principles.md`, Scope Discipline) names instead the follow-up filed there (`follow-up on <id>`), which counts only while that package has an open follow-up. A property inherent in the algorithm or the contract goes under `## Contracts` and needs none. `plan.py` enforces this in `set`, `check` and `follow-up --done` (`13-Plan/00-index.md`; user decisions 2026-11-26, 2026-11-27); `follow-up <id> --done` lists the items citing `follow-up on <id>`, which are then deleted or updated.
 
@@ -97,6 +102,75 @@ The sections run in this order, each in one shape. Their tables stay plain Markd
 - A paragraph or list item has at most 100 words, Aliases and History excepted; a longer one becomes a list.
 - What a tool reads stays exactly as it is (`Coverage run`, `Machine code`, `### Optimization Candidates`).
 
+## Other Documents
+
+Every document that a person may read and that is no header's document opens with a few plain sentences and continues in the one shape of its kind (user decision 2026-12-26). The kinds are pages, tool and sweep documents, folder notes, lists, records, and guides. The root pages `README.md`, `CONTRIBUTING.md`, `THIRD-PARTY.md`, and `00-index.md` are pages too. `CLAUDE.md`, `AGENTS.md`, the skills, and the agent files are none of them. `python3 '96-Local Testing/_00_documents.py' <doc>` checks a document, `--kinds` lists every document with its kind, and the validator checks all of them but those still listed in `DOCUMENTS_PENDING`. Below, *(judged)* marks what a person or `@reviewer` decides.
+
+### Opening
+
+1. **Place:** the opening stands directly under the title, without a heading. Only a tool or sweep document has the heading `## Overview`, because agents skip it and start at `## Contracts`.
+2. **Content:** it says what the document is, when to open it, and where to go instead for something else. It explains every word that a newcomer to this project does not know. *(judged)*
+3. **Voice:** the rules of the Overview hold (`02-structure.md`, Overview, Voice). No sentence has more than 25 words, the average is at most 15, and there is no semicolon. It holds no dates, package ids, or decisions, except where one is the name of something.
+4. **Length:** at most 150 words before the first list, table, or heading. A guide has at most three sentences.
+5. **Pages** keep the voice of the opening from top to bottom, except in tables, code, generated blocks, `## Details`, and `## Decisions`.
+
+### Body
+
+1. **One fact, one place.** Paragraphs and list items have at most 100 words. A longer one becomes a list. Table cells and History lines are not counted.
+2. **One form of item.** A list item that states a rule or a contract starts with `**Label:**`. The label has one to five words in Title Case and names what the item is about. The same matter has the same label in every document of the kind *(judged)*. Sub-items, steps, and items that complete the sentence above them have no label.
+3. **One order inside an item** *(judged)*: what holds, when it holds with the exceptions, numbers and limits, the reason, and the file or test. Last comes who decided it, as `(user decision 2026-12-24)`.
+4. **One order of sections** for each kind, given in The Shape of Each Kind. A section that a document does not need is left out, except where that part says otherwise. No other `##` heading appears. A topic of its own is a `###` inside one of them.
+5. **One set of columns** for each table that The Shape of Each Kind names, always in the given order. A column that no row fills is left out.
+6. **Nothing is lost:** every contract, condition, exception, decision with its date and who made it, reason, number, and source stays. What Names lets go may still go, such as superseded figures. A fact that the code shows to be wrong is corrected, and the History names the correction.
+
+### The Shape of Each Kind
+
+**Pages** start with the opening and say what is here. Then come the common tasks, as numbered steps or a table `Command`, `What It Does`, and then the rules. The headings are free, but these have a fixed place at the end, in this order:
+
+- `## Details`: exact details of a tool that has no document of its own. The rules of Body hold there. Details of a tool that has one move into its document, which the page links.
+- `## Planned`: open work.
+- `## Decisions`: the rules on the page that the maintainer decided, in a table `Rule`, `Date`. In the text they stand without dates.
+
+`01-prompts.md` keeps its generated block. `98-Team Notebook/03-notes.md` is printed, so it keeps its length and gets no opening, no labels, and no such sections.
+
+**Tool and sweep documents.** The title is the name of the file, or the topic when the document covers several files.
+
+| Section | Shape |
+|---|---|
+| Overview | What it does and when to use it, then **Terms:** as in a header's document, then `### How to Use It` with a table `Command`, `What It Does`. A sweep document says instead what was searched, what came of it, and where the result is used. |
+| Contracts | `### Scope` first: what the document covers, its files as links, and its package. Then one `###` for each command or part, in the order a user meets them. |
+| Results | Only for work done once, such as a sweep or a count: one `###` for each question, with its date, then a table or a list. |
+| Feature-to-Test Map | A line that names the tester and its modes, then a table `Feature`, `Test`, `Oracle`. One oracle for all rows stands in the line above the table. The column is left out when the document names no oracle today. Without a list of features, the line stands alone. |
+| Commands and Results | As in a header's document: the latest run only, a table `Run`, `Result`, then the commands in one block. A run on another day has its date in `Run`. A table that compares runs may have other columns and stands under Benchmarks. |
+| Benchmarks | As in a header's document: one `###` for each question, the conditions, a table, and a line that starts with **Conclusion:**. |
+| Sources | A table `Source`, `Use`. |
+| Limits and Handoffs | Bullets, one open point each, or `None.` This section is always there. |
+| History | As in a header's document: bullets that start with their date, oldest first. This section is always there. |
+
+**Folder notes.** The title is `# NN Folder — Notes`.
+
+| Section | Shape |
+|---|---|
+| Shared Contracts | Rules for the whole folder, then one `###` for each topic. |
+| Lite Forms | The input form that all Lite forms of the folder share, then its exceptions. |
+| Ownership Boundaries | A table `Folder`, `What It Owns`, `What Stays Here`, then `###` for boundaries inside the folder. In `08-Python`, `### Mirrored Rows` names the C++ rows that each module mirrors. |
+| Row Notes | One item for each row, in numeric order, with the header's name as the label. |
+| Testing | Rules for the testers of the folder. |
+| Legacy Obligations | What must still be taken over from `OLD`. |
+| Left Out | One `###` for each sweep or package, in date order: `### <Packages or Sweep> (<date>)`. A first line gives the source, the rows, and any reason or decision that holds for all items. Then come up to three lists, **Added:**, **Left Out:**, and **Kept:**. An item is `**<operation>:** <reason>`, with its source keys and its decision in brackets at the end. The label is the operation as its source names it, in any length and case. |
+| Backlog | The link to the folder's section of the backlog, what moved there and when, and which text decides. |
+
+**Lists.** Their cells may be terse. Scripts read them, so their format stays.
+
+- **Source lists:** the title is `# NN Folder — Sources`. The first section is `## Source Keys`, a table `Key`, `Source`, `What Was Read`. One section for each fetch follows in date order. Its heading is `## Fetched YYYY-MM-DD (<sweep or package>)`, or `Read` or `Returned from the Backlog` in place of `Fetched`. Its tables take their columns from this list, in this order: `Row`, `Operation`, `Contract`, `Key`, `Source`, `URL`, `Fetched`, `Filed Copy`, `SHA-256`, `Read`, `Finding`, `Used For`, `Items`. `Fetched` appears only when the dates of the rows differ from the heading.
+- **Inventories:** the opening is the Scope paragraph, one line that starts with `Scope:`. Its tables follow the Inventory Contract.
+- **Sweep ledgers:** the opening explains every column and the form of a line. Sections, headings, tables, and the beginnings of lines stay as scripts read them. An item over 100 words gets sub-items, and each repeats the package or row it is about.
+- **Legacy indexes:** a table `File`, `What It Holds`, `Replaced By`, `Known Problems`. `OLD/00-index.md` has no such table and gets only an opening and a list.
+
+**Records.** After the opening, `10-decisions.md` has one `##` for each entry, in the order in which they were made. The files of `History` keep their own headings. Headings, facts, dates, numbers, and who decided stay. Labels take the form `**Label:**`. A record says what was true on its date, so it is not brought up to date. Where an outdated one could mislead, one short note with its date follows it.
+
+**Guides.** The front matter stays. After the opening come `##` sections, and in them one item for each rule.
+
 ## Operation Names
 
 - An operation takes the established name of its task or algorithm in the catalogs (`hungarian`) in `03-cpp.md` (Style) case, with no `get` prefix except a point read named `get`. A word means the same thing in every folder.
@@ -129,7 +203,7 @@ The sections run in this order, each in one shape. Their tables stay plain Markd
 Each algorithm folder has `00-index.md` with this exact shape:
 
 1. Title line `# NN Folder — Inventory`.
-2. One `Scope` paragraph of at most four sentences: what the folder owns and what neighbouring folders own instead.
+2. One `Scope` paragraph on one line: what the folder owns and what neighbouring folders own instead, within the limits of an opening (Other Documents).
 3. Topic sections `## <Topic>` (Topics), each one table with columns `Header | Tier | Operations | Status` (Core: `Header | Basic | Operations | Status`; Python: `Module | Tier | Operations | Status`).
 4. No other section: ownership rules beyond the Scope paragraph, contracts, proofs, source ledgers and audit narrative live in companion documents (`Docs/00-notes.md` owns ownership rules), not in the index.
 

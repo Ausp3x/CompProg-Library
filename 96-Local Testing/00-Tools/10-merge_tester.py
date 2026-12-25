@@ -3882,11 +3882,12 @@ class Gates(Base):
     def test_gates_overview(self):
         """09-overview.py check runs after the migration run on the documents with an Overview that belong to a changed header
         or changed themselves, a Lite form's under its header's name, not on a document without one, and on a changed header without
-        one that another document's copy list cites."""
+        one that another document's copy list cites. A tool document (`00-`) has an Overview of another shape."""
         text = '# X\n\n## Overview\n\nText.\n'
         write(self.main, '05-Mathematics/Docs/02-kept.md', text)  # neither it nor its header changes
         self.header_pr()
         for rel, body in {'03-Geometry/07-y_lite.hpp': '#pragma once\n', '03-Geometry/Docs/07-y.md': text, '02-Data Structures/Docs/05-x.md': '# X\n\n## Contracts\n',
+                          '01-Core/Docs/00-tool.md': text,
                           '06-Miscellaneous/Docs/04-only.md': text + '<code>02-Data Structures/05-x.hpp</code></a>\n'}.items():
             write(self.wt, rel, body)
         commit(self.wt, 'pr documents')

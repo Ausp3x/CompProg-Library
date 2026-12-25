@@ -46,7 +46,7 @@ python3 '96-Local Testing/00-Tools/16-submit_tester.py' --mode full   # 97-Onlin
 python3 '96-Local Testing/00-Tools/17-reap_tester.py' --mode full     # /reap's reap.py on synthetic tables and fake sessions
 python3 '96-Local Testing/00-Tools/18-compare_tester.py' --mode full  # 06-compare.py and 00-perf.hpp
 python3 '96-Local Testing/00-Tools/19-sources_tester.py' --mode full  # 95-Resources/00-sources.py: filing, the Storage check, fetch and the private backup
-python3 '96-Local Testing/00-Tools/20-consistency_tester.py' --mode full  # 03-consistency.py's comment shapes and layout for converted headers (03-cpp.md, Comments) and inventory shape
+python3 '96-Local Testing/00-Tools/20-consistency_tester.py' --mode full  # 03-consistency.py's comment shapes and layout for converted headers (03-cpp.md, Comments), inventory shape, and the shape of other documents
 python3 '96-Local Testing/00-Tools/21-checks_tester.py' --mode full  # 07-checks.py
 python3 '96-Local Testing/00-Tools/22-catalogs_tester.py' --mode full  # 22-catalogs.py and its builders, offline
 python3 '96-Local Testing/00-Tools/23-land_tester.py' --mode full  # .claude/skills/finish/land.py: landing beside live sessions
@@ -73,6 +73,7 @@ python3 '96-Local Testing/00-Tools/22-catalogs.py' check          # the local ca
 | `_00_memory_cap.py` | Memory-capped execution: `ensure()` for entry points, CLI `-- <command>` for ad-hoc programs, under a time limit (`--time`) unless the command names an entry point. Rules: [05-testing.md](../00-Guidelines/05-testing.md), Memory Safety |
 | `_00_memory_gate.py` | Memory admission gate every capped run waits in (one reservations file per user under `$XDG_RUNTIME_DIR`, `CP_MEMORY_GATE`). Rules: [05-testing.md](../00-Guidelines/05-testing.md), Memory Safety |
 | `_00_layout.py` | Declarations of a header read without a compiler, the order, spacing, and label rules (`03-cpp.md`, Style, Comments), and the block check of `06-compare.py same --moved` |
+| `_00_documents.py` | Checks the opening and shape of the documents that are no header's (`02-structure.md`, Other Documents), names the kind of each, and lists what a rewritten one no longer holds ([00-documents.md](Docs/00-documents.md)) |
 | `_00_records.py` | Recorded passes: what each test and check passed on, read by the landing run and by the shell hook ([05-testing.md](../00-Guidelines/05-testing.md), Landing Run, Recorded Passes) |
 | `_00_tool_tests.py` | The command line of every `00-Tools` tester: modes, seed, and `-k` for chosen tests |
 | `_00_leftovers.py` | What a contest header's coverage run in quick mode may leave unreached without a run in full mode ([05-testing.md](../00-Guidelines/05-testing.md), Coverage) |

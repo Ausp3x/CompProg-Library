@@ -390,6 +390,9 @@ class Checks(unittest.TestCase):
         self.assertEqual(extra([other]), [], 'no copy list takes its pieces')
         doc.write_text(doc.read_text() + f'<a href="x"><code>{other}</code></a>\n')
         self.assertEqual(extra([other]), [('001-p', [other])], 'a header without an Overview that a copy list cites')
+        tool = '02-Data Structures/Docs/00-tool.md'
+        (self.root / tool).write_text(f'# T\n\n## Overview\n\n<code>{other}</code></a>\n')
+        self.assertEqual(extra([], [tool]), [], 'the Overview of a tool document is none of 09-overview.py')
         self.assertEqual(extra([h], ['01-Core/01-template.hpp']), [('every', [])])
         self.assertEqual({s[0]: s for s in CHECKS.stages(self.root, ['01-Core/02-debug.hpp'], [])}['every overview'][1][1:], [T + '09-overview.py', 'check'])
         (self.root / form).write_text(moved.replace('return 2', 'return 3'))

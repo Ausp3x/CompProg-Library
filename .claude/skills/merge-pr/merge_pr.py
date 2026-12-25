@@ -704,7 +704,8 @@ def gates(n, fresh=False, short=False):
     if headers:
         gate('migration', [py, TESTS + '07-checks.py', '--headers', *headers, '--only', '^migration$', '--jobs', '1', '--logs', '/tmp/checks'])
     docs = {f'{h.split("/")[0]}/Docs/{re.sub(r"_lite$", "", Path(h).stem)}.md' for h in headers} | {p for p in changed if DOCUMENT.fullmatch(p)}
-    pages = {str(p.relative_to(wt)): t for p in wt.glob('0[1-7]-*/Docs/[0-9]*.md') if '\n## Overview\n' in (t := p.read_text(errors='replace'))}
+    pages = {str(p.relative_to(wt)): t for p in wt.glob('0[1-7]-*/Docs/[0-9]*.md')
+             if not p.name.startswith('00-') and '\n## Overview\n' in (t := p.read_text(errors='replace'))}
     docs = sorted(docs & pages.keys())
     cited = [h for h in headers if f'{h.split("/")[0]}/Docs/{re.sub(r"_lite$", "", Path(h).stem)}.md' not in pages
              and any(f'<code>{h}</code></a>' in t for t in pages.values())]  # another document's copy list takes its pieces

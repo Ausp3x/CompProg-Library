@@ -1,5 +1,7 @@
 # Contributing
 
+This page is for people who want to add to the library or correct it. It shows how to set up your computer, how to choose a part of the work, and how your work gets into the library. If you only want to use the library, read the [README](README.md).
+
 ## Platforms
 
 ### Linux
@@ -38,6 +40,13 @@ The maintainer has not run the Windows and macOS setups, so please open a GitHub
 
 3. Run the install commands it prints, then open a new login shell so that the new tools are found.
 4. Repeat until the last line says `PASS`.
+5. Download the papers and web pages that anyone may download:
+
+   ```bash
+   python3 '95-Resources/00-sources.py' fetch
+   ```
+
+   The library's documents cite them. The command also names the files that it cannot download. For those, the list `95-Resources/99-sources.json` gives the web page to read instead.
 
 A `WARN` row usually turns off only the feature it names, so you can ignore most of them. Three need a fix:
 
