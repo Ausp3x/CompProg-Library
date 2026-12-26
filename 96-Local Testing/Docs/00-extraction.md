@@ -35,7 +35,7 @@ This document covers the symbol extractor [`10-grab.py`](<../../09-Contest Testi
 
 - **Packages:** SUP22, SUP40 for restructure R5 (grab's output, the Lite cap, and the Lite selection), and SUP48 for the Lite check.
 - **Reasons:** [decision log](../../00-Guidelines/10-decisions.md), 2026-11-05 Mini-First, Completeness First, Extraction.
-- **Rules:** [08-contest-tools.md](../../00-Guidelines/08-contest-tools.md) (Extraction paragraph), [05-testing.md](../../00-Guidelines/05-testing.md) (Extraction), and [06-online.md](../../00-Guidelines/06-online.md).
+- **Rules:** [08-contest-tools.md](../../00-Guidelines/08-contest-tools.md) (Extraction and Search), [05-testing.md](../../00-Guidelines/05-testing.md) (Extraction), and [06-online.md](../../00-Guidelines/06-online.md).
 
 ### Index
 

@@ -32,7 +32,7 @@ This document covers `grab --find WORDS` and the inventory rows grab lists below
 
 - **Files:** [`_11_search.py`](<../../09-Contest Testing/_11_search.py>), with the Chinese table [`_11_search_t2s.tsv`](<../../09-Contest Testing/_11_search_t2s.tsv>) derived from OpenCC ([THIRD-PARTY.md](../../THIRD-PARTY.md)), and wired into [`10-grab.py`](<../../09-Contest Testing/10-grab.py>). The search is part of grab, not a new tool (user decision 2026-11-06).
 - **One Parser:** the Operations-cell parser (`cells`, `split`, `unqualified`, `depths`, `operations`) moved to `_11_search.py` from [`05-extraction.py`](../05-extraction.py), which imports it, so the inventory has one parser.
-- **Rules:** [08-contest-tools.md](../../00-Guidelines/08-contest-tools.md) (Extraction paragraph).
+- **Rules:** [08-contest-tools.md](../../00-Guidelines/08-contest-tools.md) (Extraction and Search).
 
 ### Documents
 

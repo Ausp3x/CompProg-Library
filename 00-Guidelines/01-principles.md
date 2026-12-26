@@ -19,13 +19,13 @@ Every paragraph, comment, and line of code follows three principles; where they 
 
 ## Priority
 
-Core full puts Optimality before Completeness: a family keeps only its fastest algorithms, and a slower one only for less memory (Leaner, below). A Core mini mirrors its full type (Profiles). The Contest profile puts Completeness first: beside the fastest algorithm, a family keeps each standard slower one that is
+Core full puts Optimality before Completeness: a family keeps only its fastest algorithms, and a slower one only for less memory (leaner, below). A Core mini mirrors its full type (Profiles). The Contest profile puts Completeness first: beside the fastest algorithm, a family keeps each standard slower one that is:
 
-- **Lighter:** fewer dependencies, or at most half the lines with its dependencies counted;
-- **Wider:** a larger domain (another ring, any modulus, fewer preconditions);
-- **Faster:** below a measured crossover;
-- **More Capable:** offers what the faster one lacks (online updates, the whole table, reconstruction); or
-- **Leaner:** uses asymptotically less memory (user decision 2026-12-11).
+- lighter: fewer dependencies, or at most half the lines with its dependencies counted;
+- wider: a larger domain (another ring, any modulus, fewer preconditions);
+- faster below a measured crossover;
+- more capable: it offers what the faster one lacks (online updates, the whole table, reconstruction); or
+- leaner: it uses asymptotically less memory (user decision 2026-12-11).
 
 A Priority reason keeps a slower algorithm only for an operation a contest source asks for exactly (`09-sources.md`, Scope Matching), which applies first (user decision 2026-12-18). Any other slower algorithm, in any profile, stays out unless the maintainer, or a contributor in a pull request the maintainer lands, records an exception under Recorded Decisions in `23-Sweep Ledgers/omissions.md`. A Lite form's simpler algorithm needs neither, since a form is no operation (`03-cpp.md`, Lite Forms; user decision 2026-12-20). Every kept algorithm is implemented as efficiently as its own bound allows.
 
@@ -91,7 +91,7 @@ Single-threaded contest execution is the baseline. Static caches and dynamic-mod
   - `blocked:` a deliberate blocker stops it, named (a hook refusal, `OLD/`, a push, a submission).
 - **All Else:** every other item is done, or asked, before the report. An item a subagent reports as not done enters this checklist the same way and is never relayed as it is.
 - **Handed Over:** work a skill hands to its next step (`/package` to `/finish`, a `/pause` handoff to the next session) is listed under that heading, before the two lists, with the command that continues it; the next session's checklist starts with it.
-- **Report:** items a sweep ledger lists in full appear as counts with its path. Brevity rules shorten wording, never these lists: a skill's report step never replaces them, and a line cap counts only the text above them (user decision 2026-12-12). A report's headings and bold labels, these two included, take the Title Case of `02-structure.md` (Names) (user decision 2026-11-27).
+- **Report:** items a sweep ledger lists in full appear as counts with its path. Brevity rules shorten wording, never Decided Alone and Not Done: a skill's report step never replaces them, and a line cap counts only the text above them (user decision 2026-12-12). A report's headings and bold labels, those two included, take the Title Case of `02-structure.md` (Names) (user decision 2026-11-27).
 - **Archive:** `OLD` is never deleted. A `97-Legacy` excerpt is deleted once the row it informs is verified, and untouched until then.
 - **Online Judges:** Claude never submits to one; the maintainer does, by hand or with `04-submit.py` (`06-online.md`; user decision 2026-11-15).
 - **Impact:** a change to a rule, a name, a file layout or a tool ends with an impact table, and so does every review or answer that says nothing is missing (a package review by `@reviewer` is not one; user decision 2026-12-12). Its rules (user decision 2026-12-11):

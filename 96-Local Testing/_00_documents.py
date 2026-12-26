@@ -145,6 +145,9 @@ def _columns(body, columns, say, where):
             say(f'{where}: a table has the columns {", ".join(columns)}, not {", ".join(heads)}')
 
 
+UNSCOPED = {'01-principles.md', '09-sources.md'}  # the guides without `paths`: one is always loaded, one is read on demand
+
+
 def violations(rel, text, figures=None):
     """What breaks the rules that a script can see, one message each."""
     k, out = kind(rel), []
@@ -152,6 +155,8 @@ def violations(rel, text, figures=None):
     if k in ('', 'printed'):
         return out
     if k == 'guide':
+        if not text.startswith('---\npaths:\n') and Path(rel).name not in UNSCOPED:
+            say('a guide starts with its front matter `paths`, or Claude Code loads it in every session')
         text = re.sub(r'\A---\n.*?\n---\n+', '', text, flags=re.S)
     if not re.match(r'# \S[^\n]*\n\n', text):
         say('the document starts with its title and an empty line')

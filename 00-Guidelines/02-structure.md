@@ -1,3 +1,19 @@
+---
+paths:
+  - "**/00-index.md"
+  - "**/Docs/*.md"
+  - "00-Guidelines/13-Plan/**"
+  - "00-Guidelines/23-Sweep Ledgers/**"
+  - "00-Guidelines/10-decisions.md"
+  - "00-Guidelines/History/**"
+  - "01-prompts.md"
+  - "98-Team Notebook/03-notes.md"
+  - "**/998-basic.hpp"
+  - "**/999-all.hpp"
+  - "08-Python/998-basic.py"
+  - "08-Python/999-all.py"
+---
+
 # Structure, Naming, Inventories
 
 This guide says how folders, files, documents, operations, and inventories are arranged and named. Open it before you add, name, or move one of them. The rules for the code itself are in `03-cpp.md` and `04-python.md`.
@@ -34,7 +50,8 @@ Algorithm folders are `01-Core` … `07-Strings` and `08-Python`; `09-Contest Te
 - **Subfolders:** algorithm folders nest only `Docs/` and `97-Legacy/`.
 - **Order of Rows:** rows run in importance order within their topic and tier (Topics), not in numeric order.
 - **Renaming a File:** rename or renumber an existing file only as an explicitly scoped task that updates includes, imports, tests, judge sources, notebook selection, maps, and inventory together.
-- **Package Ids:** a plan entry's id is its folder's prefix and the next number of that prefix (`C03`, `SUP37`), assigned once by `plan.py add` and never reused. For ids holds (user decision 2026-12-11, One Kind of Package):
+- **Package Ids:** these rules hold (user decision 2026-12-11, One Kind of Package):
+  - A plan entry's id is its folder's prefix and the next number of that prefix (`C03`, `SUP37`), assigned once by `plan.py add` and never reused.
   - The prefixes are `C`, `DS`, `GE`, `GR`, `MA`, `MI`, `ST`, `PY`, `SUP` for support, and `RE` for research.
   - A claim branch is `<id>-<user>` (`CLAUDE.md`, Git).
   - Old `P001`–`P352` ids are decoded by `00-Guidelines/History/2026-12-14-package-ids.md`.
@@ -67,7 +84,7 @@ Algorithm folders are `01-Core` … `07-Strings` and `08-Python`; `09-Contest Te
 - **What Does Not:** a property inherent in the algorithm or the contract goes under `## Contracts` and needs no decision.
 - **Decision:** each item names its `user decision <date>`, which `/merge-pr` (DECISIONS) confirms for a contributor.
 - **Handed Over:** an item that a rule hands to another package (`01-principles.md`, Scope Discipline) names instead the follow-up filed there (`follow-up on <id>`), which counts only while that package has an open follow-up. `plan.py follow-up <id> --done` lists the items citing `follow-up on <id>`, which are then deleted or updated.
-- **Check:** `plan.py` enforces this in `set`, `check`, and `follow-up --done` (`13-Plan/00-index.md`; user decisions 2026-11-26, 2026-11-27).
+- **Check:** `plan.py` enforces the decision or follow-up of each item in `set`, `check`, and `follow-up --done` (`13-Plan/00-index.md`; user decisions 2026-11-26, 2026-11-27).
 
 ## Header Documents
 
@@ -325,7 +342,8 @@ Rules for the rows:
   - Rows without an evidence link carry `legacy:` paths or source keys (`09-sources.md`, Source Keys), while a verified row's archive accounting lives in `Ledgers/archive-map.json` and its evidence document.
   - `partial` lists the missing operations after `missing:`.
   - In an `existing-unverified` Core row, `required:` groups list operations the existing header does not yet provide; they stay planned until implementation and evidence establish otherwise.
-- **All Solutions:** all-solution and enumeration APIs return compact parameterizations or explicitly bounded enumerations and are charged by output size.
+
+All-solution and enumeration APIs return compact parameterizations or explicitly bounded enumerations and are charged by output size.
 
 ## Archive
 

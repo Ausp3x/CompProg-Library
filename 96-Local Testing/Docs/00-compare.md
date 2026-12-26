@@ -91,7 +91,7 @@ This document covers [`06-compare.py`](../06-compare.py), the A/B comparison `05
 - **Families:** it shows the losing rows of `--side` as families, one per operation and class of type, largest loss first. The class is the type's name up to its first lower-case letter, so `S32`, `S32b`, and `S32pow2` are one class.
 - **What a Family Shows:** its row count of the family's rows, the span of its cycle and instruction ratios per judged build, and its types.
 - **Earlier Gate:** `--previous <log.json>` adds the rows that are new, gone, and grown by more than `--loss` against the gate before.
-- **Headline Operations:** `--headline <regex>` of the headline operations the evidence document lists adds the means the Mixed rows rule compares. They run over the rows whose instructions differ by over 0.3% or whose cycles move over `--loss` the same way in every judged build, each operation counted once.
+- **Headline Operations:** `--headline <regex>` of the headline operations the evidence document lists adds the means the Mixed Rows rule compares. They run over the rows whose instructions differ by over 0.3% or whose cycles move over `--loss` the same way in every judged build, each operation counted once.
 
 ### Record
 

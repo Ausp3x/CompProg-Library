@@ -846,6 +846,7 @@ class Documents(unittest.TestCase):
         self.one(P, 'This folder holds tools. To test a solution, open another folder.\n\n', '', 'directly under the title')
         self.one(P, '# Tools\n\n', '# Tools\n', 'title and an empty line')
         self.one(T, '# a.py\n\n', '# a.py\n\nA line.\n\n', 'nothing stands between')
+        self.one(G, GUIDE[:GUIDE.index('# Style')], '', 'front matter `paths`')
         self.one(G, 'These are the rules for style.', 'One. Two. These are the rules for style.', 'more than three')
         self.assertEqual(DOCS.violations(P, PAGE.replace('holds tools.', 'holds [tools](2026-12-01-a.md) and `a; SUP01`.')), [])
 

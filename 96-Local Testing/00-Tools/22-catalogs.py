@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Local catalog index: problem lists of the judges, file trees of the contest libraries and tables of contents of the
-wikis and books that 00-Guidelines/09-sources.md names as contest keys (Judge Access, Web searches). Research greps it
+wikis and books that 00-Guidelines/09-sources.md names as contest keys (Judge Access, Web Searches). Research greps it
 before searching the web.
 
   22-catalogs.py list               each key with its builder, in build order

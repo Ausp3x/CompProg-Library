@@ -47,7 +47,7 @@ Whether a contest catalog asks for an operation is judged alike by every sweep, 
 - **Special Cases:** a source asking only a special case is no source for the general operation.
   - An operation returning what the asked one does plus a witness or reconstruction (the items of a knapsack, the path, the matching, the elements instead of their count) stays planned, also when it widens the domain too (user decision 2026-12-12). A row returning a witness where sources ask only the value is the capable form of that value.
   - A pure generalization goes to the backlog, and the asked case joins the row where the library lacks it. Such are any dimension, field degree, or parameter range for a fixed one; a dynamic, online, persistent, or weighted form of a static, offline, or unweighted one; an extra update kind; or the whole table or every answer where one value or one answer is asked.
-  - One neither kind fits stays planned, and its package settles it (user decision 2026-12-15).
+  - An operation neither kind fits stays planned, and its package settles it (user decision 2026-12-15).
 - **AI-Assisted Libraries:** a library, notebook, wiki, or blog shows that AI writes it when its text says so, a commit names an AI co-author, or it holds instruction files for coding agents, also ones only its `.gitignore` names. One such sign is enough (user decisions 2026-12-25).
   - What its last version before the first sign held counts as a source if it had been public for at least a year by then.
   - Everything else in it is only a lead until a contest judge's problem or a source that counts asks for exactly it, and goes to the backlog as an `unclear lead`.
@@ -364,7 +364,7 @@ Whether a contest catalog asks for an operation is judged alike by every sweep, 
   2. for a page that needs scripts, the headless browser above;
   3. each copy the list below names for the judge, tried first for a site it marks as refusing tools;
   4. last, the Wayback Machine.
-- **Fallback Rules:** they hold for the retries and fetches below too.
+- **Fallback Rules:** they hold for every retry and the Wayback Machine too.
   - Every step runs without asking the user. A step the auto-mode check refuses is a hook refusal, never the user's decline, recorded with its command for the user to run (user decision 2026-12-19).
   - A URL gets at most three attempts in all, and a host listed as gone none. A certificate failure is never bypassed.
   - A plain refusal (HTTP 403 without a challenge page) is retried with a current desktop browser's `User-Agent` and `Accept` headers (user decision 2026-12-12), at the pace of every site (HTTP 429 waits as its `Retry-After` says). After two failed attempts with them, the page is unreadable at that site.
@@ -388,10 +388,10 @@ Whether a contest catalog asks for an operation is judged alike by every sweep, 
   - Exact statement text starts at the problem page `/problem/<ID>`: the page's inline HTML statement, or the PDF it embeds or links (an `iframe`, `embed`, `object`, or download link), fetched at the URL the page gives, with `/download.php?id=<ID>&type=statement` as the fallback.
   - A language is chosen among the tabs the page lists (`/problem/<ID>/statement/<tab>`, English first, else Default). Such a URL is never built from a guessed language, since an unlisted one answers 404.
   - A PDF is read with `pdftotext -layout`. Extraction can drop symbols (`3 ≤ k ≤ n` came out as `3  k  n`), so constraints, formulas, diagrams, and sample formatting are confirmed on the PDF page itself. The PDF stays in the session's cache until the work ends and is filed when the evidence cites it (`95-Resources/00-index.md`, Filing).
-  - A page that answers 200 without the statement is a failure (Every Site). After one comes the next mirror. A problem no mirror serves is reported as not on the mirrors, never as nonexistent, since the mirrors may trail qoj.ac.
-  - How the mirrors answered on 2026-12-11 and 2026-12-12, to recheck after a mirror change: `00-scope-research.md`, Results.
+  - A page that answers 200 without the statement is a failure (Every Site), and the next mirror follows. A problem no mirror serves is reported as not on the mirrors, never as nonexistent, since the mirrors may trail qoj.ac.
+  - How the mirrors answered on 2026-12-11 and 12, to recheck after a mirror change: `00-scope-research.md`, Results.
 - **Codeforces:** codeforces.com pages answer tools with a Cloudflare check (403), so automated retrieval uses the documented API (user decision 2026-12-11).
-  - It goes through `https://codeforces.me/api/` when the primary endpoint has connectivity problems. The command is `curl -4 -fLsS --connect-timeout 10 --max-time 60`.
+  - It goes through `https://codeforces.me/api/` when the primary endpoint has connectivity problems, with `curl -4 -fLsS --connect-timeout 10 --max-time 60`.
   - `problemset.problems` serves problems, ratings, and tags, `contest.list` and `contest.standings` contest metadata, and `blogEntry.view` blog entries. Each response's `status` and required fields are validated.
   - Blog content and full statements are not assumed to come through the API. When the task needs them, the user supplies them or an accessible alternative serves (statements through Luogu's mirrors).
   - Checked 2026-12-11: both API hosts returned 11,565 problems, and codeforces.me served the catalog page that codeforces.com refuses.

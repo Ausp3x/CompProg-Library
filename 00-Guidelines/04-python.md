@@ -42,7 +42,7 @@ These rules hold for every file in `08-Python`, the smaller Python version of th
   - An operation, type, or member with a C++ counterpart takes its exact C++ name (acronyms included: `RollbackDSU`, `LCA`, `findSet`) and contract, and one C++ operation stays one Python operation (user decision 2026-11-10).
   - A row may carry a search alias as a qualifier (`longestIncreasingSubsequence (LIS)`, `combiNR (binomial)`).
 - **Helpers:** a function, method, or class that its module's row does not name, special methods (`__init__`, `__lt__`) aside, starts with `_` (user decision 2026-12-11, as `03-cpp.md`, API Contracts). Data stays without it. A module not yet converted (Comments below) keeps its names until its conversion.
-- **Printing:** every class gets `__repr__` with the contents and names that `03-cpp.md` (Printing) gives its C++ counterpart (user decision 2026-12-12). The debug helper of `08-Python` prints by the format of `01-Core/Docs/00-notes.md` (Template and Debug). Both are added in each module's conversion.
+- **Printing:** every class gets `__repr__` with the contents and names that `03-cpp.md` (Printing) gives its C++ counterpart. The debug helper of `08-Python` prints by the format of `01-Core/Docs/00-notes.md` (Template and Debug). Both are added in each module's conversion (user decision 2026-12-12).
 - **Contracts:** each states an explicit valid-input domain.
   - A valid no-answer gives `None` or a documented sentinel.
   - `assert` is for programmer preconditions only, since `-O` removes it.
@@ -57,4 +57,4 @@ These rules hold for every file in `08-Python`, the smaller Python version of th
 
 - **Coverage:** a module's coverage run uses the standard library's `trace` under CPython (`05-testing.md`, Coverage). No module or header takes a mutation sample (`05-testing.md`, Mutation Testing).
 - **Syntax Check:** the validator parses every `08-Python` and `09-Contest Testing` file with `ast.parse(..., feature_version=(3, 10))`, so syntax newer than the baseline fails. Newer library calls are not caught.
-- **Evidence:** a module with a verified or partial row has `Docs/NNN-name.md`, named like the module (user decision 2026-11-22). It holds the module's feature-to-test map, commands with results, limits, and History in the shape of `02-structure.md` (Names). Contracts shared with the C++ counterpart link that header's document instead of repeating it. Only differences and contracts without a counterpart are stated.
+- **Evidence:** a module with a verified or partial row has `Docs/NNN-name.md`, named like the module. It holds the module's feature-to-test map, commands with results, limits, and History in the shape of `02-structure.md` (Names). Contracts shared with the C++ counterpart link that header's document instead of repeating it. Only differences and contracts without a counterpart are stated (user decision 2026-11-22).

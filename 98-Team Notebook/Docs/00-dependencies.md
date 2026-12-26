@@ -34,7 +34,7 @@ This document covers [`05-dependencies.py`](../05-dependencies.py), the prerequi
 
 ### Graph
 
-- **Nodes:** every `*.hpp` under `0[1-7]-*/` outside `97-Legacy`. `.cpp` and Python sources are none: `01`–`07` hold only headers, and no `import` statement reaches a Python module (`04-python.md`, Modules are copy-pasteable), so Python has no edge to follow.
+- **Nodes:** every `*.hpp` under `0[1-7]-*/` outside `97-Legacy`. `.cpp` and Python sources are none: `01`–`07` hold only headers, and no `import` statement reaches a Python module (`04-python.md`, Loading by Path), so Python has no edge to follow.
 - **Edges:** a node's quoted includes in source order, in any form `[spaces]#[spaces]include "…"` (user decision 2026-10-24). Paths are made relative to the repository. System includes are ignored.
 - **Comments:** the includes are read after `strip_cpp`, shared with `03-consistency.py`, has blanked comments, those on directive lines included.
 - **Aggregates:** `998-basic` and `999-all` are nodes, but charts and the plan check skip them, because no package owns them.

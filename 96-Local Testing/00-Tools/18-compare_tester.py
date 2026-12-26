@@ -47,7 +47,7 @@ rows a difference reaches: below a row's function, above it, a .cold part as its
 (typed @object or @tls_object, or a .comm block; a function both call is no relation), and every row for a symbol
 related to none; the function at each row's --where offset from the symbol table -> test_affected;
 triage: families of operation and class of type with their spans, the layout build left out, --top, the rows new, gone
-and grown against --previous, the Mixed rows means under --headline, the command line -> test_triage;
+and grown against --previous, the Mixed Rows means under --headline, the command line -> test_triage;
 run --gate --since times the rows that run differing code and no other, says so in its Comparison line, writes no log
 and only a Comparison line of 0 rows when nothing differs, and is refused with --filter, with --only without work and without --gate -> test_e2e_since;
 a gate builds scalar, ISA and native, no layout build -> test_e2e.

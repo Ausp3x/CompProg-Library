@@ -36,7 +36,7 @@ and one for a Lite form both sides have, belong in the evidence document.
 show <log.json> prints the summary of a recorded run again; triage <log.json> groups its losing rows into families of
 operation and class of type and, with --previous, names the rows new, gone and grown since the gate before.
 changed <rig.cpp> --since <directory or git ref> names what a gate after a round must time again (05-testing.md, Benchmarks,
-Gate loop): it compiles the rig to assembly with the 01-Core headers of --since and of the working tree in the scalar, ISA
+Gate Loop): it compiles the rig to assembly with the 01-Core headers of --since and of the working tree in the scalar, ISA
 and native builds (layout holds the scalar build's instructions) and lists every symbol, function or object, whose code or
 data differs. Two symbols are equal when their instructions and data are, with local labels numbered in order of
 appearance, a constant GCC numbers (a pool label `.LC1`, the array `C.1.2` of an initializer list) standing for its content, and without alignment and section directives, the line marker
@@ -933,7 +933,7 @@ def run(a):
 
 def triage(a):
     """Lines: the losing rows of a side as families, one per operation and class of type, largest loss first, and against
-    --previous the rows that are new, gone and grown; with --headline the means the Mixed rows rule compares."""
+    --previous the rows that are new, gone and grown; with --headline the means the Mixed Rows rule compares."""
     data = json.loads(a.log.read_text())['rows']
     builds = [b for b in data[a.against] if judged(b)]
     ratio = lambda rows, r, k=0: [rows[a.side][b][r][k] / max(rows[a.against][b][r][k], 1e-9) for b in builds]
@@ -991,7 +991,7 @@ def options():
     t.add_argument('log', type=Path)
     t.add_argument('--previous', type=Path, help='the log of the gate before: its losing rows are compared')
     t.add_argument('--side', default='work', help='the side examined (default work)')
-    t.add_argument('--headline', help='regular expression of the headline operations (the evidence document lists them): prints the Mixed rows means')
+    t.add_argument('--headline', help='regular expression of the headline operations (the evidence document lists them): prints the Mixed Rows means')
     c = sub.add_parser('changed')
     c.add_argument('rig', type=Path, help='the rig source')
     c.add_argument('--since', required=True, help='the header the last gate timed: a directory of 01-Core headers or a git ref')
