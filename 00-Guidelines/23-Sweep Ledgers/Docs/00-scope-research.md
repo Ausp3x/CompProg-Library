@@ -1,18 +1,42 @@
 # Scope Research (Restructure R3, SUP38)
 
-Restructure R3 measured every planned or missing operation of `02`–`08` against the contest catalogs and moved the ones no contest catalog asks for exactly to the [backlog](../backlog.md) (`01-principles.md`, Completeness; decisions in `10-decisions.md`: 2026-12-11 Completeness over Contest Catalogs and Recheck of Reference-Only Rows, 2026-12-12 Blindspot Check, 2026-12-15 Restructure R3). The rules every verdict followed are `09-sources.md`, Scope Matching; the sources filed behind the operations kept or added are listed in [00-scope-statements.md](00-scope-statements.md).
+## Overview
 
-## Method
+The library plans many algorithms. This research asked one question about each planned one: does any programming contest need exactly this? It compared the plans with problem lists, contest libraries, and wikis. What a contest asks for stayed in the plan. The rest moved to the [backlog](../backlog.md), a list of ideas that wait for such a source. Read this document to see why a planned algorithm stayed or went, or which source backs it. The rules for the comparison stand in [09-sources.md](../../09-sources.md) (Scope Matching).
 
-- **Pass 1 (2026-12-11).** Pass 1 checked the 118 planned rows whose sources were all references (1,386 operations): 275 contest, 78 unclear, 1,033 none; the web-search budget ran out, so 346 verdicts rested on file and title lists only.
-- **Index.** The catalog index of every contest key (173 keys, about 328,000 entries; 24 unavailable, each with its reason) lives in the main checkout's git-ignored `96-Local Testing/.catalog-index/`; `python3 '96-Local Testing/00-Tools/22-catalogs.py' check` validates it and `build` rebuilds it at the pace of every site.
-- **Pass 2 (2026-12-11 to 2026-12-12).** 4,763 operations of `02`–`07` in 18 parts (every pass-1 none, unclear and special verdict, every operation of the 125 mixed-source and 82 contest-only planned rows, and the 446 missing operations of 104 partial rows), each grepped in the index and confirmed by reading the statement or library file. Two early parts were then re-judged under the later rulings, 85 unclear or snippet verdicts were rechecked through the fallback order, the parts were made consistent with each other, and the 151 operations of nine `08-Python` modules were mirrored from their C++ verdicts. After the apply, every other `08-Python` module was compared by name with its C++ owner rows (`08-Python/Docs/00-notes.md`): `branchAndBound`, `PackedArray: get, set` and `CountMinSketch: add, estimate` followed their C++ operations to the backlog, as did `PackedArray`'s `size`, left alone in `02-Data Structures/040-succinctbitvector.hpp` once its constructor, `get` and `set` had moved.
-- **Sort (2026-12-15).** The 420 operations whose sources ask only a special case were sorted into capable forms (56, which stay), pure generalizations (355, to the backlog, the asked case added to its row where missing; the POJ 3584 recheck kept 2 of them, Results) and 9 that fit neither (they stay, user decision 2026-12-15).
-- **Apply (2026-12-15).** The inventories, packages and backlog were rewritten by script from the verdicts, and `05-Mathematics/043-rationalreconstruction.hpp`, which named no source, was researched by `@researcher`.
-- **Provenance.** The per-operation verdicts, notes and sorts are the maintainer's git-ignored `.claude/pause/r3/pass2/final.tsv`, `sort-*.tsv` and `.claude/pause/r3/apply/changes.tsv`; the backlog and this record hold what later work needs.
-- **Owner Checks.** The verdicts are per operation; the package that implements a row re-reads its sources in its `/package` step 3 and may bring a backlog entry back when a contest source appears (`01-principles.md`, Completeness).
+**Terms:**
+
+- **Operation:** a function, or a method of a struct, that the library offers.
+- **Row:** a line in a folder's list, for one file with its operations.
+- **Catalog:** a source that names algorithms, such as a judge's problem list.
+- **Key:** the short name of a catalog, such as `CSES`.
+- **Verdict:** what the research decided about one operation, such as contest or none.
+- **I/O match only:** a problem asks for the same result, but not for the special property of our planned version.
+- **Pure generalization:** a planned operation that does more than any contest asks.
+
+## Contracts
+
+### Scope
+
+- **Subject:** restructure R3 measured every planned or missing operation of `02`–`08` against the contest catalogs and moved the ones no contest catalog asks for exactly to the [backlog](../backlog.md) (`01-principles.md`, Completeness; decisions in `10-decisions.md`: 2026-12-11 Completeness over Contest Catalogs and Recheck of Reference-Only Rows, 2026-12-12 Blindspot Check, 2026-12-15 Restructure R3).
+- **Rules:** the rules every verdict followed are `09-sources.md`, Scope Matching.
+- **Sources:** the sources filed behind the operations kept or added are listed in [00-scope-statements.md](00-scope-statements.md).
+
+### How It Was Done
+
+- **Pass 1:** pass 1 checked the 118 planned rows whose sources were all references (1,386 operations): 275 contest, 78 unclear, 1,033 none; the web-search budget ran out, so 346 verdicts rested on file and title lists only (2026-12-11).
+- **Index:** the catalog index of every contest key (173 keys, about 328,000 entries; 24 unavailable, each with its reason) lives in the main checkout's git-ignored `96-Local Testing/.catalog-index/`; `python3 '96-Local Testing/00-Tools/22-catalogs.py' check` validates it and `build` rebuilds it at the pace of every site.
+- **Pass 2:** 4,763 operations of `02`–`07` in 18 parts (every pass-1 none, unclear and special verdict, every operation of the 125 mixed-source and 82 contest-only planned rows, and the 446 missing operations of 104 partial rows), each grepped in the index and confirmed by reading the statement or library file (2026-12-11 to 2026-12-12).
+- **Rechecks in Pass 2:** two early parts were then re-judged under the later rulings, 85 unclear or snippet verdicts were rechecked through the fallback order, the parts were made consistent with each other, and the 151 operations of nine `08-Python` modules were mirrored from their C++ verdicts.
+- **Python Mirrors:** after the apply, every other `08-Python` module was compared by name with its C++ owner rows (`08-Python/Docs/00-notes.md`): `branchAndBound`, `PackedArray: get, set` and `CountMinSketch: add, estimate` followed their C++ operations to the backlog, as did `PackedArray`'s `size`, left alone in `02-Data Structures/040-succinctbitvector.hpp` once its constructor, `get` and `set` had moved.
+- **Sort:** the 420 operations whose sources ask only a special case were sorted into capable forms (56, which stay), pure generalizations (355, to the backlog, the asked case added to its row where missing; the POJ 3584 recheck kept 2 of them, Results) and 9 that fit neither (they stay, user decision 2026-12-15).
+- **Apply:** the inventories, packages and backlog were rewritten by script from the verdicts, and `05-Mathematics/043-rationalreconstruction.hpp`, which named no source, was researched by `@researcher` (2026-12-15).
+- **Provenance:** the per-operation verdicts, notes and sorts are the maintainer's git-ignored `.claude/pause/r3/pass2/final.tsv`, `sort-*.tsv` and `.claude/pause/r3/apply/changes.tsv`; the backlog and this record hold what later work needs.
+- **Owner Checks:** the verdicts are per operation; the package that implements a row re-reads its sources in its `/package` step 3 and may bring a backlog entry back when a contest source appears (`01-principles.md`, Completeness).
 
 ## Results
+
+### What Did the Verdicts Decide? (2026-12-15)
 
 | Verdict | Operations | Result |
 |---|---|---|
@@ -22,17 +46,35 @@ Restructure R3 measured every planned or missing operation of `02`–`08` agains
 | None | 1,755 | backlog (25 with a `superset` lead) |
 | Unclear | 6 | backlog with the lead |
 
-**Later Corrections.**
+### What Was Corrected Later?
 
-- POJ 3584 (Small Polynomial Factorization, an integer polynomial of degree at most 10 factored over Z), which pass 2 could not read (poj.org answered 502), was read through its PTEZOJ copy on 2026-12-15, so `factorInteger` and `factorIntegerLll` stay in `05-Mathematics/046-polynomial_factorization.hpp`.
-- `OdeStatus`, the result type of the kept solvers of `05-Mathematics/068-ode_solvers.hpp`, stays although no source names it.
-- In the research row of `043-rationalreconstruction.hpp`, `crtReconstructRational` (Codeforces Gym 102354 I, BOJ 18617), `padeApproximant` (Codeforces blog 101628, NTNU), `sumOfRationals` (maspypy, tko919) and `partialFractionSimple` (maspypy, Nyaan) are contest, `rationalReconstruct` is the asked step of the first, and `sumOfRationalsLinear` (maspypy) joined; the rest went to the backlog.
+- **POJ 3584:** POJ 3584 (Small Polynomial Factorization, an integer polynomial of degree at most 10 factored over Z), which pass 2 could not read (poj.org answered 502), was read through its PTEZOJ copy on 2026-12-15, so `factorInteger` and `factorIntegerLll` stay in `05-Mathematics/046-polynomial_factorization.hpp`.
+- **`OdeStatus`:** `OdeStatus`, the result type of the kept solvers of `05-Mathematics/068-ode_solvers.hpp`, stays although no source names it.
+- **Research Row 043:** in the research row of `043-rationalreconstruction.hpp`, `crtReconstructRational` (Codeforces Gym 102354 I, BOJ 18617), `padeApproximant` (Codeforces blog 101628, NTNU), `sumOfRationals` (maspypy, tko919) and `partialFractionSimple` (maspypy, Nyaan) are contest, `rationalReconstruct` is the asked step of the first, and `sumOfRationalsLinear` (maspypy) joined; the rest went to the backlog.
 
-Rows: 38 planned rows lost every operation and left the inventories (`02-Data Structures/075-dynamic_permutation.hpp`, `03-Geometry/047-delaunay3d.hpp`, `03-Geometry/049-minimumenclosingellipse.hpp`, `03-Geometry/050-alphashape.hpp`, `03-Geometry/062-convexdecomposition3d.hpp`, `03-Geometry/067-convexhulld.hpp`, `03-Geometry/068-movable_separability.hpp`, `03-Geometry/070-periodic_triangulation.hpp`, `03-Geometry/071-hyperbolic_triangulation.hpp`, `03-Geometry/072-mesh3.hpp`, `03-Geometry/076-polygon_distance_advanced.hpp`, `03-Geometry/078-ellipsoidal_geodesics.hpp`, `03-Geometry/079-geometric_coresets.hpp`, `03-Geometry/084-geometric_network_design.hpp`, `03-Geometry/085-geometric_reconstruction.hpp`, `03-Geometry/091-packing_covering.hpp`, `03-Geometry/092-persistent_homology.hpp`, `03-Geometry/093-polygon_placement.hpp`, `04-Graphs/072-minimumcyclebasis.hpp`, `04-Graphs/089-planarseparator.hpp`, `04-Graphs/091-incrementalplanarity.hpp`, `04-Graphs/092-modulardecomposition.hpp`, `04-Graphs/093-spanner.hpp`, `04-Graphs/098-dynamic_matching.hpp`, `04-Graphs/100-graph_drawing.hpp`, `04-Graphs/101-graph_partitioning.hpp`, `04-Graphs/103-metric_embeddings.hpp`, `04-Graphs/105-planar_algorithms.hpp`, `04-Graphs/106-shortest_path_preprocessing.hpp`, `04-Graphs/107-spanning_tree_problems.hpp`, `05-Mathematics/045-contourintegral.hpp`, `05-Mathematics/073-quadratic_diophantine.hpp`, `05-Mathematics/074-sequence_acceleration.hpp`, `05-Mathematics/079-thueequation.hpp`, `05-Mathematics/080-multiplicative_weights.hpp`, `05-Mathematics/081-sparse_elimination.hpp`, `06-Miscellaneous/047-derandomization.hpp`, `06-Miscellaneous/065-boolean_functions.hpp`); their 37 packages were deleted and their ids retired (`packages.json`), and package MI12 lost one target. The 12 rows whose missing operations all moved are verified (`02-Data Structures` 015, 022, 029; `03-Geometry` 011; `04-Graphs` 001, 028, 029; `05-Mathematics` 067; `06-Miscellaneous` 055, 060; `07-Strings` 011, 017), and their evidence documents name the moved operations; `03-Geometry/006-circle.hpp`, which gained the asked case `bresenhamCircle`, is partial with a follow-up on GE02; the follow-ups of GR01, GR03, MI02 and MI15 dropped the moved operations, and MI02 and MI15 gained one for the asked cases added to their rows. The `/omission-sweep` entries of 2026-11-27 and 2026-11-28 are marked replaced in part (`omissions.md`). The SUP26 one-problem candidates and the unowned handoffs recorded before 2026-11-08 joined the backlog with their leads.
+### What Happened to the Rows? (2026-12-15)
 
-## Unsorted Special Cases
+38 planned rows lost every operation and left the inventories:
 
-The 9 operations whose sources ask a special case that the sort fitted neither to a capable form nor to a pure generalization stay planned (user decision 2026-12-15); the package that implements each one settles it under `09-sources.md` (Scope Matching), keeping it when its source asks for it exactly and moving it to the backlog otherwise. Each owner's note points here.
+| Folder | Headers |
+|---|---|
+| `02-Data Structures` | `075-dynamic_permutation.hpp` |
+| `03-Geometry` | `047-delaunay3d.hpp`, `049-minimumenclosingellipse.hpp`, `050-alphashape.hpp`, `062-convexdecomposition3d.hpp`, `067-convexhulld.hpp`, `068-movable_separability.hpp`, `070-periodic_triangulation.hpp`, `071-hyperbolic_triangulation.hpp`, `072-mesh3.hpp`, `076-polygon_distance_advanced.hpp`, `078-ellipsoidal_geodesics.hpp`, `079-geometric_coresets.hpp`, `084-geometric_network_design.hpp`, `085-geometric_reconstruction.hpp`, `091-packing_covering.hpp`, `092-persistent_homology.hpp`, `093-polygon_placement.hpp` |
+| `04-Graphs` | `072-minimumcyclebasis.hpp`, `089-planarseparator.hpp`, `091-incrementalplanarity.hpp`, `092-modulardecomposition.hpp`, `093-spanner.hpp`, `098-dynamic_matching.hpp`, `100-graph_drawing.hpp`, `101-graph_partitioning.hpp`, `103-metric_embeddings.hpp`, `105-planar_algorithms.hpp`, `106-shortest_path_preprocessing.hpp`, `107-spanning_tree_problems.hpp` |
+| `05-Mathematics` | `045-contourintegral.hpp`, `073-quadratic_diophantine.hpp`, `074-sequence_acceleration.hpp`, `079-thueequation.hpp`, `080-multiplicative_weights.hpp`, `081-sparse_elimination.hpp` |
+| `06-Miscellaneous` | `047-derandomization.hpp`, `065-boolean_functions.hpp` |
+
+- **Packages:** their 37 packages were deleted and their ids retired (`packages.json`), and package MI12 lost one target.
+- **Verified Rows:** the 12 rows whose missing operations all moved are verified (`02-Data Structures` 015, 022, 029; `03-Geometry` 011; `04-Graphs` 001, 028, 029; `05-Mathematics` 067; `06-Miscellaneous` 055, 060; `07-Strings` 011, 017), and their evidence documents name the moved operations.
+- **Row That Gained a Case:** `03-Geometry/006-circle.hpp`, which gained the asked case `bresenhamCircle`, is partial with a follow-up on GE02.
+- **Follow-ups:** the follow-ups of GR01, GR03, MI02 and MI15 dropped the moved operations, and MI02 and MI15 gained one for the asked cases added to their rows.
+- **Sweep Entries:** the `/omission-sweep` entries of 2026-11-27 and 2026-11-28 are marked replaced in part (`omissions.md`).
+- **Older Candidates:** the SUP26 one-problem candidates and the unowned handoffs recorded before 2026-11-08 joined the backlog with their leads.
+
+### Which Special Cases Stay Unsorted? (2026-12-15)
+
+- **Rule:** the 9 operations whose sources ask a special case that the sort fitted neither to a capable form nor to a pure generalization stay planned (user decision 2026-12-15); the package that implements each one settles it under `09-sources.md` (Scope Matching), keeping it when its source asks for it exactly and moving it to the backlog otherwise.
+- **Notes:** each owner's note points here.
 
 | Header | Operation | Package | Why the sort could not decide |
 |---|---|---|---|
@@ -46,9 +88,10 @@ The 9 operations whose sources ask a special case that the sort fitted neither t
 | `07-Strings/039-palindrome_advanced.hpp` | isEvenPalstar | ST16 | the source counts substrings that are products of even palindromes; the operation tests one string |
 | `08-Python/004-combinatorics.py` | ballotExact | PY01 | the source asks the count with shift K mod 10^9 + 7; the operation is exact but only for K = 0 |
 
-## I/O Match Only
+### Which Operations Match Only by Input and Output? (2026-12-15)
 
-The 464 operations a contest source asks only by their inputs and outputs, without the row's distinctive property (`09-sources.md`, Scope Matching), stay planned (user decision 2026-12-15); the package implementing one keeps it only for a Priority reason (`01-principles.md`). Per header: the operations, the keys, and the research's note on the first of them (the property the source lacks).
+- **Rule:** the 464 operations a contest source asks only by their inputs and outputs, without the row's distinctive property (`09-sources.md`, Scope Matching), stay planned (user decision 2026-12-15); the package implementing one keeps it only for a Priority reason (`01-principles.md`).
+- **Table:** per header: the operations, the keys, and the research's note on the first of them (the property the source lacks).
 
 | Header | Operations | Keys | Note |
 |---|---|---|---|
@@ -185,9 +228,10 @@ The 464 operations a contest source asks only by their inputs and outputs, witho
 | `07-Strings/054-cdawg.hpp` | Cdawg::build (Crochemore–Vérin) | CNOI | Crochemore-Verin construction not asked; the paper builds the CDAWG (压缩后缀自动机) offline in O(/S/) by contracting the suffix automaton (4.2) |
 | `07-Strings/057-anti_hash.hpp` | antiHash (several (modulus, base) pairs: chained birthday attacks, tree attack on the last) | DACIN | tree attack on the last pair not used; calc_anti_hash chains birthday attacks over all (modulus, base) pairs into one colliding pair |
 
-## Coverage per Catalog
+### What Does the Library Take from Each Catalog? (2026-12-15)
 
-Operations in the inventories with a confirmed source under each contest key after R3 (contest and kept special verdicts of pass 2; an operation counts under every key its verdict names), the rows they sit in, their split by folder, and the key's entries in the catalog index (2026-12-11 to 2026-12-12) with the index status. This measures what the library takes from each catalog; the share of each catalog's problems the library answers is left to the omission sweeps, which read the index, and to the Library Checker ledger `Ledgers/library-checker-coverage.json`.
+- **Count:** operations in the inventories with a confirmed source under each contest key after R3 (contest and kept special verdicts of pass 2; an operation counts under every key its verdict names), the rows they sit in, their split by folder, and the key's entries in the catalog index (2026-12-11 to 2026-12-12) with the index status.
+- **Meaning:** this measures what the library takes from each catalog; the share of each catalog's problems the library answers is left to the omission sweeps, which read the index, and to the Library Checker ledger `Ledgers/library-checker-coverage.json`.
 
 | Key | Operations | Rows | By folder | Index entries | Index status |
 |---|---|---|---|---|---|
@@ -289,14 +333,26 @@ Operations in the inventories with a confirmed source under each contest key aft
 | PEGWIKI | 1 | 1 | 08: 1 | 242 | ok |
 | QIITA | 1 | 1 | 08: 1 | 0 | unavailable |
 
-76 contest keys back no operation yet: A2OJ, ACLPY, ACMU, ALGOIS, ALGOLEAGUE, ALGOTESTER, ANTBOOK, BEECROWD, BSU, BZOJ, CALICO, CAMPS, CCPC, CEREALCODES, CMU295, COCI, CODEARENA, CODESPRINTLA, CS97SI, CSACADEMY, CSDN, CSGUIDE, CYF, DOJ, DRAGONBYTE, EGOI, FIFTYONENOD, GCJ, GSU, HACKERCUP, HACKEREARTH, INFOARENA, IOI, KILONOVA, LFAC, LIT, LRJ, MCCME, MENDO, MITIT, NEAL, NOI, NOIPH, OIJOURNAL, OITED, OLINFO, OLYMPIADS, OMEGAUP, OPENCUP, PA, PCHALLENGES, PROBCLASS, PYTHONCODE, RASEN, ROBOCONTEST, SAAD, SAMCODING, SANNEMO, SORTME, STANFORD, SZKOPUL, TEAMSCODE, TESSOKU, TIOJ, TLX, TOURIST, UCUP, UOI, VJUDGE, VNOI, VNOJ, YANDEX, YAO, ZEROJUDGE, ZINGARO, ZOJ.
+- **Keys without an Operation:** 76 contest keys back no operation yet: A2OJ, ACLPY, ACMU, ALGOIS, ALGOLEAGUE, ALGOTESTER, ANTBOOK, BEECROWD, BSU, BZOJ, CALICO, CAMPS, CCPC, CEREALCODES, CMU295, COCI, CODEARENA, CODESPRINTLA, CS97SI, CSACADEMY, CSDN, CSGUIDE, CYF, DOJ, DRAGONBYTE, EGOI, FIFTYONENOD, GCJ, GSU, HACKERCUP, HACKEREARTH, INFOARENA, IOI, KILONOVA, LFAC, LIT, LRJ, MCCME, MENDO, MITIT, NEAL, NOI, NOIPH, OIJOURNAL, OITED, OLINFO, OLYMPIADS, OMEGAUP, OPENCUP, PA, PCHALLENGES, PROBCLASS, PYTHONCODE, RASEN, ROBOCONTEST, SAAD, SAMCODING, SANNEMO, SORTME, STANFORD, SZKOPUL, TEAMSCODE, TESSOKU, TIOJ, TLX, TOURIST, UCUP, UOI, VJUDGE, VNOI, VNOJ, YANDEX, YAO, ZEROJUDGE, ZINGARO, ZOJ.
+
+## Feature-to-Test Map
+
+The research has no tester. `python3 '96-Local Testing/00-Tools/22-catalogs.py' check` validates its index.
+
+## Sources
+
+| Source | Use |
+|---|---|
+| [00-scope-statements.md](00-scope-statements.md) | The sources filed behind the operations kept or added |
+| The catalog index (Contracts, How It Was Done) | Every contest key but the 24 unavailable ones, about 328,000 entries |
 
 ## Limits and Handoffs
 
-- **Unreadable Archives.** poj.org answered HTTP 502 throughout and the ICPC Live Archive is gone; their problems were read through OpenJudge, PTEZOJ, Luogu and the Wayback Machine where a copy exists (POJ 3304, 3580, 3584; Live Archive 6304). POJ 3714 (bichromatic closest pair) was cited through EndlessCheng's notes only. These sites are listed for the user, who looks for a way to keep them (user decision 2026-12-12).
+- **Unreadable Archives:** poj.org answered HTTP 502 throughout and the ICPC Live Archive is gone; their problems were read through OpenJudge, PTEZOJ, Luogu and the Wayback Machine where a copy exists (POJ 3304, 3580, 3584; Live Archive 6304). POJ 3714 (bichromatic closest pair) was cited through EndlessCheng's notes only. These sites are listed for the user, who looks for a way to keep them (user decision 2026-12-12).
 
 ## History
 
 - 2026-12-11: pass 1 over the 118 planned rows whose sources were all references (1,386 operations; restructure R3, SUP38).
 - 2026-12-11 to 2026-12-12: catalog index built and pass 2 over 4,763 operations of `02`–`07`.
 - 2026-12-15: special cases sorted and the verdicts applied to the inventories, packages and backlog (user decisions 2026-12-15); 38 planned rows left the inventories.
+- 2026-12-26: written in the shape of Other Documents (SUP53).

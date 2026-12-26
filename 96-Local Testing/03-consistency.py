@@ -254,30 +254,16 @@ LAYOUT_PENDING = ('01-Core/07-modint.hpp', '01-Core/08-modintmini.hpp', '03-Geom
 UNGROUPED = re.compile(r'01-Core/(?:01-template|02-debug(?:_lite)?)\.hpp|0\d-[^/]+/99[89]-[^/]+')  # never held to the layout: no groups of functions
 
 # documents that wait for SUP53 to take the opening and the shape of their kind (02-structure.md, Other Documents); it goes when it is empty
-DOCUMENTS_PENDING = ('00-Guidelines/01-principles.md', '00-Guidelines/02-structure.md', '00-Guidelines/03-cpp.md',
-                     '00-Guidelines/04-python.md', '00-Guidelines/05-testing.md', '00-Guidelines/06-online.md',
-                     '00-Guidelines/07-notebook.md', '00-Guidelines/08-contest-tools.md', '00-Guidelines/09-sources.md',
-                     '00-Guidelines/10-decisions.md', '00-Guidelines/13-Plan/00-index.md', '00-Guidelines/13-Plan/Docs/00-contribution.md',
-                     '00-Guidelines/13-Plan/Docs/00-harness-audit.md', '00-Guidelines/13-Plan/Docs/00-harness-review.md',
-                     '00-Guidelines/13-Plan/Docs/00-landing.md', '00-Guidelines/13-Plan/Docs/00-mechanical-checks.md',
-                     '00-Guidelines/13-Plan/Docs/00-plan.md', '00-Guidelines/23-Sweep Ledgers/Docs/00-catalog-survey.md',
-                     '00-Guidelines/23-Sweep Ledgers/Docs/00-duplicate-rereview.md',
-                     '00-Guidelines/23-Sweep Ledgers/Docs/00-index-reread.md', '00-Guidelines/23-Sweep Ledgers/Docs/00-omission-sweep.md',
-                     '00-Guidelines/23-Sweep Ledgers/Docs/00-operation-renames.md',
-                     '00-Guidelines/23-Sweep Ledgers/Docs/00-profile-libraries.md',
-                     '00-Guidelines/23-Sweep Ledgers/Docs/00-profile-library-ideas.md',
-                     '00-Guidelines/23-Sweep Ledgers/Docs/00-scope-research.md', '00-Guidelines/23-Sweep Ledgers/Docs/00-topics.md',
-                     '00-Guidelines/23-Sweep Ledgers/backlog.md', '00-Guidelines/History/2026-09-27-core-migration.md',
-                     '00-Guidelines/History/2026-09-27-inventory-audit.md', '00-Guidelines/History/2026-09-27-migration.md',
-                     '00-Guidelines/History/2026-09-27-monolith-transfer.md', '00-Guidelines/History/2026-12-14-package-ids.md',
-                     '01-Core/00-index.md', '01-Core/Docs/00-notes.md', '01-Core/Docs/00-renumber.md', '01-Core/Docs/00-sources.md',
-                     '01-prompts.md', '02-Data Structures/Docs/00-notes.md', '03-Geometry/Docs/00-notes.md', '04-Graphs/Docs/00-notes.md',
-                     '05-Mathematics/Docs/00-notes.md', '06-Miscellaneous/Docs/00-notes.md', '07-Strings/Docs/00-notes.md',
-                     '08-Python/Docs/00-notes.md', '96-Local Testing/Docs/00-comments.md', '96-Local Testing/Docs/00-compare.md',
-                     '96-Local Testing/Docs/00-extraction.md', '96-Local Testing/Docs/00-judge.md', '96-Local Testing/Docs/00-keyword.md',
-                     '96-Local Testing/Docs/00-layout.md', '96-Local Testing/Docs/00-memory-safety.md',
-                     '96-Local Testing/Docs/00-migration.md', '96-Local Testing/Docs/00-mutation.md',
-                     '96-Local Testing/Docs/00-parallel.md', '96-Local Testing/Docs/00-search.md')
+DOCUMENTS_PENDING = ('00-Guidelines/01-principles.md', '00-Guidelines/02-structure.md', '00-Guidelines/03-cpp.md', '00-Guidelines/04-python.md',
+                     '00-Guidelines/05-testing.md', '00-Guidelines/06-online.md', '00-Guidelines/07-notebook.md', '00-Guidelines/08-contest-tools.md',
+                     '00-Guidelines/09-sources.md', '00-Guidelines/10-decisions.md', '00-Guidelines/13-Plan/00-index.md',
+                     '00-Guidelines/13-Plan/Docs/00-plan.md', '00-Guidelines/23-Sweep Ledgers/backlog.md',
+                     '00-Guidelines/History/2026-09-27-core-migration.md', '00-Guidelines/History/2026-09-27-inventory-audit.md',
+                     '00-Guidelines/History/2026-09-27-migration.md', '00-Guidelines/History/2026-09-27-monolith-transfer.md',
+                     '00-Guidelines/History/2026-12-14-package-ids.md', '01-Core/00-index.md', '01-Core/Docs/00-notes.md',
+                     '01-Core/Docs/00-sources.md', '01-prompts.md', '02-Data Structures/Docs/00-notes.md', '03-Geometry/Docs/00-notes.md',
+                     '04-Graphs/Docs/00-notes.md', '05-Mathematics/Docs/00-notes.md', '06-Miscellaneous/Docs/00-notes.md',
+                     '07-Strings/Docs/00-notes.md', '08-Python/Docs/00-notes.md')
 
 def comment_of(line, mark='//'):
     """(code, comment text or None) of a C++ line: the first `//` (or `mark`, `/*`) outside a string or character literal."""

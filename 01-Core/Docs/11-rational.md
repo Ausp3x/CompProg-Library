@@ -276,7 +276,7 @@ Search aliases (SUP24, grab --find): fraction, 分数类, 有理数, 分数运�
 - 2026-10-17: C06 new header, tester and benchmark verified; 13 seeded faults caught; the review's findings (NDEBUG narrowing, unsupported `T`, floating arguments, doc bounds, test gaps) fixed, the base-prime cancellation in `read` and the `lng` comparison and `toDouble` fast paths added; full suites passed on g++ and g++-14, two stress rounds passed.
 - 2026-10-30: SUP18 arm64 portability (user decision 2026-10-30): the `long double` model follows the target's format; quick passed on x86-64 and aarch64 under qemu-user, full on g++ and g++-14.
 - 2026-11-07: SUP24 added Chinese search aliases; no code or test change.
-- 2026-11-08: SUP24, at the user's request, added `fraction` to the search aliases for a held-out corpus query the search missed (`00-search.md`, Evaluation); no code or test change.
+- 2026-11-08: SUP24, at the user's request, added `fraction` to the search aliases for a held-out corpus query the search missed (`00-search.md`, How Well the Search Finds Rows); no code or test change.
 - 2026-11-10: SUP25 test speed: builds moved to the shared ccache `Builder`, compile limit raised; inputs and checks unchanged; the runs above passed.
 - 2026-11-22: `/finish C03` reran the quick suite on the committed `05-modint.hpp`; passed.
 - 2026-12-23: speed sweep (scout), the first for this header: no judge problem uses a rational type, so GMP `mpq` and the unchecked fraction are the rulers; ahead of `mpq` on random `lng` fractions and comparisons, behind on integer operands (`Frac(k)` 13–27 ns against a store), `Rational<lll>` arithmetic (1.5–2.2 times), `lll` `toDouble` at 120 bits (464 against 40 ns) and `Rational<InfInt>` (2–3 times, InfInt's `gcd`) (Optimality Gap).

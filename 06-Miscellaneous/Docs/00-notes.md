@@ -133,7 +133,7 @@ SUP26 re-read every omission recorded here before 2026-11-08 under `00-Guideline
 
 ## Omission Sweep 2026-11-28
 
-Left out from the candidates of the 2026-11-28 sample of the sources the user placed (`00-Guidelines/23-Sweep Ledgers/Docs/00-catalog-survey.md`, Sampled and Applied 2026-11-28).
+Left out from the candidates of the 2026-11-28 sample of the sources the user placed (`00-Guidelines/23-Sweep Ledgers/Docs/00-catalog-survey.md`, What Was Applied? (2026-11-28)).
 
 - The exponential-level cache-oblivious priority queue (MEHTASAHNI): a second implementation of row 44 `FunnelHeap` with the same transfer bounds (`03-cpp.md`, One API per Operation).
 - Constraint graphs, twin binary trees and other floorplan encodings (MEHTASAHNI): other encodings of the floorplans that row 66 `slicingFloorplan` and the backlog's `sequencePairPacking` evaluate, with the same packing result (`03-cpp.md`, One API per Operation).

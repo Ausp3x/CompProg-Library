@@ -164,7 +164,7 @@ Left out from the candidates of the 2026-11-27 catalog survey (`00-Guidelines/23
 
 ## Omission Sweep 2026-11-28
 
-Left out from the candidates of the 2026-11-28 sample of the sources the user placed (`00-Guidelines/23-Sweep Ledgers/Docs/00-catalog-survey.md`, Sampled and Applied 2026-11-28).
+Left out from the candidates of the 2026-11-28 sample of the sources the user placed (`00-Guidelines/23-Sweep Ledgers/Docs/00-catalog-survey.md`, What Was Applied? (2026-11-28)).
 
 - Fingerprint, triangle-inequality and inverted-index similarity search (MEHTASAHNI): indexes for the threshold search that `bitboundSearch` answers, with no better worst-case bound (`03-cpp.md`, One API per Operation); `bitboundSearch` of row `58` waits in the backlog since SUP38, as does `XorFilter` of Miscellaneous `45`.
 - The position heap (MEHTASAHNI): a second implementation of row 11 `SuffixTree` locate and occurrences (and the suffix-array search) with no better bound (`03-cpp.md`, One API per Operation).

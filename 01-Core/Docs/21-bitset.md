@@ -150,6 +150,6 @@ Search aliases (SUP24, grab --find): bitset; 压位, 压位优化, 位集, 比�
 - 2026-10-12: re-audit fix (`findFrom` contract and direct tests, header unchanged), quick and full (seed 1) on g++ and g++-14, stress (seed 3) and `02-integration.py --sanitizers` passed.
 - 2026-11-06: SUP22 `/finish` (user decision 2026-11-06, fixed here): the inventory's `Reference: bool, =, flip, copy` moved to its own `Bitset::Reference` group with `copy` as `ctor (copy)`, which puts `set` … `==` back in the `Bitset` group so `96-Local Testing/05-extraction.py ops` resolves them; no code change.
 - 2026-11-07: SUP24 added Chinese search aliases; no code or test change.
-- 2026-11-08: SUP24, at the user's request, added `比特集` to the search aliases for a held-out corpus query the search missed (`00-search.md`, Evaluation); no code or test change.
+- 2026-11-08: SUP24, at the user's request, added `比特集` to the search aliases for a held-out corpus query the search missed (`00-search.md`, How Well the Search Finds Rows); no code or test change.
 - 2026-11-10: SUP25 test speed: builds moved to the shared ccache `Builder`; inputs and checks unchanged; the runs above passed.
 - 2026-12-22: SUP41: the debug hook check compares through `Debug::all`, since the reworked debug shortens text above 1,000 characters; header unchanged; full (seed 1, 444,232,435 checks per configuration) and quick passed on g++.

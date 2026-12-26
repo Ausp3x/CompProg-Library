@@ -77,7 +77,7 @@ Three rules apply to every contribution:
 
 - **Never deliver less than the package asks for.** You may choose between options that are equally complete, or do more. If you want to leave out an operation, support fewer inputs, or drop a test, ask the maintainer first.
 - **Mark your decisions as yours.** The project's files record who decided what. Claude Code writes yours as `contributor decision <date> (<login>)`. Check that it never writes `user decision` for them, because that means the maintainer decided.
-- **Ask before you change anything but library code.** Tools, rules, and pages like this one need the maintainer's yes. [Merging Pull Requests](<00-Guidelines/13-Plan/Docs/00-contribution.md#merging-pull-requests-sup19>) lists what counts as library code.
+- **Ask before you change anything but library code.** Tools, rules, and pages like this one need the maintainer's yes. [Merging Pull Requests](<00-Guidelines/13-Plan/Docs/00-contribution.md#library-code-in-a-pull-request>) lists what counts as library code.
 
 You can ask the maintainer in a GitHub issue or in your pull request. The full rules for claiming and merging are in the Git section of [CLAUDE.md](CLAUDE.md).
 

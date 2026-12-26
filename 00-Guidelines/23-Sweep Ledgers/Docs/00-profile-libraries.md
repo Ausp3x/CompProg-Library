@@ -1,16 +1,41 @@
 # Library Checker Profile Libraries 2026-12-25
 
-The user asked on 2026-12-25 for the libraries that Library Checker users link on their profiles, as further sources for operations that wait in the backlog, limited to the top submitters. This record says which profiles and libraries were read, which became sources and what they gave. The operations were applied the same day (History), and noteworthy implementations are in [00-profile-library-ideas.md](00-profile-library-ideas.md).
+## Overview
+
+Library Checker is a judge for algorithm code. Its users can link their own code library on their profile. This survey looked for algorithms that our library lacks in the libraries of the users who solved the most problems. It says which profiles and libraries were read, which of them became sources, and what they gave. Read it when you want to know why such a library counts as a source or does not. Clever ways of writing an algorithm stand in [00-profile-library-ideas.md](00-profile-library-ideas.md).
+
+**Terms:**
+
+- **Source key:** the short name of a source, such as `CSES`. The list of all keys stands in [09-sources.md](../../09-sources.md) (Source Keys).
+- **Tracked library:** a library that had a source key before this survey.
+- **Lead:** a library that can point to an operation but cannot justify it alone.
+- **First AI sign:** the earliest date on which a library shows that an AI helped to write it.
+- **Adopt, ask, backlog:** what became of a candidate. It is added, the user decides, or it waits.
 
 ## Contracts
 
-- **Scope.** The 253 profiles with the most solved problems: the top 250 and everyone tied with the last of them, at 50 solved. 95 of them link a library: 14 already tracked by a source key, 74 not tracked, 5 no longer online, 1 that is only a judge's front page, and 1 link to a library another profile also links.
-- **Comparison.** Every untracked library was cloned and its files were matched by name against the inventories, the folder notes, the backlog and the omissions ledger. Reviewers then read the files whose names matched nothing, and those that matched a backlog entry. Operations were judged by `09-sources.md` (Scope Matching).
-- **Evidence.** A library counts for an operation only where its file was read, and each row links that file at the commit read. A judge problem counts only where its statement was read; those links are in the row's Sources. The files and statements behind every `adopt` and `ask` row are saved in `95-Resources/14-Web Pages/087-library_checker_profiles-cited_files_and_statements.zip`.
-- **New Keys.** A library got a source key when a row needs it as a source. The others are listed below and got none.
-- **AI-Assisted Libraries.** The rule came out of this scan and is in `09-sources.md` (Scope Matching; user decisions 2026-12-25). An AI-assisted library is a lead: it can point to an operation, but a judge problem or another library has to ask for it. What it held before its first sign counts if it had been public for a year by then. For each row that rests on such a version, the version was checked to hold the operation; the year was counted from the date GitHub gives for the repository.
+### Scope
+
+- **Request:** the user asked on 2026-12-25 for the libraries that Library Checker users link on their profiles, as further sources for operations that wait in the backlog, limited to the top submitters.
+- **Content:** this record says which profiles and libraries were read, which became sources and what they gave.
+- **Application:** the operations were applied the same day (History), and noteworthy implementations are in [00-profile-library-ideas.md](00-profile-library-ideas.md).
+
+### How It Was Done
+
+- **Profiles:** the 253 profiles with the most solved problems: the top 250 and everyone tied with the last of them, at 50 solved.
+- **Libraries:** 95 of them link a library: 14 already tracked by a source key, 74 not tracked, 5 no longer online, 1 that is only a judge's front page, and 1 link to a library another profile also links.
+- **Comparison:** every untracked library was cloned and its files were matched by name against the inventories, the folder notes, the backlog and the omissions ledger.
+- **Reading:** reviewers then read the files whose names matched nothing, and those that matched a backlog entry. Operations were judged by `09-sources.md` (Scope Matching).
+- **Evidence:** a library counts for an operation only where its file was read, and each row links that file at the commit read. A judge problem counts only where its statement was read; those links are in the row's Sources.
+- **Saved Files:** the files and statements behind every `adopt` and `ask` row are saved in `95-Resources/14-Web Pages/087-library_checker_profiles-cited_files_and_statements.zip`.
+- **New Keys:** a library got a source key when a row needs it as a source. The others are listed below and got none.
+- **AI-Assisted Libraries:** the rule came out of this scan and is in `09-sources.md` (Scope Matching; user decisions 2026-12-25). An AI-assisted library is a lead: it can point to an operation, but a judge problem or another library has to ask for it.
+- **Before the First Sign:** what an AI-assisted library held before its first AI sign counts if the library had been public for a year by then.
+- **Checked Versions:** for each row that rests on such a version, the version was checked to hold the operation; the year was counted from the date GitHub gives for the repository.
 
 ## Results
+
+### What Did the Libraries Give? (2026-12-25)
 
 338 candidate operations: 188 to adopt, 12 to ask the user, 138 for the backlog.
 
@@ -27,11 +52,15 @@ The user asked on 2026-12-25 for the libraries that Library Checker users link o
 - **Ask:** 12 had a question of their own; the user adopted all of them ([omissions.md](../omissions.md), Recorded Decisions, 2026-12-25).
 - **Backlog:** 119 are only in AI-assisted libraries, 5 only in a project contributor's library, 13 match an existing row or entry only in part, and 1 is another form of an operation a row has.
 - **Asked in Part:** 29 of these operations are wider than what the problem asks. The asked part is adopted, and the rest is in the backlog as an entry of its own. The table counts each operation once.
-- 22 of the operations to adopt are in the backlog today and return from it.
+- **Returned from the Backlog:** 22 of the operations to adopt are in the backlog today and return from it.
 
-## Libraries
+### Which Libraries Were Read? (2026-12-25)
 
-Rank is the profile's place by solved problems. A key with a first AI sign counts only for what the library held before that date. Findings are adopt/ask/backlog; one operation counts for every library that has it. Tracked libraries were not read again.
+- **Rank:** rank is the profile's place by solved problems.
+- **First AI Sign:** a key with a first AI sign counts only for what the library held before that date.
+- **Findings:** findings are adopt/ask/backlog; one operation counts for every library that has it.
+- **Tracked Libraries:** tracked libraries were not read again.
+- **Not Online:** not online on 2026-12-25: [github.com/isaunoya/libra](https://github.com/isaunoya/libra), [github.com/37kt/cprs](https://github.com/37kt/cprs), [github.com/Aeren1564/Algorithms](https://github.com/Aeren1564/Algorithms), [dustin-miao.github.io/library](https://dustin-miao.github.io/library), [jh05013.github.io/ps-snippets](https://jh05013.github.io/ps-snippets/).
 
 | Rank | Library | Commit | Verdict | First AI sign | Findings |
 |---|---|---|---|---|---|
@@ -124,13 +153,11 @@ Rank is the profile's place by solved problems. A key with a first AI sign count
 | 248 | [cai-lw/competitive-programming](https://github.com/cai-lw/competitive-programming) | 757a89e | no key: nothing found that the library or a catalog lacks | — | — |
 | 249 | [firiexp/library](https://firiexp.github.io/library/) | c2ed521 | new key FIRIEXP | 2026-11-03 (AGENTS.md) | 4/0/5 |
 
-Not online on 2026-12-25: [github.com/isaunoya/libra](https://github.com/isaunoya/libra), [github.com/37kt/cprs](https://github.com/37kt/cprs), [github.com/Aeren1564/Algorithms](https://github.com/Aeren1564/Algorithms), [dustin-miao.github.io/library](https://dustin-miao.github.io/library), [jh05013.github.io/ps-snippets](https://jh05013.github.io/ps-snippets/).
+### Which Libraries Are Written with AI? (2026-12-25)
 
-## AI Signs
-
-19 of the 74 untracked libraries carry a sign that AI writes at least part of them: a text or comment that says so, a commit naming an AI co-author, or instruction files for coding agents. Each library's file names, readme and last 100 commits were searched. In the libraries that a row cites, every file was also searched for the names of AI tools, and the first sign was traced back past those 100 commits.
-
-8 of the 48 tracked GitHub libraries carry a sign too:
+- **Untracked Libraries:** 19 of the 74 untracked libraries carry a sign that AI writes at least part of them: a text or comment that says so, a commit naming an AI co-author, or instruction files for coding agents.
+- **Search:** each library's file names, readme and last 100 commits were searched. In the libraries that a row cites, every file was also searched for the names of AI tools, and the first sign was traced back past those 100 commits.
+- **Tracked Libraries:** 8 of the 48 tracked GitHub libraries carry a sign too:
 
 | Key | First sign | Marked commits of the last 100 |
 |---|---|---|
@@ -143,18 +170,31 @@ Not online on 2026-12-25: [github.com/isaunoya/libra](https://github.com/isaunoy
 | UFMG | 2026-12-20 (one commit) | 1 |
 | YOSUPO | 2025-06-13 (CLAUDE.md) | 1 |
 
-The date of each stands in its Source Keys row. All eight had been public for more than two years before it, so what they held then still counts, and anything newer is a lead. The rule applies from 2026-12-25 on (`01-principles.md`, Rule freeze): whether an operation already in the inventories rests only on something newer was not examined.
+- **Effect:** the date of each stands in its Source Keys row. All eight had been public for more than two years before it, so what they held then still counts, and anything newer is a lead.
+- **Existing Operations:** the rule applies from 2026-12-25 on (`01-principles.md`, Rule freeze): whether an operation already in the inventories rests only on something newer was not examined.
 
-## Limits
+## Feature-to-Test Map
 
-- Absence was checked against names in the inventories, notes and ledgers, not against code. A few candidates may exist under a name no row uses, which the owning package sees when it starts.
-- A library's correctness was not tested. Each adopted operation still needs its own research, proof and tests.
-- A problem that a row's Purpose or Reason mentions without a link under Sources was not opened.
-- The tracked libraries were searched for instruction files at their root and for marked commits, not file by file.
-- A commit older than a library's last 100 can hold an earlier sign where no row cites the library, and for the tracked libraries.
+The survey has no tester.
+
+## Sources
+
+| Source | Use |
+|---|---|
+| `95-Resources/14-Web Pages/087-library_checker_profiles-cited_files_and_statements.zip` | The files and statements behind every `adopt` and `ask` row |
+| The untracked libraries under Results, each at the commit named there | The operations found |
+
+## Limits and Handoffs
+
+- **Absence:** absence was checked against names in the inventories, notes and ledgers, not against code. A few candidates may exist under a name no row uses, which the owning package sees when it starts.
+- **Correctness:** a library's correctness was not tested. Each adopted operation still needs its own research, proof and tests.
+- **Unopened Problems:** a problem that a row's Purpose or Reason mentions without a link under Sources was not opened.
+- **Tracked Libraries:** the tracked libraries were searched for instruction files at their root and for marked commits, not file by file.
+- **Older Commits:** a commit older than a library's last 100 can hold an earlier sign where no row cites the library, and for the tracked libraries.
 
 ## History
 
 - 2026-12-25: scan at the user's request; 23 source keys added, 338 rows left in [omissions.md](../omissions.md) for `/omission-sweep apply`.
 - 2026-12-25: applied: 200 operations in 112 inventory rows, 166 entries or leads in [backlog.md](../backlog.md), one omission in the Graphs notes. Contracts and links are in each folder's `Docs/00-sources.md`, Fetched 2026-12-25.
 - 2026-12-25: independent check of the apply: no operation lost; `ImplicitKaryTree` (Graphs row 007) rewritten to what BOJ 11812, ATCODER abc321_e and WERY ask, `randomPrime` returned to `08-Python/027-randomized.py`, and the stale `missing:` lists of header documents replaced by links to their rows.
+- 2026-12-26: written in the shape of Other Documents (SUP53).

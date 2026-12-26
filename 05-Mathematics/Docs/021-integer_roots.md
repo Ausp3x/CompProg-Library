@@ -118,5 +118,5 @@ Search aliases (SUP24, grab --find): integer sqrt, 开方, 整数平方根, 开�
 - 2026-11-03: `/finish` audit, no code defect; the `NDEBUG` note corrected and 2 user decisions recorded; quick passed.
 - 2026-11-03: the maintainer's review in `/merge-pr 3` found no code defect; `isqrt` beside `isqrt128` was kept as a larger domain (user decision, `duplicates.md`), and the user confirmed the decisions recorded as theirs.
 - 2026-11-07: SUP24 added common Chinese names of the row's operations to the search aliases (Simplified plus Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-08: SUP24, at the user's request, added `integer sqrt` to the search aliases for a held-out corpus query the search missed (`00-search.md`, Evaluation); no code or test change.
+- 2026-11-08: SUP24, at the user's request, added `integer sqrt` to the search aliases for a held-out corpus query the search missed (`00-search.md`, How Well the Search Finds Rows); no code or test change.
 - 2026-11-10: SUP25 moved the builds to the shared contest runner with `-Werror` and the 10 s quick bound; full and stress inputs unchanged; every library-wide run passed.

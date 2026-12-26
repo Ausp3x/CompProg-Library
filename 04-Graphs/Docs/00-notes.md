@@ -300,7 +300,7 @@ Left out from the candidates of the 2026-11-27 catalog survey (`00-Guidelines/23
 
 ## Omission Sweep 2026-11-28
 
-Left out from the candidates of the 2026-11-28 sample of the sources the user placed (`00-Guidelines/23-Sweep Ledgers/Docs/00-catalog-survey.md`, Sampled and Applied 2026-11-28). Each is a slower second implementation that `01-principles.md` (Priority) and `03-cpp.md` (One API per Operation) exclude.
+Left out from the candidates of the 2026-11-28 sample of the sources the user placed (`00-Guidelines/23-Sweep Ledgers/Docs/00-catalog-survey.md`, What Was Applied? (2026-11-28)). Each is a slower second implementation that `01-principles.md` (Priority) and `03-cpp.md` (One API per Operation) exclude.
 
 - FIFO preflow-push (AMO): FIFO selection gives O(n³), no better bound than the kept `pushRelabel` (highest label, O(n²√m)) on the same domain and not lighter than `flow` (Dinic), as in the recorded MPM and Karzanov omissions.
 - Repeated capacity scaling (AMO): Orlin's enhanced capacity scaling solves the same strongly polynomial domain with a better bound.

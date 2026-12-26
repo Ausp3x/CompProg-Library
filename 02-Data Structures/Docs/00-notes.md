@@ -285,7 +285,7 @@ Kept as leaner (`01-principles.md`, Priority; user decision 2026-11-27, first re
 
 ## Omission Sweep 2026-11-28
 
-Left out from the candidates of the 2026-11-28 sample of the sources the user placed (`00-Guidelines/23-Sweep Ledgers/Docs/00-catalog-survey.md`, Sampled and Applied 2026-11-28): second implementations (`03-cpp.md`, One API per Operation) unless a bullet names another reason.
+Left out from the candidates of the 2026-11-28 sample of the sources the user placed (`00-Guidelines/23-Sweep Ledgers/Docs/00-catalog-survey.md`, What Was Applied? (2026-11-28)): second implementations (`03-cpp.md`, One API per Operation) unless a bullet names another reason.
 
 - Weight-biased leftist trees (MEHTASAHNI): a second implementation of row 25 `LeftistHeap` with the same O(log n) push, pop and meld; row 20's leafy WBLT is a different structure.
 - Symmetric min-max heaps, min-max heaps, deaps and dual priority queues (MEHTASAHNI): second implementations of row 25 `DoubleEndedPriorityQueue` (interval heap) with the same O(log n) push, popMin and popMax and O(1) min and max.

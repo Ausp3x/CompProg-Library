@@ -1,15 +1,48 @@
-# Layout and Overviews — Evidence (SUP51)
+# Layout and Overviews
 
-Scope: the layout rules of the headers (order, spacing, labels; `03-cpp.md`, Style and Comments), the shape of the header documents (`02-structure.md`, Header Documents), and the tools that write and check them: [_00_layout.py](../_00_layout.py), [09-overview.py](../09-overview.py), and [07-overview.css](<../../98-Team Notebook/07-overview.css>).
+## Overview
+
+The headers of the library keep one order, one spacing, and one kind of label, so that a reader finds things quickly. The document of each header starts with a part for people, the Overview. This document describes the two scripts that check the order and write the Overview. Read it when you change one of them, or when their checks report something. The rules themselves are in [03-cpp.md](../../00-Guidelines/03-cpp.md) (Style, Comments) and [02-structure.md](../../00-Guidelines/02-structure.md) (Header Documents).
+
+**Terms:**
+
+- **Label:** a comment above a group of functions that names what the group is for.
+- **Copy list:** the pieces of a header that one pastes by hand, in order. The tool `grab` does the same by itself, but not everyone has it.
+- **Lite form:** a short copy of an operation, for pasting into a program and for the printed notebook.
+- **Planted mistake:** an error put into a document on purpose. Every new Overview is given to a reader who says what is unclear, and a careful reader finds the error.
+
+### How to Use It
+
+| Command | What It Does |
+|---|---|
+| `python3 '96-Local Testing/09-overview.py' check <doc>` | Checks a header's document, with its examples and copy lists |
+| `python3 '96-Local Testing/09-overview.py' new <header>` | Prints an empty Overview with every section and row, to be filled in |
+| `python3 '96-Local Testing/09-overview.py' text <doc>` | Prints the text of the tables as plain lines, which are easy to edit |
+| `python3 '96-Local Testing/09-overview.py' write <doc> <file>` | Reads such lines from a file and writes them into the document as tables |
+| `python3 '96-Local Testing/09-overview.py' lines` | Rewrites the line numbers of the copy lists in every document |
+| `python3 '96-Local Testing/03-consistency.py' --layout <headers>` | Checks order, spacing, and labels of headers |
 
 ## Contracts
 
-- `_00_layout.py` parses a header without a compiler, so the validator runs it on GitHub too: the declarations at file scope, in detail namespaces, and in structs, each with its lines, its comments, and its label.
-- `moved(old, new)` compares two versions of a header block by block. It is empty when both hold the same declarations with the same code, whatever their order, blank lines, and labels.
-- `09-overview.py` writes the tables of an Overview. The document holds the only copy of the cells a person writes; `text <doc>` prints them as plain lines and `write` puts them back. Order, groups, and bounds come from the header, line counts and copy lists from `10-grab.py`.
-- `violations(path)` in `09-overview.py` is the part of the document check that needs no compiler. The stage `overview` of `07-checks.py` adds what does: the examples run and print the results they show, and each copy list compiles.
+### Scope
 
-## Sample Comparison
+This document covers the layout rules of the headers (order, spacing, labels), the shape of the header documents, and the tools that write and check them: [_00_layout.py](../_00_layout.py), [09-overview.py](../09-overview.py), and [07-overview.css](<../../98-Team Notebook/07-overview.css>). It is the evidence of SUP51.
+
+### `_00_layout.py`
+
+- **Reading a Header:** it parses a header without a compiler, so the validator runs it on GitHub too. It reads the declarations at file scope, in detail namespaces, and in structs, each with its lines, its comments, and its label.
+- **Comparing Versions:** `moved(old, new)` compares two versions of a header block by block. It is empty when both hold the same declarations with the same code, whatever their order, blank lines, and labels.
+
+### `09-overview.py`
+
+- **One Copy:** the document holds the only copy of the cells a person writes. `text <doc>` prints them as plain lines, and `write <doc> <file>` puts them back.
+- **Where the Rest Comes From:** order, groups, and bounds come from the header, line counts and copy lists from `10-grab.py`.
+- **Check without a Compiler:** `violations(path)` is the part of the document check that needs no compiler.
+- **Check with a Compiler:** the stage `overview` of `07-checks.py` adds the rest. The examples run and print the results they show, and each copy list compiles.
+
+## Results
+
+### Sample Comparison (2026-12-23)
 
 The user approved a hand-made Overview of `04-Graphs/006-mst.hpp` on 2026-12-23. The tool, given its plain cells, writes the same Which One to Use and function tables and the same prose. What differs, each explained:
 
@@ -20,11 +53,7 @@ The user approved a hand-made Overview of `04-Graphs/006-mst.hpp` on 2026-12-23.
 
 All 43 copy lists compile, and all 45 results of the examples are what `debug` prints. The sample breaks two of its own rules, which the conversion of `006-mst` fixes: the topic "Pairs without a path" has four words where three are allowed, and `primSparse`, `primSparseMaximum`, and `primDense` have red rows although they are short enough to type (55 to 63 lines).
 
-## Feature-to-Test Map
-
-The docstring of [25-overview_tester.py](../00-Tools/25-overview_tester.py) maps each feature to its test. Labels, links, `LAYOUT_PENDING`, and the real tree stand in [20-consistency_tester.py](../00-Tools/20-consistency_tester.py), the owner of the layout work in [24-migration_tester.py](../00-Tools/24-migration_tester.py), and the stages `moved` and `overview` in [21-checks_tester.py](../00-Tools/21-checks_tester.py).
-
-## One-Pass Tests
+### One-Pass Tests (2026-12-24)
 
 The test of `05-testing.md` (Overview Checks) on the 19 documents of `02-Data Structures` after their rework of 2026-12-24, readers on Claude Opus 5.6. It replaces the test of 2026-12-23 on the first version of the pages. An item is a sentence, row, or note. `Failed` counts the items the session reworded, without the planted mistakes. Every reader counted here found each planted mistake: three in a first reader's copy, one in a later reader's, two in the last copy of 000.
 
@@ -85,9 +114,19 @@ A final review (three `@reviewer` agents, 2026-12-24) asked what is still missin
 - The last reader failed two items, which no one has read in their new wording. 003, old: "the positions for `setManySorted` must be in increasing order." New: "no position for `setManySorted` may be less than the one before it." 006, old: "The positions that they get count in the whole list, not in the block." New: "These functions get positions in the whole list, not in the block."
 - All 617 results in the examples of the 19 pages are what `debug` prints.
 
-## Copy Lists Compiled by Hand
+### Copy Lists Compiled by Hand (2026-12-24)
 
 `05-extraction.py` instantiates no use of `Monoid`, `ActedMonoid`, `BlockDecomp`, `LiChaoTree`, and `LiChaoTreeCompressed` that fits, so `09-overview.py check` names them. Their copy lists were pasted in order and compiled with a real call of each on 2026-12-24: all five passed.
+
+## Feature-to-Test Map
+
+The docstring of [25-overview_tester.py](../00-Tools/25-overview_tester.py) maps each feature of `09-overview.py` and `_00_layout.py` to its test. The rest is tested elsewhere:
+
+| Feature | Test |
+|---|---|
+| Labels, links, `LAYOUT_PENDING`, and the real tree | [20-consistency_tester.py](../00-Tools/20-consistency_tester.py) |
+| The owner of the layout work | [24-migration_tester.py](../00-Tools/24-migration_tester.py) |
+| The stages `moved` and `overview` | [21-checks_tester.py](../00-Tools/21-checks_tester.py) |
 
 ## Commands and Results
 
@@ -115,3 +154,4 @@ None.
 ## History
 
 - 2026-12-23: SUP51: the layout parser, the Overview tool, the checks, and the 19 documents of `02-Data Structures`.
+- 2026-12-26: written in the shape of Other Documents (SUP53).

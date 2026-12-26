@@ -293,7 +293,7 @@ Left out from the candidates of the 2026-11-27 catalog survey (`00-Guidelines/23
 
 ## Omission Sweep 2026-11-28
 
-Left out from the candidates of the 2026-11-28 sample of the sources the user placed (`00-Guidelines/23-Sweep Ledgers/Docs/00-catalog-survey.md`, Sampled and Applied 2026-11-28).
+Left out from the candidates of the 2026-11-28 sample of the sources the user placed (`00-Guidelines/23-Sweep Ledgers/Docs/00-catalog-survey.md`, What Was Applied? (2026-11-28)).
 
 - Gauss-sum and finite-field primality tests (CRANDALL): slower forms of the cyclotomy proof that `aprcl` (Jacobi sums) and `ecpp` give, with the same results and no wider domain (`03-cpp.md`, One API per Operation; `01-principles.md`, Priority); `aprcl` and `ecpp` wait in the backlog under row 36 since SUP38, so these stay out with them.
 - The Goldwasser–Kilian primality test (CRANDALL): a slower elliptic-curve primality proof with the same certificate output as `ecpp` (Atkin–Morain, row 36's, in the backlog), not lighter once row 71 `pointCountSchoof` is counted, nor wider, faster or more capable (`01-principles.md`, Priority).

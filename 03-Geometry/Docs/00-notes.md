@@ -201,7 +201,7 @@ Left out from the candidates of the 2026-11-27 catalog survey (`00-Guidelines/23
 
 ## Omission Sweep 2026-11-28
 
-Left out from the candidates of the 2026-11-28 sample of the sources the user placed (`00-Guidelines/23-Sweep Ledgers/Docs/00-catalog-survey.md`, Sampled and Applied 2026-11-28).
+Left out from the candidates of the 2026-11-28 sample of the sources the user placed (`00-Guidelines/23-Sweep Ledgers/Docs/00-catalog-survey.md`, What Was Applied? (2026-11-28)).
 
 - BAR trees (MEHTASAHNI, a reference): a second implementation of `BbdTree` approximate queries with the same bounds (One API per Operation); `BbdTree` waits in the backlog since SUP38.
 - Lin–Canny closest features and the Voronoi-based marching algorithm (MEHTASAHNI): second implementations of row 42 `polytopeDistance` and row 17 `convexSeparated` with no better bound (One API per Operation).
