@@ -19,9 +19,9 @@ User decision 2026-11-22 (`/tidy`) applied `04-python.md` (Style) to every row. 
 ### Interpreter and Baseline
 
 - **Python 3.10:** Post-3.10 APIs such as `math.cbrt`, `itertools.batched` and `Fraction.is_integer` are not used unconditionally. Modules rely on these features, all present in 3.10: `int.bit_count`, `bisect` `key=`, `itertools.pairwise`, `math.isqrt`, `comb`, `perm`, `lcm`, multi-argument `gcd`, `pow(a, -1, m)` and `functools.cache`.
-- **PyPy:** PyPy specifics beyond `04-python.md`: bytes I/O, no `locals()` or `sys._getframe()` in hot code, strings built with `join`, and the generator trampoline `bootstrap` of `051-pypy_idioms.py`. Integers above 64 bits run in non-JIT support code on PyPy, so bounds count bit length separately from element count.
+- **PyPy:** Specifics beyond `04-python.md`: bytes I/O, no `locals()` or `sys._getframe()` in hot code, strings built with `join`, and the generator trampoline `bootstrap` of `051-pypy_idioms.py`. Integers above 64 bits run in non-JIT support code on PyPy, so bounds count bit length separately from element count.
 - **Import Time:** No module raises the recursion limit, reseeds the global RNG or performs I/O at import time.
-- **`modMul64`:** `modMul64` of `051-pypy_idioms.py` uses the float-reciprocal method and `__pypy__.intop` behind a guard that detects PyPy, with a plain-`int` fallback that returns identical results. It is the only module allowed to import a PyPy-specific name, and that import is guarded.
+- **`modMul64`:** It is in `051-pypy_idioms.py` and uses the float-reciprocal method and `__pypy__.intop` behind a guard that detects PyPy, with a plain-`int` fallback that returns identical results. It is the only module allowed to import a PyPy-specific name, and that import is guarded.
 
 ### Numeric Policy
 
@@ -29,7 +29,7 @@ User decision 2026-11-22 (`/tidy`) applied `04-python.md` (Style) to every row. 
 - **Fractions:** `Fraction(float)` keeps the binary float, not the intended decimal; exact rational inputs are integer pairs or strings.
 - **Bit Operations:** Python big-int bit operations are not constant-time machine instructions: `_22`, `_45` and `_56` charge `O(n / 64)` per word-level operation and state the bit width of every mask. Negative bit patterns are rejected or normalized explicitly.
 - **Miller–Rabin:** Deterministic Miller–Rabin in `_14` is proved only below the recorded bound (3.3e24 with the fixed base set); above it `isProbablePrime` is the only honest name. Arbitrary precision does not extend the proof domain.
-- **`020-polynomial.py`:** `020-polynomial.py`: NTT paths require an NTT-friendly prime; `convolutionArbitraryMod` reconstructs through three NTT primes; `convolutionExact` packs coefficients into one big int under a documented coefficient bound. FPS inverse, log, exp and sqrt require the characteristic, unit and square-root preconditions the module's Contracts name.
+- **`020-polynomial.py`:** NTT paths require an NTT-friendly prime; `convolutionArbitraryMod` reconstructs through three NTT primes; `convolutionExact` packs coefficients into one big int under a documented coefficient bound. FPS inverse, log, exp and sqrt require the characteristic, unit and square-root preconditions the module's Contracts name.
 - **`_39` Transforms:** `_39`: XOR, AND and OR inverse transforms stay exact over integers (divisibility by the transform length) or use modular unit inverses; the float `/=` of the reviewed source is never copied. Bitmask transforms require a power-of-two length; gcd and lcm transforms require integer indices within the stated bound.
 - **`solveLinearApprox`:** `_21`: `solveLinearApprox` uses partial pivoting with a stated tolerance and reports the residual.
 - **Potentials:** `_37`: potentials are initialized by Bellman–Ford when any cost is negative, and a negative cycle in the initial residual graph is a rejected input. Zero potentials are correct only for nonnegative costs.
@@ -37,9 +37,9 @@ User decision 2026-11-22 (`/tidy`) applied `04-python.md` (Style) to every row. 
 ### Structural and Domain Contracts
 
 - **Containers:** Vertices are `0..n-1`, ranges are half-open `[l, r)`, and an empty-range fold returns the identity. A monoid is a pair of `op`/`e` callables (acted monoids add `mapping`, `composition`, `id`) in place of the C++ monoid object.
-- **Graph Inputs:** Graph inputs are adjacency lists (`buildAdj`) or CSR arrays (`buildCsr`). Multigraphs, self-loops and disconnected graphs are accepted unless a function says otherwise; `_34` edge ids distinguish parallel edges, and `_35` reports isolated vertices and empty graphs.
+- **Graph Inputs:** They are adjacency lists (`buildAdj`) or CSR arrays (`buildCsr`). Multigraphs, self-loops and disconnected graphs are accepted unless a function says otherwise; `_34` edge ids distinguish parallel edges, and `_35` reports isolated vertices and empty graphs.
 - **Input and Output:** `_01`: `os.read`/`os.write` paths are benchmarked against buffered `sys.stdin.buffer` before use. Interactive programs use `Interactive`, which flushes after every query.
-- **`031-ordered_multiset.py`:** `031-ordered_multiset.py`: `list.insert` is linear, so `bisect`-based structures never claim logarithmic insertion. The module states the measured per-operation cost of the bucketed list (amortized square-root blocks) and of the treap (expected logarithmic), derived independently of PyRival's claims. `FastSet` (64-ary bit tree) is the integer-key fast path.
+- **`031-ordered_multiset.py`:** `list.insert` is linear, so `bisect`-based structures never claim logarithmic insertion. The module states the measured per-operation cost of the bucketed list (amortized square-root blocks) and of the treap (expected logarithmic), derived independently of PyRival's claims. `FastSet` (64-ary bit tree) is the integer-key fast path.
 - **Sparse Tables:** `_13`: the sparse table's `O(1)` query holds for idempotent operations only; `DisjointSparseTable` is the non-idempotent alternative, and empty queries need an explicit identity. `LinearRMQ` builds in linear time over word masks, with bounds derived independently of PyRival `RangeMinimumQuery2`.
 - **Maximum Flow:** `_15`: `MaxFlow` augments iteratively; the recursive augmentation and fixed capacity-scaling loop of PyRival `dinic.py` are not copied.
 - **Segment Trees:** `_08`, `_29`: noncommutative monoids fold left to right; `maxRight`/`minLeft` predicates must be monotone and accept the identity. `_29` has one `apply(l, r, f)`, and a point update is `apply(p, p + 1, f)`, since Python cannot overload by arity.
@@ -128,8 +128,8 @@ Every row except `051-pypy_idioms.py` mirrors C++ owner rows. The C++ inventory 
 
 Each task that several modules need has one owner:
 
-- **GF(2) Elimination:** GF(2) elimination is `021-matrix.py`, while `022-bitset.py` keeps bit tricks and `XorBasis`.
-- **Meet-in-the-Middle:** Meet-in-the-middle is `040-state_search.py`.
+- **GF(2) Elimination:** It is `021-matrix.py`, while `022-bitset.py` keeps bit tricks and `XorBasis`.
+- **Meet-in-the-Middle:** It is `040-state_search.py`.
 - **Common Subsequence and Substring:** LCS is `012-dp.py`, with the bit-parallel `bitsetLcs` in `022-bitset.py`; longest common substring is `025-suffix.py`.
 - **Modular Inverse and CRT:** The Basic modular inverse is `003-number_theory.py` and general CRT `038-number_theory_advanced.py`.
 - **Rotation and Lyndon:** `minRotation` is `010-strings.py` and Lyndon factorization `054-lyndon.py`.
@@ -138,7 +138,7 @@ Each task that several modules need has one owner:
 ## Testing
 
 - **Rules:** Testing follows `05-testing.md`.
-- **Python Tests:** Python tests add singular and composite-modulus algebra and exact/approximate pairs, and cross-check the C++ variants without copying their assumptions.
+- **Python Tests:** They add singular and composite-modulus algebra and exact/approximate pairs, and cross-check the C++ variants without copying their assumptions.
 - **Oracles:** External oracles may use third-party packages.
 
 ## Legacy Obligations

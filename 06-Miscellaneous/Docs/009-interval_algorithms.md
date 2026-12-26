@@ -93,7 +93,7 @@ The code was written independently from the recurrences and proofs here; no exte
 - Checked builds cap the large interval fixtures (and the sequence fixtures) at 2000, because debug-STL partition checks make repeated `lower_bound` calls linear.
 - `039-scheduling.hpp`'s planned `intervalPartitionMachines` left its row as the projected `.first` of `intervalPartitionAssignment` (MI28, applied by SUP23 2026-11-08). Geometry `13`'s `segmentUnionLength` stays beside `intervalUnionMeasure` by decision (2026-10-18, GE05/GE27/GE44, [duplicates.md](<../../00-Guidelines/23-Sweep Ledgers/duplicates.md>)).
 - The code uses no `long` or POSIX-only calls.
-- Omitted candidates, with reasons in [00-notes.md](00-notes.md) ("MI03 omissions"): k-machine schedules; interval jump queries; circular arc cover; ConstantIntervals.
+- Omitted candidates, with reasons in [00-notes.md](00-notes.md) (MI03 and MI14 (2026-10-08)): k-machine schedules; interval jump queries; circular arc cover; ConstantIntervals.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 
 ## Aliases

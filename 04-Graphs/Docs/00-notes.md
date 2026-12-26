@@ -2,14 +2,14 @@
 
 These notes hold the rules that the graph headers share, such as how vertices and edges are numbered. They say which folder owns a task that could stand in several. They also say what was left out and why. Read them before you write a header here or propose an operation.
 
-The operations are on the [folder's page](../00-index.md). What was tested for a header stands in its own document in this folder, such as [001-graph.md](001-graph.md). A number such as `07` means the header whose name starts with `007`.
+The operations are on the [folder's page](../00-index.md). What was tested for a header stands in its own document in this folder, such as [001-graph.md](001-graph.md). These notes leave out the first zero of a header's number: `07` is the header whose name starts with `007`.
 
 ## Shared Contracts
 
 - **Statement of an API:** Every graph API states n, 0-based vertices, directedness, edge identity (edge ID and arc ID with reverse arc), self-loops, parallel edges, disconnected cases, weight/capacity type and overflow policy. Weights are full-range signed `lng`; path and forest totals and flow values that can exceed 64 bits use `lll`.
 - **Witnesses:** Return witnesses (paths, cuts, matchings, cycles, certificates) wherever they cost no more than the objective.
 - **Weights:** Nonnegative, arbitrary signed and time-dependent weights are different domains. Dijkstra variants reject or forbid negative arcs; Bellman–Ford, DAG and Floyd–Warshall variants mark negative-infinite vertices explicitly.
-- **Capacity and Cost:** Capacity and cost are separate quantities; residual mutation rules are documented per flow engine.
+- **Capacity and Cost:** They are separate quantities; residual mutation rules are documented per flow engine.
 - **Heuristic Engines:** they (SPFA, D'Esopo–Pape, Howard, k-pop Dijkstra) carry their worst-case bound in the contract and are never advertised as generally faster.
 - **Exponential Engines:** exact engines (clique, coloring, Hamiltonian, treewidth, feedback sets, isomorphism canonical forms, linear extensions) state their size limit and failure mode.
 
@@ -89,7 +89,7 @@ Every graph Lite form (`03-cpp.md`, Lite Forms; user decision 2026-12-19) takes 
 ## Testing
 
 - **Brute Force:** Cross-check small graphs by brute force: shortest paths against Floyd–Warshall, MST against subset enumeration, lowlink against edge/vertex deletion, flow against cuts, matching against enumeration. Include disconnected graphs, loops and multiedges.
-- **Legacy Conventions:** Legacy excerpts may use template globals, 1-based indexing or ambiguous directed conventions; their replacements are tested on the canonical `Graph`/`CsrGraph` domain, and legacy input formats convert through `Graph::read`, `Graph::fromAdjacency` or `Graph::fromMatrix`.
+- **Legacy Conventions:** The excerpts may use template globals, 1-based indexing or ambiguous directed conventions; their replacements are tested on the canonical `Graph`/`CsrGraph` domain, and legacy input formats convert through `Graph::read`, `Graph::fromAdjacency` or `Graph::fromMatrix`.
 
 ## Legacy Obligations
 
@@ -365,7 +365,7 @@ Left out by the 2026-11-08 sweep (user decisions, `00-Guidelines/23-Sweep Ledger
 
 ### GR04, GR05, and GR70 Tree-DP Presets (2026-11-08)
 
-maspypy's presets for tree DP ([sources](00-sources.md#fetched-2026-11-08-gr04gr05gr70-tree-dp-presets)).
+The presets for tree DP that the catalogs ship ([sources](00-sources.md#fetched-2026-11-08-gr04gr05gr70-tree-dp-presets)).
 
 **Added:**
 
@@ -379,7 +379,7 @@ maspypy's presets for tree DP ([sources](00-sources.md#fetched-2026-11-08-gr04gr
 
 ### SUP26 Re-review (2026-11-10)
 
-SUP26 re-read every omission recorded here before 2026-11-08 under `00-Guidelines/03-cpp.md` (One API per Operation, 2026-11-08), its legacy guard and the user decisions of 2026-11-10 (`00-Guidelines/23-Sweep Ledgers/omissions.md`). The items added below returned to rows; every other omission recorded here stands ([evidence](../../00-Guidelines/23-Sweep%20Ledgers/Docs/00-duplicate-rereview.md)). The GR13, GR27 and GR32 confirmations of 2026-10-28/29 yield to the 2026-11-08 adoption (user decision 2026-11-10).
+SUP26 re-read every omission recorded here before 2026-11-08 under `00-Guidelines/03-cpp.md` (One API per Operation, 2026-11-08), its legacy guard and what the user settled on 2026-11-10 (`00-Guidelines/23-Sweep Ledgers/omissions.md`). The items added below returned to rows; every other omission recorded here stands ([evidence](../../00-Guidelines/23-Sweep%20Ledgers/Docs/00-duplicate-rereview.md)). As the user settled on 2026-11-10, the GR13, GR27 and GR32 confirmations of 2026-10-28/29 yield to the 2026-11-08 adoption.
 
 **Added:**
 

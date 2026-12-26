@@ -2,7 +2,7 @@
 
 These notes hold the rules that the headers of this folder share, and say which folder owns a task that could stand in several. They also say what was left out and why. Read them before you write a header here or propose an operation.
 
-The operations are listed only on the [folder's page](../00-index.md), and the sources in the [list of sources](00-sources.md). A number such as `07` means the header whose name starts with `007`.
+The operations are listed only on the [folder's page](../00-index.md), and the sources in the [list of sources](00-sources.md). These notes leave out the first zero of a header's number: `07` is the header whose name starts with `007`.
 
 ## Shared Contracts
 
@@ -11,42 +11,42 @@ The operations are listed only on the [folder's page](../00-index.md), and the s
 The first six items are the common rules of headers `08` to `11`.
 
 - **Sizes and Ranges:** Sizes are below `INT_MAX`, and indices and ranges follow `03-cpp.md`.
-- **Inputs:** Inputs are borrowed and never mutated unless a contract says so.
+- **Inputs:** They are borrowed and never mutated unless a contract says so.
 - **Ties and Comparators:** Ties are deterministic but otherwise arbitrary. Comparators are pure strict weak orders, and equality callbacks are pure equivalences.
-- **Projections and Predicates:** Projections and predicates are pure and depend on element values, not on addresses or positions.
+- **Projections and Predicates:** They are pure and depend on element values, not on addresses or positions.
 - **Exceptions:** Callback exceptions propagate, with no rollback once mutation has begun.
 - **Cost:** Each bound counts a comparison, projection, copy, move or `Count` operation as O(1).
 - **Sequences:** approximate frequency summaries belong to `45`/`46`; `heavyHitters` in `08` is the exact Misra–Gries pass.
-- **Intervals:** dynamic interval maps belong to Data Structures `024-interval_set.hpp`. `intervalPartitionAssignment` is the canonical minimum-machine partition (Omission Sweep 2026-11-08). `intervalUnionMeasure` is the exact interval engine; Geometry `13`'s `segmentUnionLength` stays beside it (decided 2026-10-18, [duplicates.md](<../../00-Guidelines/23-Sweep Ledgers/duplicates.md>), Keeps).
+- **Intervals:** dynamic interval maps belong to Data Structures `024-interval_set.hpp`. `intervalPartitionAssignment` is the canonical minimum-machine partition (Omission Sweep (2026-11-08)). `intervalUnionMeasure` is the exact interval engine; Geometry `13`'s `segmentUnionLength` stays beside it (decided 2026-10-18, [duplicates.md](<../../00-Guidelines/23-Sweep Ledgers/duplicates.md>), Keeps).
 - **Offline Sweep:** parallel binary search and CDQ keep their own rows (`20`, `21`).
 - **Cycle Finding:** whole-functional-graph queries belong to Graphs `011-functionalgraph.hpp`.
 
 ### Advanced and Esoteric Contracts
 
-- **Small-to-Large:** Small-to-large (`15`) is the canonical merging and DSU-on-tree engine; Graphs `014-tree_algorithms.hpp` supplies subtree layouts and does not duplicate container merging. Amortized bounds include callback costs, and ownership of merged containers is explicit.
-- **Hilbert Order:** Hilbert order (`16`) is used by Data Structures `023-range_query_offline.hpp` and also works without Mo; coordinate width and tie order are deterministic.
-- **Randomized Algorithms and Hashes:** Randomized algorithms (`18`) and hash families (`19`) also state their collision accounting (seeds and failure guarantees: `03-cpp.md`, API Contracts).
-- **Parallel Binary Search:** Parallel binary search (`20`) returns the first satisfying time per query, or absent. It requires a monotone check and either a reset-and-replay or a rollback update model. `overallBinarySearch` instead splits the answer-value range over a time-ordered list of updates and queries.
-- **CDQ:** CDQ (`21`) calls `contribute(left, right)` once per split in order (left half, contribute, right half), so DP transitions read final left values; it requires a strict tie order and merge invariants. 2D offline rectangle sums belong to Data Structures `33`.
-- **Bitset Optimization:** Bitset optimization (`22`) reuses Core `21-bitset` or `std::bitset` for storage and shifts: scalar contest code only, with no second dynamic-bitset engine.
+- **Small-to-Large:** Row `15` is the canonical merging and DSU-on-tree engine; Graphs `014-tree_algorithms.hpp` supplies subtree layouts and does not duplicate container merging. Amortized bounds include callback costs, and ownership of merged containers is explicit.
+- **Hilbert Order:** Row `16` is used by Data Structures `023-range_query_offline.hpp` and also works without Mo; coordinate width and tie order are deterministic.
+- **Randomized Algorithms and Hashes:** Rows `18` (algorithms) and `19` (hash families) also state their collision accounting (seeds and failure guarantees: `03-cpp.md`, API Contracts).
+- **Parallel Binary Search:** Row `20` returns the first satisfying time per query, or absent. It requires a monotone check and either a reset-and-replay or a rollback update model. `overallBinarySearch` instead splits the answer-value range over a time-ordered list of updates and queries.
+- **CDQ:** Row `21` calls `contribute(left, right)` once per split in order (left half, contribute, right half), so DP transitions read final left values; it requires a strict tie order and merge invariants. 2D offline rectangle sums belong to Data Structures `33`.
+- **Bitset Optimization:** Row `22` reuses Core `21-bitset` or `std::bitset` for storage and shifts: scalar contest code only, with no second dynamic-bitset engine.
 - **Allocator, Memoization, and Rollback:** Allocator (`23`; `deallocate` is a no-op), memoization (`24`), rollback (`42`) and persistent arena (`43`) document reset semantics, alignment, object destruction, state lifetime, stack depth and version lifetime. Side effects are recorded in the undo log before mutation.
 - **Exact Cover and SAT:** Exact cover (`25`) enumerates bounded solutions with secondary columns. SAT (`26`) `hornSat` runs in linear time. 2-SAT is Graphs `018-twosat.hpp`.
-- **Calendar:** Calendar (`27`) uses the proleptic Gregorian calendar (`daysFromJulian` and `julianFromDays` the proleptic Julian one) and timezone-free day numbers.
-- **Encoding:** Encoding (`28`) rejects overlong UTF-8, surrogates and code points above `0x10FFFF`.
-- **Advanced Knapsack:** Advanced knapsack (`29`) owns value, count and witness variants; grouped, two-resource and `O(n·W)` tree (dependency) knapsack; k-best and optimal-selection counts.
+- **Calendar:** Row `27` uses the proleptic Gregorian calendar (`daysFromJulian` and `julianFromDays` the proleptic Julian one) and timezone-free day numbers.
+- **Encoding:** Row `28` rejects overlong UTF-8, surrogates and code points above `0x10FFFF`.
+- **Advanced Knapsack:** Row `29` owns value, count and witness variants; grouped, two-resource and `O(n·W)` tree (dependency) knapsack; k-best and optimal-selection counts.
 - **Exact and Bounded Weights:** The optimization tables of `29` are exact-weight with `KNAPSACK_UNREACHABLE`, while `kthBestKnapsack` and `countOptimalSelections` count each selection of weight at most `w` once.
 - **Subset-Sum Counts:** The 0/1 sharp-P subset sum is Mathematics `12` `subsetSumCount`; `knapsackCountsFps` of `29` adds bounded and unlimited multiplicities under the same prime-modulus condition and is never conflated with Boolean reachability, which is `22`. Meet in the middle is `30`.
-- **Meet in the Middle:** Meet in the middle (`30`) counts duplicate multiplicities exactly, prunes to the Pareto front only when justified, and documents the memory tradeoff of the four-list split.
-- **Digit DP:** Digit DP (`31`): memoization keys include every state (position, tight, leading zero, automaton state), and signed intervals follow an explicit policy.
-- **Subset DP:** Subset DP (`32`) documents `O(3^n)` submask costs and reconstruction; Graphs `73` owns the Hamiltonian/TSP API and depends on `32`, never the reverse.
-- **Profile DP:** Profile DP (`33`) states canonical frontier labels, boundary closure and state invariants.
-- **State-Space Search:** State-space search (`35`) distinguishes exact exhaustion from budget-stopped outcomes and requires admissible lower bounds for IDA*. Explicit-graph engines remain in Graphs, and `043-implicit_graph.hpp` owns implicit BFS and Dijkstra.
-- **Game Search:** Game search (`36`) distinguishes solved values from heuristic horizons and documents depth and window semantics.
-- **Expression Parsing:** Expression parsing (`37`) reports exact error offsets, supports configurable evaluation domains and never evaluates arbitrary code.
-- **Heuristic Optimization:** Heuristic optimization (`38`) gives no optimality guarantee; seeds replay deterministically and incumbents are retained.
-- **Scheduling:** Scheduling (`39`) records the exchange-argument assumptions of each ordering rule (Livshits–Kladov limits them to linear, exponential and identical monotone penalties). Weighted interval scheduling reuses `09`, flow formulations reuse Graphs, and rooted-tree precedence orders are Graphs `79`.
-- **Optimal Merge:** Optimal merge (`40`) handles zero weights, the one-symbol case and ties, using the Data Structures heap engine. Alphabetic (ordered) constraints are `48`, whose claimed `O(n log n)` Garsia–Wachs bound must be verified independently of the OI Wiki wording.
-- **External Memory:** External memory (`44`) covers cache-aware and offline algorithms for unusually large input; external sorting is the only sorting variant outside `11`.
+- **Meet in the Middle:** Row `30` counts duplicate multiplicities exactly, prunes to the Pareto front only when justified, and documents the memory tradeoff of the four-list split.
+- **Digit DP:** In row `31`, memoization keys include every state (position, tight, leading zero, automaton state), and signed intervals follow an explicit policy.
+- **Subset DP:** Row `32` documents `O(3^n)` submask costs and reconstruction; Graphs `73` owns the Hamiltonian/TSP API and depends on `32`, never the reverse.
+- **Profile DP:** Row `33` states canonical frontier labels, boundary closure and state invariants.
+- **State-Space Search:** Row `35` distinguishes exact exhaustion from budget-stopped outcomes and requires admissible lower bounds for IDA*. Explicit-graph engines remain in Graphs, and `043-implicit_graph.hpp` owns implicit BFS and Dijkstra.
+- **Game Search:** Row `36` distinguishes solved values from heuristic horizons and documents depth and window semantics.
+- **Expression Parsing:** Row `37` reports exact error offsets, supports configurable evaluation domains and never evaluates arbitrary code.
+- **Heuristic Optimization:** Row `38` gives no optimality guarantee; seeds replay deterministically and incumbents are retained.
+- **Scheduling:** Row `39` records the exchange-argument assumptions of each ordering rule (Livshits–Kladov limits them to linear, exponential and identical monotone penalties). Weighted interval scheduling reuses `09`, flow formulations reuse Graphs, and rooted-tree precedence orders are Graphs `79`.
+- **Optimal Merge:** Row `40` handles zero weights, the one-symbol case and ties, using the Data Structures heap engine. Alphabetic (ordered) constraints are `48`, whose claimed `O(n log n)` Garsia–Wachs bound must be verified independently of the OI Wiki wording.
+- **External Memory:** Row `44` covers cache-aware and offline algorithms for unusually large input; external sorting is the only sorting variant outside `11`.
 - **Sketches and Summaries:** Sketches (`45`) and streaming summaries (`46`) state error, failure probability, memory and adversarial-stream contracts. `slidingWindowDistinct` adapts `45`'s HyperLogLog and `StreamReservoir` adapts `18`. Mergeability is claimed only for KLL, HLL and Count-Min, not GK. Derandomization (backlog row 47) distinguishes deterministic constructions, Monte Carlo repetition and parameterized costs.
 - **Interval DP:** `52` interval DP reuses the Mathematics `27` Knuth adapter for the optimal BST.
 - **Bracket Sequences:** `53` bracket sequences order lexicographically with `(` before `)` and reuse Mathematics `05` Catalan numbers.
@@ -83,7 +83,7 @@ The Lite forms of this folder (`<prefix>-<stem>_lite.hpp`; `03-cpp.md`, Lite For
 - **Deleted Excerpts:** `OLD/algorithms.cpp` keeps the originals of the deleted `97-Legacy` excerpts `001-random.cpp` (lines 856–870: an old global `rng` without bounds asserts) and `002-customhash.cpp` (lines 872–933: different seeding and pair, tuple and string handling); the active headers supersede both. `OLD/6-Miscellaneous/random.hpp` and `customhash.hpp` and the archived notebook's `OLD/Team Notebook/src/misc/old_random.cpp` and `old_customhash.cpp` archive further versions of the same two families.
 - **`FastConv`:** Legacy `FastConv` is an arithmetic transform, not fast I/O, and belongs to Mathematics.
 - **Knapsack and Kadane:** Legacy `knapsack01`, `knapsackComplete` and `knapsackMultiple` in `OLD` are accounted for by `13` ([013-knapsack.md](013-knapsack.md)), and legacy `old_kadane.cpp` by `08`.
-- **Transfer:** Transfer provenance is in [2026-09-27-monolith-transfer.md](../../00-Guidelines/History/2026-09-27-monolith-transfer.md).
+- **Transfer:** Its provenance is in [2026-09-27-monolith-transfer.md](../../00-Guidelines/History/2026-09-27-monolith-transfer.md).
 
 ## Left Out
 
@@ -220,7 +220,7 @@ Omitted in the 2026-10-13 sweep, one reason each.
 
 ### MI18 and MI34 (2026-10-23)
 
-What the 2026-10-23 sweep decided, one reason each. The user decided two further points in the `/finish` audit of that day. They stand in Row Notes, `029` and `054`.
+What the 2026-10-23 sweep decided, one reason each. Two further points, settled with the user in the `/finish` audit of that day, stand in Row Notes, `029` and `054`.
 
 **Added:**
 
@@ -254,7 +254,7 @@ The 2026-11-08 sweep left out exact duplicates, second implementations and items
 
 ### SUP26 Re-review (2026-11-10)
 
-SUP26 re-read every omission recorded here before 2026-11-08 under `00-Guidelines/03-cpp.md` (One API per Operation), its legacy guard and the user decisions of 2026-11-10 (`00-Guidelines/23-Sweep Ledgers/omissions.md`). The returned items are in rows `08`, `09`, `12`, `13`, `28`, `29`, `34`, `49`, `51`, `54` and `55` and the new Esoteric rows `57` and `58`; every omission still listed here stands ([evidence](../../00-Guidelines/23-Sweep%20Ledgers/Docs/00-duplicate-rereview.md)).
+SUP26 re-read every omission recorded here before 2026-11-08 under `00-Guidelines/03-cpp.md` (One API per Operation), its legacy guard and what the user settled on 2026-11-10 (`00-Guidelines/23-Sweep Ledgers/omissions.md`). The returned items are in rows `08`, `09`, `12`, `13`, `28`, `29`, `34`, `49`, `51`, `54` and `55` and the new Esoteric rows `57` and `58`; every omission still listed here stands ([evidence](../../00-Guidelines/23-Sweep%20Ledgers/Docs/00-duplicate-rereview.md)).
 
 **Added:**
 

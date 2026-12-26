@@ -2,7 +2,7 @@
 
 These notes hold the rules that the geometry headers share, such as which results are exact. They say which folder owns a task that could stand in several. They also say what was left out and why. Read them before you write a header here or propose an operation.
 
-The operations are on the [folder's page](../00-index.md). What was tested for a header stands in its own document in this folder, such as [001-point.md](001-point.md). A number such as `07` means the header whose name starts with `007`.
+The operations are on the [folder's page](../00-index.md). What was tested for a header stands in its own document in this folder, such as [001-point.md](001-point.md). These notes leave out the first zero of a header's number: `07` is the header whose name starts with `007`.
 
 ## Shared Contracts
 
@@ -10,7 +10,7 @@ The operations are on the [folder's page](../00-index.md). What was tested for a
 
 - **Exact Predicates:** Integer predicates are exact on stated coordinate bounds. Integral dot products, determinants, squared distances and coordinate differences inside predicates widen to `lll` before any arithmetic; every intermediate must fit `lll`, and vector arithmetic must fit the stored `T`. Check the degree of every intermediate before choosing `lll` or arbitrary precision. `|coordinate| <= 10^9` is the shared sufficient domain for rows 01–09.
 - **Divisions:** Division-based constructions return either an exact rational (`RationalPoint2`: gcd-normalized, `d > 0`, no rational ordering) or a separately named `Approx` result in `long double`. A predicate never multiplies two rationals.
-- **Floating Arithmetic:** Floating arithmetic (floating `T`, and every API ending in `Approx`, which returns `long double`) uses ordinary rounding with computed signs and comparisons. There is no hidden epsilon, no certified error bound and no adaptive precision, so near cancellation the topology can differ from exact real arithmetic. Inputs, intermediates and results must be finite, and nonzero divisors and geometric distinctions must survive rounding.
+- **Floating Arithmetic:** It (floating `T`, and every API ending in `Approx`, which returns `long double`) uses ordinary rounding with computed signs and comparisons. There is no hidden epsilon, no certified error bound and no adaptive precision, so near cancellation the topology can differ from exact real arithmetic. Inputs, intermediates and results must be finite, and nonzero divisors and geometric distinctions must survive rounding.
 - **Tolerances:** Only membership queries accept an explicit absolute length tolerance `>= 0`: row 06's `locate`, `onBoundary` and `contains`, each defaulting to zero. Sorting and map order never use epsilon equality; `polarLess` and the hulls are integral-only because floating rounding breaks a comparator's strict weak ordering, except `convexHullApprox`, whose sort is exact and whose rounded orientation signs may keep or drop a nearly collinear point (user decision 2026-12-20). In rows 01–08 an approximate construction returns a line as two points (`array<dpoint, 2>`) whose left side is the positive side.
 - **Exact and Approximate:** Exact predicate signs do not make approximate intersections exact; the two guarantees stay separate.
 - **Filtered Predicates:** Adaptive and filtered floating predicates belong to `036-exact_predicates.hpp`, which any tier may depend on.
@@ -27,7 +27,7 @@ The exact APIs are `closestPair`, `closestPairSimple`, `closestPairRandomized`, 
 ### Topology and Domains
 
 - **Result States:** Intersection and feasibility results distinguish empty, point, segment/ray/line/plane overlap, coincident and unbounded states. Endpoints are closed; `a == b` is a singleton for every linear kind; a zero direction is parallel to everything; two singletons are always collinear.
-- **Polygon Rings:** Polygon rings have no repeated closing vertex and `n <= INT_MAX`. Area, moments and winding apply algebraically to any closed walk; their geometric meaning needs a simple polygon. Convexity assumes simplicity, and Pick's theorem needs nonzero area. A polygon with holes is `{outer CCW, holes CW}` with simple, disjoint, non-touching rings. `012-segmentintersection.hpp` owns simplicity validation, not `003-polygon.hpp`.
+- **Polygon Rings:** They have no repeated closing vertex and `n <= INT_MAX`. Area, moments and winding apply algebraically to any closed walk; their geometric meaning needs a simple polygon. Convexity assumes simplicity, and Pick's theorem needs nonzero area. A polygon with holes is `{outer CCW, holes CW}` with simple, disjoint, non-touching rings. `012-segmentintersection.hpp` owns simplicity validation, not `003-polygon.hpp`.
 - **Hulls and Calipers:** Hull output starts at the lexicographic minimum, proceeds CCW and never repeats its start; duplicates are removed; `keep_collinear` retains every distinct boundary point; `convexHullIndices` names the first input occurrence of each hull point. Calipers require a strictly convex CCW hull (`convexHull(..., false)`), accept empty, singleton and segment inputs, and return original indices with lexicographically smallest ties.
 - **Circles and Disks:** Circles are boundaries and disks are filled sets. Zero radius denotes a point. Intersection counts use `-1` for infinitely many; in a fixed-size result array only the prefix `[0, count)` is meaningful.
 - **Unbounded Feasibility:** Halfplane and halfspace APIs never disguise unbounded feasibility with an arbitrary bounding box; unbounded answers keep recession data. Clipping needs a justified finite initial polytope.
@@ -84,8 +84,8 @@ Each Lite file opens with the same `PLite` definition byte for byte, so forms pa
 - **Superseded by GE01 and GE02:** accounted for (bytes preserved, no active dependency): `OLD/Team Notebook/src/geometry/point.cpp`, `intersection.cpp`, `polyarea.cpp`, `getnearestpair.cpp`, and their counterparts in `OLD/Team Notebook/src/algs.cpp` and `algsbetter.cpp`. The historical names (`Point`, `PointD`, `sgn`, `polyArea`, `isIntscLinSeg`) are not compatibility APIs. Consumers of the old coefficient-form line intersection migrate to endpoint-defined `Linear2`.
 - **Superseded by GE03/GE24/GE25:** accounted for (bytes preserved, no active dependency): `halfplane.cpp` (row 10; its `±2 * 10^9` box and `1e-9` predicates are not adopted) and `getminkowskisum.cpp` (row 11).
 - **Superseded by GE05/GE27/GE44:** accounted for (bytes preserved, no active dependency): `getlensegunion.cpp` (row 13 `segmentUnionLength`) and `welzlmec.cpp` (row 14; its double predicates and clock seed are not adopted).
-- **Pending:** Pending until their rows are implemented: `getintersectingsegs.cpp` (row 12) and `getmanhattammstedges.cpp` (row 21). The legacy epsilon predicates (`1e-9`) are not adopted; each successor states its own exact or approximate policy.
-- **`lichaotree.cpp`:** `lichaotree.cpp` in the same directory belongs to Data Structures `021-lichao.hpp`.
+- **Pending:** These wait until their rows are implemented: `getintersectingsegs.cpp` (row 12) and `getmanhattammstedges.cpp` (row 21). The legacy epsilon predicates (`1e-9`) are not adopted; each successor states its own exact or approximate policy.
+- **`lichaotree.cpp`:** It stands in the same directory and belongs to Data Structures `021-lichao.hpp`.
 - **Correctness Claims:** No correctness claim in any legacy snippet is adopted.
 
 ## Left Out

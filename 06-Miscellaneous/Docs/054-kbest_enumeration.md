@@ -88,7 +88,7 @@ Fetched 2026-10-23 by `@researcher` ([00-sources.md](00-sources.md), MI34 sweep)
 
 ## Limits and Handoffs
 
-- k-th value selection by threshold DFS without enumeration is Mathematics `02` `binSearch` over a monotone count, and persistent-heap k-best paths are Graphs `32` ([00-notes.md](00-notes.md), MI34 package record).
+- k-th value selection by threshold DFS without enumeration is Mathematics `02` `binSearch` over a monotone count, and persistent-heap k-best paths are Graphs `32` ([00-notes.md](00-notes.md), MI18 and MI34 (2026-10-23)).
 - Lawler's oracle must be exact; an approximate oracle breaks the order guarantee.
 - Under `NDEBUG`, any violated asserted precondition may read or write out of bounds; `03-cpp.md` requires only termination without a hang or unbounded allocation (user decisions 2026-10-23 and 2026-10-24).
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.

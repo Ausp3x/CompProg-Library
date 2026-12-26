@@ -64,7 +64,7 @@ These rules hold for the `01`–`07` header rows, which `09-Contest Testing/_11_
 - **Reopened Rows:** 49 verified rows reopened as `partial`, each with a `missing:` list.
 - **Reopened Packages:** 29 packages reopened, each with an "Omission sweep 2026-11-08: implement ..." note.
 - **New Packages:** batches DS54–56, GE52–58, GR77–79, MA55–58, MI36 and ST42–44, with packages DS55, DS54, GE55/GE56, GE52, GE53/GE57/GE58, GR77, MA55, MA58, MI36, ST42, for the new rows.
-- **Omissions:** 19 omissions and handoff notes under `## Omission Sweep 2026-11-08` in each folder's `Docs/00-notes.md`.
+- **Omissions:** 19 omissions and handoff notes under `### Omission Sweep (2026-11-08)` in each folder's `Docs/00-notes.md`.
 - **Sources:** the fetched URLs under `## Fetched 2026-11-08 (Omission Sweep)` in each `Docs/00-sources.md`.
 
 ### Which Clashes Were Fixed? (2026-11-08)

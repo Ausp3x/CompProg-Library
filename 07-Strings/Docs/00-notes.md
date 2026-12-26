@@ -2,7 +2,7 @@
 
 These notes hold the rules that the string headers share: how a text is given, what hashes may promise, and which file owns which task. They also say what was left out and why. Read them before you write a header here or propose an operation.
 
-The operations of every header are on the [folder's page](../00-index.md). What was tested stands in each header's own document. If it and these notes say different things, the header's document is right. A number such as `07` means the header whose name starts with `007`.
+The operations of every header are on the [folder's page](../00-index.md). What was tested stands in each header's own document. If it and these notes say different things, the header's document is right. These notes leave out the first zero of a header's number: `07` is the header whose name starts with `007`.
 
 ## Shared Contracts
 
@@ -16,19 +16,19 @@ The operations of every header are on the [folder's page](../00-index.md). What 
 ### Problem Classes
 
 - **Separate Families:** Substring, subsequence, edit-distance and Hamming-distance problems are separate families and never share a function name.
-- **Longest Common Substring:** Longest common substring belongs to the suffix indexes (`07`, `28`). Its Monte Carlo hash and binary-search form belongs to `03` for two strings (SUP23 omission sweep, user decision 2026-11-08) and to `28` for k strings (user decision 2026-11-14): `03` stays two-string like `07`, and the `28` form takes a `vector` of `StringHash` objects, so the shared name takes other argument types (`02-structure.md`, Operation Names).
+- **Longest Common Substring:** It belongs to the suffix indexes (`07`, `28`). Its Monte Carlo hash and binary-search form belongs to `03` for two strings (SUP23 omission sweep, user decision 2026-11-08) and to `28` for k strings (user decision 2026-11-14): `03` stays two-string like `07`, and the `28` form takes a `vector` of `StringHash` objects, so the shared name takes other argument types (`02-structure.md`, Operation Names).
 - **Common Subsequences and Membership:** Longest common subsequence and whole-text counting DPs belong to `19`; subsequence membership and per-state counting belong to `20`.
-- **Witnesses and Ties:** Witnesses and ties follow one convention unless a row states otherwise: ascending starts, overlaps included, leftmost, then lexicographically smallest.
-- **Transposition Distances:** Transposition distances state which definition they implement (optimal string alignment or unrestricted Damerau–Levenshtein).
-- **Alignment Scores:** Alignment scores (Needleman–Wunsch, Smith–Waterman, Gotoh) are maximizations with explicit scoring matrices and gap penalties, separate from edit-distance minimization.
+- **Witnesses and Ties:** They follow one convention unless a row states otherwise: ascending starts, overlaps included, leftmost, then lexicographically smallest.
+- **Transposition Distances:** They state which definition they implement (optimal string alignment or unrestricted Damerau–Levenshtein).
+- **Alignment Scores:** They (Needleman–Wunsch, Smith–Waterman, Gotoh) are maximizations with explicit scoring matrices and gap penalties, separate from edit-distance minimization.
 
 ### Hashes and Randomness
 
 - **Fingerprints:** Hashes are Monte Carlo fingerprints, never proof of equality. A hash-based API says so in its name or documentation (`maybePalindrome`, `StringHash::lcp`). Exact equality or LCE uses deterministic verification or an exact index.
-- **High-Probability Bounds:** High-probability bounds (`47`, Optimal Dynamic Strings) are named separately from the Monte Carlo and Las Vegas classification (`03-cpp.md`, API Contracts).
+- **High-Probability Bounds:** They (`47`, Optimal Dynamic Strings) are named separately from the Monte Carlo and Las Vegas classification (`03-cpp.md`, API Contracts).
 - **Hash Contexts:** A static fingerprint context owns its bases; digests from different contexts compare only under identical base and encoding.
 - **Collisions:** Double prime is the default; unsigned-word wrap has demonstrated structured collisions; the Mersenne `2^61 - 1` field is a speed option with one large modulus. Collision bounds are in [003-stringhash.md](003-stringhash.md).
-- **Dynamic Hashes:** Dynamic hashes (`23`) inherit the static collision model, and each structure documents the lifecycle of its random base.
+- **Dynamic Hashes:** They (`23`) inherit the static collision model, and each structure documents the lifecycle of its random base.
 
 ## Lite Forms
 
@@ -54,7 +54,7 @@ The Lite forms of this folder (`<prefix>-<stem>_lite.hpp`; `03-cpp.md`, Lite For
 - **Absent Words:** Shortest absent subsequence belongs to `20`; minimal absent words and minimal unique substrings belong to `22`.
 - **Palindromes:** static radii `05`, static queries `08`, eertree `13`, range and characteristic queries and palindrome pairs `39`, double-ended and rollback structures `45`. Longest palindromic subsequence and palindromic-subsequence counting are subsequence DPs in `19`.
 - **Dynamic Patterns and Texts:** Dynamic pattern sets (`34`) and dynamic text indexes (`35`, `44`, `45`, `47`) state their exact edit model (append, prepend, pop, insert, erase, split, join, rollback, persistence) before promising bounds; append-only analyses do not survive deletions.
-- **Generalized Indexes:** Generalized indexes over several strings (`28`) need separators that cannot collide with the input alphabet. `07` `longestCommonSubstring` codes the union alphabet to positive values (shift or ranks, [007-suffixarray.md](007-suffixarray.md)) and uses zero as a fresh separator.
+- **Generalized Indexes:** Indexes over several strings (`28`) need separators that cannot collide with the input alphabet. `07` `longestCommonSubstring` codes the union alphabet to positive values (shift or ranks, [007-suffixarray.md](007-suffixarray.md)) and uses zero as a fresh separator.
 - **One Owner:** Each callable implementation has one owner: offline suffix tree `11`, Ukkonen `33`, two-way `16`, rare linear variants `43`, LZ `42`, grammars `37`, BWT `29`, FM-index `36` (XBW in its backlog section), run-length BWT and r-index `46`.
 
 ## Row Notes

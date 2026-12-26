@@ -125,7 +125,7 @@ For a = (a_0..a_n), prime modulus > n:
 | `stirling1SmallPrimeLargeN`, `stirling2SmallPrimeLargeN`, `stirlingQueries (offline)` | `StirlingSmallPrime::stirling1`, `stirling2` (user decision 2026-10-19) |
 | `qBinomial`, `qFactorial` | `QCombinatorics::qBinomial`, `qFactorial` |
 | `increasingSequencesBetweenBounds` | moved to row 67 ([067-lattice_paths.md](067-lattice_paths.md)) |
-| `factorialPowerConvert` | row 22 `factorialBasisConvert` (user decision 2026-10-19, [00-notes.md](00-notes.md), MA26 research decisions) |
+| `factorialPowerConvert` | row 22 `factorialBasisConvert` (user decision 2026-10-19, [00-notes.md](00-notes.md), Row Notes) |
 
 Aliases: Library Checker `binomial_coefficient`, `binomial_coefficient_prime_mod`, `stirling_number_of_the_first_kind`, `..._fixed_k`, `..._small_p_large_n`, `stirling_number_of_the_second_kind` (same three forms), `bell_number`, `partition_function`, `q_binomial_coefficient_prime_mod`, `sharp_p_subset_sum`; maspypy `prefix_sum_of_binom`, `stirling_number_query`, `bell_number_large`, `q_analogue`, `surjection`; suisen `binomial_coefficient_enumeration`, `binomial_coefficient_sum`; Nyaan `stirling_matrix` (transforms), `pascal_matrix` (binomial transform); OEIS A000111 (zigzag), A003319 (indecomposable permutations).
 
@@ -210,7 +210,7 @@ Fetched 2026-10-19 by `@researcher` and the package session ([00-sources.md](00-
 ## Limits and Handoffs
 
 - n! mod p and C(n, k) mod p for n beyond any table (sample-point shift) are row 37; the factorial-basis conversion is row 22.
-- Scope decisions (left-out catalog candidates, each with its reason) are in [00-notes.md](00-notes.md), MA26 research decisions.
+- Scope decisions (left-out catalog candidates, each with its reason) are in [00-notes.md](00-notes.md), MA26, MA41, and MA52 (2026-10-19).
 - No `97-Legacy` excerpt existed for this row.
 - `BinomialMod2p64`, `factorialValuationComposite`, `stirling1Table`, `stirling2Table`, `bellTriangle`, `eulerianTable`, `partitionsKPartsTable`, `partitionsDistinctKPartsTable` and `standardTableauTotal` are in the row under `missing:`, so the row is `partial`.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.

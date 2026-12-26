@@ -5766,7 +5766,7 @@
       "support_targets": [],
       "focus": "k-th smallest and value counts on a tree path (SPOJ COT): one persistent value version per vertex built along a DFS, four versions (u, v, lca, parent(lca)) combined in one descent; reuse the row 18 value-tree layout and the LCA of `007-lca.hpp`.",
       "evidence": [],
-      "note": "Filed by DS23 (user decision 2026-10-27, 02-Data Structures/Docs/00-notes.md DS23 omissions); sources in 02-Data Structures/Docs/00-sources.md (DS23 sweep). SPOJ COT is saved as `95-Resources/14-Web Pages/021-spoj_cot-count_on_a_tree.pdf` (2026-11-22); read it first. Omission sweep 2026-11-08: implement TreePathKth::countEqual, TreePathKth::sumLess, TreePathKth::kthSum, TreeWaveletMatrix in `088-tree_path_kth.hpp`. Omission sweep 2026-11-27: implement TreePathXorBasis in `088-tree_path_kth.hpp`."
+      "note": "Filed by DS23 (user decision 2026-10-27, 02-Data Structures/Docs/00-notes.md DS23 (2026-10-27)); sources in 02-Data Structures/Docs/00-sources.md (DS23 sweep). SPOJ COT is saved as `95-Resources/14-Web Pages/021-spoj_cot-count_on_a_tree.pdf` (2026-11-22); read it first. Omission sweep 2026-11-08: implement TreePathKth::countEqual, TreePathKth::sumLess, TreePathKth::kthSum, TreeWaveletMatrix in `088-tree_path_kth.hpp`. Omission sweep 2026-11-27: implement TreePathXorBasis in `088-tree_path_kth.hpp`."
     },
     {
       "id": "DS55",
@@ -10407,7 +10407,7 @@
       "support_targets": [],
       "focus": "Dynamic fundamental cut: non-tree pairs switched on and off, an active pair crossing a given tree edge (maspypy Fundamental_Cut, CF 1889E).",
       "evidence": [],
-      "note": "Filed by GR13 (user decision 2026-10-28, 04-Graphs/Docs/00-notes.md GR13 omissions); sources in 04-Graphs/Docs/00-sources.md (GR13 sweep). Run the completeness sweep first."
+      "note": "Filed by GR13 (user decision 2026-10-28, 04-Graphs/Docs/00-notes.md GR13 (2026-10-28)); sources in 04-Graphs/Docs/00-sources.md (GR13 sweep). Run the completeness sweep first."
     },
     {
       "id": "GR80",
@@ -10430,7 +10430,7 @@
       "support_targets": [],
       "focus": "O(n) preprocessing and O(1) level ancestor by the Bender–Farach-Colton macro-micro scheme: jump pointers only at macro leaves, ladders over the macro tree and micro-tree tables; same forest contract and query as row 85 `LevelAncestor`, benchmarked against it.",
       "evidence": [],
-      "note": "Filed by GR70 (user decision 2026-11-09, 04-Graphs/Docs/00-notes.md GR70 omissions); sources in 04-Graphs/Docs/00-sources.md (GR70 sweep). Bender–Farach-Colton (TCS 2004) is saved as `95-Resources/13-Papers/022-level_ancestor_problem_simplified-bender_2004.pdf` (2026-11-22); read it first. The Bender–Farach-Colton paper is now on file (`95-Resources/13-Papers/022-level_ancestor_problem_simplified-bender_2004.pdf`, 2026-11-22; `04-Graphs/Docs/00-sources.md`)."
+      "note": "Filed by GR70 (user decision 2026-11-09, 04-Graphs/Docs/00-notes.md GR70 (2026-11-04)); sources in 04-Graphs/Docs/00-sources.md (GR70 sweep). Bender–Farach-Colton (TCS 2004) is saved as `95-Resources/13-Papers/022-level_ancestor_problem_simplified-bender_2004.pdf` (2026-11-22); read it first. The Bender–Farach-Colton paper is now on file (`95-Resources/13-Papers/022-level_ancestor_problem_simplified-bender_2004.pdf`, 2026-11-22; `04-Graphs/Docs/00-sources.md`)."
     },
     {
       "id": "DS54",
@@ -12175,7 +12175,7 @@
       "prerequisites": [],
       "focus": "The approved brief is `00-Guidelines/13-Plan/Docs/00-documents.md` (user decisions 2026-12-26): read it whole first. It covers every document people may read that SUP51 and SUP36 do not: 90 files in six kinds (pages, tool and sweep documents, folder notes, lists, records, guides), counted again at the start. Each gets a short, plain opening and one fixed shape for its kind, and no fact, reason, number, or source is lost. In the guides the meaning stays the same, no rule gets weaker or stronger, and no ambiguity is settled silently (section 6 of the brief). The six approved samples and the check script `.claude/finish/SUP53-proto/` are git-ignored and stand in the main checkout only (`git worktree list` names it first). Six steps, each landed on its own after its checks and review: rules and check, pages and lists, tool and sweep documents, folder notes, records, guides. Step 1 starts once SUP47 and SUP48 have landed, because both change files it needs; until then only the pages of `09`, `95`, `97`, and `98` and the documents of `09`, `97`, and `98` can be rewritten, and they land after step 1. A file another live session edits waits until that work has landed. Header documents, `CLAUDE.md`, `AGENTS.md`, the skills, and the agent files are not rewritten.",
       "evidence": [],
-      "note": "Steps 1 to 3 (rules and check; pages and lists; tool and sweep documents) are done but for the lists of 01-Core, backlog.md, 01-prompts.md, 13-Plan/00-index.md, and 13-Plan/Docs/00-plan.md, which other sessions held. Left: the documents on DOCUMENTS_PENDING of 03-consistency.py, in the order of 00-documents.md, section 9; drafts of steps 4 to 6 stand in .claude/finish/SUP53-read of the worktree SUP53. When C04 has landed, 01-Core/Docs/00-notes.md and 00-sources.md cite 00-catalog-survey.md as What Was Applied? (2026-11-28)."
+      "note": "Steps 1 to 4 (rules and check; pages and lists; tool and sweep documents; folder notes of 02 to 08) are done but for the lists and notes of 01-Core, backlog.md, 01-prompts.md, 13-Plan/00-index.md, and 13-Plan/Docs/00-plan.md, which other sessions held. Left: the documents on DOCUMENTS_PENDING of 03-consistency.py, in the order of 00-documents.md, section 9; drafts of steps 5 and 6 stand in .claude/finish/SUP53-read of the worktree SUP53. When C04 has landed, 01-Core/Docs/00-notes.md and 00-sources.md cite 00-catalog-survey.md as What Was Applied? (2026-11-28)."
     },
     {
       "id": "SUP36",

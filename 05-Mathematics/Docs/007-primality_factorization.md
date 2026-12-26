@@ -144,7 +144,7 @@ Adopted from the MA03 sweep: `factorizeTrial` (legacy `getPrimeFacSlow`), `divis
 
 - Legacy accounting: `isPrimeMR` becomes `isPrime`; `getPrimeFacSlow` becomes `factorizeTrial`; `getOneFacBPR(n, x0, c)` becomes `pollardRhoBrent` (seeded instead of an explicit `x0`/`c`); `getPrimeFacFast` becomes `factorize` (both legacy forms returned flat prime lists; flatten as in Legacy Mapping); `getAllFac(n, opt)` becomes `divisors`; `getNumDiv` and `getSumDiv` become `divisorCount` and `divisorSum` (exact `ulll`). The legacy global `Random rnd` is gone.
 - Under `-DNDEBUG`, `n = 0` stops the loops of `factorize`, `factorizeTrial` and `coprimeBase` instead of growing memory without bound.
-- Rejected candidates are in [00-notes.md](00-notes.md), MA03 research decisions.
+- Rejected candidates are in [00-notes.md](00-notes.md), MA03 and MA04 (2026-10-09).
 - The Compact twins await their settlement under Core type parameters (MA03 follow-up, Contracts).
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 

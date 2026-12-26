@@ -169,7 +169,7 @@ All 25 commits were re-read through their `duplicates.md` diffs and their eviden
 
   - Row 97's floating measures take `Approx`.
   - `ExtendedLiChaoTree` takes row 21's `addLine`, `addSegment` and `query`.
-- **Folder Records:** each `Docs/00-notes.md` in 02–08 has a section "SUP26 Re-review 2026-11-10", one sentence naming the rows that gained operations; the rows hold the operations, and the items not returned keep their reasons. Returned items and their "returned by SUP26" markers left the folders' left-out lists (user decision 2026-11-22).
+- **Folder Records:** each `Docs/00-notes.md` in 02–08 has a section "SUP26 Re-review (2026-11-10)", one sentence naming the rows that gained operations; the rows hold the operations, and the items not returned keep their reasons. Returned items and their "returned by SUP26" markers left the folders' left-out lists (user decision 2026-11-22).
 - **Source Keys:** `BOOST` and `SYMPY` joined the library key list in `09-sources.md`.
 
 ### What Did the Refutation Check Change? (2026-11-10)

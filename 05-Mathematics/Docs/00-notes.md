@@ -2,14 +2,14 @@
 
 These notes hold the rules that the mathematics headers share, and say which folder owns a task that could stand in several. They also explain planned headers, and say what was left out and why. Read them before you write a header here or propose an operation.
 
-The operations are on the [folder's page](../00-index.md). A tested header's own document says more about it. A number such as `07` means the header whose name starts with `007`.
+The operations are on the [folder's page](../00-index.md). A tested header's own document says more about it. These notes leave out the first zero of a header's number: `07` is the header whose name starts with `007`.
 
 ## Shared Contracts
 
 ### Domains
 
 - **Separate Domains:** Domains are part of the contract: finite fields, composite residue rings, integers or rationals and approximate reals are not interchangeable. Beyond `03-cpp.md` (API Contracts), every operation states its modulus assumptions (prime, unit), characteristic, coefficient bounds and singular cases.
-- **Signed 64-Bit Inputs:** Signed 64-bit inputs include the minimum; wide (128-bit) results keep the magnitude 2^63 from narrowing.
+- **Signed 64-Bit Inputs:** They include the minimum; wide (128-bit) results keep the magnitude 2^63 from narrowing.
 - **Binomials:** `PrimeCombinatorics` in `05` requires a prime modulus and `n < mod`; `FieldCombinatorics` requires `1, ..., n` to be units of its field. Large-index and composite-modulus binomials belong to `12` and `37`, except row 05 `combiLarge` for small k.
 - **Randomized and Approximate Methods:** Randomized operations take retry budgets beside the seed, and approximate methods state their conditioning (`03-cpp.md`, API Contracts). Row `16` names its exact and approximate pivoting operations separately.
 - **Roots and Logarithms:** Prime-field roots and logs are Advanced (`11`); prime-power and composite roots (`33`) and large-order discrete-log techniques (`54`) are separate Esoteric families.
@@ -190,7 +190,7 @@ What the research of the package decided, one reason each.
 - **Products of `(1 - x^{a_i})` and `(1 + x^{a_i})`:** rows 12 and 40.
 - **Shift of sampling points:** row 22 `samplePointShift`.
 - **Rational `fpsPow` with a non-unit lowest coefficient:** it needs a `q`-th root from row 11 (`kthRootModPrime`); the contract asserts constant term 1.
-- **Weighted prefix sums `sum a_i w^i`:** a call-site reduction documented in `015-linear_recurrence.md` (substitute `c_j w^j`, `a_i w^i`). The polynomial inhomogeneous term joined row 15 as `nthTermInhomogeneousLinearRecurrence` (Luogu P5808; Omission Sweep 2026-12-20).
+- **Weighted prefix sums `sum a_i w^i`:** a call-site reduction documented in `015-linear_recurrence.md` (substitute `c_j w^j`, `a_i w^i`). The polynomial inhomogeneous term joined row 15 as `nthTermInhomogeneousLinearRecurrence` (Luogu P5808; Omission Sweep (2026-12-20)).
 - **Reeds–Sloane and P-recursive interpolation (maspypy `interpolate_p_recursive`):** row 51.
 - **Wiedemann and sparse determinants:** row 44.
 - **`interpolate_poly_exp_sum`:** row 38.
@@ -352,7 +352,7 @@ SUP26 re-read every omission recorded here before 2026-11-08 under `00-Guideline
 
 ### MA01 (2026-11-12)
 
-The sweep read the sources of rows 01 to 03 again. The user decided some items on that day, after the batch was first finished, and one in `/finish` on 2026-11-13. A supplementary `@researcher` sweep on 2026-11-12 read what the first had left unread (maspypy `mod/`, `nt/` and `other/` in full, Nyaan and ei1333 past their first 100k characters, Library Checker `number_theory`, NR3 `mins.h`) and found nothing missing for rows 01–03. One follow-up concerns Miscellaneous row 44: Nyaan's branch-light `fast_lb` on a sorted array, if adopted at all.
+The sweep read the sources of rows 01 to 03 again. The user made some choices on that day, after the batch was first finished, and one in `/finish` on 2026-11-13; the items concerned name them. A supplementary `@researcher` sweep on 2026-11-12 read what the first had left unread (maspypy `mod/`, `nt/` and `other/` in full, Nyaan and ei1333 past their first 100k characters, Library Checker `number_theory`, NR3 `mins.h`) and found nothing missing for rows 01–03. One follow-up concerns Miscellaneous row 44: Nyaan's branch-light `fast_lb` on a sorted array, if adopted at all.
 
 **Added:**
 
@@ -379,7 +379,7 @@ The sweep read the sources of rows 01 to 03 again. The user decided some items o
 
 ### MA02 (2026-11-14)
 
-Under Added, the first two items follow the adopt-all policy of 2026-11-08, and the others are user decisions at `/finish` (2026-11-14), on omissions the package session had made without the user.
+Under Added, the first two items follow the adopt-all policy of 2026-11-08. The others joined at `/finish`, where the user reversed what the package session had settled alone.
 
 **Added:**
 
@@ -443,7 +443,7 @@ RE05 read the full indexes of maspypy, Nyaan, ei1333, hitonanode, noshi91, suise
 
 ### Core-Only Operations (2026-12-22)
 
-Operations that a contest source names and that only Core had joined these rows (user decision 2026-12-22; `02-structure.md`, Tiers and Core Order); [00-sources.md](00-sources.md) lists the files read.
+By the rule the user set on 2026-12-22 (`02-structure.md`, Tiers and Core Order), the operations under Added joined these rows: a contest source names them, and only Core had them; [00-sources.md](00-sources.md) lists the files read.
 
 **Added:**
 

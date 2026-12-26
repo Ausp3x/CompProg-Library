@@ -2,31 +2,31 @@
 
 These notes hold the rules that the data-structure headers share, such as what a range means. They say which folder owns a task that could stand in several. They also say what was left out and why. Read them before you write a header here or propose an operation.
 
-The operations are on the [folder's page](../00-index.md). What was tested for a header stands in its own document in this folder, such as [001-dsu.md](001-dsu.md). A number such as `07` means the header whose name starts with `007`.
+The operations are on the [folder's page](../00-index.md). What was tested for a header stands in its own document in this folder, such as [001-dsu.md](001-dsu.md). These notes leave out the first zero of a header's number: `07` is the header whose name starts with `007`.
 
 ## Shared Contracts
 
-- **Ranges:** Ranges follow `03-cpp.md` (API Contracts); an empty range returns the identity.
+- **Ranges:** They follow `03-cpp.md` (API Contracts); an empty range returns the identity.
 - **Statement of a Structure:** Every structure states its indexing, boundary inclusivity, empty-range identity, key duplicates, signed coordinates, overflow policy and operation algebra (associativity, identity, action homomorphism, commutativity).
 - **Bounds:** Every structure states whether it is static, online or offline, its update and query memory, whether its bounds are amortized or worst-case, and whether its balancing is randomized or deterministic.
 - **Persistence and Rollback:** Amortized bounds are re-proved under persistence and rollback; ephemeral amortization does not transfer.
 - **Arithmetic:** Generic arithmetic keeps every stored value and intermediate representable or is explicitly modular; `lng` is a convenient sum type, not an overflow check.
-- **Public Storage:** Public storage is exposed for contest use but must not be mutated behind an algorithm's invariants.
+- **Public Storage:** It is exposed for contest use but must not be mutated behind an algorithm's invariants.
 - **Ownership of Storage:** Structures own their storage and copy as independent snapshots.
 - **Capacity:** The capacity of a public vector member or a returned vector is unspecified; only its size and values are part of the contract (user decisions 2026-11-12: `SparseTable::v`, then DS02 for every row).
-- **Handles:** Handles (heap nodes, multiset tokens, versions) state their invalidation rules; a token from another history must never be passed back.
+- **Handles:** They (heap nodes, multiset tokens, versions) state their invalidation rules; a token from another history must never be passed back.
 
 ### Numeric and Algebraic Policies
 
 - **Fenwick Trees:** the variants require an additive commutative group, except `FenwickPrefixMonoid` (monotone updates, no range subtraction) and `FenwickRangeMax` (idempotent monoid, overwrite in O(log(n)^2)).
-- **Segment-Tree Searches:** Segment-tree searches need a deterministic predicate that is true on the identity and whose truth forms a prefix as the interval grows.
+- **Segment-Tree Searches:** They need a deterministic predicate that is true on the identity and whose truth forms a prefix as the interval grows.
 - **Idempotence:** `SparseTable::prod` needs idempotence; `associativeProd` and the disjoint sparse table need only associativity.
-- **Monoids:** Monoids follow `03-cpp.md` (API Contracts); presets, adapters and laws are row 00 ([000-monoids.md](000-monoids.md)). Rows 12, 13, 14 (`LazySegmentTreeBeats` adds `fail`), 15, 18 and 19 consume acted monoids. Rows 13 and 18 need only the monoid part for their plain trees and only the action part for their dual trees; row 15's 2D trees need a commutative `op` or `composition`.
+- **Monoids:** They follow `03-cpp.md` (API Contracts); presets, adapters and laws are row 00 ([000-monoids.md](000-monoids.md)). Rows 12, 13, 14 (`LazySegmentTreeBeats` adds `fail`), 15, 18 and 19 consume acted monoids. Rows 13 and 18 need only the monoid part for their plain trees and only the action part for their dual trees; row 15's 2D trees need a commutative `op` or `composition`.
 - **Lines:** Li Chao trees and the convex hull trick state an overflow-safe evaluation policy, exact intersection comparison (128-bit products or bounded domains) and tie rules for equal lines, and serve both min and max queries.
 - **Beats:** Segment-tree beats variants beyond chmin, chmax, add and assign need their own amortized proof and value-domain statement ([014-segtreebeats.md](014-segtreebeats.md)).
 - **Interval Sets:** ODT (Chtholly) workloads state their adversarial worst-case degeneration ([024-interval_set.md](024-interval_set.md)).
 - **Kinetic Structures:** they distinguish adversarial event counts from ordinary update bounds.
-- **Hash Maps:** Hash maps use a process-seeded SplitMix hash; Miscellaneous `002-customhash.hpp` owns the hash functions and the seeding policy.
+- **Hash Maps:** They use a process-seeded SplitMix hash; Miscellaneous `002-customhash.hpp` owns the hash functions and the seeding policy.
 
 ### Rows 01–08 (DS01 and DS02)
 

@@ -96,7 +96,7 @@ The code was written independently from the recurrences and proofs here; no exte
 - Vector sizes beyond `INT_MAX` are reviewed, not allocated.
 - Comparator, callback and window-validity obligations are the caller's and are not asserted.
 - The code uses no `long` or POSIX-only calls.
-- Omitted candidates, with reasons in [00-notes.md](00-notes.md) ("MI14 omissions"): partial sort, k-way merge and multikey radix.
+- Omitted candidates, with reasons in [00-notes.md](00-notes.md) (MI03 and MI14 (2026-10-08)): partial sort, k-way merge and multikey radix.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 
 ## Aliases
