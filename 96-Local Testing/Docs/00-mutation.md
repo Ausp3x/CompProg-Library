@@ -53,8 +53,8 @@ This document covers [`04-mutation.py`](../04-mutation.py) and the choice of the
 - **Ready Binary:** `install` downloads the release tarball `mewt-x86_64-unknown-linux-gnu.tar.xz` and checks SHA-256 `0e30678a7d090d112b9cf4d2d620053ca9da7c458ed5c2d94010304edded728b`. This is the release's `.sha256`, which shows the download is intact, not that the binary was built from `53b5d07`. It unpacks its regular files flat into `~/.local/opt/mewt-4.0.0/` and links `~/.local/bin/mewt` (user decision 2026-11-03).
 - **Installer Script:** it never runs `mewt-installer.sh`, which edits `PATH` and shell rc files.
 - **Built from Source:** on arm64, such as the macOS contributors' Ubuntu VM, or with `--source`, `install` checks the source archive's SHA-256 `a18b9c7d56e65f426c3d0013a51199ed42eced6d745de537b01825ee9400e3d7`, unpacks it with tarfile's `data` filter, and builds it with `cargo install --locked` (the optional `/setup-check` row Rust) into the same layout (user decision 2026-11-04). mewt publishes no arm64 Linux binary: its 4.0.0 assets are `x86_64-unknown-linux-gnu`, `aarch64-apple-darwin`, and `source.tar.gz`.
-  - It needs Rust 1.86 or newer (`RUST_FLOOR`): crates of mewt's `Cargo.lock`, such as `idna_adapter` 1.2.2, refuse 1.85. Ubuntu 26.04 ships 1.93.1.
-  - It needs network access: cargo fetches the crates from crates.io and checks each against the checksum in `Cargo.lock`, which the archive digest covers.
+  - The build needs Rust 1.86 or newer (`RUST_FLOOR`): crates of mewt's `Cargo.lock`, such as `idna_adapter` 1.2.2, refuse 1.85. Ubuntu 26.04 ships 1.93.1.
+  - The build needs network access: cargo fetches the crates from crates.io and checks each against the checksum in `Cargo.lock`, which the archive digest covers.
 - **Nothing in the Repository:** no file of the tool is in the repository.
 - **Version Check:** `/setup-check` lists mewt as optional, checks that `mewt --version` is exactly the pin in `04-mutation.py`, and prints the install command. `install` warns when its `bin` directory is not first on `PATH`.
 - **Permission:** the user added `Bash(mewt *)` to `.claude/settings.json` (2026-11-03). Campaigns do not need it, since the wrapper calls mewt through `subprocess`.
@@ -204,10 +204,10 @@ No library header changed in SUP20 or SUP21, so the `CXX=g++-14` floor run and `
 | `001-dsu.hpp` campaign, 2026-11-10 (SUP25 `/finish`, final code, a `CCACHE_DIR` of its own, emptied before the first run) | Exit 0 in 436.4 s cold and 350.2 s warm (build-cache counts in [00-parallel.md](00-parallel.md)); each 140 mutants, 134 caught (5 by timeout), 6 survived (the same six as the 2026-11-04 campaign), 0 untested |
 | `014-polynomial_algorithms.hpp` and `09-infint.hpp` campaigns, 2026-11-03 | Exit 3 (stopped by the budget): 260 and 122 mutants tested, their survivors unclassified quick-mode survivors (full records: commit `bfa4ff3`) |
 | `07-checks.py --landing`, 2026-12-26: `11-mutation_tester.py` and `09-setup_tester.py`, full | PASS, 79 and 107 tests |
-| `install --source` in an Ubuntu 26.04.1 container, x86-64, cargo 1.93.1, 2026-12-26 | mewt 4.0.0 built in 207 s and runs |
-| `install --source` in an Ubuntu 26.04.1 container, arm64 under qemu-user, cargo 1.93.1, 2026-12-26 | mewt 4.0.0 built in 2,495 s, an aarch64 binary that runs |
-| `cargo install --locked` on the checked source archive, x86-64, 2026-12-26 | Rust 1.86.0 builds it in 247 s; Rust 1.85.1 is refused by crates that need 1.86 |
-| `setup_check.py --lint`, `03-consistency.py`, 2026-11-04 | clean |
+| `install --source` in an Ubuntu 26.04.1 container, x86-64, cargo 1.93.1, 2026-12-26 | Built in 207 s, container peak 3,397 MiB; `mewt --version` prints 4.0.0 |
+| `install --source` in an Ubuntu 26.04.1 container, arm64 under qemu-user, cargo 1.93.1, 2026-12-26 | Built an aarch64 binary in 2,495 s, container peak 5,873 MiB; `mewt --version` prints 4.0.0 |
+| `cargo install --locked` on the checked source archive, images `rust:1.86` and `rust:1.85`, x86-64, 2026-12-26 | Rust 1.86.0 builds it in 247 s, container peak 2,696 MiB; Rust 1.85.1 is refused by crates that need 1.86 |
+| `setup_check.py --lint`, `03-consistency.py`, 2026-12-26 | clean |
 
 ```bash
 S=<session scratch directory>
@@ -215,8 +215,10 @@ python3 '96-Local Testing/04-mutation.py' run '02-Data Structures/001-dsu.hpp' -
 python3 '96-Local Testing/04-mutation.py' run '05-Mathematics/014-polynomial_algorithms.hpp' --workdir $S/mut-pa2 --jobs 6 --budget 40
 python3 '96-Local Testing/04-mutation.py' run '01-Core/09-infint.hpp' --workdir $S/mut-infint --jobs 6 --budget 60
 CP_TEST_PREFLIGHT=0 python3 '96-Local Testing/05-Mathematics/014-polynomial_algorithms_tester.py' --mode full --seed 1 --configuration optimized   # and all; quick with optimized
-python3 '96-Local Testing/07-checks.py' --landing
-python3 '96-Local Testing/04-mutation.py' install --source --prefix /out   # in each container
+python3 '96-Local Testing/00-Tools/11-mutation_tester.py' --mode full --seed 1
+python3 '96-Local Testing/00-Tools/09-setup_tester.py' --mode full --seed 1
+python3 '96-Local Testing/04-mutation.py' install --source --prefix /out   # in each Ubuntu container
+cargo install --locked --path mewt-4.0.0 --root /out   # in each rust container, on the unpacked source archive
 python3 '96-Local Testing/00-Tools/11-mutation_tester.py' --mode stress --seed 1 --rounds 3
 python3 '.claude/skills/setup-check/setup_check.py' --lint
 python3 '96-Local Testing/03-consistency.py'
