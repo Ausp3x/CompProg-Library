@@ -39,14 +39,14 @@ The user decided each item unless its line names the maintainer or a contributor
   - `prevPrime` joins row 007 for 3 <= n <= 2^64 and `prevPrime128` row 036 for n <= 2^128, on SPOJ PAGAIN, PAGAIN2 and PAGAIN3 (the last two placed by the user).
   - split-FFT `convolutionArbitraryModSplitFft` reopens as a follow-up on MA06, kept only on a measured crossover.
   - Row 052 keeps its fast composition beside Core Poly `compose`.
-  - No `fpsPowBinary`, since `polyPowMod(a, k, x^n)` answers it.
+  - No `fpsPowBinary` in row 014, since `polyPowMod(a, k, x^n)` answers it.
   - Row 032 keeps Zhou's `dirichletConvolutionPrefixFft` beside the n^(2/3) method with their crossover recorded.
   - `necklaceCount` joins row 040 as a composition.
   - `schurCohnTest` joins row 029 (open unit disc, real coefficients, SPOJ KMSL4B).
   - `connectedComponentsBySubset` leaves row 066 for Graphs 053.
   - `toeplitzSolve` stays in Core Matrix and joins row 044 too, while `hankelSolve` stays in the backlog.
-  - `implicitMidpoint` (wider), `piHexDigit` (leaner), `beattySum` (cp-algorithms), `entropy` with `conditionalEntropy` (ITMO), `symmetricGroupConvolution` (to-omer) and `minMaxInclusionExclusion` join their rows.
-  - `gaussNewton` and `ReedSolomon::decodeFft` are planned and kept only if lighter or on a measured crossover.
+  - `implicitMidpoint` (wider) joins row 068, `piHexDigit` (leaner) row 063, `beattySum` (cp-algorithms) row 055, `entropy` with `conditionalEntropy` (ITMO) row 026, `symmetricGroupConvolution` (to-omer) row 065, and `minMaxInclusionExclusion` row 012.
+  - `gaussNewton` (row 069) and `ReedSolomon::decodeFft` (row 056) are planned and kept only if lighter or on a measured crossover.
   - Mathematics gets its own `leastSquares` in row 016 (`02-structure.md`, Tiers and Core Order) with `linearRegression` in row 026 calling it.
   - Row 064 keeps `Permutation` as a wrapper calling Miscellaneous row 07.
   - The user asked to review the identities left out as identities: `vandermondeConvolution` joins row 012, and `orderOfPower` and `quadraticNonResidue` join row 011, which empties those omissions.
@@ -105,7 +105,7 @@ The user decided each item unless its line names the maintainer or a contributor
   - Every omission recorded before 2026-11-08 is re-read under the 2026-11-08 rule and its legacy guard, those left out only as rare, one-catalog, low-value or of no contest use included (Completeness first, the Esoteric tier holding the rare ones; `08-Python`'s low PyPy value stays a reason).
   - The 2026-10-28/29 confirmations of the GR13, GR27 and GR32 omissions yield to the 2026-11-08 adoption of compositions and wrappers.
   - The CGAL families the 2026-09-27 Geometry audit excluded return as planned Esoteric rows owned by new research packages, whose completeness research fills in the operations.
-  - item-level questions go to the ledgers' Open Questions and their owning packages settle them.
+  - SUP26's item-level questions go to the ledgers' Open Questions and their owning packages settle them.
 - 2026-11-08, SUP23 omission sweep 02–07 (user decisions):
   - Every candidate is adopted except exact duplicates or second implementations and items another row owns, which are omitted with their reasons in the folders' `Docs/00-notes.md` (Omission Sweep 2026-11-08).
   - Compositions and wrappers are adopted, including Esoteric items no contest catalog shows, which go to new research packages when no planned owner fits.

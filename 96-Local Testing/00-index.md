@@ -1,6 +1,6 @@
 # Local Library Verification
 
-This folder tests the library on your own machine. It holds test programs for the headers, tests for the tools, and the scripts that run them all. Start with the quick mode below after a change. The rules behind the tests are in [05-testing.md](../00-Guidelines/05-testing.md). To test your own solution during a contest, use `09-Contest Testing` instead.
+This folder tests the library on your own machine. It holds test programs for the headers, tests for the tools, and the scripts that run them all. After a change, run the tester of the header or tool you changed. The rules behind the tests are in [05-testing.md](../00-Guidelines/05-testing.md). To test your own solution during a contest, use `09-Contest Testing` instead.
 
 **Words on This Page:**
 
@@ -24,7 +24,7 @@ Every command works from the root of the library. The scripts find their files t
 | `python3 '96-Local Testing/01-run.py' --mode full --filter 04-Graphs` | Runs only the suites whose path holds that text, without integration and consistency |
 | `python3 '96-Local Testing/01-run.py' --mode full -j 1` | Runs one suite at a time and shows its output live. `02-integration.py` takes `-j 1` too |
 | `python3 '96-Local Testing/<folder>/<NN-name>_tester.py' --mode full --seed 1` | Tests one header |
-| `python3 '96-Local Testing/02-integration.py' --sanitizers` | Builds each header alone, each aggregate, two source files together, and the two starting files for a contest solution in `99-Workspace`. Some builds use AVX2, and some do not. `--sanitizers` adds test programs that also stop at memory errors and undefined behavior |
+| `python3 '96-Local Testing/02-integration.py' --sanitizers` | Builds each header alone, each aggregate, two source files together, and the two starting files for a contest solution in `99-Workspace`. Some builds use AVX2, and some do not. `--sanitizers` adds test programs that also stop at memory errors and undefined behaviour |
 | `python3 '96-Local Testing/03-consistency.py'` | Checks links, lists, the plan, and the style of code and comments |
 | `python3 '96-Local Testing/07-checks.py' <id>` | Runs all final checks of the package with this id side by side |
 | `python3 '96-Local Testing/_00_memory_cap.py' -- <cmd>` | Runs any other program with a limit on memory and a time limit of 600 seconds |
@@ -48,7 +48,7 @@ What each mode covers exactly is in the table under [Exact Coverage](#exact-cove
 | Path | Contents |
 |---|---|
 | `01-Core/` to `07-Strings/` | The testers of each folder, their helper files, and benchmarks |
-| `00-Tools/` | The testers of the tools (below), and two tools of its own. `07-judge.py` fetches and compares test data of Library Checker. `22-catalogs.py` saves the lists of problems and algorithms of contest sites |
+| `00-Tools/` | The testers of the tools (below), and two tools of its own. `07-judge.py` fetches the fastest solutions of the judge Library Checker, builds its tests here, and compares running times. `22-catalogs.py` saves the lists of problems and algorithms of contest sites |
 | `Docs/` | The documents below |
 
 | Document | What It Describes |

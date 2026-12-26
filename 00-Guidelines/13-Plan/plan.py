@@ -687,14 +687,14 @@ def tests_for(root, target):
 
 
 def legacy_rows(root, target):
-    """Cells of the 97-Legacy index rows that inform target's row: naming its stem, or its number (`Informs row 12`)."""
+    """Cells of the 97-Legacy index rows that inform target's row: naming its whole stem, or its number (`Informs row 12`)."""
     folder, name = target.split('/')
     index = root / folder / '97-Legacy/00-index.md'
     base, n = stem(name).lower(), int(re.search(r'\d+', name)[0])
-    keys = {base, base.replace('_', ''), base.replace('_', ' ')}
+    named = re.compile(rf"(?<![a-z0-9_])(?:{'|'.join(re.escape(base.replace('_', x)) for x in ('_', '', ' '))})(?![a-z0-9_])")
     informs = lambda l: n in {int(x) for m in re.findall(r'\brows? (\d+(?:(?:,? and |, )\d+)*)', l) for x in re.findall(r'\d+', m)}
     return [cells(l) for l in index.read_text().splitlines()
-            if l.startswith('| [') and (any(k in l.lower() for k in keys) or informs(l))] if index.exists() else []
+            if l.startswith('| [') and (named.search(l.lower()) or informs(l))] if index.exists() else []
 
 
 def legacy_for(root, target):

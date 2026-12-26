@@ -8,28 +8,28 @@ Each dated section is one reading, oldest first. Sweep means here a search of ma
 
 Status-cell keys are the library's (`00-Guidelines/09-sources.md`, Source Keys); this folder read under each as follows. Looking through a catalog establishes operation names and testable families, never the correctness of an implementation (`01-principles.md`, Evidence). The navigation-level read scopes and caveats of the 2026-09-27 audit, which the 2026-10-06 sweep superseded for this folder, are in `00-Guidelines/History/2026-09-27-inventory-audit.md`.
 
-| Key | What Was Read |
-|---|---|
-| LC | Library Checker problem repository (graph and tree directories) — independently testable operations. |
-| CPA | cp-algorithms graph section — article-level operation names; implementation-time article review still required. |
-| KACTL | KACTL `content/graph` headers. |
-| OI | OI Wiki graph navigation. |
-| MAS | maspypy graph/flow/tree catalog paths. |
-| NYA | Nyaan graph/tree catalog paths. |
-| EI | ei1333 graph catalog paths. |
-| SUI | suisen graph/tree catalog paths. |
-| BFC04 | Bender and Farach-Colton, The Level Ancestor Problem simplified, Theoretical Computer Science 321 (2004); not readable on 2026-11-04 (HTTP 403), read from the user's copy on 2026-11-22 ([Source Check](#fetched-2026-11-22-source-check)). |
-| HIT | hitonanode graph/flow/tree/combinatorial_opt catalog paths. |
-| TKO | tko919 Graph catalog paths; weighted-matching source documentation previously inspected. |
-| NOSHI | noshi91 library index. |
-| KOO | Koosaga `Library/codes/graph` and `combinatorial_optimization` file lists; focused skew-symmetric-flow comments, extreme-set function and tree-packing code inspected in the 2026-09-27 audit. |
-| NX | NetworkX algorithm reference headings; planarity, cycles and eulerize API documentation inspected in the 2026-09-27 audit (eulerize is unweighted; the Edmonds–Johnson reference motivates weighted T-joins). |
-| OGDF | OGDF class and group documentation (graph decomposition, planar embedding, flow, separators). |
-| CSES | CSES problem set titles (functional graphs, Hamiltonian flights), 2026-09-27 audit. |
-| SPOJ | problem COT (k-th smallest on a tree path), named by the DS23 sweep (`02-Data Structures/Docs/00-notes.md`, DS23 Omissions); the statement was read on 2026-11-22 ([Source Check](#fetched-2026-11-22-source-check)). |
-| HDT | https://github.com/tomtseng/dynamic-connectivity-hdt — README scope and Holm/de Lichtenberg/Thorup 2001 citation, 2026-09-27 audit; connectivity only. |
-| AUDIT | candidate list supplied with the 2026-10-06 rewrite task (level ancestor, linear extensions, exact vertex cover/dominating set, feedback sets, minimum ratio cycle, widest path, shortest-path counting/DAG, planar dual cut, Tutte-matrix matching, convex-cost flow, Hao–Orlin, tree knapsack, Hall violator, graph-class recognition, pseudoforests, degree-constrained MST, Wilson sampling, line graphs, weighted girth); each verified against at least one catalog or standard reference before adoption. |
-| WIKI | English Wikipedia articles named in the row (2026-11-04: Level ancestor problem); URLs in [Fetched 2026-11-08](#fetched-2026-11-08-omission-sweep). |
+| Key | Source | What Was Read |
+|---|---|---|
+| LC | Library Checker problem repository | Graph and tree directories — independently testable operations. |
+| CPA | cp-algorithms | Graph section — article-level operation names; implementation-time article review still required. |
+| KACTL | KACTL | `content/graph` headers. |
+| OI | OI Wiki | Graph navigation. |
+| MAS | maspypy | Graph/flow/tree catalog paths. |
+| NYA | Nyaan | Graph/tree catalog paths. |
+| EI | ei1333 | Graph catalog paths. |
+| SUI | suisen | Graph/tree catalog paths. |
+| BFC04 | Bender and Farach-Colton, The Level Ancestor Problem simplified, Theoretical Computer Science 321 (2004) | Not readable on 2026-11-04 (HTTP 403), read from the user's copy on 2026-11-22 ([Source Check](#fetched-2026-11-22-source-check)). |
+| HIT | hitonanode | Graph/flow/tree/combinatorial_opt catalog paths. |
+| TKO | tko919 | Graph catalog paths; weighted-matching source documentation previously inspected. |
+| NOSHI | noshi91 | Library index. |
+| KOO | Koosaga | `Library/codes/graph` and `combinatorial_optimization` file lists; focused skew-symmetric-flow comments, extreme-set function and tree-packing code inspected in the 2026-09-27 audit. |
+| NX | NetworkX | Algorithm reference headings; planarity, cycles and eulerize API documentation inspected in the 2026-09-27 audit (eulerize is unweighted; the Edmonds–Johnson reference motivates weighted T-joins). |
+| OGDF | OGDF | Class and group documentation (graph decomposition, planar embedding, flow, separators). |
+| CSES | CSES | Problem set titles (functional graphs, Hamiltonian flights), 2026-09-27 audit. |
+| SPOJ | SPOJ | Problem COT (k-th smallest on a tree path), named by the DS23 sweep (`02-Data Structures/Docs/00-notes.md`, DS23 Omissions); the statement was read on 2026-11-22 ([Source Check](#fetched-2026-11-22-source-check)). |
+| HDT | https://github.com/tomtseng/dynamic-connectivity-hdt | README scope and Holm/de Lichtenberg/Thorup 2001 citation, 2026-09-27 audit; connectivity only. |
+| AUDIT | Candidate list supplied with the 2026-10-06 rewrite task | Level ancestor, linear extensions, exact vertex cover/dominating set, feedback sets, minimum ratio cycle, widest path, shortest-path counting/DAG, planar dual cut, Tutte-matrix matching, convex-cost flow, Hao–Orlin, tree knapsack, Hall violator, graph-class recognition, pseudoforests, degree-constrained MST, Wilson sampling, line graphs, weighted girth; each verified against at least one catalog or standard reference before adoption. |
+| WIKI | English Wikipedia | Articles named in the row (2026-11-04: Level ancestor problem); URLs in [Fetched 2026-11-08](#fetched-2026-11-08-omission-sweep). |
 
 ## Fetched 2026-10-06 (Catalog Sweep)
 

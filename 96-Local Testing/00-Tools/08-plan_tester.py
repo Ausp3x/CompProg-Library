@@ -2707,6 +2707,10 @@ class Synthetic(Base):
                                                                            '`04-Graphs/97-Legacy/03-gone.cpp` — h — Informs row 1.'])
         self.assertEqual([r[1] for r in PLAN.legacy_rows(self.root, '04-Graphs/09-x.hpp')], ['k'], 'rows 7 and 9')
         self.assertEqual([r[1] for r in PLAN.legacy_rows(self.root, '04-Graphs/011-x.hpp')], [], 'row 11 is not row 1')
+        with (g / '97-Legacy/00-index.md').open('a') as f:
+            f.write('| [04-named.cpp](04-named.cpp) | m | Informs row 12 (`012-all_pairs_path.hpp`). |\n')
+        self.assertEqual([r[1] for r in PLAN.legacy_rows(self.root, '04-Graphs/13-all_pairs_path.hpp')], ['m'], 'a whole stem')
+        self.assertEqual([r[1] for r in PLAN.legacy_rows(self.root, '04-Graphs/05-pairs_path.hpp')], [], 'a part of a stem is another header')
 
     def test_syn_doctor_cross_checks(self):
         """Each message of doctor's cross-check of rows, files, packages, testers and notes, on DS01's row and SUP20, from a

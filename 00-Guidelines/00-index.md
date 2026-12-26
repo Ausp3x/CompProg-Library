@@ -6,16 +6,16 @@ This folder holds the rules of the library: how code, tests, and documents are w
 
 Claude Code finds the files `01` to `08` through links in `.claude/rules/`. It reads `01-principles.md` in every session. It reads each of the others when it opens a file that the rule is for. Other AI assistants must open them on their own, as `AGENTS.md` says.
 
-The last column gives the topics by the names that each file uses. The list below the table explains the less common ones.
+The last column gives the topics, mostly by the names that each file uses. The list below the table explains the less common ones.
 
 | File | Loads For | Content |
 |---|---|---|
 | [01-principles](01-principles.md) | always | Four requirements, profiles, evidence, scope discipline |
 | [02-structure](02-structure.md) | indexes, evidence documents, folder notes, sweep ledgers, records, aggregates, plan | Layout, naming, stable prefixes, the shape of every kind of document, topics, tiers, aggregates, inventory row format, archive |
 | [03-cpp](03-cpp.md) | `.hpp`, `.cpp`, C++ test scripts | Toolchain and judges, headers, Lite forms, printing, types, contracts, one API per operation, style, comments, complexity comments |
-| [04-python](04-python.md) | `08-Python` | Oldest supported Python, PyPy idioms, style, contracts |
+| [04-python](04-python.md) | `08-Python` | The baseline (oldest supported Python), PyPy idioms, style, contracts |
 | [05-testing](05-testing.md) | `96-Local Testing` | Suites, modes, package checks, memory safety, oracles, cases, builds, coverage, mutation testing, extraction, benchmarks |
-| [06-online](06-online.md) | `97-Online Testing`, `99-Workspace` | Solutions for judges, the tool that packs one into a single file, generated workspace template |
+| [06-online](06-online.md) | `97-Online Testing`, `99-Workspace` | Solutions for judges, the expander, which packs one into a single file, generated workspace template |
 | [07-notebook](07-notebook.md) | `98-Team Notebook` | Notebook selection, rendering, notes |
 | [08-contest-tools](08-contest-tools.md) | `09-Contest Testing` | Tools that test a solution (also interactive and scored ones), shrink a failing input, or copy code out of the library (`10-grab.py`) |
 | [09-sources](09-sources.md) | on request | Completeness sweep catalogs, scope matching, source keys, judge access, fastest judge submissions (`/speed-sweep`), provenance rules |
