@@ -1314,7 +1314,10 @@
       ],
       "focus": "Python template (user decision 2026-12-14; `00-Guidelines/10-decisions.md`, 2026-12-14 Python Template): `000-template.py`, the counterpart of `01-Core/01-template.hpp` (`INF`, the `solve`/`main` test-case driver), and `001-io.py` (with the low-allocation readers and interactive safeguards merged from `_28_io_advanced`), each reader and writer measured on PyPy and CPython so the template takes the fastest: whole-input token reading for token input, the PyRival-style `FastIO` for line and interactive input (the form of the user's `99-Workspace/CSES` solutions). `97-Online Testing/03-workspace.py` also generates `99-Workspace/template.py` from them, with `--check`, and the hooks protect it as they do `template.cpp` (`.claude/hooks/guard.py`, `shell.py`); `04-python.md` and `02-structure.md` describe it. Python debug stays SUP43's, which adds its helper to the template.",
       "evidence": [],
-      "note": ""
+      "note": "",
+      "followups": [
+        "Give each of the 17 operations or families that `08-Python/Docs/00-notes.md` (Left Out, Inventory Audit, 2026-09-27) says only were \"left out deliberately\" its own reason, starting from weighted blossom, segment tree beats, link-cut and Euler-tour trees, k-shortest walks, min-cost b-flow, Dirichlet series, and Nim product, which contest catalogs name. The re-review SUP26 kept them all on 2026-11-10; low PyPy value counts as a reason when it is shown, by a measured or estimated run time against the judge limit. Those that would fit the limit are put to the user, and each accepted one joins the row of its task as a follow-up on the package that owns it (filed by SUP53, user decision 2026-12-26)"
+      ]
     },
     {
       "id": "SUP43",
