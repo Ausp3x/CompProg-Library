@@ -10,7 +10,10 @@ A line has five parts:
 
 ## Open
 
-(none)
+- 2026-12-26 | SUP53 | Say in which order several changes stand in a `Range<changes>…` name; the names of today are alphabetical (`RangeAddAssign…`, `RangeAssignFlip…`) but for `RangeAddChminChmax…` | adds to `02-structure.md`, Operation Names, Range Changes; none can go, since no rule gives an order | blind test of the rewritten guides, 2026-12-26 (SUP53)
+- 2026-12-26 | SUP53 | Say whether the Summary and Good to Know are always there, as How to Use It, Functions, and Copying by Hand are | adds a word to each in `02-structure.md`, Header Documents, Overview; none can go | blind test of the rewritten guides, 2026-12-26 (SUP53)
+- 2026-12-26 | SUP53 | Say which rows of the catalog table a family is compared with: `All`, the judges, both library rows, and the row of its subject, or every row | adds to the sentence above the table of `09-sources.md`; none can go | blind test of the rewritten guides, 2026-12-26 (SUP53)
+- 2026-12-26 | SUP53 | Say whether a Lite constructor parameter may be `n` as well as `N` for the field `n` | clarifies "takes the field's name (`N` for `n`)" of `03-cpp.md`, Lite Forms, Names | blind test of the rewritten guides, 2026-12-26 (SUP53)
 
 ## Recorded Decisions
 
