@@ -129,7 +129,7 @@ This document covers [`04-mutation.py`](../04-mutation.py) and the choice of the
 
 ### `check`
 
-- **When It Fails:** `check <headers>` fails unless each header's evidence document has a `Mutation sample` line for its current blob whose survivors (total less killed) are each named as equivalent, or a `Machine code` line for its current blob whose base blob a `Mutation sample` line names, directly or through other such lines (`06-compare.py same`, identical or printing only, which `07-checks.py` records in place of the coverage stage; `05-testing.md`, Coverage, Printing only; `machine_line()`, `plan.alike()`), and prints `PASS|FAIL: <x> of <y> mutation samples current`.
+- **When It Fails:** `check <headers>` fails unless each header's evidence document has a `Mutation sample` line for its current blob whose survivors (total less killed) are each named as equivalent, or a `Machine code` line for its current blob whose base blob a `Mutation sample` line names, directly or through other such lines (`06-compare.py same`, identical or printing only, which `07-checks.py` records in place of the coverage stage; `05-testing.md`, Coverage, Printing Only; `machine_line()`, `plan.alike()`), and prints `PASS|FAIL: <x> of <y> mutation samples current`.
   - A Core full header passes.
   - `--existing` passes a header without a line (a pruning edit of `/package`), and `--changed [BASE]` adds the headers changed since `BASE`.
   - A `Record:` line is no longer read (`stale()`).

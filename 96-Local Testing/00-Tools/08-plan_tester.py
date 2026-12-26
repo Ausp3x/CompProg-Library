@@ -1678,7 +1678,7 @@ class Facts(Base):
         others = ['Brief', 'Recorded limits (evidence headings)', 'Agent-made omissions and deferrals (notes lines without a user decision)',
                   'Undecided limits (no `user decision <date>`)', 'Follow-ups of DS23',
                   'Review record (/package step 10)', 'Optimization records (Core full evidence: candidates, Rounds, Optimality Gap)',
-                  'Comparison record (05-testing.md, Stale evidence)', 'Packages filed by DS23', 'Open sweep ledger rows',
+                  'Comparison record (05-testing.md, Stale Evidence)', 'Packages filed by DS23', 'Open sweep ledger rows',
                   'Branch and uncommitted changes', 'Coverage records of changed headers (05-testing.md, Coverage and Mutation Testing)',
                   'Rule changes without a user decision (01-principles.md, Rule freeze; none in a process batch)',
                   'Name collisions naming a target row (02-structure.md, Operation Names: settle each in /package step 10)',
@@ -3670,7 +3670,7 @@ class Synthetic(Base):
 
     def test_gaps_core_full(self):
         part = lambda _, title: dict(sections_of((self.root / f'.claude/finish/{self.key}.facts.txt').read_text()))[title]  # all of it, not the fitted print
-        undecided, record = 'Optimization records (Core full evidence: candidates, Rounds, Optimality Gap)', 'Comparison record (05-testing.md, Stale evidence)'
+        undecided, record = 'Optimization records (Core full evidence: candidates, Rounds, Optimality Gap)', 'Comparison record (05-testing.md, Stale Evidence)'
         r, _ = self.gaps('ST01', role='maintainer', branch='master')
         self.assertNotIn(record, r.stdout, 'a contest package has neither section')
         self.assertNotIn(undecided, r.stdout)
@@ -3720,7 +3720,7 @@ class Synthetic(Base):
             r, _ = self.gaps('C07', role='maintainer')
             self.assertEqual(part(r.stdout, record), [f'01-Core/Docs/13-matrix.md: comparison of 2026-11-17 is current; NOT THE FULL GATE ({only}): run 06-compare.py run --gate without --since and --filter'])
         # a gate on the changed rows after a correctness fix rests on the full gate when its base commit holds the headers the
-        # full gate timed (05-testing.md, Gate loop), and on another such gate the same way back to a full one
+        # full gate timed (05-testing.md, Gate Loop), and on another such gate the same way back to a full one
         git(self.root, 'add', '-A')
         git(self.root, 'commit', '-q', '-m', 'gated header')
         first = git(self.root, 'rev-parse', '--short=12', 'HEAD').strip()

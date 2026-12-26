@@ -199,7 +199,7 @@ The landing run (`05-testing.md`, Landing Run; user decisions 2026-12-24).
 
 `07-checks.py --coverage HEADER [--logs DIR]` is the coverage run (`05-testing.md`, Coverage).
 
-- **Modes:** for a contest header the tester runs in quick mode, and in full mode too when `unexplained()` names a leftover; every other header's runs in full mode alone (`05-testing.md`, Coverage, Quick mode first; Quick and Full Coverage below).
+- **Modes:** for a contest header the tester runs in quick mode, and in full mode too when `unexplained()` names a leftover; every other header's runs in full mode alone (`05-testing.md`, Coverage, Quick Mode First; Quick and Full Coverage below).
 - **Leftovers:** `_00_leftovers.py` decides what an assertion's failure is (`fails()`, from the operands in the order clang counts them) and what the document lists (`cited()`: the line numbers of its newest coverage passage, carried over from the blob it names to the present text, a changed line left out). A document names lines and not outcomes, so on a listed line any one-sided branch counts as listed; the listing still names each.
 - **Counts:** the counts of both modes are added up.
 - **Builds:** each mode runs the header's testers twice, with `CP_TEST_CACHE=0`, `CCACHE_DISABLE=1`, `CP_TEST_PREFLIGHT=0` and `CP_TEST_COVERAGE=1`, under which a tester builds its checked configuration, its AVX2 and native ones, and the optimized scalar one only where its checks depend on the build (Fewer Configurations), each through a compiler wrapper written into the work directory on every run (`covg++`, `covclang++`) that `CXX` names.

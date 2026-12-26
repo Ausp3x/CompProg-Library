@@ -97,12 +97,12 @@ This document covers [`06-compare.py`](../06-compare.py), the A/B comparison `05
 
 - **Log:** `<rig stem>.json` beside the rig (git-ignored).
 - **Comparison Line:** the last summary line starts with `Comparison:`. It holds the date, the blobs of the rig and of every `01-Core` header the rig includes, the base commit, the compiler versions, the CPU, the passes with the number of rows the third one timed, and the row and losing-row counts.
-- **Partial Gate:** a run that did not time every row says so before its row count (`only the rows changed since <--since>` or `only the rows matching <--filter>`). `gaps.py` reports such a line as `NOT THE FULL GATE`, since only a gate over every row closes a package (`05-testing.md`, Gate loop).
-- **Where It Goes:** into the header's evidence document under `## Benchmarks`. `/finish` (`gaps.py`, Comparison record) reports it stale when a compiler version or one of those blobs has changed (`05-testing.md`, Stale evidence).
+- **Partial Gate:** a run that did not time every row says so before its row count (`only the rows changed since <--since>` or `only the rows matching <--filter>`). `gaps.py` reports such a line as `NOT THE FULL GATE`, since only a gate over every row closes a package (`05-testing.md`, Gate Loop).
+- **Where It Goes:** into the header's evidence document under `## Benchmarks`. `/finish` (`gaps.py`, Comparison record) reports it stale when a compiler version or one of those blobs has changed (`05-testing.md`, Stale Evidence).
 
 ### `changed`
 
-`changed <rig> --since <directory or git ref>` names what a gate after a round must time again (`05-testing.md`, Benchmarks, Gate loop; user decision 2026-12-02). It only reports.
+`changed <rig> --since <directory or git ref>` names what a gate after a round must time again (`05-testing.md`, Benchmarks, Gate Loop; user decision 2026-12-02). It only reports.
 
 - **What It Compares:** it compiles the rig to assembly with the headers of `--since` and of the working tree in the scalar, ISA, and native builds. The layout build holds the scalar build's instructions under another alignment.
 - **What It Lists:** every symbol, function or object, whose digest differs, with the builds it differs in and its demangled name (`c++filt`).
@@ -149,7 +149,7 @@ This document covers [`06-compare.py`](../06-compare.py), the A/B comparison `05
 - **Last Lines:** the result, `same: IDENTICAL|PRINTING ONLY|DIFFERENT|INCOMPLETE, <d> of <B> builds differ, <F> functions identical, <P> printing functions differ, <compiler> <version>, base <commit>, header blob <12 hex>[, header blobs ...]`, and then the evidence line. The exit is 1 unless IDENTICAL or PRINTING ONLY.
 - **Evidence Line:** for IDENTICAL or PRINTING ONLY against a git ref, ``Machine code (YYYY-MM-DD, header blob `<12 hex>`, base blob `<12 hex>`): identical|printing only against <commit>, ...``:
   - a `Coverage run` line must name its base blob for the record to accept it (`plan.alike`; `gaps.py`). `04-mutation.py check`, by hand, reads `Mutation sample` lines the same way;
-  - an identical one keeps a Core header's `Comparison:` line current (`05-testing.md`, Coverage, Printing only).
+  - an identical one keeps a Core header's `Comparison:` line current (`05-testing.md`, Coverage, Printing Only).
 - **Incomplete:** INCOMPLETE names a script that did not run to its end, whose later builds went uncompared.
 - **Limits of the Comparison:** `same` sees only the builds a script makes before it stops. A check that fails on the empty output ends that job's later builds, which the other side loses too, so they compare equal by absence. A job whose builds follow its first run therefore reports fewer builds than the tester makes (`03-barrett` makes all of its own). It compares code and data, not what a test would print.
 
@@ -196,14 +196,14 @@ This document covers [`06-compare.py`](../06-compare.py), the A/B comparison `05
 - **Filter:** the first program argument is a comma-separated filter matched against `type row`. The filter `--where` times nothing and prints `type|row|offset` per row, the place in the binary of the code that would time it (`run --gate --since`).
 - **Difference of Two Kernels:** `Rows::net(type, name, per, gen, f, base, chk)` prints the counters of `f` less those of `base`, timed in the same repetition. The difference of two minima is noisier than a plain row.
 - **Evicting Row:** `Rows::net` serves the evicting row of a lookup table. `base` touches 64 KB (1024 cache lines, more than a 48 KB first-level cache holds) before every call, and `f` does the same and then calls the operation. So the row is the operation's cost with its table out of the first-level cache.
-- **Choice of Rows:** rows follow the benchmark matrix (`05-testing.md`, Matrix first). A branchy kernel reads a pool of random operands, and a dependent chain and independent calls are separate rows. An input whose cost depends on a data class (zero, residue or non-residue, sign) has a predictable row and a mixed one.
+- **Choice of Rows:** rows follow the benchmark matrix (`05-testing.md`, Matrix First). A branchy kernel reads a pool of random operands, and a dependent chain and independent calls are separate rows. An input whose cost depends on a data class (zero, residue or non-residue, sign) has a predictable row and a mixed one.
 
 ### Reading the Results
 
 - **This Machine Only:** the counters are user-space hardware counters of this machine (`perf_event_open`; `kernel.perf_event_paranoid` at most 2). They say nothing about a judge's CPU: `05-testing.md` (Other CPUs) states what carries over.
 - **Very Cheap Rows:** a row cheaper than about one cycle per unit moves by several percent with code placement alone. The layout build and the `layout` list are the tool's only defence, and such a row is read with its instruction count.
 - **Shorter History:** a row whose cost depends on what ran before it in the process (a type's inverse or root tables, stream and allocator state) is timed under a shorter history by every run with a row filter, `--filter` and `--since` (Timing gives the readings this caused). The gate's third pass keeps the full history, and the log's `cycles` show each pass's value.
-- **No Verdict:** the tool does not decide. Verdicts follow `05-testing.md` (Benchmarks, Mixed rows) and are recorded by hand in the candidates table.
+- **No Verdict:** the tool does not decide. Verdicts follow `05-testing.md` (Benchmarks, Mixed Rows) and are recorded by hand in the candidates table.
 
 ## Feature-to-Test Map
 

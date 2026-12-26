@@ -324,7 +324,7 @@ SUP33 built the gate and SUP34 refined it (user decisions 2026-11-23; backfill's
 - **What It Reads:** it reads only plain commands: one whose folder, arguments, or settings come from a variable, a glob, or an exported value runs, one with a relative path runs when the hook's input names no folder, so does one that follows a command which may change a file or pass a chosen test (any not in `QUIET`, or one with a redirection into a file), and so does every command when the check itself fails.
 - **Who Decides:** `refusal()` of `_00_records.py` decides; the testers of live state (`09-setup`, `15-harness`, `17-reap`) may always be repeated. Test: `test_repeats` of `12-hooks_tester.py`.
 - **Uncapped Programs:** `shell.py pre` adds a note naming `_00_memory_cap.py` to a Bash, Monitor or PowerShell command that has a compiler in command position (also after `timeout`, `nice`, `ccache` and the like, skipping their options with values, `perf`'s subcommand and `setarch`'s architecture) unless every argument is a version or print query, or a path in command position that is an ELF file, or a missing path without a script suffix, outside the system folders; only regular files are opened, and a wrapped command, a tester and a script get none.
-- **Note:** the note names the word cut to 80 characters. It never refuses.
+- **Note:** the note names the word cut to 80 characters. It never refuses. A word holding `$(...)`, `$((...))`, backticks, a variable, a glob, or a source suffix is never taken for a binary.
 
 ### Small Runs and Heavy Compiles
 

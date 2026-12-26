@@ -348,11 +348,11 @@ COMPARISON = re.compile(r'Comparison: (\d{4}-\d\d-\d\d), rig (.+?) ([0-9a-f]{12}
 
 def comparison(doc, root):
     """The newest `Comparison:` line of 06-compare.py in an evidence document against the current rig, Core headers and
-    deciding compiler, the first it lists (05-testing.md, Stale evidence; user decision 2026-11-26): one line saying it is
+    deciding compiler, the first it lists (05-testing.md, Stale Evidence; user decision 2026-11-26): one line saying it is
     current, or what changed, and that it is not the full gate when its run timed only some rows (--since, --filter) and
     does not rest on one. A Core header whose `Machine code` line proves it identical to the blob timed (plan.alike) counts
     as unchanged (05-testing.md, Benchmarks). A gate on the changed rows rests on the line before it when its base commit holds the headers
-    that line timed, so a chain of such gates back to a full gate keeps the record current (05-testing.md, Gate loop)."""
+    that line timed, so a chain of such gates back to a full gate keeps the record current (05-testing.md, Gate Loop)."""
     name = doc.relative_to(root)
     found = COMPARISON.findall(doc.read_text(errors='replace')) if doc.is_file() else []
     if not found:
@@ -406,7 +406,7 @@ def coverage(root, headers):
 
 
 def leaders(root, target):
-    """Whether a Core full header has a Library Checker problem (05-testing.md, Benchmarks, Judge leaders): a judge source of
+    """Whether a Core full header has a Library Checker problem (05-testing.md, Benchmarks, Judge Leaders): a judge source of
     97-Online Testing/src that names the header and Library Checker, or a Library Checker heading in its evidence."""
     name, doc = Path(target).name, root / evidence_doc(target)
     src = [f for f in (root / '97-Online Testing/src').rglob('*') if f.is_file()] if (root / '97-Online Testing/src').is_dir() else []
@@ -591,7 +591,7 @@ def main():
         full = sorted({t for t in targets if plan.core_full(t)})
         if full:  # 05-testing.md, Benchmarks, Rounds: an open candidate is filed as a follow-up
             section('Optimization records (Core full evidence: candidates, Rounds, Optimality Gap)', optimization(root, full))
-            section('Comparison record (05-testing.md, Stale evidence)', [comparison(root / d, root) for d in sorted({evidence_doc(t) for t in full})])
+            section('Comparison record (05-testing.md, Stale Evidence)', [comparison(root / d, root) for d in sorted({evidence_doc(t) for t in full})])
         if (found := collisions(root, targets)) is not None:
             section('Name collisions naming a target row (02-structure.md, Operation Names: settle each in /package step 10)', found)
         section(f'Packages filed by {pkg["id"]}', [f'{p["id"]} ({p["status"]}): {p["label"]}' for p in packages
