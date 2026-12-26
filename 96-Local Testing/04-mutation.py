@@ -2,14 +2,16 @@
 """Mutation sample and campaigns on one library header with mewt (rules: 05-testing.md, Mutation Testing; evidence: Docs/00-mutation.md).
 
   sample HEADER     a mutation sample, run only when the user asks (05-testing.md, Mutation Testing): a campaign of at most
-                    50 mutants (seed 1) on the lines changed (changed_lines(): their comment-stripped tokens) since the blob the header's `Mutation sample` line names, unless
-                    that is the current blob, else since the header at the merge base with master (sample_scope(); the whole
-                    file for a header master lacks). It prints the line the evidence document keeps,
-                    `Mutation sample (YYYY-MM-DD, header blob `<12 hex>`): <killed> of <total> killed[; equivalent: <id> <note>; ...]`
-                    (`lite blob` for a Lite form, whose sample follows its header's in a workdir of its own, with the
-                    header's tester and evidence document)
-                    (ids are mewt's, notes hold no `;`), and exits 0 only when that document holds the line for the current
-                    blob with this run's counts and every survivor named as equivalent, or when no line changed. A Core full
+                    50 mutants (seed 1) on the lines changed (changed_lines(): their comment-stripped tokens) since the blob
+                    the header's `Mutation sample` line names or, once it names the current blob, on that line's own scope;
+                    without a line, since the header at the merge base with master (sample_scope(); the whole file for a
+                    header master lacks). It prints the line the evidence document keeps, `Mutation sample (YYYY-MM-DD,
+                    header blob `<12 hex>`, since blob `<12 hex>`): <killed> of <total> killed[; equivalent: <id> <note>; ...]`
+                    (`whole file` in place of `since blob ...` for a whole-file sample; `lite blob` for a Lite form, whose
+                    sample follows its header's in a workdir of its own, with the header's tester and evidence document;
+                    ids are mewt's, notes hold no `;`), and exits 0 only when that document holds the line for the current
+                    blob with this run's scope and counts and every survivor named as equivalent, or when no line changed and
+                    `check --existing` passes (it then prints an older blob's line renewed for the current one). A Core full
                     header (a non-mini 01-Core header but the template, debug and Debug Lite headers) takes no sample: PASS.
                     --workdir keeps the campaign, so a rerun on the same blob retests only the survivors; a workdir holding
                     another header or blob is emptied first. Without mewt MEWT_VERSION it fails with the install command.
@@ -39,11 +41,11 @@
                     builds traced, so that a mutant builds first what compiles its lines, runs no binary identical to
                     a baseline's again, and a survivor's row says whether its test binaries differ (binaries()).
   check HEADER...   exit 1 unless each header's evidence document has a `Mutation sample` line naming the header's current
-                    blob whose survivors (total less killed) are each named as equivalent, or a `Machine code` line naming
-                    it (06-compare.py same: identical, or printing only) against a sampled base blob; a Core full header passes (no
+                    blob, one with the same comment-stripped tokens, or the base blob of a `Machine code` line naming the
+                    current one (06-compare.py same: identical, or printing only), and naming each survivor (total less
+                    killed) as equivalent; a Core full header passes (no
                     sample); --existing passes headers without a line (a pruning edit of /package); --changed adds every header changed against
-                    BASE (default master), committed, uncommitted or untracked. /finish and /merge-pr call stale() on their
-                    own lists of changed headers.
+                    BASE (default master), committed, uncommitted or untracked.
   install           download the pinned mewt release, verify its SHA-256, unpack it into PREFIX/opt/mewt-MEWT_VERSION and
                     link it as PREFIX/bin/mewt (default PREFIX ~/.local); on arm64, which has no release binary, or with
                     --source, build the pinned source archive there with cargo --locked (Rust RUST_FLOOR or newer).
@@ -89,7 +91,7 @@ RUST_FLOOR = (1, 86)  # crates of mewt 4.0.0's Cargo.lock refuse 1.85
 HEADER = re.compile(r'0[1-7]-[^/]+/(?!99[89]-)\d{2,3}-[^/]+\.hpp')  # library headers, aggregates excluded
 UNCOPIED = ('OLD/', '95-Resources/')  # never included by a tester; the rest of the working tree is copied
 RECORD = re.compile(r'blob `([0-9a-f]{40})`')
-SAMPLE = re.compile(r'^Mutation sample \((\d{4}-\d{2}-\d{2}), (header|lite) blob `([0-9a-f]{12})`\): (\d+) of (\d+) killed((?:; equivalent: .+)?)$', re.M)
+SAMPLE = re.compile(r'^Mutation sample \((\d{4}-\d{2}-\d{2}), (header|lite) blob `([0-9a-f]{12})`, (?:since blob `([0-9a-f]{12})`|whole file)\): (\d+) of (\d+) killed((?:; equivalent: .+)?)$', re.M)
 LITE = re.compile(r'_lite(?=\.hpp$)')
 SAMPLE_SIZE = 50  # mutants of a sample (user decision 2026-11-26)
 CAUGHT = ('TestFail', 'Timeout')
@@ -150,7 +152,7 @@ def kind(header):
 
 def sample_line(root, header):
     """The `Mutation sample` line of the header's evidence document (its `lite blob` line for a Lite form) as dict(date, blob,
-    killed, total, equivalent={id: note}), or None; ValueError names a line that starts so but does not parse."""
+    base (the blob its lines changed since, None for the whole file), killed, total, equivalent={id: note}), or None; ValueError names a line that starts so but does not parse."""
     doc = Path(root) / evidence(header)
     text = doc.read_text(errors='replace') if doc.is_file() else ''
     bad = next((x for x in re.findall(r'^Mutation sample\b.*$', text, re.M) if not SAMPLE.fullmatch(x)), None)
@@ -159,68 +161,86 @@ def sample_line(root, header):
     m = next((m for m in SAMPLE.finditer(text) if m[2] == kind(header)), None)
     if m is None:
         return None
-    items = [x.split(' ', 1) for x in m[6].removeprefix('; equivalent: ').split('; ')] if m[6] else []
+    items = [x.split(' ', 1) for x in m[7].removeprefix('; equivalent: ').split('; ')] if m[7] else []
     if any(len(x) != 2 or not x[0].isdigit() or not x[1].strip() or ';' in x[1] for x in items):
         raise ValueError(f'{evidence(header)}: each equivalent survivor is `<mewt id> <note>`: {m[0][:120]}')
-    return dict(date=m[1], blob=m[3], killed=int(m[4]), total=int(m[5]), equivalent={int(i): note for i, note in items})
+    return dict(date=m[1], blob=m[3], base=m[4], killed=int(m[5]), total=int(m[6]), equivalent={int(i): note for i, note in items})
 
 
-def machine_line(root, header):
-    """Whether `Machine code` lines of the header's evidence document tie its current blob, which no sample names, to one a
-    `Mutation sample` line names (plan.alike)."""
-    doc = Path(root) / evidence(header)
-    text = doc.read_text(errors='replace') if doc.is_file() else ''
-    blob, sampled = current(root, header)[:12], {m[3] for m in SAMPLE.finditer(text) if m[2] == 'header'}
-    return blob not in sampled and blob in alike(text, sampled)
+def sample_text(header, day, blob, base, killed, total, equivalent):
+    """The `Mutation sample` line sample_line() parses."""
+    return (f'Mutation sample ({day}, {kind(header)} blob `{blob[:12]}`, {scoped(base)}): {killed} of {total} killed'
+            + ('; equivalent: ' + '; '.join(f'{i} {note}' for i, note in equivalent.items()) if equivalent else ''))
+
+
+def scoped(base):
+    """The scope of a sample as its line writes it."""
+    return f'since blob `{base[:12]}`' if base else 'whole file'
+
+
+def stored(root, name):
+    """(blob id, bytes) of a blob named by its abbreviated id or `<commit>:<path>`; (None, None) when the repository lacks it."""
+    r = subprocess.run(['git', 'rev-parse', '--verify', '--quiet', name + ('' if ':' in name else '^{blob}')], cwd=root, capture_output=True, text=True)
+    return (None, None) if r.returncode else (r.stdout.strip(), git(root, 'cat-file', 'blob', r.stdout.strip(), raw=True))
+
+
+def tokens(data):
+    """The comment-stripped tokens of a header's bytes."""
+    return [t for t, *_ in cpp_tokens(data.decode(errors='replace'))]
 
 
 def stale(root, headers, existing=False):
     """(header, reason) for every header outside Core full whose `Mutation sample` line is missing (unless existing),
-    malformed, names another blob or leaves a survivor not named as equivalent. A header whose evidence holds a `Machine
-    code` line naming its current blob (06-compare.py same: identical, or printing only) against a sampled base blob
-    (machine_line) needs no sample (05-testing.md,
-    Mutation Testing; user decision 2026-12-20)."""
+    malformed, leaves a survivor not named as equivalent, or names a blob that does not stand for the header: neither the
+    current one, nor one with the same comment-stripped tokens, nor one that `Machine code` lines of its evidence
+    (06-compare.py same: identical, or printing only) tie to the current one (plan.alike; user decision 2026-12-20)."""
     out = []
     for h in headers:
-        if core_full(h) or not LITE.search(h) and machine_line(root, h):
+        if core_full(h):
             continue
         try:
             found = sample_line(root, h)
         except ValueError as e:
             out.append((h, str(e)))
             continue
-        now = current(root, h)
         if found is None:
             if not existing:
                 out.append((h, f'no `Mutation sample` line in {evidence(h)}'))
-        elif found['blob'] != now[:12]:
-            out.append((h, f'{evidence(h)} samples blob {found["blob"]}, the header is {now[:12]}'))
-        elif found['killed'] > found['total'] or found['total'] - found['killed'] != len(found['equivalent']):
+            continue
+        now = current(root, h)[:12]
+        if now not in alike((Path(root) / evidence(h)).read_text(errors='replace'), {found['blob']}, kind=kind(h)):
+            old = stored(root, found['blob'])[1]
+            if old is None:
+                out.append((h, f'{evidence(h)} samples blob {found["blob"]}, which this repository lacks, the header is {now}: delete the line and sample again'))
+                continue
+            if tokens(old) != tokens((Path(root) / h).read_bytes()):
+                out.append((h, f'{evidence(h)} samples blob {found["blob"]}, the header is {now}'))
+                continue
+        if found['killed'] > found['total'] or found['total'] - found['killed'] != len(found['equivalent']):
             out.append((h, f'the sample in {evidence(h)} leaves {found["total"] - found["killed"]} survivors and names '
                            f'{len(found["equivalent"])} as equivalent'))
     return out
 
 
 def sample_scope(root, header, data, now):
-    """(base blob or None, changed lines or None) of a sample: since the blob the `Mutation sample` line names unless it is the
-    current one, else since the header at the merge base with master; (None, None), the whole file, for a header master lacks."""
+    """(base blob or None, changed lines or None) of a sample: since the blob the `Mutation sample` line names or, when that is the
+    current one, the scope the line records, so that a rerun repeats it; without a usable line, since the header at the merge base
+    with master. (None, None) is the whole file: a current line that says so, a header master lacks, or no merge base."""
     with contextlib.suppress(ValueError):
-        found = sample_line(root, header)
-        if found and found['blob'] != now[:12]:
-            r = subprocess.run(['git', 'rev-parse', '--verify', '--quiet', found['blob'] + '^{blob}'], cwd=root, capture_output=True, text=True)
-            if r.returncode == 0:
-                base = r.stdout.strip()
-                return base, sorted(changed_lines(git(root, 'cat-file', 'blob', base, raw=True), data))
-            print(f'NOTE blob {found["blob"]} of the sample line is not in this repository: lines changed since master', flush=True)
+        if found := sample_line(root, header):
+            name = found['base'] if found['blob'] == now[:12] else found['blob']
+            if name is None:
+                return None, None
+            base, old = stored(root, name)
+            if base:
+                return base, sorted(changed_lines(old, data))
+            print(f'NOTE blob {name} of the sample line is not in this repository: lines changed since master', flush=True)
     r = subprocess.run(['git', 'merge-base', 'master', 'HEAD'], cwd=root, capture_output=True, text=True)
     if r.returncode:
         print('NOTE no merge base with master: whole-file sample', flush=True)
         return None, None
-    r = subprocess.run(['git', 'rev-parse', '--verify', '--quiet', f'{r.stdout.strip()}:{header}'], cwd=root, capture_output=True, text=True)
-    if r.returncode:
-        return None, None
-    base = r.stdout.strip()
-    return base, sorted(changed_lines(git(root, 'cat-file', 'blob', base, raw=True), data))
+    base, old = stored(root, f'{r.stdout.strip()}:{header}')
+    return base, sorted(changed_lines(old, data)) if base else None
 
 
 def library_path(arg):
@@ -908,37 +928,41 @@ def sample_one(a):
         found = 'mewt not found' if version is None else f'mewt {version or "of unknown version"} found'
         raise Failure(f"{found}, the sample needs {MEWT_VERSION}: python3 '96-Local Testing/04-mutation.py' install")
     data, now = (ROOT / header).read_bytes(), current(ROOT, header)
-    temporary = not a.workdir
-    work = Path(a.workdir).resolve() if a.workdir else Path(tempfile.mkdtemp(prefix=f'cp-sample-{Path(header).stem}-'))
-    a.workdir = str(work)
-    meta = work / 'campaign.json'
-    prior = json.loads(meta.read_text()) if meta.is_file() else None
-    if prior and (prior['header'], prior['blob']) != (header, now):  # a sample of another header or blob: this command's own record
-        shutil.rmtree(work)
-        prior = None
-    a.scope = None if prior else sample_scope(ROOT, header, data, now)
-    line = lambda killed, total, survivors: (f'Mutation sample ({date.today().isoformat()}, {kind(header)} blob `{now[:12]}`): {killed} of {total} killed'
-                                             + (f'; equivalent: ' + '; '.join(f'{i} <note>' for i in survivors) if survivors else ''))
+    work = Path(a.workdir).resolve() if a.workdir else None
+    meta = work and work / 'campaign.json'
+    prior = json.loads(meta.read_text()) if meta and meta.is_file() else None
+    foreign = prior and (prior['header'], prior['blob']) != (header, now)  # a sample of another header or blob
+    a.scope = None if prior and not foreign else sample_scope(ROOT, header, data, now)
     try:
         found = sample_line(ROOT, header)
     except ValueError as e:
         raise Failure(str(e)) from None
     if a.scope and a.scope[1] == []:
-        if found and found['blob'] == now[:12] and stale(ROOT, [header]):
-            raise Failure(stale(ROOT, [header])[0][1])
-        print(f'PASS {header}: no line changed since blob {a.scope[0][:12]}, no mutant to sample'
-              + (f'; the evidence keeps {found["killed"]} of {found["total"]} killed for this blob' if found and found['blob'] == now[:12] else ''))
+        if problems := stale(ROOT, [header], existing=True):
+            print(f'FAIL {header}: {problems[0][1]}')
+            return 1
+        print(f'PASS {header}: no line changed since blob {a.scope[0][:12]}, no mutant to sample; '
+              + (f'the evidence keeps {found["killed"]} of {found["total"]} killed' if found else 'without a sample line `check` needs --existing'))
+        if found and found['blob'] != now[:12]:
+            print(f'Its line renewed for the current blob, for {evidence(header)}:\n'
+                  + sample_text(header, found['date'], now, found['base'], found['killed'], found['total'], found['equivalent']))
         return 0
+    if foreign:
+        shutil.rmtree(work)  # this command's own record
+    temporary = work is None
+    work = work or Path(tempfile.mkdtemp(prefix=f'cp-sample-{Path(header).stem}-'))
+    a.workdir, meta = str(work), work / 'campaign.json'
     a.whole = False
     code = campaign(a)
     if code:
         return code
     report_ = json.loads((work / 'report.json').read_text())
-    selected, counts, survivors = len(json.loads(meta.read_text())['selected']), report_['counts'], sorted(report_['survivors'])
+    ran = json.loads(meta.read_text())
+    selected, base, counts, survivors = len(ran['selected']), ran['spec']['base'], report_['counts'], sorted(report_['survivors'])
     killed = counts.get('TestFail', 0) + counts.get('Timeout', 0)
     if report_['untested'] or killed + len(survivors) != selected:
         raise Failure(f'{selected} sampled mutants: {killed} killed, {len(survivors)} survived, the rest untested or {counts}')
-    want = line(killed, selected, survivors)
+    want = sample_text(header, date.today().isoformat(), now, base, killed, selected, dict.fromkeys(survivors, '<note>'))
     print(f'\nSample line for {evidence(header)} (a survivor gets a test, or its <note> says why no input tells it apart):\n{want}')
     if temporary:
         shutil.rmtree(work, ignore_errors=True)
@@ -946,6 +970,8 @@ def sample_one(a):
     if found is None or found['blob'] != now[:12]:
         problems.append(f'{evidence(header)} has no `Mutation sample` line for blob {now[:12]}')
     else:
+        if scoped(found['base']) != scoped(base):
+            problems.append(f'the line samples {scoped(found["base"])}, this run {scoped(base)}')
         if (found['killed'], found['total']) != (killed, selected):
             problems.append(f'the line records {found["killed"]} of {found["total"]} killed, this run {killed} of {selected}')
         if missing := [i for i in survivors if i not in found['equivalent']]:

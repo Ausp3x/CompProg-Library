@@ -4350,11 +4350,7 @@
       "evidence": [
         "96-Local Testing/Docs/00-mutation.md"
       ],
-      "note": "",
-      "followups": [
-        "96-Local Testing/04-mutation.py: sample passes a Lite form whose comment-stripped tokens are unchanged since the blob its record names (no mutant to sample), but check and stale(), run by hand, then fail because the record names the old blob, and a Lite form has no Machine code exemption; make the two agree (accept a record whose blob has the same tokens, or have sample say how to renew it). Found by GE01 2026-12-21 on 002-line_segment_lite.hpp after a comment-only edit; GE01 ran a fresh whole-file sample instead",
-        "96-Local Testing/04-mutation.py sample_scope(): once the evidence line names the current blob, a rerun samples every line changed since master, so a record made over the lines changed since the previously recorded blob (the first run after an edit) fails on every later run of the same blob (the line records 12 of 12 killed, this run 48 of 50); /finish GE01 2026-12-21 worked around it by writing a placeholder line naming the current blob and recording the since-master sample. Keep the scope the record was made with (store it in the line or the workdir), or always sample since master; filed by /finish GE01, 2026-12-21"
-      ]
+      "note": ""
     },
     {
       "id": "GR04",

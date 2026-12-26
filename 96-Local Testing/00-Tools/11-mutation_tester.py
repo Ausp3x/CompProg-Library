@@ -37,13 +37,14 @@ recorded (missing doc, section or token; heading with trailing blanks; section e
 record ((blob, untested) from the first token line of the section; count on another line or after the section
 ignored; no count) -> test_record_cases;
 core_full (mini, template, debug, Debug Lite, aggregates and other folders are not) -> test_core_full;
-sample_line (no document or line, counts, equivalent ids and notes, the first line wins, malformed lines and items, a
+sample_line (no document or line, counts, its scope (since a blob, whole file, a missing or malformed one), equivalent ids and notes, the first line wins, malformed lines and items, a
 note holding `;`, a 40-hex blob, a Lite form's `lite blob` line beside its header's) -> test_sample_line_cases;
 sample of a header with a Lite form (both, each in its own workdir, the worse status) -> test_sample_lite_form;
 stale and check CLI on sample lines (missing, malformed, another blob, survivors not all named, a campaign Record is no
 sample, a Core full header passes, --existing, current line, absolute paths, sorted dedup, summary line, exit code,
 non-header and missing arguments, random fixtures with and without --existing, minis among them; a Machine code line of
-the current blob or of another) -> test_stale_*, test_check_*;
+the current blob or of another, a Lite form's own; a comment or rewrap since the line's blob keeps it current, a changed
+token does not) -> test_stale_*, test_check_*;
 library_path (absolute, ROOT-relative, cwd-relative, outside ROOT) -> test_library_path;
 changed and check --changed (merge-base committed, staged, unstaged, untracked, ignored, deleted, aggregates,
 non-library folders and nested paths, changes on base only, another base, bad base) -> test_changed_*;
@@ -53,14 +54,17 @@ a comment, joined string literals and a changed token marking its whole statemen
 scope (no record, --whole, record in the repo with its changed lines, current complete record of an uncommitted
 blob, record blob not in the repo, current record with untested mutants or no count: NOTE and whole file; exact
 output) -> test_scope_cases, test_fake_incomplete_record (run prints no PASS and runs a whole-file campaign);
-sample_scope (no line, the current blob's line or a malformed one: since the merge base with master; another blob's line:
-since it; a blob not in the repository: NOTE and master; a header master lacks: whole file; no master: NOTE and whole
+sample_scope (no line or a malformed one: since the merge base with master; the current blob's line: the scope it records;
+another blob's line: since it; a blob not in the repository: NOTE and master; a header master lacks: whole file; no master: NOTE and whole
 file) -> test_sample_scope; sample CLI (mewt missing or another version: FAIL with the install command and no workdir; a
 Core full header: PASS without a campaign; not a header; argparse errors) -> test_sample_refusals; sample with the fake
 mewt (the lines changed against master, 50 at most, the printed line with `<note>` per survivor and no Record, FAIL
 without a line for the current blob, PASS with it, FAIL for an unnamed survivor, a named id not surviving and other
 counts, a rerun retesting the survivor only, a temporary workdir deleted, no changed line: PASS without mutating, a
-workdir of another blob emptied) -> test_fake_sample_command;
+workdir of another blob emptied) -> test_fake_sample_command; a rerun without its workdir on the recorded scope, and sample
+and check agreeing after a comment edit, the line renewed for the current blob, a clone without the line's blob ->
+test_fake_sample_repeats; a header failing without a campaign and its Lite form still sampled, no workdir made or emptied
+without a campaign -> test_fake_sample_form;
 install (flattened regular members, modes, path traversal, symlink and directory members skipped, link replaced,
 relative prefix resolved, wrong digest, no mewt member, CLI prefix, the PATH WARNING when `mewt` on PATH is missing
 or another binary and none when it resolves to the install, also through another symlink; the cargo build: layout, mode
@@ -251,9 +255,10 @@ def record_doc(hexblob, before='', after='', untested=0):
     return f'# Evidence\n\n{before}## Mutation Testing\n\nRecord: mewt 4.0.0 on blob `{hexblob}` (test): 3 mutants{count}.\n\n{after}'
 
 
-def sample_doc(hexblob, killed=3, total=3, equivalent=(), before='', after=''):
+def sample_doc(hexblob, killed=3, total=3, equivalent=(), before='', after='', base=None, kind='header'):
+    scope = f'since blob `{base[:12]}`' if base else 'whole file'
     eq = '; equivalent: ' + '; '.join(f'{i} {note}' for i, note in equivalent) if equivalent else ''
-    return f'# Evidence\n\n{before}Mutation sample (2026-12-14, header blob `{hexblob[:12]}`): {killed} of {total} killed{eq}\n\n{after}'
+    return f'# Evidence\n\n{before}Mutation sample (2026-12-14, {kind} blob `{hexblob[:12]}`, {scope}): {killed} of {total} killed{eq}\n\n{after}'
 
 
 def o_time(text):
@@ -733,15 +738,18 @@ class Pure(Base):
 
     def test_sample_line_cases(self):
         a, h = 'a' * 40, '04-Graphs/03-x.hpp'
-        line = lambda tail: f'# x\n\nMutation sample (2026-12-14, header blob `{a[:12]}`): {tail}\n'
+        line = lambda tail, scope='whole file': f'# x\n\nMutation sample (2026-12-14, header blob `{a[:12]}`, {scope}): {tail}\n'
         cases = [(None, None), ('# x\n', None), ('# x\n\nmutation sample (x)\n', None),
-                 (line('3 of 3 killed'), dict(date='2026-12-14', blob=a[:12], killed=3, total=3, equivalent={})),
+                 (line('3 of 3 killed'), dict(date='2026-12-14', blob=a[:12], base=None, killed=3, total=3, equivalent={})),
                  (line('8 of 10 killed; equivalent: 78 the roots swap; 103 equal sizes'),
-                  dict(date='2026-12-14', blob=a[:12], killed=8, total=10, equivalent={78: 'the roots swap', 103: 'equal sizes'})),
-                 (line('0 of 0 killed') + line('9 of 9 killed'), dict(date='2026-12-14', blob=a[:12], killed=0, total=0, equivalent={})),
+                  dict(date='2026-12-14', blob=a[:12], base=None, killed=8, total=10, equivalent={78: 'the roots swap', 103: 'equal sizes'})),
+                 (line('4 of 4 killed', f'since blob `{"b" * 12}`'), dict(date='2026-12-14', blob=a[:12], base='b' * 12, killed=4, total=4, equivalent={})),
+                 (line('4 of 4 killed', f'since blob `{"b" * 40}`'), 'does not parse'), (line('4 of 4 killed', 'since master'), 'does not parse'),
+                 (f'# x\nMutation sample (2026-12-14, header blob `{a[:12]}`): 1 of 1 killed\n', 'does not parse'),
+                 (line('0 of 0 killed') + line('9 of 9 killed'), dict(date='2026-12-14', blob=a[:12], base=None, killed=0, total=0, equivalent={})),
                  (line('3 of 3'), 'does not parse'), (line('3 of 3 killed; equivalent: x why'), 'each equivalent survivor'),
                  (line('3 of 4 killed; equivalent: 7'), 'each equivalent survivor'), (line('3 of 4 killed; equivalent: 7 a;8 b'), 'each equivalent survivor'),
-                 (f'# x\nMutation sample (2026-12-14, header blob `{a}`): 1 of 1 killed\n', 'does not parse')]
+                 (f'# x\nMutation sample (2026-12-14, header blob `{a}`, whole file): 1 of 1 killed\n', 'does not parse')]
         for text, want in cases:
             (self.tmp / '04-Graphs/Docs/03-x.md').unlink(missing_ok=True)
             if text is not None:
@@ -754,7 +762,7 @@ class Pure(Base):
         lite = line('3 of 3 killed') + line('1 of 2 killed; equivalent: 5 same').replace('header blob', 'lite blob')
         put(self.tmp, {'04-Graphs/Docs/03-x.md': lite})
         self.eq(M.sample_line(self.tmp, h)['killed'], 3, what='the header keeps its own line beside the form\'s')
-        self.eq(M.sample_line(self.tmp, '04-Graphs/03-x_lite.hpp'), dict(date='2026-12-14', blob=a[:12], killed=1, total=2, equivalent={5: 'same'}))
+        self.eq(M.sample_line(self.tmp, '04-Graphs/03-x_lite.hpp'), dict(date='2026-12-14', blob=a[:12], base=None, killed=1, total=2, equivalent={5: 'same'}))
         put(self.tmp, {'04-Graphs/Docs/03-x.md': line('3 of 3 killed')})
         self.eq(M.sample_line(self.tmp, '04-Graphs/03-x_lite.hpp'), None, what='a header line is no sample of its form')
 
@@ -775,13 +783,13 @@ class Pure(Base):
                        '02-Data Structures/Docs/02-b.md': sample_doc('f' * 40),
                        '02-Data Structures/Docs/03-c.md': sample_doc(o_blob(b'three\n'), 8, 10, ((4, 'a'), (9, 'b'))),
                        '02-Data Structures/Docs/04-d.md': sample_doc(o_blob(b'four\n'), 2, 3),
-                       '02-Data Structures/Docs/05-e.md': f'Mutation sample (today, header blob `{o_blob(b"five").__getitem__(slice(12))}`): 1 of 1 killed\n',
+                       '02-Data Structures/Docs/05-e.md': f'Mutation sample (today, header blob `{o_blob(b"five").__getitem__(slice(12))}`, whole file): 1 of 1 killed\n',
                        '02-Data Structures/Docs/06-f.md': sample_doc(o_blob(b'six\n'), 3, 2, ((1, 'x'),)) + record_doc(o_blob(b'six\n'))})
         two = o_blob(b'two\n')[:12]  # outside the f-string: the tooling floor, Python 3.11, allows no backslash inside one
-        rest = [(h2, f'02-Data Structures/Docs/02-b.md samples blob {"f" * 12}, the header is {two}'),
+        rest = [(h2, f'02-Data Structures/Docs/02-b.md samples blob {"f" * 12}, which this repository lacks, the header is {two}: delete the line and sample again'),
                 (h4, 'the sample in 02-Data Structures/Docs/04-d.md leaves 1 survivors and names 0 as equivalent'),
                 (h5, '02-Data Structures/Docs/05-e.md: a `Mutation sample` line that does not parse: Mutation sample (today, header blob '
-                     f'`{o_blob(b"five")[:12]}`): 1 of 1 killed'),
+                     f'`{o_blob(b"five")[:12]}`, whole file): 1 of 1 killed'),
                 (h6, 'the sample in 02-Data Structures/Docs/06-f.md leaves -1 survivors and names 1 as equivalent')]
         self.eq(M.stale(self.tmp, [h1, h2, h3, h4, h5, h6, core]), [(h1, 'no `Mutation sample` line in 02-Data Structures/Docs/01-a.md')] + rest,
                 what='a campaign Record is no sample; a Core full header without a line passes')
@@ -794,6 +802,16 @@ class Pure(Base):
                        '02-Data Structures/Docs/04-d.md': machine('e' * 40, o_blob(b'four\n')) + sample_doc(o_blob(b'four\n'), 2, 3)})
         self.eq(M.stale(self.tmp, [h1, h2, h4]), [(h2, 'no `Mutation sample` line in 02-Data Structures/Docs/02-b.md'), rest[1]],
                 what='Machine code lines tying the current blob to a sampled one stand for the sample; an unsampled base or another blob does not')
+        lite, doc = '02-Data Structures/01-a_lite.hpp', '02-Data Structures/Docs/01-a.md'
+        put(self.tmp, {lite: b'lite\n'})
+        now = o_blob(b'lite\n')
+        for sampled, tied, want in (('lite', 'lite', []), ('header', 'lite', [(lite, f'no `Mutation sample` line in {doc}')]),
+                                    ('lite', 'header', [(lite, f'{doc} samples blob {old[:12]}, which this repository lacks, the header is '
+                                                                 f'{now[:12]}: delete the line and sample again')])):
+            put(self.tmp, {doc: sample_doc(old, kind=sampled) + machine(now, old).replace('header blob', f'{tied} blob')})
+            self.eq(M.stale(self.tmp, [lite]), want, what='a Lite form has Machine code lines of its own kind', sampled=sampled, tied=tied)
+        put(self.tmp, {doc: sample_doc(old, 2, 3, kind='lite') + machine(now, old).replace('header blob', 'lite blob')})
+        self.eq(M.stale(self.tmp, [lite]), [(lite, f'the sample in {doc} leaves 1 survivors and names 0 as equivalent')], what='a Machine code line hides no survivor')
 
     def test_check_cli(self):
         h1, h2, core = '02-Data Structures/01-a.hpp', '04-Graphs/02-b.hpp', '01-Core/03-c.hpp'
@@ -829,7 +847,7 @@ class Pure(Base):
                 noise = self.rng.choice(['', '## Notes\n\nMutation samples are elsewhere.\n\n', '## History\n\n- 2026-11-03: Record: blob `{cur}`.\n\n'])
                 eq = tuple((i, f'note {i}') for i in range(total - killed))
                 doc = {'noline': f'# E\n\n{noise}## Other\n\nblob `{cur}`\n',
-                       'malformed': f'# E\n\n{noise}Mutation sample (2026-12-14, header blob `{cur[:12]}`): {killed} of {total}\n',
+                       'malformed': f'# E\n\n{noise}Mutation sample (2026-12-14, header blob `{cur[:12]}`, whole file): {killed} of {total}\n',
                        'current': sample_doc(cur, total, total, (), noise),
                        'other': sample_doc(other, killed, total, eq, noise),
                        'unnamed': sample_doc(cur, killed, total, eq[:-1], noise),
@@ -841,9 +859,9 @@ class Pure(Base):
                     put(root, {M.evidence(h): doc})
                 d = M.evidence(h)
                 missing = None if existing else f'no `Mutation sample` line in {d}'
-                bad = f'Mutation sample (2026-12-14, header blob `{cur[:12]}`): {killed} of {total}'
+                bad = f'Mutation sample (2026-12-14, header blob `{cur[:12]}`, whole file): {killed} of {total}'
                 want[h] = None if M.core_full(h) else {
-                    'current': None, 'named': None, 'other': f'{d} samples blob {other[:12]}, the header is {cur[:12]}',
+                    'current': None, 'named': None, 'other': f'{d} samples blob {other[:12]}, which this repository lacks, the header is {cur[:12]}: delete the line and sample again',
                     'malformed': f'{d}: a `Mutation sample` line that does not parse: {bad}',
                     'unnamed': f'the sample in {d} leaves {total - killed} survivors and names {total - killed - 1} as equivalent'}.get(kind, missing)
                 headers.append(h)
@@ -1076,7 +1094,10 @@ class Repo(Base):
         v3 = v2.replace(b'return a + b;', b'return b + a;')
         b1, b2, b3 = o_blob(v1), o_blob(v2), o_blob(v3)
         with patch.object(M, 'ROOT', root):
-            for doc, data, want, note in (('# toy\n', v2, (b1, [5]), None), (sample_doc(b2), v2, (b1, [5]), None), ('# toy\n', v1, (b1, []), None),
+            for doc, data, want, note in (('# toy\n', v2, (b1, [5]), None), (sample_doc(b2, base=b1), v2, (b1, [5]), None), ('# toy\n', v1, (b1, []), None),
+                                          (sample_doc(b2), v2, (None, None), None),  # the current blob's line of a whole-file sample
+                                          (sample_doc(b2, base='d' * 40), v2, (b1, [5]), f'NOTE blob {"d" * 12} of the sample line is not in this repository: '
+                                                                                         'lines changed since master'),
                                           (sample_doc('c' * 40), v2, (b1, [5]), f'NOTE blob {"c" * 12} of the sample line is not in this repository: '
                                                                                 'lines changed since master'),
                                           ('Mutation sample (x)\n', v2, (b1, [5]), None)):  # a malformed line: since master; check names it
@@ -1088,8 +1109,12 @@ class Repo(Base):
             commit(root)
             put(root, {M.evidence(h): sample_doc(b1)})
             self.eq(M.sample_scope(root, h, v3, b3), (b1, [2, 5]), what="since the line's blob, an ancestor of master's")
-            put(root, {M.evidence(h): sample_doc(b3)})
-            self.eq(M.sample_scope(root, h, v3, b3), (b2, [2]), what="the current blob's line: since master")
+            put(root, {M.evidence(h): sample_doc(b3, base=b1)})
+            self.eq(M.sample_scope(root, h, v3, b3), (b1, [2, 5]), what="the current blob's line: the scope it records, not since master's blob")
+            v4 = v3 + b'// a comment\n'
+            put(root, {h: v3})
+            git(root, 'hash-object', '-w', '--', h)
+            self.eq(M.sample_scope(root, h, v4, o_blob(v4)), (b3, []), what="a comment since the line's blob leaves nothing to sample")
             put(root, {'02-Data Structures/02-new.hpp': 'x\n'})
             self.eq(M.sample_scope(root, '02-Data Structures/02-new.hpp', b'x\n', o_blob(b'x\n')), (None, None), what='master lacks it: the whole file')
         other = init_repo(self.tmp / 'main-only')
@@ -1099,6 +1124,23 @@ class Repo(Base):
         with contextlib.redirect_stdout(io.StringIO()) as out:
             self.eq(M.sample_scope(other, h, v1, b1), (None, None))
         self.eq(out.getvalue(), 'NOTE no merge base with master: whole-file sample\n')
+
+    def test_stale_tokens(self):
+        # a line stays current while the comment-stripped tokens do, for a header and its Lite form; its counts are still checked
+        root, h = self.scope_repo()
+        lite, doc, old = h.replace('.hpp', '_lite.hpp'), M.evidence(h), o_blob(TOY.encode())
+        put(root, {lite: TOY})
+        commit(root)
+        for text, same in ((TOY.replace('return x;', 'return x;  // the value'), True), (TOY.replace('return x;', 'return\n        x;'), True),
+                           (TOY.replace('return x;', 'return x + 0;'), False), ('// nothing left\n', False)):
+            for path, kind in ((h, 'header'), (lite, 'lite')):
+                put(root, {path: text, doc: sample_doc(old, kind=kind)})
+                now = o_blob(text.encode())
+                self.true(now != old)
+                self.eq(M.stale(root, [path]), [] if same else [(path, f'{doc} samples blob {old[:12]}, the header is {now[:12]}')], text=text, kind=kind)
+                put(root, {doc: sample_doc(old, 2, 3, kind=kind)})
+                if same:
+                    self.eq(M.stale(root, [path]), [(path, f'the sample in {doc} leaves 1 survivors and names 0 as equivalent')], text=text, kind=kind)
 
     def test_scope_cases(self):
         root, h = self.scope_repo()
@@ -1137,7 +1179,8 @@ class Repo(Base):
         put(root, {M.evidence(h): sample_doc(stored)})
         self.eq((M.stale(root, [h]), self.main('check', h, root=root)[:2]), ([], (0, 'PASS: 1 of 1 mutation samples current\n')))
         put(root, {M.evidence(h): sample_doc(M.blob(raw))})
-        self.eq(M.stale(root, [h]), [(h, f'{M.evidence(h)} samples blob {M.blob(raw)[:12]}, the header is {stored[:12]}')])
+        self.eq(M.stale(root, [h]), [(h, f'{M.evidence(h)} samples blob {M.blob(raw)[:12]}, which this repository lacks, the header is {stored[:12]}: '
+                                               'delete the line and sample again')])
         put(root, {M.evidence(h): record_doc(stored), f'96-Local Testing/02-Data Structures/01-crlf_tester.py': 'print(1)\n'})
         self.fake_version('mewt 4.0.0')
         with self.path_only():
@@ -1959,7 +2002,7 @@ class Fake(Base):
         on5 = [m[0] for m in self.mutants(16) if m[2] == 5]
         self.configure(self.mutants(16), {on5[0]: {'*': 'Uncaught'}})
         work, today = self.tmp / 'w', date.today().isoformat()
-        line = f'Mutation sample ({today}, header blob `{new[:12]}`): {len(on5) - 1} of {len(on5)} killed'
+        line = f'Mutation sample ({today}, header blob `{new[:12]}`, since blob `{o_blob(TOY.encode())[:12]}`): {len(on5) - 1} of {len(on5)} killed'
         code, out, err = self.go(root, '--workdir', str(work), seconds=0.1, cmd='sample')
         meta = self.meta(work)
         self.true(code == 1 and meta['spec']['base'] == o_blob(TOY.encode()) and meta['selected'] == on5 and meta['spec']['sample'] == 50
@@ -1970,7 +2013,9 @@ class Fake(Base):
                            (line, f'FAIL {self.H}: survivors not named as equivalent: {on5[0]}'),
                            (f'{line}; equivalent: {on5[0]} x; 99 y', f'FAIL {self.H}: named as equivalent but killed or not sampled: 99'),
                            (line.replace(f'{len(on5) - 1} of', f'{len(on5)} of') + f'; equivalent: {on5[0]} x',
-                            f'FAIL {self.H}: the line records {len(on5)} of {len(on5)} killed, this run {len(on5) - 1} of {len(on5)}')):
+                            f'FAIL {self.H}: the line records {len(on5)} of {len(on5)} killed, this run {len(on5) - 1} of {len(on5)}'),
+                           (re.sub('since blob `[0-9a-f]+`', 'whole file', line) + f'; equivalent: {on5[0]} x',
+                            f'FAIL {self.H}: the line samples whole file, this run since blob `{o_blob(TOY.encode())[:12]}`')):
             put(root, {doc: f'# toy\n\n{text}\n'})
             code, out, err = self.go(root, '--workdir', str(work), seconds=0.1, cmd='sample')
             self.true(code == int(last.startswith('FAIL')) and out.splitlines()[-1] == last and [ids for _, ids, _, _ in self.calls('quick')] == [[on5[0]]],
@@ -1982,12 +2027,78 @@ class Fake(Base):
         self.true(code == 1 and not list(tmpdir.iterdir()), out=out, what='a temporary workdir is deleted')
         put(root, {self.H: TOY, doc: '# toy\n'})  # (with the line kept, the lines since its blob, which the run stored, are sampled)
         code, out, err = self.go(root, '--workdir', str(self.tmp / 'w2'), cmd='sample')
-        self.eq((code, out), (0, f'PASS {self.H}: no line changed since blob {o_blob(TOY.encode())[:12]}, no mutant to sample\n'), err=err)
+        self.eq((code, out), (0, f'PASS {self.H}: no line changed since blob {o_blob(TOY.encode())[:12]}, no mutant to sample; without a sample line `check` needs --existing\n'), err=err)
         self.eq([json.loads(c)['argv'][:1] for c in self.log.read_text().splitlines()] if self.log.exists() else [], [['--version']], what='mewt asked for its version only')
         put(root, {self.H: TOY.replace('return x;', 'return x | 0;')})
         put(root, {self.H: TOY.replace('return a + b;', 'return b + a;')})
         code, out, err = self.go(root, '--workdir', str(work), seconds=0.1, cmd='sample')
         self.true(self.meta(work)['blob'] == o_blob((root / self.H).read_bytes()), out=out, what='a workdir of another blob starts afresh')
+
+    def test_fake_sample_repeats(self):
+        # the lines changed since the line's blob, then a rerun of the same blob without its workdir on the same scope; a comment
+        # edit leaves nothing to sample, and sample and check agree on it, also on a line whose counts are wrong
+        root, doc = self.repo(), M.evidence(self.H)
+        self.configure(self.mutants(16))
+        lines = {k: [m[0] for m in self.mutants(16) if m[2] == k] for k in (2, 5)}
+        first = TOY.replace('return x;', 'return x | 0;')
+        second = first.replace('return a + b;', 'return b + a;')
+        put(root, {self.H: first})
+        git(root, 'hash-object', '-w', '--', self.H)
+        put(root, {self.H: second, doc: sample_doc(o_blob(first.encode()), base=o_blob(TOY.encode()))})
+        sample = lambda name: self.go(root, '--workdir', str(self.tmp / name), seconds=0.1, cmd='sample')
+        code, out, err = sample('w1')
+        line = next(x for x in out.splitlines() if x.startswith('Mutation sample ('))
+        self.true(code == 1 and f'since blob `{o_blob(first.encode())[:12]}`): {len(lines[2])} of {len(lines[2])} killed' in line
+                  and self.meta(self.tmp / 'w1')['selected'] == lines[2], out=out, err=err)
+        put(root, {doc: f'# toy\n\n{line}\n'})
+        code, out, err = sample('w2')
+        self.true(code == 0 and self.meta(self.tmp / 'w2')['selected'] == lines[2] and out.splitlines()[-1].startswith(f'PASS {self.H}: '), out=out, err=err,
+                  what='a fresh rerun repeats the recorded scope, not the lines changed since master')
+        put(root, {self.H: second.replace('return b + a;', 'return b /* swapped */ + a;')})
+        code, out, err = sample('w3')
+        n = len(lines[2])
+        third = o_blob((root / self.H).read_bytes())
+        renewed = line.replace(o_blob(second.encode())[:12], third[:12])
+        self.eq((code, out), (0, f'PASS {self.H}: no line changed since blob {o_blob(second.encode())[:12]}, no mutant to sample; the evidence keeps {n} of {n} killed\n'
+                                 f'Its line renewed for the current blob, for {doc}:\n{renewed}\n'), err=err)
+        self.eq(self.main('check', self.H, root=root)[:2], (0, 'PASS: 1 of 1 mutation samples current\n'))
+        put(root, {doc: f'# toy\n\n{line.replace(f"{n} of", f"{n - 1} of")}\n'})
+        why = f'the sample in {doc} leaves 1 survivors and names 0 as equivalent'
+        self.eq((sample('w4')[:2], self.main('check', self.H, root=root)[:2]),
+                ((1, f'FAIL {self.H}: {why}\n'), (1, f'FAIL {self.H}: {why}\nFAIL: 0 of 1 mutation samples current\n')))
+        self.true(not (self.tmp / 'w4').exists(), what='no campaign, no workdir')
+        # the header committed, its sampled blob never: a clone lacks it, but the renewed line stands there
+        put(root, {doc: f'# toy\n\n{line}\n'})
+        commit(root)
+        clone = self.tmp / 'clone'
+        git(self.tmp, 'clone', '-q', '--no-local', str(root), str(clone))
+        why = f'{doc} samples blob {o_blob(second.encode())[:12]}, which this repository lacks, the header is {third[:12]}: delete the line and sample again'
+        code, out, err = self.go(clone, seconds=0.1, cmd='sample')
+        self.eq((code, out.splitlines()[-1], self.main('check', self.H, root=clone)[0]), (1, f'FAIL {self.H}: {why}', 1), err=err)
+        put(clone, {doc: f'# toy\n\n{renewed}\n'})
+        self.eq(self.main('check', self.H, root=clone)[:2], (0, 'PASS: 1 of 1 mutation samples current\n'))
+
+    def test_fake_sample_form(self):
+        # a header that fails without a campaign still has its Lite form sampled; a comment edit of the form passes in both commands
+        root, doc, form = self.repo(), M.evidence(self.H), self.H.replace('.hpp', '_lite.hpp')
+        old = o_blob(TOY.encode())
+        put(root, {form: TOY})
+        commit(root)
+        self.configure(self.mutants(16))
+        put(root, {self.H: TOY.replace('return x;', 'return x;  // x'), form: TOY.replace('return x;', 'return x | 0;'), doc: sample_doc(old, 2, 3)})
+        work = self.tmp / 'w'
+        code, out, err = self.go(root, '--workdir', str(work), seconds=0.1, cmd='sample')
+        self.true(code == 1 and f'FAIL {self.H}: the sample in {doc} leaves 1 survivors' in out and self.meta(work / Path(form).stem)['header'] == form
+                  and not (work / Path(self.H).stem).exists(), out=out, err=err)
+        put(root, {form: TOY.replace('return x;', 'return x;  // x'), doc: sample_doc(old) + sample_doc(old, kind='lite')})
+        kept, tmpdir = (work / Path(form).stem / 'campaign.json').read_text(), self.tmp / 'tmpdir'
+        tmpdir.mkdir()
+        with patch.object(tempfile, 'tempdir', str(tmpdir)):
+            code, out, err = self.go(root, cmd='sample')
+        self.true(code == 0 and out.count('\nPASS ') == 2 and not list(tmpdir.iterdir()), out=out, err=err, what='no temporary workdir stays')
+        self.eq(self.main('check', self.H, form, root=root)[:2], (0, 'PASS: 2 of 2 mutation samples current\n'))
+        self.go(root, '--workdir', str(work), cmd='sample')
+        self.eq((work / Path(form).stem / 'campaign.json').read_text(), kept, what='a workdir is emptied only for a campaign')
 
     def test_fake_incomplete_record(self):
         # a current record that leaves mutants untested (or has no count) is no PASS: a whole-file campaign runs

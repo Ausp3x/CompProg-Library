@@ -321,7 +321,7 @@ class Checks(unittest.TestCase):
         for text, want, what in cases:
             (self.root / h).write_text(text)
             self.assertIsNone(CHECKS.printing_base(self.root, h), f'{what}: no record names a blob')
-            doc.write_text(f'Mutation sample (2026-12-20, header blob `{blob}`): 3 of 3 killed\n')
+            doc.write_text(f'Mutation sample (2026-12-20, header blob `{blob}`, whole file): 3 of 3 killed\n')
             self.assertIsNone(CHECKS.printing_base(self.root, h), f'{what}: a mutation sample alone is no record')
             doc.write_text(record(blob))
             self.assertEqual(CHECKS.printing_base(self.root, h), want, what)
