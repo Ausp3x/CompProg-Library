@@ -2199,7 +2199,7 @@ class Gate(Base):
         scope('run-reserved.scope', [11, 12], 4096, 100)  # below the running reservation 10
         scope('run-campaign.scope', [20, 21], 4096, 100, env=0)  # 21 holds the reservations of its tests, 0 for itself
         scope('run-ungated.scope', [22, 23], 4096, 300, env=4096)  # went on without the gate; 23, a build's supervisor, holds the build's: 3796
-        scope('run-sandbox.scope', [31], 7000, 2100)  # no reservation, nothing declared: its cap, 4900 to grow
+        scope('run-undeclared.scope', [31], 7000, 2100)  # no reservation, nothing declared: its cap, 4900 to grow
         scope('run-late.scope', [32], 4096, 400, env=1000)  # went on without the gate: the need it declared, 600
         scope('run-wrapper.scope', [33], 4096, 50, env=0)  # its children reserve for themselves
         scope('run-over.scope', [34], 4096, 1500, env=1000)  # past its need: nothing, never negative
@@ -2265,14 +2265,14 @@ class Gate(Base):
     def test_gate_sessions(self):
         """Sessions that test side by side stay within memory: a simulated machine (32000 MB, 8000 MB of swap) where other programs
         fill memory and swap at random, up to six sessions each run comparisons (an unrecorded parent reserving 4096 MB beside builds
-        of 1000 to 6800 MB with reservations of their own) and light runs, and a sandbox runs without a reservation. Every run
+        of 1000 to 6800 MB with reservations of their own) and light runs, and one capped scope has no reservation. Every run
         grows to at most what it reserved; decide() and margin()'s sum admit them. Every run ends, and no instant uses more than the
         machine has before a run was admitted with a WARNING (sessions whose every run waits for a build of its own: one must start);
         after one, half as many of the simulated machines at most run over as with RESERVE_MB alone, which also fails without one."""
         def simulate(rng, margin):
             clock, pid, over, silent, warned, done = 0, 100, 0, 0, 0, 0
             base, swapped, live, queue = rng.randrange(8000, 15000), rng.randrange(0, 8001), [], []
-            sandbox = dict(cap=7000, use=0, peak=rng.randrange(2000, 7001), end=rng.randrange(20, 200))
+            bare = dict(cap=7000, use=0, peak=rng.randrange(2000, 7001), end=rng.randrange(20, 200))
 
             def add(need, secs, parent=None, then=0):
                 nonlocal pid
@@ -2285,7 +2285,7 @@ class Gate(Base):
             while (live or queue) and clock < 5000:
                 clock += 1
                 base = min(15500, base + (rng.randrange(0, 60) if clock < 40 else 0))
-                sandbox['use'] = 0 if clock > sandbox['end'] else min(sandbox['peak'], sandbox['use'] + 400)
+                bare['use'] = 0 if clock > bare['end'] else min(bare['peak'], bare['use'] + 400)
                 for e in list(live):
                     e['use'] = min(e['peak'], e['use'] + max(1, e['need'] // 6))
                     if e['builds'] and not any(e['pid'] in x['above'] for x in live + queue):
@@ -2296,11 +2296,11 @@ class Gate(Base):
                         if e['work'] <= 0 and e['use'] == e['peak']:
                             live.remove(e)
                             done += 1
-                room = sandbox['cap'] - sandbox['use'] if clock <= sandbox['end'] else 0
+                room = bare['cap'] - bare['use'] if clock <= bare['end'] else 0
                 with patch.object(GATE, 'loose', lambda *a: room), patch.object(GATE, 'swap_short', lambda: max(0, swapped - 3904)):
                     keep = GATE.margin({}, set()) if margin else 2048
                 for me in sorted(queue, key=lambda e: rng.random()):
-                    used = base + sandbox['use'] + sum(e['use'] for e in live)
+                    used = base + bare['use'] + sum(e['use'] for e in live)
                     for e in queue: e['beat'] = float(clock)
                     ok, text = GATE.decide(32000 - used, me, live + queue, lambda e: e['need'] - e['use'], me['above'], lambda e: e['above'],
                                            lambda e: e['use'], keep=keep)
@@ -2308,7 +2308,7 @@ class Gate(Base):
                         warned += bool(text)
                         queue.remove(me)
                         live.append(dict(me, state='run'))
-                if base + sandbox['use'] + sum(e['use'] for e in live) > 32000:
+                if base + bare['use'] + sum(e['use'] for e in live) > 32000:
                     over, silent = over + 1, silent + (not warned)
             return bool(over), bool(silent), bool(live or queue) or done != total
         with patch.dict(os.environ), patch.object(GATE, 'RESERVE_MB', 2048):

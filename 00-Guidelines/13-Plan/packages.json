@@ -1179,10 +1179,7 @@
         "00-Guidelines/13-Plan/Docs/00-harness-review.md",
         "00-Guidelines/13-Plan/Docs/00-harness-audit.md"
       ],
-      "note": "",
-      "followups": [
-        "Comments only (filed by SUP19, 2026-12-26): the docstring of loose() in _00_memory_gate.py names merge_pr.py's sandbox as a scope made without the gate, and a comment in 05-runner_tester.py says a sandbox runs without a reservation; since 2026-12-26 it reserves its cap through held(). Correct both when either file is next edited, since an edit of _00_memory_gate.py alone voids the recorded passes of every suite."
-      ]
+      "note": ""
     },
     {
       "id": "SUP34",

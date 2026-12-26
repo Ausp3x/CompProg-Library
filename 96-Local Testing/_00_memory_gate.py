@@ -277,7 +277,7 @@ def usage(pid, tree, runs=()):
 
 def loose(parent, runs):
     """MB the user's capped scopes outside every running reservation (runs, their pids) may still grow into: a run that went on
-    without the gate, or a scope made without it (merge_pr.py's sandbox, 05-extraction.py's compiles). Such a scope is expected to reach the need its
+    without the gate, or a scope made without it (such as 05-extraction.py's compiles). Such a scope is expected to reach the need its
     supervisor declared (CP_MEMORY_NEED: 0 for a wrapper whose children reserve for themselves), else its cap."""
     total = 0
     for path in (CGROUP / SCOPES).glob('run-*.scope'):
