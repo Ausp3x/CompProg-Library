@@ -52,7 +52,9 @@ This document covers [`04-mutation.py`](../04-mutation.py) and the choice of the
 
 - **Ready Binary:** `install` downloads the release tarball `mewt-x86_64-unknown-linux-gnu.tar.xz` and checks SHA-256 `0e30678a7d090d112b9cf4d2d620053ca9da7c458ed5c2d94010304edded728b`. This is the release's `.sha256`, which shows the download is intact, not that the binary was built from `53b5d07`. It unpacks its regular files flat into `~/.local/opt/mewt-4.0.0/` and links `~/.local/bin/mewt` (user decision 2026-11-03).
 - **Installer Script:** it never runs `mewt-installer.sh`, which edits `PATH` and shell rc files.
-- **Built from Source:** on arm64, such as the macOS contributors' Ubuntu VM, or with `--source`, `install` checks the source archive's SHA-256 `a18b9c7d56e65f426c3d0013a51199ed42eced6d745de537b01825ee9400e3d7`, unpacks it with tarfile's `data` filter, and builds it with `cargo install --locked` (Rust 1.85 or newer, edition 2024; the optional `/setup-check` row Rust) into the same layout (user decision 2026-11-04). mewt publishes no arm64 Linux binary: its 4.0.0 assets are `x86_64-unknown-linux-gnu`, `aarch64-apple-darwin`, and `source.tar.gz`.
+- **Built from Source:** on arm64, such as the macOS contributors' Ubuntu VM, or with `--source`, `install` checks the source archive's SHA-256 `a18b9c7d56e65f426c3d0013a51199ed42eced6d745de537b01825ee9400e3d7`, unpacks it with tarfile's `data` filter, and builds it with `cargo install --locked` (the optional `/setup-check` row Rust) into the same layout (user decision 2026-11-04). mewt publishes no arm64 Linux binary: its 4.0.0 assets are `x86_64-unknown-linux-gnu`, `aarch64-apple-darwin`, and `source.tar.gz`.
+  - It needs Rust 1.86 or newer (`RUST_FLOOR`): crates of mewt's `Cargo.lock`, such as `idna_adapter` 1.2.2, refuse 1.85. Ubuntu 26.04 ships 1.93.1.
+  - It needs network access: cargo fetches the crates from crates.io and checks each against the checksum in `Cargo.lock`, which the archive digest covers.
 - **Nothing in the Repository:** no file of the tool is in the repository.
 - **Version Check:** `/setup-check` lists mewt as optional, checks that `mewt --version` is exactly the pin in `04-mutation.py`, and prints the install command. `install` warns when its `bin` directory is not first on `PATH`.
 - **Permission:** the user added `Bash(mewt *)` to `.claude/settings.json` (2026-11-03). Campaigns do not need it, since the wrapper calls mewt through `subprocess`.
@@ -201,7 +203,10 @@ No library header changed in SUP20 or SUP21, so the `CXX=g++-14` floor run and `
 |---|---|
 | `001-dsu.hpp` campaign, 2026-11-10 (SUP25 `/finish`, final code, a `CCACHE_DIR` of its own, emptied before the first run) | Exit 0 in 436.4 s cold and 350.2 s warm (build-cache counts in [00-parallel.md](00-parallel.md)); each 140 mutants, 134 caught (5 by timeout), 6 survived (the same six as the 2026-11-04 campaign), 0 untested |
 | `014-polynomial_algorithms.hpp` and `09-infint.hpp` campaigns, 2026-11-03 | Exit 3 (stopped by the budget): 260 and 122 mutants tested, their survivors unclassified quick-mode survivors (full records: commit `bfa4ff3`) |
-| `11-mutation_tester.py --mode full --seed 1`, 2026-12-22, as two parallel parts ([00-memory-safety.md](00-memory-safety.md), Commands and Results) | PASS, 79 tests |
+| `07-checks.py --landing`, 2026-12-26: `11-mutation_tester.py` and `09-setup_tester.py`, full | PASS, 79 and 107 tests |
+| `install --source` in an Ubuntu 26.04.1 container, x86-64, cargo 1.93.1, 2026-12-26 | mewt 4.0.0 built in 207 s and runs |
+| `install --source` in an Ubuntu 26.04.1 container, arm64 under qemu-user, cargo 1.93.1, 2026-12-26 | mewt 4.0.0 built in 2,495 s, an aarch64 binary that runs |
+| `cargo install --locked` on the checked source archive, x86-64, 2026-12-26 | Rust 1.86.0 builds it in 247 s; Rust 1.85.1 is refused by crates that need 1.86 |
 | `setup_check.py --lint`, `03-consistency.py`, 2026-11-04 | clean |
 
 ```bash
@@ -210,7 +215,8 @@ python3 '96-Local Testing/04-mutation.py' run '02-Data Structures/001-dsu.hpp' -
 python3 '96-Local Testing/04-mutation.py' run '05-Mathematics/014-polynomial_algorithms.hpp' --workdir $S/mut-pa2 --jobs 6 --budget 40
 python3 '96-Local Testing/04-mutation.py' run '01-Core/09-infint.hpp' --workdir $S/mut-infint --jobs 6 --budget 60
 CP_TEST_PREFLIGHT=0 python3 '96-Local Testing/05-Mathematics/014-polynomial_algorithms_tester.py' --mode full --seed 1 --configuration optimized   # and all; quick with optimized
-python3 '96-Local Testing/00-Tools/11-mutation_tester.py' --mode full --seed 1
+python3 '96-Local Testing/07-checks.py' --landing
+python3 '96-Local Testing/04-mutation.py' install --source --prefix /out   # in each container
 python3 '96-Local Testing/00-Tools/11-mutation_tester.py' --mode stress --seed 1 --rounds 3
 python3 '.claude/skills/setup-check/setup_check.py' --lint
 python3 '96-Local Testing/03-consistency.py'
@@ -247,8 +253,8 @@ Stage split, beside other sessions' campaigns at load 8–22. The table gives th
 
 ## Limits and Handoffs
 
-- **ARM:** the arm64 source build ran on x86-64 only (the same code path; cargo 1.99.1, 102 s, peak 2,742 MB, `mewt --version` 4.0.0, 2026-11-04). No arm64 machine built it, and no Rust older than 1.99.1 did (Ubuntu 26.04 ships cargo 1.93.1 on amd64 and arm64, packages.ubuntu.com, 2026-11-04; Arch ships 1.99.1). cargo fetches the crates from crates.io and checks each against the checksum in `Cargo.lock`, which the archive digest covers, so the build needs network access (user decision 2026-12-26).
-- **Last Stage:** the tail is not explained (user decision 2026-11-12). In the next campaign on this machine, compare each shard's last outcome time in that stage (its `mewt.sqlite`) with the stage's end, and read the `full-rest` and `full-rest-alone` lines (`N mutants on w of K shards`). They show whether the fixed split of the mutants across shards (`ids[k::w]` in `04-mutation.py`) or the alone retests at reduced width leave shards idle (Benchmarks). No stage changes before that.
+- **ARM:** no physical arm64 machine built mewt (user decision 2026-12-26). The arm64 build of Commands and Results ran under emulation.
+- **Last Stage:** the tail is not explained (user decision 2026-11-12). In the next campaign the user asks for on this machine, compare each shard's last outcome time in that stage (its `mewt.sqlite`) with the stage's end, and read the `full-rest` and `full-rest-alone` lines (`N mutants on w of K shards`). They show whether the fixed split of the mutants across shards (`ids[k::w]` in `04-mutation.py`) or the alone retests at reduced width leave shards idle (Benchmarks). No stage changes before that.
 
 ## History
 
@@ -269,3 +275,4 @@ Stage split, beside other sessions' campaigns at load 8–22. The table gives th
 - 2026-12-14: restructure R1 (user decisions 2026-12-11, 2026-12-12): `04-mutation.py sample` and its `Mutation sample` line, the stage `<stem> mutation` of `07-checks.py` for every C++ header outside Core full, `check` and `stale()` reading the sample line in place of `Record:`, whole-file campaigns optional; `11-mutation_tester.py` gained `test_core_full`, `test_sample_line_cases`, `test_sample_scope`, `test_sample_refusals` and `test_fake_sample_command`.
 - 2026-12-20: tidy (SUP44): the campaign records of 2026-11-03 to 2026-11-10 and the cost table of the 500 sample condensed to the Run table and the History lines above (full records: commit `bfa4ff3`); Limits and Handoff merged; the stopped campaigns' handoff dropped, since campaigns are optional (`05-testing.md`, Mutation Testing).
 - 2026-12-26: written in the shape of Other Documents (SUP53). `/setup-check` lists mewt as optional since the user decisions of 2026-12-21 and 2026-12-22, which the text about `install` did not say yet.
+- 2026-12-26: SUP20 follow-ups 1 and 2: `RUST_FLOOR` corrected from 1.85 to 1.86, since crates of mewt's `Cargo.lock` refuse 1.85; source builds run on Ubuntu 26.04, x86-64 and emulated arm64; the network need moved to Contracts. The dead `#mutation-testing` links had gone on 2026-12-18 (SUP46).

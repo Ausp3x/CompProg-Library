@@ -4331,11 +4331,7 @@
       "evidence": [
         "96-Local Testing/Docs/00-mutation.md"
       ],
-      "note": "mewt 4.0.0 campaign on 02-Data Structures/001-dsu.hpp; extension to every package planned as SUP21 (user decision 2026-11-03, superseding the handoff of 00-mutation.md, Limits and Handoffs).",
-      "followups": [
-        "Limits recheck: make each Limits and Handoffs item done, moved to Contracts when the algorithm or contract implies it, or decided by the user (02-structure.md, Names); filed by the final process change, user decisions 2026-11-26 and 2026-11-27",
-        "96-Local Testing/Docs/00-mutation.md links to #mutation-testing in 03-Geometry/Docs/001-point.md, 002-line_segment.md and 004-convexhull.md, headings those documents no longer have (found by the SUP37 review, 2026-12-14): point the links at the current sections or drop them."
-      ]
+      "note": "mewt 4.0.0 campaign on 02-Data Structures/001-dsu.hpp; extension to every package planned as SUP21 (user decision 2026-11-03, superseding the handoff of 00-mutation.md, Limits and Handoffs)."
     },
     {
       "id": "SUP21",
