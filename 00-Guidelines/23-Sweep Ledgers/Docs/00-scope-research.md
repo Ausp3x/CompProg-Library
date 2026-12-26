@@ -335,6 +335,11 @@ The library plans many algorithms. This research asked one question about each p
 
 - **Keys without an Operation:** 76 contest keys back no operation yet: A2OJ, ACLPY, ACMU, ALGOIS, ALGOLEAGUE, ALGOTESTER, ANTBOOK, BEECROWD, BSU, BZOJ, CALICO, CAMPS, CCPC, CEREALCODES, CMU295, COCI, CODEARENA, CODESPRINTLA, CS97SI, CSACADEMY, CSDN, CSGUIDE, CYF, DOJ, DRAGONBYTE, EGOI, FIFTYONENOD, GCJ, GSU, HACKERCUP, HACKEREARTH, INFOARENA, IOI, KILONOVA, LFAC, LIT, LRJ, MCCME, MENDO, MITIT, NEAL, NOI, NOIPH, OIJOURNAL, OITED, OLINFO, OLYMPIADS, OMEGAUP, OPENCUP, PA, PCHALLENGES, PROBCLASS, PYTHONCODE, RASEN, ROBOCONTEST, SAAD, SAMCODING, SANNEMO, SORTME, STANFORD, SZKOPUL, TEAMSCODE, TESSOKU, TIOJ, TLX, TOURIST, UCUP, UOI, VJUDGE, VNOI, VNOJ, YANDEX, YAO, ZEROJUDGE, ZINGARO, ZOJ.
 
+### How Did the QOJ Mirrors Answer? (2026-12-11 and 2026-12-12)
+
+- **2026-12-11:** WebFetch read the category page through relia.uk, oj.qiuly.org, and love.larunatre.cy. All four mirrors served the same statement PDF for problem 12220 (Petrozavodsk Winter 2019, Day 1, problem J). QOJ files about 29,000 problem entries under ICPC, Olympiad in Informatics, Open Cup, Training Camps, Universal Cup, and Misc.
+- **2026-12-12, to Recheck after a Mirror Change:** `https://relia.uk/problem/12220` lists the tabs Default and 简体中文 and embeds the PDF. `https://relia.uk/download.php?id=12220&type=statement` serves it. `https://relia.uk/problem/12220/statement/en` answers 404, as on oj.qiuly.org, while `/statement/default` serves the page.
+
 ## Feature-to-Test Map
 
 The research has no tester. `python3 '96-Local Testing/00-Tools/22-catalogs.py' check` validates its index.

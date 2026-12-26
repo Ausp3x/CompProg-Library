@@ -356,7 +356,7 @@ Four `@researcher` passes, one per GE01 row; sources are in [00-sources.md](00-s
 - **hitonanode's `inv`:** `cdivApprox({1, 0}, a)`.
 - **ECN `angle_less_upto`:** the half-open `(base, base + 2 pi]` form of `polarLessFrom`.
 - **BENQ 3D `op`:** `sameDirection(a, -b)`.
-- **Hull area and hull perimeter (UVA 11096, KATTIS robotprotection, CP4):** aggregates of `convexHull` (`09-sources.md`, Scope Matching, Instances count).
+- **Hull area and hull perimeter (UVA 11096, KATTIS robotprotection, CP4):** aggregates of `convexHull` (`09-sources.md`, Scope Matching, Instances Count).
 - **Per-x interpolation without connectivity (NTNU), and flood-fill and convex-only scanline fills (NTNU):** dominated.
 - **Kirkpatrick–Seidel:** dominated, the same bound as row 41 `chanHull`.
 - **The star-shaped and monotone-polygon Graham variants:** dominated; `convexHullMelkman` covers them.

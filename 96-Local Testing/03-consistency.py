@@ -255,9 +255,8 @@ UNGROUPED = re.compile(r'01-Core/(?:01-template|02-debug(?:_lite)?)\.hpp|0\d-[^/
 
 # documents that wait for SUP53 to take the opening and the shape of their kind (02-structure.md, Other Documents); it goes when it is empty
 DOCUMENTS_PENDING = ('00-Guidelines/01-principles.md', '00-Guidelines/02-structure.md', '00-Guidelines/03-cpp.md', '00-Guidelines/05-testing.md',
-                     '00-Guidelines/09-sources.md', '00-Guidelines/13-Plan/00-index.md', '00-Guidelines/13-Plan/Docs/00-plan.md',
-                     '00-Guidelines/23-Sweep Ledgers/backlog.md', '01-Core/00-index.md', '01-Core/Docs/00-notes.md', '01-Core/Docs/00-sources.md',
-                     '01-prompts.md')
+                     '00-Guidelines/13-Plan/00-index.md', '00-Guidelines/13-Plan/Docs/00-plan.md', '00-Guidelines/23-Sweep Ledgers/backlog.md',
+                     '01-Core/00-index.md', '01-Core/Docs/00-notes.md', '01-Core/Docs/00-sources.md', '01-prompts.md')
 
 def comment_of(line, mark='//'):
     """(code, comment text or None) of a C++ line: the first `//` (or `mark`, `/*`) outside a string or character literal."""
