@@ -477,7 +477,7 @@ Decisions of 2026-11-17 to 2026-11-19, most from C03/C16's optimization sweep; e
 - **Wrapped Lists:** user decision 2026-11-21. The style rules said nothing about a list of values that runs over one line, so tables and initializers wrapped in several ways (the validator skips initializer braces). The user fixed two forms:
   - Later lines under the first item when it follows the opening brace, or every line of items one level in when the brace ends its line, with the closing brace on the last item's line in both.
   - Asked for the scope, they chose braced lists only in C++, the same forms for bracketed Python collections, existing files as they are next edited, and a validator check as a later task (plan note of SUP02).
-  - Rule: `03-cpp.md` (Style, Wrapped lists), linked from `04-python.md`.
+  - Rule: `03-cpp.md` (Style, Wrapped Lists), linked from `04-python.md`.
 
 ## 2026-11-22 Documentation Tidy
 
@@ -770,7 +770,7 @@ Decided by the user during the `/finish C03` run (C03), after asking for the val
 Three ideas `/finish C03` had filed in `23-Sweep Ledgers/process.md`, decided by the user on 2026-12-06 ahead of the process batch.
 
 - **The AVX2 Pragma after the Standard Includes:** user decision 2026-12-06. `03-cpp.md` told the user to put `#pragma GCC target("avx2,bmi2,fma")` before the includes. On GCC 14.4.1 that fails to compile any program that uses `std::string` after `<bits/stdc++.h>` (`inlining failed in call to 'always_inline'`), while GCC 15.3 and 16.2 compile it. The rule now names the forms that work on all three. A build test for it stays an idea in `process.md`.
-- **No Object of 32 Bytes by Value under AVX2:** user decision 2026-12-06. Codeforces is Windows x86-64, where GCC aligns the stack to 16 bytes: cross-built and run under `wine`, 13 of 18 AVX2 builds of the `05-modint` fixtures faulted on an aligned 256-bit store to a stack slot of a closure passed by value. `03-cpp.md` (Codeforces portability) now forbids it for a function that may stay out of line; an `always_inline` kernel makes no such copy. A standing `wine` run stays an idea in `process.md`.
+- **No Object of 32 Bytes by Value under AVX2:** user decision 2026-12-06. Codeforces is Windows x86-64, where GCC aligns the stack to 16 bytes: cross-built and run under `wine`, 13 of 18 AVX2 builds of the `05-modint` fixtures faulted on an aligned 256-bit store to a stack slot of a closure passed by value. `03-cpp.md` (Codeforces Portability) now forbids it for a function that may stay out of line; an `always_inline` kernel makes no such copy. A standing `wine` run stays an idea in `process.md`.
 - **Which Rows Count in Mixed Rows:** user decision 2026-12-06. `05-testing.md` named row families without saying which rows enter a mean, so unchanged families and noise pulled every mean towards 1. The reading C03/C16 had applied since 2026-11-30 is now the rule: a changed row, a family without one left out, one family an operation.
 
 ## 2026-12-06 Line Length
@@ -1157,7 +1157,7 @@ Package SUP46 reviewed restructure R1 to R5 (commits since a0b124d, SUP40 and SU
   - `.claude/hooks/consistency.py` also watches the test sources, `97-Online Testing/src/` and `99-Workspace/`.
   - `.claude/skills/package/items.py` and `gaps.py` resolve `next`.
   - The validator checks topics without a table, rows before their table head, Core's Basic cell and the `02`–`07` aggregates against the rows' tiers ([05-testing.md](05-testing.md), Layout and Modes), which made `07-Strings/999-all.hpp` list its Basic headers instead of including `998-basic.hpp`.
-  - [03-cpp.md](03-cpp.md) (Core type parameters) says that a planned mini entry silences `waiting`.
+  - [03-cpp.md](03-cpp.md) (Core Type Parameters) says that a planned mini entry silences `waiting`.
   - [02-structure.md](02-structure.md) keeps prefix 22 free for rationalmini and [00-index.md](00-index.md) names topics.
   - [08-contest-tools.md](08-contest-tools.md) says that only the hooks go uncounted.
   - [04-python.md](04-python.md) names the modules as SUP46's rename does.
@@ -1557,7 +1557,8 @@ SUP53 rewrites every document that people read and that is no header's document.
 - **Guides Keep Their Meaning:** No rule becomes weaker, stronger, or ambiguous.
 - **A Package of Its Own:** SUP53 runs beside SUP51, which does the header documents.
 - **What Changed with the Rules:** The validator checks each document that is not on `DOCUMENTS_PENDING`. `00-Guidelines/00-index.md` names when `02-structure.md` loads. `CLAUDE.md` has agents skip the Overview of a tool's document as well. `.claude/skills/omission-sweep/SKILL.md` and `scan.js` write and read the new Left Out, `.claude/skills/tidy/SKILL.md` audits by the new section, and `.claude/agents/reviewer.md` reviews by it.
-- **The Guides Rewritten:** user decision 2026-12-26. `00-Guidelines/01-principles.md`, `00-Guidelines/02-structure.md`, `00-Guidelines/04-python.md`, `00-Guidelines/05-testing.md`, `00-Guidelines/06-online.md`, `00-Guidelines/07-notebook.md`, `00-Guidelines/08-contest-tools.md`, and `00-Guidelines/09-sources.md` have an opening and one item for each rule. `03-cpp.md` follows after C28.
+- **The Guides Rewritten:** user decision 2026-12-26. `00-Guidelines/01-principles.md`, `00-Guidelines/02-structure.md`, `00-Guidelines/03-cpp.md`, `00-Guidelines/04-python.md`, `00-Guidelines/05-testing.md`, `00-Guidelines/06-online.md`, `00-Guidelines/07-notebook.md`, `00-Guidelines/08-contest-tools.md`, and `00-Guidelines/09-sources.md` have an opening and one item for each rule.
   - Labels that other files cite take Title Case, so `CLAUDE.md`, `.claude/skills/finish/SKILL.md`, `.claude/skills/finish/gaps.py`, `.claude/skills/package/SKILL.md`, `.claude/skills/reflect/SKILL.md`, and `.claude/skills/optimization-check/SKILL.md` cite them so.
   - Two sentences could be read in two ways, and the user accepted the reading that practice shows. An established name goes before all four suffixes of a further algorithm (`edmondsKarp`; `02-structure.md`, Operation Names). "Commit only the summary table" speaks of a benchmark's results, so its driver is committed too (`05-testing.md`, Benchmarks).
   - Four vague spots keep their meaning and wait in `23-Sweep Ledgers/process.md`.
+  - `03-cpp.md` and the plan's `00-index.md` and `Docs/00-plan.md` were rewritten before C28 landed, since no session works on it (user decision 2026-12-26). A follow-up on C28 holds the new wording of its two changes.

@@ -1,32 +1,87 @@
 # Work Plan
 
-The plan is one manifest of entries plus CLIs. An entry is a package, run by `/package <id>`, or a step, an entry with a `command` that runs instead (a speed sweep, an optimization check, judge sources, a sweep, a process batch). Its id is its folder's prefix and a number (`C03`, `DS27`, `SUP37`, `RE01`; `02-structure.md`, Names); ids before 2026-12-14 (`P001`–`P352`) are decoded by [the package-id table](../History/2026-12-14-package-ids.md). The rendered queue opens [01-prompts.md](../../01-prompts.md).
+This folder holds the plan of all work on this library. The work is cut into packages, and each package has an id such as `C03`. To see what comes next, open [01-prompts.md](../../01-prompts.md), which starts with the first entries of the plan. To take part, read [CONTRIBUTING.md](../../CONTRIBUTING.md) first. This page explains the files here and the commands that read and change the plan.
 
-| File | Contents |
+**Words on This Page:**
+
+- **Entry:** one item of the plan, either a package or a step.
+- **Package:** a unit of planned work. Claude Code, the AI assistant that works on this library, runs it with `/package <id>`.
+- **Step:** work that runs a command of its own instead. Examples are a comparison of speed, a search for missing functions, or the sources sent to a judge.
+- **Prerequisite:** an entry that must be finished before another one starts.
+- **Follow-up:** open work noted on a package. A finished package can have some too.
+- **Evidence:** the documents that show how a package was tested.
+- **Track:** one of four groups of entries: core (`01-Core`), contest (`02` to `08`), support, and research.
+- **Claim:** an open pull request, a request on GitHub to add someone's work. It shows that a contributor has taken the package.
+- **Worktree:** a second folder with files of the same repository, on a branch of its own. Several sessions can then work side by side.
+
+An id is the prefix of its folder and a number, as in `C03`, `DS27`, `SUP37`, or `RE01`. Older notes may name ids of another form, such as `P001`. [This table](../History/2026-12-14-package-ids.md) translates them.
+
+## What Is Here
+
+| File | What It Holds |
 |---|---|
-| [packages.json](packages.json) | `statuses`, `models`, `retired` (ids of deleted entries, never reused) and the entries in plan order: id, label, folder (`01-Core` … `08-Python`, `support` or `research`), size, model, status, prerequisites (entry ids), tiers, owned targets, support targets, focus, a step's `command`, evidence, note and open follow-ups (`followups`, absent when none; `follow-up` below). |
-| [plan.py](plan.py) | Standard-library CLI; runs from any directory. |
-| [worktree.py](worktree.py) | Package worktrees: report (default), `--sync` (resolves `packages.json` entry by entry, follow-ups as sets, `95-Resources/99-sources.json` file by file, and the plan block; `--integration` also runs the integration build), `--finish` (sync, fast-forward `master` beside other sessions in the main checkout, merging the landing into their uncommitted plan files and printing a `notify` line per live session, remove) and `--remove`; all but the report run from the main checkout, and `--sync` and `--finish` refuse a contributor's worktree that is not merged. |
-| [finish-log.tsv](finish-log.tsv) | One line per `/finish` landing, with the columns its step 7 defines; merged as a union (`.gitattributes`). |
-| [Docs/](Docs/00-plan.md) | Support-pass evidence for the plan tooling: [00-plan.md](Docs/00-plan.md) (the manifest, order, tracks, `impact` and `waiting`); [00-contribution.md](Docs/00-contribution.md) (roles and claims, setup and portability, merging pull requests); [00-harness-audit.md](Docs/00-harness-audit.md) (Claude Code harness audit, model guard, reroutes, experiment guard, status line warnings, weekly scan, context integrity); [00-harness-review.md](Docs/00-harness-review.md) (settings, hooks, memory admission gate, exclusive runs and shared worktree state); [00-landing.md](Docs/00-landing.md) (landing beside live sessions, `.claude/skills/finish/land.py`); [00-mechanical-checks.md](Docs/00-mechanical-checks.md) (Not Done reason tags, clean-tree check of commits to `master`); [00-readability.md](Docs/00-readability.md) (the approved brief of SUP51, deleted when it lands); [00-documents.md](Docs/00-documents.md) (the approved brief of SUP53, deleted when it lands). |
-| [context_usage.py](context_usage.py) | Token and context usage of past sessions from the local transcripts, with an auto-compact window replay (`--windows`) and, with `--split`, calls grouped by model and effort, and the `finish-log.tsv` landings grouped by model, effort and experiment. |
+| [packages.json](packages.json) | The plan itself: every entry in order, with its size, AI model, status, prerequisites, and open follow-ups. Change it with `plan.py`, not by hand |
+| [plan.py](plan.py) | The script that reads and changes the plan |
+| [worktree.py](worktree.py) | The script for worktrees: it reports on one, brings it up to date, adds its work to `master`, and removes it |
+| [finish-log.tsv](finish-log.tsv) | One line for each piece of finished work, with the columns that step 7 of `/finish` defines. Git keeps the lines of both sides when two versions meet (`.gitattributes`) |
+| [context_usage.py](context_usage.py) | A script that measures how much text past sessions of Claude Code have read and written |
+| [Docs](Docs/00-plan.md) | The documents of these tools, listed under [Details](#details) |
 
-Tracks follow from the folder: core (`01-Core`), contest (`02`–`08`), support and research (user decisions 2026-12-11 and 2026-12-14). The order is stable (user decision 2026-12-11): `add` places a new entry, `move` reorders, and nothing else does.
+## Commands
 
-Commands (`python3 '00-Guidelines/13-Plan/plan.py' <command>`):
+Every command starts with `python3 '00-Guidelines/13-Plan/plan.py'` and runs from any folder.
 
-- `show <id>` or `show next`: compact brief with the launch command (and a session MISMATCH flag), prerequisites, focus, a step's command, inventory rows, tests, legacy references and evidence. Its second line is the claims line, followed by whether this clone may start the package (Claims, below). A verified package with open follow-ups shows them numbered; `/package` then runs only those.
-- `status [track]`: counts per track and status, the claims line and the next ready package that is not blocked (Claims, below); with a track, that track's whole queue. `next` prints only the next id.
-- `waiting`: what waits on this clone's user, then on others, derived from git, `gh` and the skills' ledgers: unpushed commits, open pull requests (by role: `/merge-pr`, `gh pr ready`, requested changes), `ask` and `unseen` rows of `/finish` ledgers in every checkout, and for the maintainer steps to run by hand, verified Core full headers whose optimization sweep is pending, Core full types without a mini and without a recorded `No mini (user decision <date>)` (`03-cpp.md`, Headers), gains marked `judge-unverified` awaiting a submission (`05-testing.md`, Benchmarks), a due process batch and `/merge-pr` checkouts.
-- `set <id> STATUS [--evidence PATH ...] [--note TEXT]`: update an entry (evidence is appended) and re-render the queue. `verified` is refused while an evidence document holds an undecided limit (`02-structure.md`, Names), unless the package is verified with open follow-ups, which cover it, and while a target row is not verified. A step is set `verified` once its command has run.
-- `follow-up <id> TEXT`: file one line of work on a package without changing its status (user decision 2026-11-26); `follow-up <id> --done N ...` closes those numbers, except a verified package's last one while it has an undecided limit. A verified package with open follow-ups has work left where it sits in the order: `next`, `status` and `ready` take it there, not ahead of open packages (user decision 2026-12-14); `move` places it.
-- `add FOLDER LABEL --size S [--model M] [--targets ...] [--support-targets ...] [--prerequisites ...] [--focus F] [--command C] [--after ID]`: a new entry with the next id of its folder's prefix, its tiers from the inventory and its include-derived prerequisites added, placed after `--after`, else after the last entry of its track, and after its prerequisites in any case. A support target that is not `<folder>/<NN-name>`, does not exist or is another package's is refused.
-- `move <id> --before ID | --after ID`: reorder; refused when it would put an open package before an open prerequisite.
-- `render`: rewrite the block between the `plan:begin`/`plan:end` markers in `01-prompts.md`: the next command, then per track its counts and its first entries with work left.
-- `check`: manifest fields, ids and the `<folder>/<NN-name>` shape of targets and support targets, prerequisites (known, no cycle, an open one before its open package), inventory ownership and tiers, include edges (every `#include` between headers of different packages is a direct prerequisite; the graph comes from [05-dependencies.py](<../../98-Team Notebook/05-dependencies.py>)), no quoted include inside an `#if` block, a verified package whose evidence holds an undecided limit (`set`, above) has an open follow-up, and the rendered block is current; `96-Local Testing/03-consistency.py` runs the same `check(root)`.
-- `ready [--max K]`: every entry with work left whose prerequisites are verified, plus a disjoint set of K from different folders for parallel worktree sessions. An entry is live when a linked worktree's branch or directory name names it, or when the main checkout has uncommitted changes to its targets, tests, docs or evidence; live entries are skipped and reserve their folders. Steps run by hand are listed but never in the parallel set. Blocked and claimed entries are marked and skipped (Claims, below).
-- `impact TERM ...`: the whole-tree search of the impact table (`01-principles.md`, Scope Discipline, Impact): per area, the files matching any of the regular expressions (ripgrep syntax), tracked or untracked but not ignored, then the work in flight (`/finish` ledgers, `/pause` handoffs, other checkouts' changes and open pull requests' diffs), ending with what could not be searched. An expression ripgrep rejects is refused.
-- Claims (`show`, `status`, `next`, `ready`): roles and claims follow [CLAUDE.md](../../CLAUDE.md), Git; the exact contracts (claim branch, claims line, blocked entries, `gh` lookup) are in [00-contribution.md](Docs/00-contribution.md).
-- `doctor [--fix]`: cross-checks plan, inventory rows (a `partial` row in a verified package only while it has an open follow-up), files on disk, testers and evidence, grouped by package with the command that resolves each item; `--fix` adds the missing include-derived prerequisites and re-renders the queue.
+| Command | What It Does |
+|---|---|
+| `show <id>` or `show next` | Shows an entry: the command that starts it, who has claimed it, its prerequisites and task, and its files |
+| `status [track]` | Counts the entries of each track by status and names the next one. With a track, it lists all open work of that track |
+| `next` | Prints only the id of the next entry |
+| `ready [--max K]` | Lists every entry that can start now, and up to K of them from different folders for sessions side by side |
+| `waiting` | Lists what waits for you and for others, such as commits to push, pull requests, and open questions |
+| `set <id> STATUS [--evidence PATH ...] [--note TEXT]` | Changes the status, evidence, or note of an entry. A status is `planned`, `in-progress`, or `verified` |
+| `follow-up <id> TEXT` | Notes open work on a package. Its status stays |
+| `follow-up <id> --done N ...` | Closes the follow-ups with these numbers |
+| `add FOLDER LABEL --size S` | Adds an entry. Its options are `--model`, `--targets`, `--support-targets`, `--prerequisites`, `--focus`, `--command`, and `--after` |
+| `move <id> --before ID` or `--after ID` | Moves an entry to another place in the plan |
+| `render` | Writes the first entries of the plan into `01-prompts.md` and the table of topics into the root `00-index.md` |
+| `check` | Checks the plan for errors. The check of the whole library, `03-consistency.py`, runs it too |
+| `doctor [--fix]` | Compares the plan with the files of the library and names the command that repairs each difference. `--fix` adds missing prerequisites and runs `render` |
+| `impact TERM ...` | Finds every file, and all unfinished work, that a change of these words touches |
 
-Statuses: planned, in-progress, verified; `verified` follows `01-principles.md`, Evidence.
+The script for worktrees is `python3 '00-Guidelines/13-Plan/worktree.py' <folder>`. All commands but the report run from the main checkout, the folder that is no worktree.
+
+| Command | What It Does |
+|---|---|
+| without an option | Reports whether the worktree has unsaved work and whether its work is in `master` |
+| `--sync` | Puts the branch on top of the newest `master`. It settles conflicts in `packages.json` (entry by entry, follow-ups as sets), in `95-Resources/99-sources.json` (file by file), and in the rendered plan. `--integration` also runs the integration build |
+| `--finish` | Does the same, moves `master` forward to the branch, and removes the worktree. Unfinished changes of other sessions to the plan files are kept, and it prints a `notify` line for each of those sessions |
+| `--remove` | Removes a worktree whose work is done |
+
+`--sync` and `--finish` refuse the worktree of a contributor whose work is not in `master` yet.
+
+## Rules
+
+- **The order stays.** Only `add` and `move` change the order of the plan. Every other command leaves it alone.
+- **A finished package keeps its place.** When it gets a follow-up, that work comes up where the package stands, not before the open packages.
+- **`verified` must be true.** The [principles](../01-principles.md) say under Evidence what a package needs for it. A step is `verified` once its command has run.
+- **Taken packages are skipped.** The commands show what others have claimed and do not offer it. The rules for claims stand in [CLAUDE.md](../../CLAUDE.md) under Git.
+
+## Details
+
+- **`plan.py`:** [00-plan.md](Docs/00-plan.md) holds the form of the plan, its order and tracks, and the exact rules of every command.
+- **Roles and Merging:** [00-contribution.md](Docs/00-contribution.md) covers roles and claims, setup and portability, `worktree.py`, and merging pull requests.
+- **Landing:** [00-landing.md](Docs/00-landing.md) covers landing beside live sessions (`.claude/skills/finish/land.py`).
+- **Claude Code:** [00-harness-audit.md](Docs/00-harness-audit.md) covers the audit of Claude Code, the model guard, reroutes, the experiment guard, status line warnings, the weekly scan, and context integrity.
+- **Settings and Hooks:** [00-harness-review.md](Docs/00-harness-review.md) covers settings, hooks, the memory admission gate, exclusive runs, and shared worktree state.
+- **Mechanical Checks:** [00-mechanical-checks.md](Docs/00-mechanical-checks.md) covers the reason tags of Not Done and the clean-tree check of commits to `master`.
+- **Approved Briefs:** [00-readability.md](Docs/00-readability.md) is the brief of SUP51 and [00-documents.md](Docs/00-documents.md) that of SUP53. Each is deleted when its package lands.
+- **`context_usage.py`:** it reads the token and context usage of past sessions from the local transcripts. `--windows` replays them under other auto-compact windows. `--split` groups the calls by model and effort, and the landings of `finish-log.tsv` by model, effort, and experiment.
+
+## Decisions
+
+| Rule | Date |
+|---|---|
+| The tracks follow from the folder | 2026-12-11, 2026-12-14 |
+| Only `add` and `move` change the order | 2026-12-11 |
+| A follow-up leaves the status of its package | 2026-11-26 |
+| Follow-ups come up where their package stands | 2026-12-14 |

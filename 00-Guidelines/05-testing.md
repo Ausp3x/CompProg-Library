@@ -188,7 +188,7 @@ The Overview and the shape of a header's document (`02-structure.md`, Header Doc
   - an extraction keeping code outside its header's include closure;
   - a public function template whose type parameter grab must infer for want of the default `03-cpp.md` (Headers) asks for (pending outside verified rows).
 - **`testers`:** it runs each C++ tester's quick mode in a scratch tree, so C++ a tester writes itself extracts too. There every library header but the template and debug headers keeps only its quoted includes and its lines of the declarations the tester's files name from their include closures.
-- **Mini First:** `03-consistency.py` rejects these (`03-cpp.md`, Core type parameters):
+- **Mini First:** `03-consistency.py` rejects these (`03-cpp.md`, Core Type Parameters):
   - a contest template default naming a Core full type;
   - a mini row that lacks an operation of its full row (beside `internals:` and `missing:`);
   - an operation whose default form extracts a Core full header that is not scalar without a `full-only until` line in its evidence document naming it in a code span. This check reads the cached grab index only, on the rows whose include closure is indexed, and reports how many rows wait; `05-extraction.py ops` always runs it.

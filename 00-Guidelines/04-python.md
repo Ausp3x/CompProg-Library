@@ -29,7 +29,7 @@ These rules hold for every file in `08-Python`, the smaller Python version of th
   3. Run `spec.loader.exec_module`.
 
   CPython 3.14, PyPy 8.0.1, and the coverage run's `trace` accept this. Modules contain no `sys.path` edits.
-- **Wrapped Lists:** a bracketed list, tuple, set, or dict that does not fit one line takes the two forms of `03-cpp.md` (Style, Wrapped lists) with its own brackets (user decision 2026-11-21).
+- **Wrapped Lists:** a bracketed list, tuple, set, or dict that does not fit one line takes the two forms of `03-cpp.md` (Style, Wrapped Lists) with its own brackets (user decision 2026-11-21).
 - **Layout:** these rules hold (user decision 2026-12-15):
   - The line length is that of `03-cpp.md` (Style).
   - A block header (`if`, `for`, `def`, `class`, and the like) carries at most one simple statement after its colon and no `;`. Other lines may join tightly coupled statements with `;`.

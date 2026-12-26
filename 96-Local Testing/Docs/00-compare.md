@@ -174,7 +174,7 @@ This document covers [`06-compare.py`](../06-compare.py), the A/B comparison `05
 
 - **What It Compares:** `tokens <file> [ref|file]` compares the comment-stripped tokens of a file, adjacent string literals joined, with those of a git ref (default `HEAD`) or another file. `cpp_tokens()` of `_00_cpp_test_runner.py` reads them, which `04-mutation.py` also uses for changed lines (user decision 2026-12-20).
 - **Output:** `tokens: IDENTICAL <file> against <base>, <n> tokens` (exit 0), or `tokens: DIFFER` with the first differing token, its line on each side, and five tokens around it (exit 1).
-- **Use:** it is the evidence of a conversion's comments and layout step (`03-cpp.md`, Style, Line length). It builds nothing and runs uncapped.
+- **Use:** it is the evidence of a conversion's comments and layout step (`03-cpp.md`, Style, Line Length). It builds nothing and runs uncapped.
 
 ### Memory
 
