@@ -1303,7 +1303,7 @@ class Install(Base):
 
     def test_install_build_cargo_floor(self):
         a, b = M.RUST_FLOOR
-        self.eq(M.RUST_FLOOR, (1, 85), what='mewt 4.0.0 is edition 2024: Rust 1.85')
+        self.eq(M.RUST_FLOOR, (1, 86), what="crates of mewt 4.0.0's Cargo.lock need Rust 1.86")
         words = (f'cargo {a}.{b} or newer', 'Ubuntu: sudo apt install cargo', 'Arch: sudo pacman -S rust', 'nothing installed')
         url, digest = self.source()
         with self.path_only():
@@ -1314,7 +1314,7 @@ class Install(Base):
         for k, version in enumerate((f'cargo {a}.{b - 1}.9 (x 2024-11-26)', f'cargo {a - 1}.{b + 100}.0', 'cargo nightly', '', f'rustc {a}')):
             self.cargo(version)
             self.refused(self.tmp / f'p-low-{k}', url, digest, words, download=False)
-        # a minor of three digits compares numerically: 1.185 is above 1.85
+        # a minor of three digits compares numerically: 1.186 is above 1.86
         for k, version in enumerate((f'cargo {a}.{b}.0 (d73d2caf9 2024-12-31)', f'cargo {a}.{b}', f'cargo {a}.{b + 100}.0', f'cargo {a + 1}.0.0')):
             self.cargo(version)
             prefix = self.tmp / f'p-ok-{k}'
@@ -1324,12 +1324,12 @@ class Install(Base):
 
     def test_install_build_cargo_fails(self):
         url, digest = self.source()
-        self.cargo('cargo 1.85.0', lines=50, err='error: boom\n', code=101, payload=None)
+        self.cargo('cargo 1.86.0', lines=50, err='error: boom\n', code=101, payload=None)
         calls = (['--version'], ['install', '--locked', '--path'])
         msg = self.refused(self.tmp / 'p-exit', url, digest, (), calls=calls)
         # the last 40 lines of stdout then stderr: line 11 .. line 49 and the error
         self.eq(msg, 'cargo install exited 101; nothing installed\n' + '\n'.join([f'line {i}' for i in range(11, 50)] + ['error: boom']))
-        self.cargo('cargo 1.85.0', lines=2, err='warning: odd\n', code=0, payload=None)
+        self.cargo('cargo 1.86.0', lines=2, err='warning: odd\n', code=0, payload=None)
         msg = self.refused(self.tmp / 'p-nobinary', url, digest, (), calls=calls)
         self.eq(msg, 'cargo install exited 0; nothing installed\nline 0\nline 1\nwarning: odd', what='exit 0 without bin/mewt')
 

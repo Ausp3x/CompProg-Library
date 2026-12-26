@@ -1665,7 +1665,7 @@ class Cli(Base):
         choices = {'g++': ['15.2.0', '16.0.1', '16', '17.1.0', 'garbage'], 'g++-14': ['14.3.0', '13.2', '15.1.0', '14'],
                    'python3': ['3.10.14', '3.11.0', '3.14.2', '2.7.18', '4.0', ''], 'pypy3': ['3.9.18', '3.10.14', '3.12.1', 'x'],
                    'gh': ['0', '1'], 'systemd-run': ['67108864', 'max', '134217728', ''], 'bwrap': ['', '', 'noop'],
-                   'mewt': [PIN, PIN, '3.9.9', ''], 'cargo': ['1.85.0', '1.84.1', '1.99.1', '1.185.0', '0.99.0', 'nightly', ''],
+                   'mewt': [PIN, PIN, '3.9.9', ''], 'cargo': ['1.86.0', '1.85.1', '1.99.1', '1.186.0', '0.99.0', 'nightly', ''],
                    'ccache': ['', *STATS], 'chromium': ['', 'root'], 'chromium-browser': ['', 'root']}
         plain = ['bash', 'rg', 'lscpu', 'oj-bundle', 'kpsewhich', 'lualatex', 'node', 'nodejs', 'aarch64-linux-gnu-g++', 'qemu-aarch64']
         for r in range(self.rounds()):
