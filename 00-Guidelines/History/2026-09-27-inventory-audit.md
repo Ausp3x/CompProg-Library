@@ -1,8 +1,13 @@
 # Inventory Completeness Audit — 2026-09-27
 
-This is the historical expansion record (430 targets, 334 batches, 201 archived files at that audit). The later [Core family migration](2026-09-27-core-migration.md) recorded the counts and Core paths after it: 428 targets, 335 batches, 226 unchanged packages and 205 archived files. Original measurements and source hashes remain historical evidence.
+This is the record of a search for algorithms that the library did not plan yet. It compared the lists of all folders with judges, other libraries, and papers. The plan grew by 156 files. Open it to see how the plan got its first full size and what was read for that. It says what was true on its day, so its numbers are not those of today. The present lists are the `00-index.md` files of the folders.
 
-The inventories were compared against established contest catalogs, Library Checker problem families, specialist documentation, selected reference APIs/source comments, paper abstracts and the archived library. This is a broad, traceable planning audit. It does **not** establish that every competitive-programming algorithm or research paper has been found, nor that existing implementations satisfy the expanded contracts. Future family-specific research remains part of each implementation job.
+## About This Record
+
+- **State:** this is the historical expansion record (430 targets, 334 batches, 201 archived files at that audit).
+- **Later Counts:** the later [Core family migration](2026-09-27-core-migration.md) recorded the counts and Core paths after it: 428 targets, 335 batches, 226 unchanged packages and 205 archived files. Original measurements and source hashes remain historical evidence.
+- **What Was Compared:** the inventories were compared against established contest catalogs, Library Checker problem families, specialist documentation, selected reference APIs/source comments, paper abstracts and the archived library.
+- **What It Does Not Show:** this is a broad, traceable planning audit. It does **not** establish that every competitive-programming algorithm or research paper has been found, nor that existing implementations satisfy the expanded contracts. Future family-specific research remains part of each implementation job.
 
 ## Coverage and Resulting Scope
 
@@ -85,4 +90,6 @@ Remaining limits: GCC14/interpreter matrix and the expanded per-family behaviora
 
 ## Function-Level Rewrite — 2026-10-06
 
-Every algorithm inventory was rewritten to the `Header | Operations | Status` contract with a live catalog sweep per folder (Library Checker problem trees, cp-algorithms, ACL, KACTL, OI Wiki, Nyaan, maspypy, ei1333, suisen, hitonanode, tko919, noshi91, PyRival, GMP/FLINT/NTL, CGAL and domain papers; each folder's `81-sources.md` lists the pages fetched). Contract prose moved to each folder's `80-notes.md` (both moved to `Docs/00-sources.md` and `Docs/00-notes.md` on 2026-10-08). Counts became **459 targets, 359 batches, 230 packages**: 31 new rows (DS 6, GE 2, GR 3, MA 1, MI 7, ST 1, PY 11), roughly 1,900 named operations, and 24 previously verified headers downgraded to `partial` with explicit `missing:` lists for operations the catalogs showed. The plan manifest in `13-Plan/` owns every target once; `plan.py check` and the consistency validator pass.
+Every algorithm inventory was rewritten to the `Header | Operations | Status` contract with a live catalog sweep per folder (Library Checker problem trees, cp-algorithms, ACL, KACTL, OI Wiki, Nyaan, maspypy, ei1333, suisen, hitonanode, tko919, noshi91, PyRival, GMP/FLINT/NTL, CGAL and domain papers; each folder's `81-sources.md` lists the pages fetched).
+
+Contract prose moved to each folder's `80-notes.md` (both moved to `Docs/00-sources.md` and `Docs/00-notes.md` on 2026-10-08). Counts became **459 targets, 359 batches, 230 packages**: 31 new rows (DS 6, GE 2, GR 3, MA 1, MI 7, ST 1, PY 11), roughly 1,900 named operations, and 24 previously verified headers downgraded to `partial` with explicit `missing:` lists for operations the catalogs showed. The plan manifest in `13-Plan/` owns every target once; `plan.py check` and the consistency validator pass.

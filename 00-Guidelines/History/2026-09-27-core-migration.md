@@ -1,6 +1,13 @@
 # Core Modular-Family Migration
 
-The 2026-09-27 migration implements the approved namespace/co-location rules and adds independently copyable modular mini types. Scope after this migration was **428 numbered targets, 335 algorithm batches, 226 packages and five support passes**. Core had 18 numbered targets. Existing package IDs and C01–C15 retain their identity; C03/C16 owns C03 and the new C16, in that order. The earlier expansion audit remains a historical record.
+This is the record of one change to the folder `01-Core`. The types for modular integers got short versions that can be copied alone, and most files of the folder got new numbers. Open it when an old note names a file number that no longer fits. It says what was true on its day, so its numbers and paths are not those of today. The present order of the files stands in [02-structure.md](../02-structure.md).
+
+## About This Record
+
+- **What Changed:** the 2026-09-27 migration implements the approved namespace/co-location rules and adds independently copyable modular mini types.
+- **Scope:** after this migration it was **428 numbered targets, 335 algorithm batches, 226 packages and five support passes**. Core had 18 numbered targets.
+- **Ids:** existing package IDs and C01–C15 retain their identity; C03/C16 owns C03 and the new C16, in that order.
+- **Earlier Record:** the earlier [expansion audit](2026-09-27-inventory-audit.md) remains a historical record.
 
 ## Layout at This Migration
 

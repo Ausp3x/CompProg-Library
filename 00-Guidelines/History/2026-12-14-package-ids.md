@@ -1,8 +1,16 @@
 # Package Ids before Restructure R2 — 2026-12-14
 
-Until restructure R2 (package SUP37; [10-decisions.md](../10-decisions.md), 2026-12-11 Library and Plan Restructure, One Kind of Package) the plan had two kinds of ids: packages `P001`–`P352`, each running one or more batches (`C03`, `DS27`, `SUP19`). R2 made each batch a package under its batch id and rewrote every tracked reference once: an old package with one batch became that batch; one with several became the batch its context named (a batch id or a header of that batch on the same line, the evidence document's own header, the heading above, or, for a live hand-off, the batch holding the open work), else all its batches joined by slashes (`GE05/GE27/GE44`). Commit messages, branch names and other untracked text keep the old ids; this table decodes them.
+A package is a unit of planned work with an id, such as `DS27`. Older packages had other ids, such as `P001`. This table gives the present id for each old one. Open it when a commit message, a branch, or an old note names an id that starts with `P`. The packages themselves stand in the [plan](../13-Plan/00-index.md).
 
-Ids missing below never reached the final plan: `P080` (retired with chain dynamic DP, 2026-10-18) and `P288` (dropped by R1, 2026-12-14); `P900` and higher are test fixtures. Packages deleted after R2 keep their ids in `retired` of [packages.json](../13-Plan/packages.json), never reused.
+## About This Record
+
+- **Before R2:** until restructure R2 (package SUP37; [10-decisions.md](../10-decisions.md), 2026-12-11 Library and Plan Restructure, One Kind of Package) the plan had two kinds of ids: packages `P001`–`P352`, each running one or more batches (`C03`, `DS27`, `SUP19`).
+- **What R2 Did:** it made each batch a package under its batch id and rewrote every tracked reference once.
+  - An old package with one batch became that batch.
+  - One with several became the batch its context named (a batch id or a header of that batch on the same line, the evidence document's own header, the heading above, or, for a live hand-off, the batch holding the open work), else all its batches joined by slashes (`GE05/GE27/GE44`).
+- **Untracked Text:** commit messages, branch names and other untracked text keep the old ids; this table decodes them.
+- **Missing Ids:** those missing below never reached the final plan: `P080` (retired with chain dynamic DP, 2026-10-18) and `P288` (dropped by R1, 2026-12-14); `P900` and higher are test fixtures.
+- **Deleted Packages:** packages deleted after R2 keep their ids in `retired` of [packages.json](../13-Plan/packages.json), never reused.
 
 | Old package | Label | Batches (packages since R2) |
 |---|---|---|

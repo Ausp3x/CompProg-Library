@@ -1,6 +1,12 @@
 # Migration and Verification Status — 2026-09-27
 
-This is an implementation-status record, separate from the agreed design in [10-decisions.md](../10-decisions.md). The later [monolith transfer](2026-09-27-monolith-transfer.md) updates the active-header count and records unchanged excerpts; the initial-pass checks below remain historical evidence for that pass. Inventories are future-work roadmaps, not declarations that the ultra library is already complete.
+This is the record of the day on which the library got its folders. Old code was moved into them, and the first tools and tests were written. Open it to see where a very old file came from, or what was checked then. It says what was true on its day, so most of what it calls missing exists by now. The present state of each file stands in the `00-index.md` of its folder.
+
+## About This Record
+
+- **What It Is:** this is an implementation-status record, separate from the agreed design in [10-decisions.md](../10-decisions.md).
+- **Later Record:** the later [monolith transfer](2026-09-27-monolith-transfer.md) updates the active-header count and records unchanged excerpts; the initial-pass checks below remain historical evidence for that pass.
+- **Inventories:** they are future-work roadmaps, not declarations that the ultra library is already complete.
 
 ## What This Pass Establishes
 

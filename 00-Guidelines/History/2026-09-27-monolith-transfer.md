@@ -1,6 +1,11 @@
 # Unchanged Monolith Transfer — 2026-09-27
 
-The user requested two tasks: a reusable prompt/batch plan for future implementation, and extraction of algorithms from `OLD/algorithms.cpp` and `OLD/[1] algorithms.cpp` without algorithm changes. This pass organizes existing code; correctness, completeness, performance and style audits remain future work.
+This is the record of a move of old code. Two large files of the archive `OLD` held many algorithms each. Every algorithm was copied out of them, without a change, into a file of its own. Open it to see from which old file a piece of code came, and which faults it had then. It says what was true on its day. Most of these files have been rewritten since, and each one's present state stands in the `00-index.md` of its folder.
+
+## About This Record
+
+- **Request:** the user requested two tasks: a reusable prompt/batch plan for future implementation, and extraction of algorithms from `OLD/algorithms.cpp` and `OLD/[1] algorithms.cpp` without algorithm changes.
+- **What Is Left:** this pass organizes existing code; correctness, completeness, performance and style audits remain future work.
 
 ## What Moved
 

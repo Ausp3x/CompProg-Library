@@ -255,13 +255,10 @@ UNGROUPED = re.compile(r'01-Core/(?:01-template|02-debug(?:_lite)?)\.hpp|0\d-[^/
 
 # documents that wait for SUP53 to take the opening and the shape of their kind (02-structure.md, Other Documents); it goes when it is empty
 DOCUMENTS_PENDING = ('00-Guidelines/01-principles.md', '00-Guidelines/02-structure.md', '00-Guidelines/03-cpp.md', '00-Guidelines/04-python.md',
-                     '00-Guidelines/05-testing.md', '00-Guidelines/06-online.md', '00-Guidelines/07-notebook.md', '00-Guidelines/08-contest-tools.md',
-                     '00-Guidelines/09-sources.md', '00-Guidelines/10-decisions.md', '00-Guidelines/13-Plan/00-index.md',
-                     '00-Guidelines/13-Plan/Docs/00-plan.md', '00-Guidelines/23-Sweep Ledgers/backlog.md',
-                     '00-Guidelines/History/2026-09-27-core-migration.md', '00-Guidelines/History/2026-09-27-inventory-audit.md',
-                     '00-Guidelines/History/2026-09-27-migration.md', '00-Guidelines/History/2026-09-27-monolith-transfer.md',
-                     '00-Guidelines/History/2026-12-14-package-ids.md', '01-Core/00-index.md', '01-Core/Docs/00-notes.md',
-                     '01-Core/Docs/00-sources.md', '01-prompts.md')
+                     '00-Guidelines/05-testing.md', '00-Guidelines/06-online.md', '00-Guidelines/07-notebook.md',
+                     '00-Guidelines/08-contest-tools.md', '00-Guidelines/09-sources.md', '00-Guidelines/13-Plan/00-index.md',
+                     '00-Guidelines/13-Plan/Docs/00-plan.md', '00-Guidelines/23-Sweep Ledgers/backlog.md', '01-Core/00-index.md',
+                     '01-Core/Docs/00-notes.md', '01-Core/Docs/00-sources.md', '01-prompts.md')
 
 def comment_of(line, mark='//'):
     """(code, comment text or None) of a C++ line: the first `//` (or `mark`, `/*`) outside a string or character literal."""
