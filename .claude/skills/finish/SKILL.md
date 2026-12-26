@@ -11,7 +11,7 @@ The facts below are this run's starting state, most needed first; the facts file
 ## Rules
 
 - **Questions** go through AskUserQuestion only, never as a plain reply: the git grant above ends at the user's next message.
-- **Defect**: a gap fixed without asking (`01-principles.md`, Scope Discipline, Conservative default), another package's file included.
+- **Defect**: a gap fixed without asking (`01-principles.md`, Scope Discipline, Conservative Default), another package's file included.
 - **Decision**: what `01-principles.md` (Scope Discipline) leaves to the user, unless an owning file records a user decision on it.
 - **Limits** in Facts, Undecided limits, are ledger rows: each is done, moved under Contracts when the algorithm or contract implies it (`02-structure.md`, Names), or a decision.
 - **Optimization Candidates**: `/finish` measures none and its reviews ask for none (step 2's is the package's final review); one left undecided is a follow-up (`05-testing.md`, Benchmarks, Rounds). The report lists every recorded trade-off (headline rows first), every rejection made on an argument, the follow-ups and the speed-ups the mini adopted.

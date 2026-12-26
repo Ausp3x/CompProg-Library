@@ -1680,7 +1680,7 @@ class Facts(Base):
                   'Review record (/package step 10)', 'Optimization records (Core full evidence: candidates, Rounds, Optimality Gap)',
                   'Comparison record (05-testing.md, Stale Evidence)', 'Packages filed by DS23', 'Open sweep ledger rows',
                   'Branch and uncommitted changes', 'Coverage records of changed headers (05-testing.md, Coverage and Mutation Testing)',
-                  'Rule changes without a user decision (01-principles.md, Rule freeze; none in a process batch)',
+                  'Rule changes without a user decision (01-principles.md, Rule Freeze; none in a process batch)',
                   'Name collisions naming a target row (02-structure.md, Operation Names: settle each in /package step 10)',
                   'TODO markers in changed files', 'Other worktrees touching the same files (committed work; worktree.py --finish adds their uncommitted edits)']
         sections = [(led, rows + ['3 closed rows not shown'])] + [(t, ['t'] * 20 if t.startswith('TODO') else ['x' * 50]) for t in others]
@@ -2758,7 +2758,7 @@ class Synthetic(Base):
                          'non-empty line; evidence, prerequisites, support_targets, targets, tiers lists of distinct texts)']))
 
     def test_syn_process_batch(self):
-        """waiting's `process batch due` line (01-principles.md, Rule freeze) for the maintainer once ten packages have an
+        """waiting's `process batch due` line (01-principles.md, Rule Freeze) for the maintainer once ten packages have an
         `<id>: ... — verified` commit on master since .claude/reflect/last.json; packages count once, other subjects and
         commits before the record not; nothing without the record or for a contributor."""
         self.prs([])
@@ -2780,7 +2780,7 @@ class Synthetic(Base):
         commit('MA05: L — verified')
         day = datetime.date.fromtimestamp(t).isoformat()
         self.assertEqual(due(), [f'- process batch due: 10 packages verified on master since /reflect last ran ({day}): /reflect, then /tidy '
-                                 '(01-principles.md, Rule freeze)'])
+                                 '(01-principles.md, Rule Freeze)'])
         self.assertEqual(due('contributor'), [])
 
     def waiting_lines(self, role):
@@ -3519,7 +3519,7 @@ class Synthetic(Base):
         self.assertEqual(GAPS.sweep_rows(self.tmp / 'none.md', {'id': 'DS23'}, self.tmp, keep('DS23', set())), [])
 
     def test_gaps_rule_changes(self):
-        """gaps.py's Rule changes (01-principles.md, Rule freeze): a changed guideline 0*.md, CLAUDE.md or file under .claude/
+        """gaps.py's Rule changes (01-principles.md, Rule Freeze): a changed guideline 0*.md, CLAUDE.md or file under .claude/
         (the /finish ledgers and /pause handoffs aside) needs an entry of 10-decisions.md dated from the earlier of the package's
         start record and the branch's first commit to today that names it beside a user decision; none while /reflect ran in that span (a process batch)."""
         head = 'Rule changes without a user decision'

@@ -12325,7 +12325,7 @@
       "tiers": [],
       "targets": [],
       "support_targets": [],
-      "focus": "About ten packages after restructure R5 (01-principles.md, Rule freeze), when `plan.py waiting` says a process batch is due: /reflect, a review of process.md, then /tidy, each in a fresh contest-session; answer their questions, then commit.",
+      "focus": "About ten packages after restructure R5 (01-principles.md, Rule Freeze), when `plan.py waiting` says a process batch is due: /reflect, a review of process.md, then /tidy, each in a fresh contest-session; answer their questions, then commit.",
       "command": "/reflect, a review of 00-Guidelines/23-Sweep Ledgers/process.md, then /tidy",
       "evidence": [],
       "note": ""
@@ -12346,7 +12346,7 @@
       "status": "verified",
       "tiers": [],
       "prerequisites": [],
-      "focus": "A package's test wall time is its compiles (user decision 2026-12-19, SUP44 process batch; idea filed by SUP44): each test binary runs 0.3-4 s but compiles 100-730 s (C03 05-modint_full_g++-14: 30 builds, 6,666 s compile against 253 s run; C16 08-modintmini coverage 919 s compile against 3 s run; C16 spent 5.3 of 9.7 h waiting on checks and reviews; data and scripts in the git-ignored .claude/finish/SUP44-proto/, copy it before /reap). (1) From recorded runs (finish-log, evidence, ~/.cache/cp-checks, git history of fixes) list per build variant (checked, optimized, sanitized, NDEBUG, coverage g++ and clang, g++-14 floor, two translation units, mutants) the failures it caught that no other variant did. (2) Propose cutting each variant that caught nothing another does not, and any compile repeated across stages, each cut with the user's yes (01-principles.md, Rule freeze, user decision 2026-12-11); a kept variant names what it alone catches. (3) Split each Core tester whose single build compiles over about 120 s into translation units built in parallel by the Builder, with identical checks. (4) Record before and after wall times of 07-checks.py on C03 and C16.",
+      "focus": "A package's test wall time is its compiles (user decision 2026-12-19, SUP44 process batch; idea filed by SUP44): each test binary runs 0.3-4 s but compiles 100-730 s (C03 05-modint_full_g++-14: 30 builds, 6,666 s compile against 253 s run; C16 08-modintmini coverage 919 s compile against 3 s run; C16 spent 5.3 of 9.7 h waiting on checks and reviews; data and scripts in the git-ignored .claude/finish/SUP44-proto/, copy it before /reap). (1) From recorded runs (finish-log, evidence, ~/.cache/cp-checks, git history of fixes) list per build variant (checked, optimized, sanitized, NDEBUG, coverage g++ and clang, g++-14 floor, two translation units, mutants) the failures it caught that no other variant did. (2) Propose cutting each variant that caught nothing another does not, and any compile repeated across stages, each cut with the user's yes (01-principles.md, Rule Freeze, user decision 2026-12-11); a kept variant names what it alone catches. (3) Split each Core tester whose single build compiles over about 120 s into translation units built in parallel by the Builder, with identical checks. (4) Record before and after wall times of 07-checks.py on C03 and C16.",
       "evidence": [
         "96-Local Testing/Docs/00-parallel.md",
         "00-Guidelines/13-Plan/Docs/00-harness-review.md"

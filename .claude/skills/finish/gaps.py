@@ -431,13 +431,13 @@ def optimization(root, targets):
     return out
 
 
-RULES = re.compile(r'00-Guidelines/0[^/]*\.md|CLAUDE\.md|\.claude/(?!finish/|pause/).+')  # 01-principles.md, Rule freeze
+RULES = re.compile(r'00-Guidelines/0[^/]*\.md|CLAUDE\.md|\.claude/(?!finish/|pause/).+')  # 01-principles.md, Rule Freeze
 
 
 def rule_changes(root, changed, key):
     """Each rule file the work changed (guidelines 0*.md, CLAUDE.md, .claude/ but the ledgers and handoffs) that no entry
     of 00-Guidelines/10-decisions.md dated within the work's span names beside a user decision, unless /reflect ran in
-    that span (a process batch; 01-principles.md, Rule freeze). The span starts at the earlier of the package's start record
+    that span (a process batch; 01-principles.md, Rule Freeze). The span starts at the earlier of the package's start record
     (start(), written once) and its first commit on the branch, else today: on master the work has no commit of its own."""
     rules = [f for f in changed if RULES.fullmatch(f)]
     if not rules:
@@ -605,7 +605,7 @@ def main():
             + [f'uncommitted {code} {path}' for code, path in work], 60)
     section('Coverage records of changed headers (05-testing.md, Coverage)',
             coverage(root, [f for f in changed if LIBRARY.fullmatch(f) and (root / f).is_file()]))
-    section('Rule changes without a user decision (01-principles.md, Rule freeze; none in a process batch)', rule_changes(root, changed, key))
+    section('Rule changes without a user decision (01-principles.md, Rule Freeze; none in a process batch)', rule_changes(root, changed, key))
     script = root / '95-Resources/00-sources.py'
     if script.is_file():  # every source the work used is filed and backed up (95-Resources/00-index.md, Storage)
         spec = importlib.util.spec_from_file_location('finish_sources', script)

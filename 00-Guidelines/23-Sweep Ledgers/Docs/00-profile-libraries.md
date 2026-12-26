@@ -171,7 +171,7 @@ Library Checker is a judge for algorithm code. Its users can link their own code
 | YOSUPO | 2025-06-13 (CLAUDE.md) | 1 |
 
 - **Effect:** the date of each stands in its Source Keys row. All eight had been public for more than two years before it, so what they held then still counts, and anything newer is a lead.
-- **Existing Operations:** the rule applies from 2026-12-25 on (`01-principles.md`, Rule freeze): whether an operation already in the inventories rests only on something newer was not examined.
+- **Existing Operations:** the rule applies from 2026-12-25 on (`01-principles.md`, Rule Freeze): whether an operation already in the inventories rests only on something newer was not examined.
 
 ## Feature-to-Test Map
 

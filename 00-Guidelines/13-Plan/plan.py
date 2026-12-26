@@ -1175,7 +1175,7 @@ def ready_text(root, limit):
     return '\n'.join(out)
 
 
-PROCESS_EVERY = 10  # packages verified between process batches (01-principles.md, Rule freeze)
+PROCESS_EVERY = 10  # packages verified between process batches (01-principles.md, Rule Freeze)
 
 
 def reflect_time(root):
@@ -1286,7 +1286,7 @@ def waiting(root):
                  for p in data['packages'] if hand(p) and pending(p) and not waits(p, status)]
         if due := process_batch(root):
             mine.append(f'process batch due: {due[0]} packages verified on master since /reflect last ran ({due[1]}): /reflect, then /tidy '
-                        '(01-principles.md, Rule freeze)')
+                        '(01-principles.md, Rule Freeze)')
     for f in sorted((f for t, _ in trees for f in (t / '.claude/merge-pr').glob('*.json')), key=lambda f: (len(f.stem), f.stem)):
         try:
             wt = json.loads(f.read_text()).get('worktree')
