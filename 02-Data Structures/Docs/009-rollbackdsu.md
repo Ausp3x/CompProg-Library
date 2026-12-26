@@ -172,7 +172,7 @@ The tool [`grab`](<../../09-Contest Testing/10-grab.py>) prints any function or 
 Package DS03. It carries the row 01 legacy handoff ([001-dsu.md](001-dsu.md#legacy-mapping)): the old DSU's component edge counts `esz`/`getEsiz` (`OLD/algorithms.cpp:1402–1477`) are `RollbackDSUAggregate::edgeCount`. Preconditions are `assert`s checked once per call.
 
 - Row 29 owns potential and parity DSUs and their rollback variant; row 63 drives this structure for offline deletion; Graphs `026-dynamic_connectivity.hpp` owns connectivity orchestration.
-- Left out, with reasons in [00-notes.md](00-notes.md#ds30ds31ds03ds51-omissions): `makeSet`, a reporting `undo`, union by rank, a history-clearing `snapshot`, `reset`.
+- Left out, with reasons in [00-notes.md](00-notes.md#ds30-ds31-ds03-and-ds51-2026-10-17): `makeSet`, a reporting `undo`, union by rank, a history-clearing `snapshot`, `reset`.
 
 ### Violated Preconditions
 

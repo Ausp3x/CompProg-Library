@@ -1,12 +1,12 @@
 # 002-traversal.hpp — Evidence
 
-Owned by package GR01 (graph foundations, with `001-graph.hpp` and `003-toposort.hpp` through `006-mst.hpp`); see the [common graph contract](00-notes.md#gr01gr02-common-contract).
+Owned by package GR01 (graph foundations, with `001-graph.hpp` and `003-toposort.hpp` through `006-mst.hpp`); see the [common graph contract](00-notes.md#rows-0106-gr01-and-gr02).
 
 ## Contracts
 
 ### Scope
 
-The row covers unweighted traversal, components, bipartiteness and arc classification. SCCs belong to `008-scc.hpp`; cycle enumeration and odd-cycle extensions belong to `068-cycle_enumeration.hpp` ([00-notes.md](00-notes.md#gr01gr02-re-audit-omissions)).
+The row covers unweighted traversal, components, bipartiteness and arc classification. SCCs belong to `008-scc.hpp`; cycle enumeration and odd-cycle extensions belong to `068-cycle_enumeration.hpp` ([00-notes.md](00-notes.md#gr01-and-gr02-re-audit-2026-10-07)).
 
 ### CycleWitness and TraversalResult
 

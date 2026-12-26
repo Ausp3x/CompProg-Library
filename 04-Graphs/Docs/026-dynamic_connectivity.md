@@ -1,6 +1,6 @@
 # 026-dynamic_connectivity.hpp — Evidence
 
-Owned by package GR12; omissions are in [00-notes.md](00-notes.md#gr69gr12gr28-omissions). Contest profile: offline time-segment connectivity over Data Structures 63 (`OfflineDeletion`) and 09 (`RollbackDSU`, `RollbackDSUAggregate`), online bridge maintenance after cp-algorithms, and an offline range edge component count. The pinned `OnlineBridges` excerpt (`OLD/algorithms.cpp:4906-5003`) was replaced; the monolith map records it as a GR12 audited replacement.
+Owned by package GR12; omissions are in [00-notes.md](00-notes.md#gr69-gr12-and-gr28-2026-10-18). Contest profile: offline time-segment connectivity over Data Structures 63 (`OfflineDeletion`) and 09 (`RollbackDSU`, `RollbackDSUAggregate`), online bridge maintenance after cp-algorithms, and an offline range edge component count. The pinned `OnlineBridges` excerpt (`OLD/algorithms.cpp:4906-5003`) was replaced; the monolith map records it as a GR12 audited replacement.
 
 ## Contracts
 
@@ -131,7 +131,7 @@ The bottleneck-forest compression is this package's derivation from Kruskal's in
 - The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
 - Online fully dynamic connectivity is row 63; incremental SCC is row 70; offline dynamic MST is row 71.
 - `OfflineDynamicConnectivity` needs a commutative monoid; non-commutative or potential-valued components (XOR paths, parity with values) go through a weighted rollback DSU (Data Structures 29) in a custom `OfflineDeletion` run.
-- Grid decremental connectivity and offline 2-edge-connectivity over time stay out ([00-notes.md](00-notes.md#gr69gr12gr28-omissions)).
+- Grid decremental connectivity and offline 2-edge-connectivity over time stay out ([00-notes.md](00-notes.md#gr69-gr12-and-gr28-2026-10-18)).
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 
 ## History

@@ -159,7 +159,7 @@ Codeforces blogs 61211, 146040 and 4190 (HTTP 403), the Luogu CCO 2020 "Shopping
 
 ## Fetched 2026-11-08 (Omission Sweep)
 
-Scope `02`–`07` (SUP23). Decisions are in the rows, the folder notes (Omission Sweep 2026-11-08) and `00-Guidelines/23-Sweep Ledgers/omissions.md` (Recorded Decisions).
+Scope `02`–`07` (SUP23). Decisions are in the rows, the folder notes (Omission Sweep (2026-11-08)) and `00-Guidelines/23-Sweep Ledgers/omissions.md` (Recorded Decisions).
 
 | URL | Used For |
 |---|---|
@@ -242,7 +242,7 @@ Scope `02`–`07` (SUP23). Decisions are in the rows, the folder notes (Omission
 
 ## Fetched 2026-11-10 (SUP26 Re-review)
 
-Pages the SUP26 re-review agents read to confirm the returns recorded in [00-notes.md](00-notes.md) (SUP26 Re-review 2026-11-10).
+Pages the SUP26 re-review agents read to confirm the returns recorded in [00-notes.md](00-notes.md) (SUP26 Re-review (2026-11-10)).
 
 - <https://raw.githubusercontent.com/maspypy/library/main/convex/slope_trick/slope_trick_super.hpp>
 - <https://raw.githubusercontent.com/maspypy/library/main/knapsack/knapsack01.hpp>
@@ -372,7 +372,7 @@ Candidates of the 2026-11-27 catalog survey, applied the same day; the catalog p
 
 ## Fetched 2026-11-28 (Omission Sweep)
 
-The sources the user placed for the catalog survey, sampled on 2026-11-28 (`00-Guidelines/23-Sweep Ledgers/Docs/00-catalog-survey.md`, What Was Applied? (2026-11-28)); the decisions are in the rows, the package notes and follow-ups, and the folder notes (Omission Sweep 2026-11-28). The Items column counts this folder's candidate decisions that cite the key, so the two TAOCP volumes share one count.
+The sources the user placed for the catalog survey, sampled on 2026-11-28 (`00-Guidelines/23-Sweep Ledgers/Docs/00-catalog-survey.md`, What Was Applied? (2026-11-28)); the decisions are in the rows, the package notes and follow-ups, and the folder notes (Omission Sweep (2026-11-28)). The Items column counts this folder's candidate decisions that cite the key, so the two TAOCP volumes share one count.
 
 | Key | Source | URL | Filed Copy | Items |
 |---|---|---|---|---|

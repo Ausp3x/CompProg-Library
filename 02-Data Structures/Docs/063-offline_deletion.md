@@ -109,7 +109,7 @@ Fetched 2026-10-17 by the completeness sweep ([00-sources.md](00-sources.md#fetc
 
 ## Limits and Handoffs
 
-- `PriorityUndo` (priority-queue undo, Codeforces blog 111117) is missing; DS51 adds it (user decision 2026-11-22). Deque undo stays out, with its reason in [00-notes.md](00-notes.md#ds30ds31ds03ds51-omissions).
+- `PriorityUndo` (priority-queue undo, Codeforces blog 111117) is missing; DS51 adds it (user decision 2026-11-22). Deque undo stays out, with its reason in [00-notes.md](00-notes.md#ds30-ds31-ds03-and-ds51-2026-10-17).
 - Graphs `026-dynamic_connectivity.hpp` owns edge-interval connectivity orchestration and may build on `OfflineDeletion` with row 09; Miscellaneous row 42 owns generic undo logs.
 
 ## Aliases

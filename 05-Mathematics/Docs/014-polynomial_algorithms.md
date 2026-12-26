@@ -293,7 +293,7 @@ The MA07 sweep adopted `fpsDiv`, `polyDivLinear`, `polyFromPowerSums`, `polyComp
 - `cyclotomicPolynomial` does not detect `lng` overflow.
 - The other-moduli cutoffs were measured before row 13's 2026-10-19 change (prime count chosen from the coefficient bound, aliased squares); the next MA07 run re-measures them.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
-- Rejected candidates are in [00-notes.md](00-notes.md), MA07 Research Decisions.
+- Rejected candidates are in [00-notes.md](00-notes.md), MA07 (2026-10-10).
 
 ## Aliases
 

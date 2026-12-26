@@ -113,7 +113,7 @@ References inspected 2026-10-09 by the completeness sweep ([00-sources.md](00-so
 
 ## Limits and Handoffs
 
-- Left out with reasons in [00-notes.md](00-notes.md#ds49-omissions): `count`, `forEach`, erase by iterator, `emplace`, shrinking.
+- Left out with reasons in [00-notes.md](00-notes.md#ds49-2026-10-09): `count`, `forEach`, erase by iterator, `emplace`, shrinking.
 - Iteration is O(cap), so iterating a large table that was cleared or mostly erased pays for its peak capacity.
 
 ## Aliases

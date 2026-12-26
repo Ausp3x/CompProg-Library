@@ -265,11 +265,11 @@ The tool [`grab`](<../../09-Contest Testing/10-grab.py>) prints any function or 
 
 ### Scope
 
-Package DS02. The contracts common to rows 01 to 08 (indices, preconditions, algebra, moved-from state, braced-list construction, `T = bool`) are in [00-notes.md](00-notes.md#foundations-rows-0108-ds01ds02).
+Package DS02. The contracts common to rows 01 to 08 (indices, preconditions, algebra, moved-from state, braced-list construction, `T = bool`) are in [00-notes.md](00-notes.md#rows-0108-ds01-and-ds02).
 
 - Mo (row 23) and the sqrt tree (row 34) are separate rows.
-- `SqrtDecomp` `maxRight`/`minLeft` and monoid range actions are left out, since the segment trees of rows 03 and 12 give them a better bound ([00-notes.md](00-notes.md#ds01ds02-re-audit-omissions)); `SqrtRangeSum` and `BlockDecomp` carry the range actions.
-- `BlockList` set, reverse, split and merge are left out: `at` returns a mutable reference, and sequence split, merge and reverse are rows 19 and 20 ([00-notes.md](00-notes.md#ds02-sweep-2026-11-12)).
+- `SqrtDecomp` `maxRight`/`minLeft` and monoid range actions are left out, since the segment trees of rows 03 and 12 give them a better bound ([00-notes.md](00-notes.md#ds01-and-ds02-re-audit-2026-10-07)); `SqrtRangeSum` and `BlockDecomp` carry the range actions.
+- `BlockList` set, reverse, split and merge are left out: `at` returns a mutable reference, and sequence split, merge and reverse are rows 19 and 20 ([00-notes.md](00-notes.md#ds02-2026-11-12)).
 
 ### Violated Preconditions
 
@@ -383,7 +383,7 @@ The legacy `SqrtDecomp` (`OLD/algorithms.cpp:1864–1966`) had invalid construct
 
 ## Feature-to-Test Map
 
-`96-Local Testing/02-Data Structures/006-sqrt_decomposition_tester.py` runs the oracle suite `006-sqrt_decomposition_tester.cpp`, whose groups the table names; the runner, configurations and failure reporting are described in [00-notes.md](00-notes.md#foundations-rows-0108-ds01ds02).
+`96-Local Testing/02-Data Structures/006-sqrt_decomposition_tester.py` runs the oracle suite `006-sqrt_decomposition_tester.cpp`, whose groups the table names; the runner, configurations and failure reporting are described in [00-notes.md](00-notes.md#rows-0108).
 
 - Quick mode uses generic n <= 3, lazy n <= 2 at depth 1 and 20 trials; stress uses 400 trials.
 - For the DS02 groups, quick / full and stress use: sorted exhaustive n <= 3 one step in quick (n <= 4 put the checked quick run over its 10 s bound once the derived counts joined), then as above; sorted random 10 / 60 / 240 trials; decomposition calls n <= 7 / 12, random 20 / 100 / 400; list depth 3 / 4, random 10 / 50 / 200, growth 2000 / 10^4. The suite reports named corpus groups instead of a scalar check count.

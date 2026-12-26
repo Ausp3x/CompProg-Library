@@ -145,7 +145,7 @@ Scope `07`, `11`; decisions are in the rows, the ST03, ST05, ST09, ST21 and ST40
 
 ## Fetched 2026-11-08 (Omission Sweep)
 
-Scope `02`–`07` (SUP23); decisions are in the rows, the folder notes (Omission Sweep 2026-11-08) and `00-Guidelines/23-Sweep Ledgers/omissions.md` (Recorded Decisions).
+Scope `02`–`07` (SUP23); decisions are in the rows, the folder notes (Omission Sweep (2026-11-08)) and `00-Guidelines/23-Sweep Ledgers/omissions.md` (Recorded Decisions).
 
 | URL | Used For |
 |---|---|
@@ -204,7 +204,7 @@ Scope `02`–`07` (SUP23); decisions are in the rows, the folder notes (Omission
 
 ## Fetched 2026-11-10 (SUP26 Re-review)
 
-Pages the SUP26 re-review read to confirm the items it returned to rows ([00-notes.md](00-notes.md), SUP26 Re-review 2026-11-10).
+Pages the SUP26 re-review read to confirm the items it returned to rows ([00-notes.md](00-notes.md), SUP26 Re-review (2026-11-10)).
 
 - <https://raw.githubusercontent.com/maspypy/library/main/string/basic_substring_structure.hpp>
 - <https://raw.githubusercontent.com/maspypy/library/main/string/substring_abundant_string.hpp>
@@ -241,7 +241,7 @@ Rows `01` and `02` (package ST01): nothing missing beyond `DistinctSubstringsDeq
 
 ## Fetched 2026-11-14 (ST02 Re-sweep)
 
-Rows `03`, `04` and `05` (package ST02): nothing missing beyond `longestCommonSubstringHash`. The omissions and dominated forms are in [00-notes.md](00-notes.md) (ST01, ST02 and ST19 Package Record).
+Rows `03`, `04` and `05` (package ST02): nothing missing beyond `longestCommonSubstringHash`. The omissions and dominated forms are in [00-notes.md](00-notes.md) (ST01, ST02, and ST19 Re-audit (2026-10-08)).
 
 | URL | Used For |
 |---|---|
@@ -276,7 +276,7 @@ The user supplied these copies on 2026-11-22, filed under `95-Resources/00-index
 
 ## Fetched 2026-11-27 (Omission Sweep)
 
-Candidates of the 2026-11-27 catalog survey, applied the same day; the catalog pages they came from are listed in `00-Guidelines/23-Sweep Ledgers/Docs/00-catalog-survey.md` (Sources), and the decisions are in the rows, the folder notes (Omission Sweep 2026-11-27) and `00-Guidelines/23-Sweep Ledgers/omissions.md` (Recorded Decisions).
+Candidates of the 2026-11-27 catalog survey, applied the same day; the catalog pages they came from are listed in `00-Guidelines/23-Sweep Ledgers/Docs/00-catalog-survey.md` (Sources), and the decisions are in the rows, the folder notes (Omission Sweep (2026-11-27)) and `00-Guidelines/23-Sweep Ledgers/omissions.md` (Recorded Decisions).
 
 | URL | Used For |
 |---|---|
@@ -293,7 +293,7 @@ Candidates of the 2026-11-27 catalog survey, applied the same day; the catalog p
 
 ## Fetched 2026-11-28 (Omission Sweep)
 
-The sources the user placed for the catalog survey, sampled on 2026-11-28 (`00-Guidelines/23-Sweep Ledgers/Docs/00-catalog-survey.md`, What Was Applied? (2026-11-28)); the decisions are in the rows, the package notes and follow-ups, and the folder notes (Omission Sweep 2026-11-28). The Items column counts this folder's candidate decisions that cite the key.
+The sources the user placed for the catalog survey, sampled on 2026-11-28 (`00-Guidelines/23-Sweep Ledgers/Docs/00-catalog-survey.md`, What Was Applied? (2026-11-28)); the decisions are in the rows, the package notes and follow-ups, and the folder notes (Omission Sweep (2026-11-28)). The Items column counts this folder's candidate decisions that cite the key.
 
 | Key | Source | URL | Filed Copy | Items |
 |---|---|---|---|---|

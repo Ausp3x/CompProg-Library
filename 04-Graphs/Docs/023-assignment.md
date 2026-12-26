@@ -1,6 +1,6 @@
 # 023-assignment.hpp — Evidence
 
-Owned by package GR10 (with `021-matching_bipartite.hpp`); omissions are in [00-notes.md](00-notes.md#gr07gr10gr11-omissions). Contest profile: dense shortest-augmenting-path Hungarian, Murty partitioning with warm-started single-row re-augmentation, and sparse successive shortest paths with a binary heap. It replaces the `OLD/algorithms.cpp:4797-4862` excerpt (1-based e-maxx with `INF64` sentinels, `n ≤ m` only); its `Hungarian` interface maps to `hungarian` (Legacy Mapping).
+Owned by package GR10 (with `021-matching_bipartite.hpp`); omissions are in [00-notes.md](00-notes.md#gr07-gr10-and-gr11-2026-10-09). Contest profile: dense shortest-augmenting-path Hungarian, Murty partitioning with warm-started single-row re-augmentation, and sparse successive shortest paths with a binary heap. It replaces the `OLD/algorithms.cpp:4797-4862` excerpt (1-based e-maxx with `INF64` sentinels, `n ≤ m` only); its `Hungarian` interface maps to `hungarian` (Legacy Mapping).
 
 ## Contracts
 
@@ -112,7 +112,7 @@ Legacy: `OLD/algorithms.cpp:4797-4862` and `OLD/Team Notebook/src/algsbetter.cpp
 
 - The row is `partial`: `auctionAssignment` (added by SUP38) is missing. SUP38 (restructure R3, 2026-12-15) moved `bottleneckAssignment` to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>): no contest source asks for exactly it.
 - Min-cost flow is row 20 and general weighted matching row 64.
-- Incremental row addition and dynamic cost updates stay out, with reasons in [00-notes.md](00-notes.md#gr07gr10gr11-omissions). The auction algorithm joined the row as `auctionAssignment` in the 2026-11-27 omission sweep, kept only on a measured crossover against `hungarian` (user decision 2026-11-27).
+- Incremental row addition and dynamic cost updates stay out, with reasons in [00-notes.md](00-notes.md#gr07-gr10-and-gr11-2026-10-09). The auction algorithm joined the row as `auctionAssignment` in the 2026-11-27 omission sweep, kept only on a measured crossover against `hungarian` (user decision 2026-11-27).
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 
 ## Aliases

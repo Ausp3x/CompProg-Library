@@ -98,7 +98,7 @@ Fetched 2026-10-14 by the completeness sweep ([00-sources.md](00-sources.md#fetc
 ## Limits and Handoffs
 
 - Row 26 is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left. The LSB-first trie with a global +1 (`LsbBinaryTrie`) and the k-th xor pair (`kthXorPair`) are planned Esoteric row 72, and range xored mex (`RangeXoredMex`) row 73.
-- Left out with reasons in [00-notes.md](00-notes.md#ds13ds29-omissions): trie meld, counting pairs with xor below t, index payloads.
+- Left out with reasons in [00-notes.md](00-notes.md#ds13-and-ds29-2026-10-14): trie meld, counting pairs with xor below t, index payloads.
 - Literal-prefix and radix tries are Strings `004-trie.hpp` and `025-radixtrie.hpp`; xor bases are row 62; row 17 (`WaveletMatrix`) defers range xor queries to `PersistentBinaryTrie`.
 
 ## Aliases

@@ -99,7 +99,7 @@ Fetched 2026-10-13 by the completeness sweep ([00-sources.md](00-sources.md#fetc
 ## Limits and Handoffs
 
 - Row 17 is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
-- Left out, with reasons in [00-notes.md](00-notes.md#ds09ds10ds48-omissions): wavelet xor queries (row 26 answers them), tree-path wavelets and Fenwick nodes in `WaveletMatrixMonoid`.
+- Left out, with reasons in [00-notes.md](00-notes.md#ds09-ds10-and-ds48-2026-10-13): wavelet xor queries (row 26 answers them), tree-path wavelets and Fenwick nodes in `WaveletMatrixMonoid`.
 - `WaveletMatrixMonoid` keeps `prod` beside row 15's `SegmentTree2DSparse::prod` as a different algorithm, and `WaveletMatrix::rank` stays beside `countEqual` (both recorded keeps, decided 2026-10-13). It needs a commutative monoid; noncommutative rectangle folds have no order to follow. Its memory is `2n` values of `S` per level.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 

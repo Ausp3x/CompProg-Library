@@ -1,6 +1,6 @@
 # 085-levelancestor.hpp — Evidence
 
-Owned by package GR70 (level ancestor); omissions are in [00-notes.md](00-notes.md#gr70-omissions). Implementation: [085-levelancestor.hpp](../085-levelancestor.hpp).
+Owned by package GR70 (level ancestor); omissions are in [00-notes.md](00-notes.md#gr70-2026-11-04). Implementation: [085-levelancestor.hpp](../085-levelancestor.hpp).
 
 ## Contracts
 
@@ -99,7 +99,7 @@ None is required (Contest profile, no reduction, no threshold). A scratch timing
 - Under `NDEBUG` an out-of-range `u` reads (`query`) or writes (`levelAncestorOffline`) out of bounds, as row 07's `LCA` and `lcaOffline` do; no guard branch is added to the O(1) query (user decision 2026-11-09).
 - `query` and `levelAncestorOffline` keep their `k < 0` checks so that a negative `k` stays bounded under `NDEBUG` (`03-cpp.md`, user decision 2026-11-09). It is outside the domain, so no test reaches them.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
-- The row is `partial`: `jump`, `PreorderLevelAncestor` and `TreeWeightedAncestor` are missing. The O(n)-preprocessing macro-micro variant is planned row 94 (package GR80); online leaf addition stays out ([00-notes.md](00-notes.md#gr70-omissions)).
+- The row is `partial`: `jump`, `PreorderLevelAncestor` and `TreeWeightedAncestor` are missing. The O(n)-preprocessing macro-micro variant is planned row 94 (package GR80); online leaf addition stays out ([00-notes.md](00-notes.md#gr70-2026-11-04)).
 
 ## Aliases
 

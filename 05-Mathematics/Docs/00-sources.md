@@ -198,7 +198,7 @@ Miller–Rabin base sets and coprime bases were cited from memory in this sweep;
 
 ## Fetched 2026-11-08 (Omission Sweep)
 
-Scope `02`–`07` (SUP23); decisions are in the rows, the folder notes (Omission Sweep 2026-11-08) and `00-Guidelines/23-Sweep Ledgers/omissions.md` (Recorded Decisions).
+Scope `02`–`07` (SUP23); decisions are in the rows, the folder notes (Omission Sweep (2026-11-08)) and `00-Guidelines/23-Sweep Ledgers/omissions.md` (Recorded Decisions).
 
 | URL | Used For |
 |---|---|
@@ -353,7 +353,7 @@ Scope `02`–`07` (SUP23); decisions are in the rows, the folder notes (Omission
 
 ## Fetched 2026-11-10 (SUP26 Re-review)
 
-Pages the SUP26 re-review agents read to confirm the returns (`Docs/00-notes.md`, SUP26 Re-review 2026-11-10).
+Pages the SUP26 re-review agents read to confirm the returns (`Docs/00-notes.md`, SUP26 Re-review (2026-11-10)).
 
 - <https://raw.githubusercontent.com/maspypy/library/main/nt/all_lcm.hpp>
 - <https://raw.githubusercontent.com/maspypy/library/main/nt/find_coprime_pair.hpp>
@@ -436,7 +436,7 @@ The user supplied these copies on 2026-11-22; they are stored as `95-Resources/0
 
 ## Fetched 2026-11-27 (Omission Sweep)
 
-Candidates of the 2026-11-27 catalog survey, applied the same day; the catalog pages they came from are listed in `00-Guidelines/23-Sweep Ledgers/Docs/00-catalog-survey.md` (Sources), and the decisions are in the rows, the folder notes (Omission Sweep 2026-11-27) and `00-Guidelines/23-Sweep Ledgers/omissions.md` (Recorded Decisions).
+Candidates of the 2026-11-27 catalog survey, applied the same day; the catalog pages they came from are listed in `00-Guidelines/23-Sweep Ledgers/Docs/00-catalog-survey.md` (Sources), and the decisions are in the rows, the folder notes (Omission Sweep (2026-11-27)) and `00-Guidelines/23-Sweep Ledgers/omissions.md` (Recorded Decisions).
 
 | URL | Used For |
 |---|---|
@@ -444,7 +444,7 @@ Candidates of the 2026-11-27 catalog survey, applied the same day; the catalog p
 
 ## Fetched 2026-11-28 (Omission Sweep)
 
-The sources the user placed for the catalog survey, sampled on 2026-11-28 (`00-Guidelines/23-Sweep Ledgers/Docs/00-catalog-survey.md`, What Was Applied? (2026-11-28)); the decisions are in the rows, the package notes and follow-ups, and the folder notes (Omission Sweep 2026-11-28). Items counts the candidate decisions of this folder citing the key.
+The sources the user placed for the catalog survey, sampled on 2026-11-28 (`00-Guidelines/23-Sweep Ledgers/Docs/00-catalog-survey.md`, What Was Applied? (2026-11-28)); the decisions are in the rows, the package notes and follow-ups, and the folder notes (Omission Sweep (2026-11-28)). Items counts the candidate decisions of this folder citing the key.
 
 | Key | Source | URL | Filed Copy | Items |
 |---|---|---|---|---|
@@ -494,7 +494,7 @@ The user returned these general forms from the backlog to their rows as planned 
 
 ## Fetched 2026-12-20 (Omission Sweep)
 
-Omission Sweep 05, applied on 2026-12-20; the decisions are in the rows, `Docs/00-notes.md` (Omission Sweep 2026-12-20) and `00-Guidelines/23-Sweep Ledgers/omissions.md` (Recorded Decisions).
+Omission Sweep 05, applied on 2026-12-20; the decisions are in the rows, `Docs/00-notes.md` (Omission Sweep (2026-12-20)) and `00-Guidelines/23-Sweep Ledgers/omissions.md` (Recorded Decisions).
 
 Statements the main session fetched with curl on 2026-12-20, or the user placed, to confirm what the sweep's research agents had read only in summary or not at all; each confirms the operation it is listed for:
 

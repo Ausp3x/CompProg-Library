@@ -132,7 +132,7 @@ Fetched 2026-10-19 by `@researcher` and the package session ([00-sources.md](00-
 
 - Path families on general DAGs and LGV beyond grid paths are Graphs row 53; general step sets are bounded-height DP or row 15 recurrences.
 - The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left. SUP38 (restructure R3, 2026-12-15) moved `bizleyPrimitivePaths` to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>): no contest source asks for exactly it.
-- Sato's matrix formula and Schroeder paths between heights stay out ([00-notes.md](00-notes.md), MA52 Research Decisions).
+- Sato's matrix formula and Schroeder paths between heights stay out ([00-notes.md](00-notes.md), MA26, MA41, and MA52 (2026-10-19)).
 - No `97-Legacy` excerpt existed for this row.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 

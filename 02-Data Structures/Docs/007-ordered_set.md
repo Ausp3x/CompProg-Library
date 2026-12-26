@@ -513,10 +513,10 @@ The tool [`grab`](<../../09-Contest Testing/10-grab.py>) prints any function or 
 
 ### Scope
 
-Package DS02. The contracts common to rows 01 to 08 (indices, preconditions, algebra, moved-from state, braced-list construction, `T = bool`) are in [00-notes.md](00-notes.md#foundations-rows-0108-ds01ds02).
+Package DS02. The contracts common to rows 01 to 08 (indices, preconditions, algebra, moved-from state, braced-list construction, `T = bool`) are in [00-notes.md](00-notes.md#rows-0108-ds01-and-ds02).
 
 - Dynamic balanced and persistent ordered trees are rows 19, 20 and 58.
-- Distinct-by-position ranks and the counting builds are Miscellaneous row 04 (`stableRanks`, `compressCounting`, `stableRanksCounting`; [00-notes.md](00-notes.md#ds01ds02-re-audit-omissions)).
+- Distinct-by-position ranks and the counting builds are Miscellaneous row 04 (`stableRanks`, `compressCounting`, `stableRanksCounting`; [00-notes.md](00-notes.md#ds01-and-ds02-re-audit-2026-10-07)).
 - `OrderedMultiSetOffline` needs its universe up front and has no tokens or iteration; `OrderedMultiSet` has both.
 
 ### Correctness and Cost
@@ -527,7 +527,7 @@ Package DS02. The contracts common to rows 01 to 08 (indices, preconditions, alg
 
 ### Violated Preconditions
 
-Under `NDEBUG` the rules of [00-notes.md](00-notes.md#common-foundation-contracts) hold, and:
+Under `NDEBUG` the rules of [00-notes.md](00-notes.md#rows-0108-ds01-and-ds02) hold, and:
 
 - `insert` of a key outside the universe of an `OrderedMultiSetOffline` changes no count (Internals).
 - `decode` and `findByOrder` with a rank outside the set read outside the array.
@@ -626,7 +626,7 @@ Notes on the internals the header's comments no longer hold, by declaration (`03
 
 ## Feature-to-Test Map
 
-`96-Local Testing/02-Data Structures/007-ordered_set_tester.py` runs the oracle suite `007-ordered_set_tester.cpp`, whose groups the table names; the runner, configurations and failure reporting are described in [00-notes.md](00-notes.md#foundations-rows-0108-ds01ds02).
+`96-Local Testing/02-Data Structures/007-ordered_set_tester.py` runs the oracle suite `007-ordered_set_tester.cpp`, whose groups the table names; the runner, configurations and failure reporting are described in [00-notes.md](00-notes.md#rows-0108).
 
 | Operation | Test | Oracle |
 |---|---|---|

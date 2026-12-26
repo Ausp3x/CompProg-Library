@@ -1,6 +1,6 @@
 # 017-treeisomorphism.hpp — Evidence
 
-Owned by package GR06; omissions are in [00-notes.md](00-notes.md#gr06-omissions). Contest profile. The header holds a deterministic linear-time AHU classification with canonical ids, built on per-height tries, and on top of it a Monte Carlo rooted hash, automorphism orbits, rooted and center-based isomorphism mappings, canonical strings and automorphism counts. The row was planned; there is no legacy code.
+Owned by package GR06; omissions are in [00-notes.md](00-notes.md#gr06-2026-10-16). Contest profile. The header holds a deterministic linear-time AHU classification with canonical ids, built on per-height tries, and on top of it a Monte Carlo rooted hash, automorphism orbits, rooted and center-based isomorphism mappings, canonical strings and automorphism counts. The row was planned; there is no legacy code.
 
 ## Contracts
 
@@ -203,7 +203,7 @@ The per-height trie with `mark` sharing is this library's formulation of the lin
 
 - Forests: join the roots (or the trees' centers) under a new vertex.
 - Vertex colours: no API.
-- Path rolling hashes on trees belong to Strings ([00-notes.md](00-notes.md#gr06-omissions)).
+- Path rolling hashes on trees belong to Strings ([00-notes.md](00-notes.md#gr06-2026-10-16)).
 - General graph isomorphism is row 54; centers and centroids as standalone operations are row 14.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 

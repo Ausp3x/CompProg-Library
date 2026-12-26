@@ -153,7 +153,7 @@ llvm-profdata merge -sparse -f <profiles> -o <merged>; llvm-cov export <each of 
 
 ## Sources
 
-The implementation is derived independently and was compared with KACTL `Point::rotate` and `linearTransformation.h` (printed pp. 17–18, 2024 edition) and Stanford's rotation and projection routines (section 2.2). The archived `point.cpp` and `intersection.cpp` contain no affine API. `Affine2`'s factories, the line and direction images, map equality and the `is` predicates follow CGAL `Aff_transformation_2` (Translation, Scaling, Reflection, Rotation from a rational sine and cosine; `transform` of points, vectors, directions and lines; `is_translation` and the others), added by user decisions 2026-11-27; CGAL's rational rotation approximation, not adopted, and these decisions are in [00-notes.md](00-notes.md#ge02-re-audit-decisions-2026-11-14).
+The implementation is derived independently and was compared with KACTL `Point::rotate` and `linearTransformation.h` (printed pp. 17–18, 2024 edition) and Stanford's rotation and projection routines (section 2.2). The archived `point.cpp` and `intersection.cpp` contain no affine API. `Affine2`'s factories, the line and direction images, map equality and the `is` predicates follow CGAL `Aff_transformation_2` (Translation, Scaling, Reflection, Rotation from a rational sine and cosine; `transform` of points, vectors, directions and lines; `is_translation` and the others), added by user decisions 2026-11-27; CGAL's rational rotation approximation, not adopted, and these decisions are in [00-notes.md](00-notes.md#ge02-re-audit-2026-11-14).
 
 ## Limits and Handoffs
 

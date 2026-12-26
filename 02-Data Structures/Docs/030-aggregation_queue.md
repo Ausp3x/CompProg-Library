@@ -229,7 +229,7 @@ namespace aggregation_queue_detail {
 Package DS26. New header; no legacy source. No indices are exposed; every structure owns its storage and copies as an independent snapshot. Each operation asserts its preconditions once.
 
 - `008-monotone_stack.hpp` keeps the idempotent sliding minimum; `047-persistentqueue.hpp` and `063-offline_deletion.hpp` (queue undo) are separate rows.
-- Left out with reasons in [00-notes.md](00-notes.md#ds07ds08ds26-omissions): random access `operator[]`, separate front and back folds (`lprod`/`rprod`), pop returning the value, iterator constructors, separate value and product types.
+- Left out with reasons in [00-notes.md](00-notes.md#ds07-ds08-and-ds26-2026-10-10): random access `operator[]`, separate front and back folds (`lprod`/`rprod`), pop returning the value, iterator constructors, separate value and product types.
 
 ### Monoid Contract
 

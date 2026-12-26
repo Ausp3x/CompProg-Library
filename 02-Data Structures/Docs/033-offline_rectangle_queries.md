@@ -101,7 +101,7 @@ Fetched 2026-10-14 by the completeness sweep ([00-sources.md](00-sources.md#fetc
 ## Limits and Handoffs
 
 - Row 33 is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left. Online rectangle add on registered points and the dynamic 2D Fenwick are row 11 (`DualCompressedFenwick2D`, `CompressedFenwick2DRangeAdd`, `DynamicFenwick2D`), and the k-dimensional compressed structure is row 43 `RangeTreeK`.
-- Left out with reasons in [00-notes.md](00-notes.md#ds13ds29-omissions): block-decomposed Fenwick trees.
+- Left out with reasons in [00-notes.md](00-notes.md#ds13-and-ds29-2026-10-14): block-decomposed Fenwick trees.
 - Miscellaneous `021-cdq.hpp` (planned) owns the generic time divide and conquer and 3D dominance; this header keeps its own run-based recursion because its sweep shares the corner list and the Fenwick tree across levels. Geometry `013-segment_union.hpp` owns rectangle-union area and Geometry `29` triangle counting.
 
 ## Aliases

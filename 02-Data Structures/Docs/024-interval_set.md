@@ -86,7 +86,7 @@ References inspected 2026-10-08 by the completeness sweep ([00-sources.md](00-so
 ## Limits and Handoffs
 
 - Row 24 is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left. The splay-backed sliding piecewise-constant function is planned Esoteric row 71 (`PiecewiseConstantSlide`).
-- Left out with reasons in [00-notes.md](00-notes.md#ds04ds05ds06ds47-omissions): `sameInterval`, `maxExcluded`, iterator-returning `lowerBound`, and `IntervalsFast` over a fastset (row 36 owns the fastset).
+- Left out with reasons in [00-notes.md](00-notes.md#ds04-ds05-ds06-and-ds47-2026-10-08): `sameInterval`, `maxExcluded`, iterator-returning `lowerBound`, and `IntervalsFast` over a fastset (row 36 owns the fastset).
 - Dynamic mex over a set of values (the `DynamicMex` legacy note) is `IntervalSet::find(0).second` with `insert(x, x + 1)`.
 - `IntervalMap` with a monoid-weighted segment tree gives amortised `O(log n)` range assign with range composite, the alternative to row 00's `RangeAssignRangeComposite`.
 

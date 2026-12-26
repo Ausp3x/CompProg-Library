@@ -217,13 +217,13 @@ The tool [`grab`](<../../09-Contest Testing/10-grab.py>) prints any function or 
 
 ### Scope
 
-Package DS01. The contracts common to rows 01 to 08 (indices, preconditions, algebra, moved-from state, braced-list construction, `T = bool`) are in [00-notes.md](00-notes.md#foundations-rows-0108-ds01ds02).
+Package DS01. The contracts common to rows 01 to 08 (indices, preconditions, algebra, moved-from state, braced-list construction, `T = bool`) are in [00-notes.md](00-notes.md#rows-0108-ds01-and-ds02).
 
-- Lazy and dual segment trees are row 12, dynamic ones row 13 and persistent ones row 18. The presets and adapters (`Sum`, `Min`, `Monoid` and the rest) live in row 00, `000-monoids.hpp`, which `998-basic.hpp` includes and this header does not. `reset`/`build` are left out, since constructing a new object does the same ([00-notes.md](00-notes.md#ds01ds02-re-audit-omissions)).
+- Lazy and dual segment trees are row 12, dynamic ones row 13 and persistent ones row 18. The presets and adapters (`Sum`, `Min`, `Monoid` and the rest) live in row 00, `000-monoids.hpp`, which `998-basic.hpp` includes and this header does not. `reset`/`build` are left out, since constructing a new object does the same ([00-notes.md](00-notes.md#ds01-and-ds02-re-audit-2026-10-07)).
 
 ### Violated Preconditions
 
-Under `NDEBUG` the rules of [00-notes.md](00-notes.md#common-foundation-contracts) hold, and:
+Under `NDEBUG` the rules of [00-notes.md](00-notes.md#rows-0108-ds01-and-ds02) hold, and:
 
 - A size outside `[0, 2^29]` is clamped, and a longer vector keeps its first `2^29` elements (Internals).
 - An index or range outside the list may read or write outside the tree.
@@ -285,7 +285,7 @@ The names changed in the DS04/DS05/DS06/DS47 monoid pass (2026-10-17).
 
 ## Feature-to-Test Map
 
-`96-Local Testing/02-Data Structures/003-segmenttree_tester.py` runs the oracle suite `003-segmenttree_tester.cpp`, whose groups the table names; the runner, configurations and failure reporting are described in [00-notes.md](00-notes.md#foundations-rows-0108-ds01ds02). Quick mode uses length 4, bool length 5, and `setManySorted` on n <= 5 with k <= 3. Stress uses length 8, bool length 10, and `setManySorted` on n <= 10 with k <= 5 and on n <= 16384.
+`96-Local Testing/02-Data Structures/003-segmenttree_tester.py` runs the oracle suite `003-segmenttree_tester.cpp`, whose groups the table names; the runner, configurations and failure reporting are described in [00-notes.md](00-notes.md#rows-0108). Quick mode uses length 4, bool length 5, and `setManySorted` on n <= 5 with k <= 3. Stress uses length 8, bool length 10, and `setManySorted` on n <= 10 with k <= 5 and on n <= 16384.
 
 | Operation | Test | Oracle |
 |---|---|---|

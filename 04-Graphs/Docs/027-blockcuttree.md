@@ -1,6 +1,6 @@
 # 027-blockcuttree.hpp — Evidence
 
-Owned by package GR12; omissions are in [00-notes.md](00-notes.md#gr69gr12gr28-omissions). Contest profile: extended block-cut and bridge forests built from the verified `lowlink` (row 09), with `EulerLCA` (row 07) for O(1) path tests, plus an incremental block forest over Data Structures 01 `DSU`. The row was a legacy reference to a non-compiling Team Notebook sketch.
+Owned by package GR12; omissions are in [00-notes.md](00-notes.md#gr69-gr12-and-gr28-2026-10-18). Contest profile: extended block-cut and bridge forests built from the verified `lowlink` (row 09), with `EulerLCA` (row 07) for O(1) path tests, plus an incremental block forest over Data Structures 01 `DSU`. The row was a legacy reference to a non-compiling Team Notebook sketch.
 
 ## Contracts
 
@@ -146,7 +146,7 @@ Read on 2026-11-22 ([00-sources.md](00-sources.md#fetched-2026-11-22-source-chec
 - The row is `partial`: `BlockCutTree::mandatoryVertexCount` for a vertex set is missing.
 - The incremental structure answers only `sameBlock`; its block IDs change under merges.
 - Other set-of-terminals queries are row 14 virtual trees over `tree`; three-edge-connectivity is row 74; cactus structure is row 41.
-- Vertex-biconnectivity augmentation belongs to row 45 `vertexConnectivityAugmentation` ([00-notes.md](00-notes.md#gr69gr12gr28-omissions); omission sweep 2026-11-28).
+- Vertex-biconnectivity augmentation belongs to row 45 `vertexConnectivityAugmentation` ([00-notes.md](00-notes.md#gr69-gr12-and-gr28-2026-10-18); omission sweep 2026-11-28).
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 
 ## History

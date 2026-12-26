@@ -81,7 +81,7 @@ References inspected 2026-10-08 by the completeness sweep ([00-sources.md](00-so
 ## Limits and Handoffs
 
 - Row 13 is partial: `DynamicLazySegmentTree::enumerate` and `DynamicDualSegmentTree::values` are listed under `missing:` in the inventory row. SUP38 (restructure R3, 2026-12-15) moved `DynamicLazySegmentTree::meld` to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>): no contest source asks for exactly it.
-- Left out, with reasons in [00-notes.md](00-notes.md#ds04ds05ds06ds47-omissions): the one-node-per-key sparse variant, range `clear`, split by count, and the vector build (that is row 12).
+- Left out, with reasons in [00-notes.md](00-notes.md#ds04-ds05-ds06-and-ds47-2026-10-08): the one-node-per-key sparse variant, range `clear`, split by count, and the vector build (that is row 12).
 - Queries on the lazy tree allocate; a read-mostly workload on a huge universe should prefer the plain tree or offline compression.
 - Persistent split and meld and `copyRange` stay with row 18.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.

@@ -1,6 +1,6 @@
 # 024-dominatortree.hpp — Evidence
 
-Owned by package GR11; omissions are in [00-notes.md](00-notes.md#gr07gr10gr11-omissions). Contest profile: iterative Lengauer–Tarjan with balanced linking over the verified `Graph`/`CsrGraph` representation, plus an independent vertex-deletion algorithm. The row was planned; there is no legacy code.
+Owned by package GR11; omissions are in [00-notes.md](00-notes.md#gr07-gr10-and-gr11-2026-10-09). Contest profile: iterative Lengauer–Tarjan with balanced linking over the verified `Graph`/`CsrGraph` representation, plus an independent vertex-deletion algorithm. The row was planned; there is no legacy code.
 
 ## Contracts
 
@@ -93,7 +93,7 @@ Read on 2026-11-22 ([00-sources.md](00-sources.md#fetched-2026-11-22-source-chec
 
 - The row is `partial`: `dominatorTreeDag` and `DominatorTree::dominatedCount` are missing. SUP38 (restructure R3, 2026-12-15) moved `postDominatorTree` to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>): no contest source asks for exactly it. For post-dominators, run `dominatorTree` on `g.reverse()` from the exit.
 - Multiple roots: add a super-source. Edge dominators: subdivide each edge.
-- Iterated dominance frontiers stay out ([00-notes.md](00-notes.md#gr07gr10gr11-omissions)).
+- Iterated dominance frontiers stay out ([00-notes.md](00-notes.md#gr07-gr10-and-gr11-2026-10-09)).
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 
 ## Aliases

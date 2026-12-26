@@ -1,6 +1,6 @@
 # 011-functionalgraph.hpp — Evidence
 
-Owned by package GR26 (functional graphs); omissions are in [00-notes.md](00-notes.md#gr03gr26-re-audit-omissions).
+Owned by package GR26 (functional graphs); omissions are in [00-notes.md](00-notes.md#gr03-and-gr26-re-audit-2026-10-07).
 
 ## Contracts
 
@@ -103,7 +103,7 @@ Inspected on 2026-09-27. The header was implemented independently; no implementa
 | [USACO Guide, Functional Graphs](https://usaco.guide/silver/func-graphs), retrieved 2026-09-27 | Rooted-tree and cycle component model, single-orbit Floyd and all-vertex decomposition examples. Its single-orbit and whole-graph workloads are kept distinct. |
 | [maspypy, graph/functional_graph.hpp](https://maspypy.github.io/library/graph/functional_graph.hpp), retrieved 2026-09-27 | `dist`, `jump`, `collect_cycle`, `meet_time` and aggregate APIs. It uses a cut-cycle tree and group inverses for some folds; this header uses explicit cycles, reverse-tree intervals and monoid blocks, supports noncommutative operations without inverses, and adds termination semantics. |
 
-Sources for `jumpAll` and `maxStep` (fetched 2026-10-07) are in [00-sources.md](00-sources.md#fetched-2026-10-07-gr03gr26-re-audit); rejected candidates are in [00-notes.md](00-notes.md#gr03gr26-re-audit-omissions). The header was planned with no active legacy implementation.
+Sources for `jumpAll` and `maxStep` (fetched 2026-10-07) are in [00-sources.md](00-sources.md#fetched-2026-10-07-gr03gr26-re-audit); rejected candidates are in [00-notes.md](00-notes.md#gr03-and-gr26-re-audit-2026-10-07). The header was planned with no active legacy implementation.
 
 ## Limits and Handoffs
 

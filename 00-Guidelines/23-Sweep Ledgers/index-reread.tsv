@@ -79,7 +79,7 @@ MAS	ds/dynamic_array.hpp	owned	02/035
 MAS	ds/fastset.hpp	owned	02/036
 MAS	ds/fenwicktree/dual_fenwicktree.hpp	owned	02/011
 MAS	ds/fenwicktree/dual_fenwicktree_2d.hpp	owned	02/011
-MAS	ds/fenwicktree/fenwicktree.hpp	omitted	02 notes, Omission Sweep 2026-12-22; the rest is 02/002
+MAS	ds/fenwicktree/fenwicktree.hpp	omitted	02 notes, Omission Sweep (2026-12-22); the rest is 02/002
 MAS	ds/fenwicktree/fenwicktree_01.hpp	owned	02/011
 MAS	ds/fenwicktree/fenwicktree_2d.hpp	owned	02/011
 MAS	ds/fenwicktree/fenwicktree_2d_dense.hpp	owned	02/011
@@ -1831,7 +1831,7 @@ TKO	Utility/visualizer.hpp	infra	template, IO, wrapper or tester
 OI	basic/amortized-analysis.md	infra	article, no operation
 OI	basic/binary-lifting.md	owned	02/004 SparseTable, 04/007 LCA
 OI	basic/binary.md	owned	cited
-OI	basic/bubble-sort.md	omitted	06 notes, Omission Sweep 2026-12-22
+OI	basic/bubble-sort.md	omitted	06 notes, Omission Sweep (2026-12-22)
 OI	basic/bucket-sort.md	owned	cited
 OI	basic/complexity.md	infra	article, no operation
 OI	basic/construction.md	adopted	06/060, 06/057, 04/095
@@ -1839,15 +1839,15 @@ OI	basic/counting-sort.md	owned	06/011 countingSort
 OI	basic/divide-and-conquer.md	infra	article, no operation
 OI	basic/enumerate.md	owned	cited
 OI	basic/greedy.md	owned	cited
-OI	basic/heap-sort.md	omitted	06 notes, Omission Sweep 2026-12-22
+OI	basic/heap-sort.md	omitted	06 notes, Omission Sweep (2026-12-22)
 OI	basic/index.md	infra	section index page, no operation
 OI	basic/insertion-sort.md	owned	06/011 binaryInsertionSort
 OI	basic/merge-sort.md	owned	06/011 merge sorts, 06/008 inversionCount
 OI	basic/prefix-sum.md	owned	cited
 OI	basic/quick-sort.md	owned	cited
 OI	basic/radix-sort.md	owned	cited
-OI	basic/selection-sort.md	omitted	06 notes, Omission Sweep 2026-12-22
-OI	basic/shell-sort.md	omitted	06 notes, Omission Sweep 2026-12-22
+OI	basic/selection-sort.md	omitted	06 notes, Omission Sweep (2026-12-22)
+OI	basic/shell-sort.md	omitted	06 notes, Omission Sweep (2026-12-22)
 OI	basic/simulate.md	infra	article, no operation
 OI	basic/sort-intro.md	owned	cited
 OI	basic/stl-sort.md	owned	06/011; standard library
@@ -3000,7 +3000,7 @@ OI	math/linear-algebra/determinant.md	owned	05/016 and 01/13 elimination, determ
 OI	math/linear-algebra/diagonalization.md	owned	05/044 and 01/13 characteristic polynomial, Hessenberg
 OI	math/linear-algebra/elementary-operations.md	infra	definitions, no operation
 OI	math/linear-algebra/index.md	owned	cited
-OI	math/linear-algebra/jordan.md	omitted	definitions and theorems, no algorithm (05 notes, Core-Only Operations 2026-12-22); Smith form in the backlog
+OI	math/linear-algebra/jordan.md	omitted	definitions and theorems, no algorithm (05 notes, Core-Only Operations (2026-12-22)); Smith form in the backlog
 OI	math/linear-algebra/linear-mapping.md	infra	definitions, no operation
 OI	math/linear-algebra/matrix.md	owned	cited
 OI	math/linear-algebra/product.md	owned	03 vector products and 01/13

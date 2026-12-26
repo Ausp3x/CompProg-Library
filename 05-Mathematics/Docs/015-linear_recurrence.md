@@ -158,7 +158,7 @@ From [00-sources.md](00-sources.md), MA07 sweep: KACTL `BerlekampMassey.h`/`Line
 - Composite-modulus minimal recurrences (Reeds–Sloane) and P-recursive sequences are row 51; black-box minimal polynomials, Wiedemann and sparse or black-box matrices are row 44 (`matrixPowerVector` is cubic in `d`); polynomial-times-exponential prefix sums are row 38.
 - The state at a large index `l` (`sliceRationalFps`, `consecutiveTerms`) comes from `polyPowMod` with a precomputed reversed inverse, optimal at `O(M(d) log l)`. A Graeffe-based slice (Bostan–Mori on `1 / Q`, OI Wiki "slice coefficients") would have a smaller constant, roughly halving that time, and is the natural next optimization.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
-- Rejected candidates are in [00-notes.md](00-notes.md), MA07 Research Decisions.
+- Rejected candidates are in [00-notes.md](00-notes.md), MA07 (2026-10-10).
 
 ## Aliases
 

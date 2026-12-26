@@ -293,7 +293,7 @@ namespace lichao_detail {
 
 Package DS11. Rewrite of the unchanged legacy extraction (`OLD/algorithms.cpp:3935-4116`, `4232-4423`): three Li Chao trees over one function type `F`, each keeping one envelope chosen by `MAX`. The header has no ISA code, reduction or dispatch threshold, so the Contest profile requires no benchmark. Each call asserts its preconditions once.
 
-- Left out with reasons in [00-notes.md](00-notes.md#ds11ds27ds28ds50-omissions) (user decision 2026-10-28): real x coordinates, line deletion, node-pool reset. Minimum over an x-range and lazy-tag extended trees are planned Esoteric row 74 (`ExtendedLiChaoTree`).
+- Left out with reasons in [00-notes.md](00-notes.md#ds11-2026-10-28) (user decision 2026-10-28): real x coordinates, line deletion, node-pool reset. Minimum over an x-range and lazy-tag extended trees are planned Esoteric row 74 (`ExtendedLiChaoTree`).
 
 ### Function Type and Envelope
 

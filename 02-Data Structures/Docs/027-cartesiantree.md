@@ -123,7 +123,7 @@ The tool [`grab`](<../../09-Contest Testing/10-grab.py>) prints any function or 
 Package DS13. Rewritten from the legacy reference `OLD/Team Notebook/src/ds/cartesiantree.cpp`. An algorithm header of free functions with a result struct; preconditions are asserted.
 
 - Row 08 owns nearest smaller values and the histogram rectangle, row 19 the linear treap build, row 54 linear and ±1 RMQ, row 55 the permutation tree, Graphs `007-lca.hpp` `EulerLCA`.
-- Left out with reasons in [00-notes.md](00-notes.md#ds13ds29-omissions): weighted subarray counts by minimum, depth or traversal arrays.
+- Left out with reasons in [00-notes.md](00-notes.md#ds13-and-ds29-2026-10-14): weighted subarray counts by minimum, depth or traversal arrays.
 
 ### Violated Preconditions
 

@@ -63,11 +63,11 @@ Not fetched on 2026-10-06: CSES problem set, Koosaga/ecnerwala/verngutz indexes,
 | Library Checker `ordered_set` statement | https://raw.githubusercontent.com/yosupo06/library-checker-problems/master/data_structure/ordered_set/task.md | Query types 4/5: largest key `<= x` (`OrderedMultiSet::prev`) and smallest `>= x` (`lowerBound`). |
 | OI Wiki pb_ds tree | https://oi-wiki.org/lang/pb-ds/tree/ | Mapped PBDS tree (`OrderedMap`); `join`/`split` considered. |
 | Nyaan compress; maspypy index_compression | https://nyaannyaan.github.io/library/misc/compress.hpp ; https://maspypy.github.io/library/ds/index_compression.hpp | CoordinateCompression `operator[]` / `idx_to_val` (`decode`). |
-| OI Wiki prefix sums; OI Wiki sqrt decomposition; maspypy prefix_sum, point_set_range_sum_sqrt | https://oi-wiki.org/basic/prefix-sum/ ; https://oi-wiki.org/ds/decompose/ ; https://maspypy.github.io/library/ds/prefix_sum.hpp ; https://maspypy.github.io/library/ds/point_set_range_sum_sqrt.hpp | Considered and not adopted; reasons in [00-notes.md](00-notes.md#ds01ds02-re-audit-omissions). |
+| OI Wiki prefix sums; OI Wiki sqrt decomposition; maspypy prefix_sum, point_set_range_sum_sqrt | https://oi-wiki.org/basic/prefix-sum/ ; https://oi-wiki.org/ds/decompose/ ; https://maspypy.github.io/library/ds/prefix_sum.hpp ; https://maspypy.github.io/library/ds/point_set_range_sum_sqrt.hpp | Considered and not adopted; reasons in [00-notes.md](00-notes.md#ds01-and-ds02-re-audit-2026-10-07). |
 
 ## Fetched 2026-10-08 (DS04/DS05/DS06/DS47 Sweep)
 
-Four `@researcher` sweeps for rows 11, 12, 13 and 24; the adopted operations are in those rows and the rejected ones in [00-notes.md](00-notes.md#ds04ds05ds06ds47-omissions).
+Four `@researcher` sweeps for rows 11, 12, 13 and 24; the adopted operations are in those rows and the rejected ones in [00-notes.md](00-notes.md#ds04-ds05-ds06-and-ds47-2026-10-08).
 
 | Source | URL | Used For |
 |---|---|---|
@@ -85,7 +85,7 @@ Four `@researcher` sweeps for rows 11, 12, 13 and 24; the adopted operations are
 
 ## Fetched 2026-10-09 (DS49 Sweep)
 
-Two `@researcher` sweeps for rows 61 and 64; the adopted operations are in those rows and the rejected ones in [00-notes.md](00-notes.md#ds49-omissions).
+Two `@researcher` sweeps for rows 61 and 64; the adopted operations are in those rows and the rejected ones in [00-notes.md](00-notes.md#ds49-2026-10-09).
 
 | Source | URL | Used For |
 |---|---|---|
@@ -99,7 +99,7 @@ Two `@researcher` sweeps for rows 61 and 64; the adopted operations are in those
 
 ## Fetched 2026-10-10 (DS07/DS08/DS26 Sweep)
 
-Three `@researcher` sweeps for rows 14, 15/16 and 30; the adopted operations are in those rows and the rejected ones in [00-notes.md](00-notes.md#ds07ds08ds26-omissions). Codeforces blog 57319, CF 438D, Luogu P6242 and the Luogu article returned HTTP 403/523, `judge.yosupo.jp` pages rendered empty, and Ji's 2016 paper and LOJ 6029 were known only from search summaries; none of them is cited as read.
+Three `@researcher` sweeps for rows 14, 15/16 and 30; the adopted operations are in those rows and the rejected ones in [00-notes.md](00-notes.md#ds07-ds08-and-ds26-2026-10-10). Codeforces blog 57319, CF 438D, Luogu P6242 and the Luogu article returned HTTP 403/523, `judge.yosupo.jp` pages rendered empty, and Ji's 2016 paper and LOJ 6029 were known only from search summaries; none of them is cited as read.
 
 | Source | URL | Used For |
 |---|---|---|
@@ -117,7 +117,7 @@ Library Checker problem lists came from the local coverage ledger because `judge
 
 ## Fetched 2026-10-13 (DS09/DS10/DS48 Sweep)
 
-Three `@researcher` sweeps for rows 17, 19 and 25; the adopted operations are in those rows and the rejected ones in [00-notes.md](00-notes.md#ds09ds10ds48-omissions). `judge.yosupo.jp` pages rendered empty and `oi-wiki.org/ds/wavelet/` returned 404; the library index pages were read only to their first 100,000–200,000 characters.
+Three `@researcher` sweeps for rows 17, 19 and 25; the adopted operations are in those rows and the rejected ones in [00-notes.md](00-notes.md#ds09-ds10-and-ds48-2026-10-13). `judge.yosupo.jp` pages rendered empty and `oi-wiki.org/ds/wavelet/` returned 404; the library index pages were read only to their first 100,000–200,000 characters.
 
 | Source | URL | Used For |
 |---|---|---|
@@ -131,7 +131,7 @@ Three `@researcher` sweeps for rows 17, 19 and 25; the adopted operations are in
 
 ## Fetched 2026-10-14 (DS13/DS29 Sweep)
 
-Four `@researcher` sweeps for rows 26, 27, 28 and 33; the adopted operations are in those rows and the rejected ones in [00-notes.md](00-notes.md#ds13ds29-omissions). `judge.yosupo.jp` pages render client-side, so Library Checker statements were read from the GitHub repository; `cp-algorithms.com/data_structures/disjoint_sparse_table.html` returned 404 and three Codeforces blogs returned 403; library index pages were read only to their first 100,000–300,000 characters.
+Four `@researcher` sweeps for rows 26, 27, 28 and 33; the adopted operations are in those rows and the rejected ones in [00-notes.md](00-notes.md#ds13-and-ds29-2026-10-14). `judge.yosupo.jp` pages render client-side, so Library Checker statements were read from the GitHub repository; `cp-algorithms.com/data_structures/disjoint_sparse_table.html` returned 404 and three Codeforces blogs returned 403; library index pages were read only to their first 100,000–300,000 characters.
 
 | Source | URL | Used For |
 |---|---|---|
@@ -143,7 +143,7 @@ Four `@researcher` sweeps for rows 26, 27, 28 and 33; the adopted operations are
 
 ## Fetched 2026-10-17 (DS30/DS31/DS03/DS51 Sweep)
 
-Five `@researcher` sweeps for rows 09, 10, 34, 35 and 63; the adopted operations are in those rows and the rejected ones in [00-notes.md](00-notes.md#ds30ds31ds03ds51-omissions). `judge.yosupo.jp` pages render client-side, so the persistent_unionfind statement was read from the GitHub repository; Codeforces blogs 83467, 111117 and 154645 returned 403 (all three were read from the user's copies on 2026-11-22, [Source Check](#fetched-2026-11-22-source-check)), Luogu returned 523, and library index pages were read only to their first 100,000–300,000 characters.
+Five `@researcher` sweeps for rows 09, 10, 34, 35 and 63; the adopted operations are in those rows and the rejected ones in [00-notes.md](00-notes.md#ds30-ds31-ds03-and-ds51-2026-10-17). `judge.yosupo.jp` pages render client-side, so the persistent_unionfind statement was read from the GitHub repository; Codeforces blogs 83467, 111117 and 154645 returned 403 (all three were read from the user's copies on 2026-11-22, [Source Check](#fetched-2026-11-22-source-check)), Luogu returned 523, and library index pages were read only to their first 100,000–300,000 characters.
 
 | Source | URL | Used For |
 |---|---|---|
@@ -182,7 +182,7 @@ Both sweeps were run by `@researcher`, which fetched every listed page itself on
 
 ## Fetched 2026-10-23 (DS25/DS32/DS52 Sweep)
 
-Three `@researcher` sweeps for rows 29, 36 and 65; the adopted operations are in those rows and the rejected ones in [00-notes.md](00-notes.md#ds25ds32ds52-omissions). `judge.yosupo.jp` rendered only its title (the `unionfind_with_potential`, `unionfind_with_potential_non_commutative_group` and `predecessor_problem` statements were not read; GitHub `task.md` paths for the first two returned 404), and library index pages were read only to their first 100,000–200,000 characters.
+Three `@researcher` sweeps for rows 29, 36 and 65; the adopted operations are in those rows and the rejected ones in [00-notes.md](00-notes.md#ds25-ds32-and-ds52-2026-10-23). `judge.yosupo.jp` rendered only its title (the `unionfind_with_potential`, `unionfind_with_potential_non_commutative_group` and `predecessor_problem` statements were not read; GitHub `task.md` paths for the first two returned 404), and library index pages were read only to their first 100,000–200,000 characters.
 
 | Source | URL | Used For |
 |---|---|---|
@@ -192,7 +192,7 @@ Three `@researcher` sweeps for rows 29, 36 and 65; the adopted operations are in
 
 ## Fetched 2026-10-27 (DS23 Sweep)
 
-One `@researcher` sweep for row 18; the adopted operations are in that row and the rejected ones in [00-notes.md](00-notes.md#ds23-omissions). `judge.yosupo.jp` rendered only its title, so problem metadata came from the v3 API; the `persistent_range_affine_range_sum` statement has template placeholders for its limits. The ei1333, Nyaan, suisen and hitonanode index pages were read to their first 100,000 characters.
+One `@researcher` sweep for row 18; the adopted operations are in that row and the rejected ones in [00-notes.md](00-notes.md#ds23-2026-10-27). `judge.yosupo.jp` rendered only its title, so problem metadata came from the v3 API; the `persistent_range_affine_range_sum` statement has template placeholders for its limits. The ei1333, Nyaan, suisen and hitonanode index pages were read to their first 100,000 characters.
 
 | Source | URL | Used For |
 |---|---|---|
@@ -203,7 +203,7 @@ One `@researcher` sweep for row 18; the adopted operations are in that row and t
 
 ## Fetched 2026-10-28 (DS11 Sweep)
 
-Two `@researcher` sweeps for rows 21 and 22; the adopted operations are in those rows and the rejected ones in [00-notes.md](00-notes.md#ds11ds27ds28ds50-omissions). `judge.yosupo.jp` gave metadata only (no `line_add_get_min` statement); Codeforces blog 51684 returned 403 (read from the user's copy on 2026-11-22, [Source Check](#fetched-2026-11-22-source-check)); the ei1333 `convex-hull-trick.hpp` page returned 404; the Nyaan, maspypy and ei1333 index pages were read to their first 100,000 characters; the yukicoder library was not fetched.
+Two `@researcher` sweeps for rows 21 and 22; the adopted operations are in those rows and the rejected ones in [00-notes.md](00-notes.md#ds11-2026-10-28). `judge.yosupo.jp` gave metadata only (no `line_add_get_min` statement); Codeforces blog 51684 returned 403 (read from the user's copy on 2026-11-22, [Source Check](#fetched-2026-11-22-source-check)); the ei1333 `convex-hull-trick.hpp` page returned 404; the Nyaan, maspypy and ei1333 index pages were read to their first 100,000 characters; the yukicoder library was not fetched.
 
 | Source | URL | Used For |
 |---|---|---|
@@ -213,7 +213,7 @@ Two `@researcher` sweeps for rows 21 and 22; the adopted operations are in those
 
 ## Fetched 2026-11-02 (DS27 Sweep)
 
-One `@researcher` sweep for row 31; the adopted operations are in that row and the rejected ones in [00-notes.md](00-notes.md#ds11ds27ds28ds50-omissions). maspypy has no radix heap (raw path 404); cp-algorithms and KACTL have none (site search); at `/finish` the suisen (https://suisen-cp.github.io/cp-library-cpp/, heap folder: binary and interval heaps only), tko919 (https://tko919.github.io/library/) and ACL (https://atcoder.github.io/ac-library/production/document_en/index.html) indexes showed none either.
+One `@researcher` sweep for row 31; the adopted operations are in that row and the rejected ones in [00-notes.md](00-notes.md#ds27-2026-11-02). maspypy has no radix heap (raw path 404); cp-algorithms and KACTL have none (site search); at `/finish` the suisen (https://suisen-cp.github.io/cp-library-cpp/, heap folder: binary and interval heaps only), tko919 (https://tko919.github.io/library/) and ACL (https://atcoder.github.io/ac-library/production/document_en/index.html) indexes showed none either.
 
 | Source | URL | Used For |
 |---|---|---|
@@ -222,7 +222,7 @@ One `@researcher` sweep for row 31; the adopted operations are in that row and t
 
 ## Fetched 2026-11-02 (DS28 Sweep)
 
-One `@researcher` sweep for row 32; the adopted operations are in that row and the rejected ones in [00-notes.md](00-notes.md#ds11ds27ds28ds50-omissions). The cp-algorithms index has no static distinct, mex or majority article; the Nyaan, hitonanode and suisen listings were read only in part; KACTL and ACL were not fetched. CF 703D, 522D, 220B, 1436E and Luogu P4137 were named from memory; all five were read on 2026-11-22 ([Source Check](#fetched-2026-11-22-source-check)).
+One `@researcher` sweep for row 32; the adopted operations are in that row and the rejected ones in [00-notes.md](00-notes.md#ds28-2026-11-02). The cp-algorithms index has no static distinct, mex or majority article; the Nyaan, hitonanode and suisen listings were read only in part; KACTL and ACL were not fetched. CF 703D, 522D, 220B, 1436E and Luogu P4137 were named from memory; all five were read on 2026-11-22 ([Source Check](#fetched-2026-11-22-source-check)).
 
 | Source | URL | Used For |
 |---|---|---|
@@ -233,7 +233,7 @@ One `@researcher` sweep for row 32; the adopted operations are in that row and t
 
 ## Fetched 2026-11-02 (DS50 Sweep)
 
-One `@researcher` sweep for row 62; the adopted operations are in that row and the rejected ones in [00-notes.md](00-notes.md#ds11ds27ds28ds50-omissions). The maspypy listing was read in part (offsets 0 and 200000), the Nyaan listing to 100k characters; KACTL was not fetched, Library Checker pages rendered empty, and CF blogs 68953, 149993 and 100683 refused the fetch (68953 and 149993 were read from the user's copies on 2026-11-22, [Source Check](#fetched-2026-11-22-source-check)). Blog 100683 does not exist: Codeforces answers that its URL is invalid (checked by the user on 2026-11-22). No row, omission or claim cites it, so nothing rested on it.
+One `@researcher` sweep for row 62; the adopted operations are in that row and the rejected ones in [00-notes.md](00-notes.md#ds50-2026-11-02). The maspypy listing was read in part (offsets 0 and 200000), the Nyaan listing to 100k characters; KACTL was not fetched, Library Checker pages rendered empty, and CF blogs 68953, 149993 and 100683 refused the fetch (68953 and 149993 were read from the user's copies on 2026-11-22, [Source Check](#fetched-2026-11-22-source-check)). Blog 100683 does not exist: Codeforces answers that its URL is invalid (checked by the user on 2026-11-22). No row, omission or claim cites it, so nothing rested on it.
 
 | Source | URL | Used For |
 |---|---|---|
@@ -244,7 +244,7 @@ One `@researcher` sweep for row 62; the adopted operations are in that row and t
 
 ## Fetched 2026-11-08 (Omission Sweep)
 
-Scope `02`–`07` (SUP23); decisions are in the rows, the folder notes (Omission Sweep 2026-11-08) and `00-Guidelines/23-Sweep Ledgers/omissions.md` (Recorded Decisions).
+Scope `02`–`07` (SUP23); decisions are in the rows, the folder notes (Omission Sweep (2026-11-08)) and `00-Guidelines/23-Sweep Ledgers/omissions.md` (Recorded Decisions).
 
 | URL | Used For |
 |---|---|
@@ -442,16 +442,16 @@ The user supplied these copies on 2026-11-22. They are local and git-ignored und
 |---|---|---|---|---|---|
 | N. Alon, B. Schieber, "Optimal Preprocessing for Answering On-Line Product Queries", TR 71/87, Tel Aviv University, 1987, arXiv 2406.06321 | https://arxiv.org/abs/2406.06321 | `13-Papers/006-optimal_preprocessing_for_online_product_queries-alon_1987.pdf` (CC BY 4.0) | `3e167f21bb92acd53f8defa917dda6c757aa964a8616bbd45eb31bcbe707db64` | pp. 1–7: abstract, §1, §2.1, §2.2 | Confirms row 28. The two-step construction of §2.1 is `DisjointSparseTable`; §2.2 proves its Θ(n log n) preprocessing necessary; linear preprocessing allows Θ(α(n)) steps per query and no fewer. Details in [028-disjointsparsetable.md](028-disjointsparsetable.md). |
 | B. Chazelle, B. Rosenberg, "The complexity of computing partial sums off-line", IJCGA 1(1) (1991) 33–45 | https://doi.org/10.1142/S0218195991000049 | `13-Papers/007-partial_sums_off_line-chazelle_1991.pdf` (a scan without text layer, read as rendered pages) | `4b50fe897598f23449df5632b0e7ecece45b66dd0813811df3a1ecb30dc0b964` | pp. 1–3 (33–35): abstract, §1, §2 | Confirms row 28: for any n and m, some m interval sums need Ω(n + m α(m, n)) semigroup operations offline, in the arithmetic model over a faithful commutative semigroup; the abstract says the bound is tight. |
-| R. K. Ahuja, K. Mehlhorn, J. B. Orlin, R. E. Tarjan, "Faster algorithms for the shortest path problem", JACM 37(2) (1990) 213–223 | https://doi.org/10.1145/77600.77615 | `13-Papers/008-faster_algorithms_for_shortest_paths-ahuja_1990.pdf` | `9ca4b1ba399a12c7f73dc000d3f9794fb93bbaf90e5646db0114583181d6852b` | pp. 1–6 (213–218): abstract, §1, §2, start of §3 | The row 31 omission: §2's one-level radix heap has ⌈lg(C + 1)⌉ + 2 buckets for keys within C of the last minimum and moves each element O(log C) times. §3 and §4 give Dijkstra in O(m + n log C / log log C) and O(m + n sqrt(log C)); see [00-notes.md](00-notes.md#ds11ds27ds28ds50-omissions). |
+| R. K. Ahuja, K. Mehlhorn, J. B. Orlin, R. E. Tarjan, "Faster algorithms for the shortest path problem", JACM 37(2) (1990) 213–223 | https://doi.org/10.1145/77600.77615 | `13-Papers/008-faster_algorithms_for_shortest_paths-ahuja_1990.pdf` | `9ca4b1ba399a12c7f73dc000d3f9794fb93bbaf90e5646db0114583181d6852b` | pp. 1–6 (213–218): abstract, §1, §2, start of §3 | The row 31 omission: §2's one-level radix heap has ⌈lg(C + 1)⌉ + 2 buckets for keys within C of the last minimum and moves each element O(log C) times. §3 and §4 give Dijkstra in O(m + n log C / log log C) and O(m + n sqrt(log C)); see [00-notes.md](00-notes.md#ds27-2026-11-02). |
 | D. E. Knuth, *The Art of Computer Programming*, vol. 3, 2nd ed., Addison-Wesley, 1998 | https://www-cs-faculty.stanford.edu/~knuth/taocp.html | `13-Papers/009-art_of_computer_programming_vol3-knuth_1998.pdf` (a scan without text layer, read as rendered pages) | `d7687bd3c164fa6db5b689251bfac02733e06ea69e3fb7a77d57b4e8684a438e` | pp. 544–545 (533–534): §6.4 Deletions, Algorithm R | Confirms row 61's backward-shift condition; details in [061-hashmap.md](061-hashmap.md). |
 | Noam527, "[Tutorial] Supporting Queue-like Undoing on DS", Codeforces blog 83467 | https://codeforces.com/blog/entry/83467 | `14-Web Pages/007-codeforces_blog_83467-queue_like_undoing.pdf` | `9063d66eeb6a1b47484b042865ef17a1df8369b5f7cad8c5605027284f175f1f` | pp. 1–10 (post and comments); this copy shows the "Upperbound" spoiler and its nested proof open (pp. 2–3) | Row 63 `QueueUndo`: the same procedure, its O(log) amortized factor with a proof, which agrees with the evidence, and a matching lower bound. Details in [063-offline_deletion.md](063-offline_deletion.md). |
-| Monogon, "[Tutorial] Supporting Priority-Queue-like Undoing on DS", Codeforces blog 111117 | https://codeforces.com/blog/entry/111117 | `14-Web Pages/008-codeforces_blog_111117-priority_queue_like_undoing.pdf` | `13ab92dc660eb4567ac9155e0d2ff6aeeb615f8fbbdd03b4997a6614fb2f8765` | pp. 1–4 (post) | Online priority-queue undo with a proof of its bound; see [00-notes.md](00-notes.md#ds30ds31ds03ds51-omissions). |
-| cadmiumky, "Deque-like Undoing", Codeforces blog 154645 | https://codeforces.com/blog/entry/154645 | `14-Web Pages/008-codeforces_blog_154645-deque_like_undoing.pdf` | `08b99b901b2c5c6d96e46f2b58fed5b24f633fa82a299f0395e02fddf664a0da` | pp. 1–2 (post) | Deque undo with duplicated power-of-two buckets; the author states it has no proof. See [00-notes.md](00-notes.md#ds30ds31ds03ds51-omissions). |
-| CEOI 2009 Day 1, Harbingers, official statement (URL not recorded) |  | `14-Web Pages/009-ceoi_2009_harbingers-official_statement.pdf` | `bd91d7ab77ece9d1bff00a902ddd08c42e2f06ad15b3c3a90f28287cad625294` | pp. 1–2 | A tree DP: each town's time is the minimum over its ancestors u of dp(u) + S_v + V_v (dist(v) − dist(u)); N ≤ 10^5, V_i ≤ 10^9, 1 s, 32 MB. The rollback-CHT problem of the row 21 and 22 omission ([00-notes.md](00-notes.md#ds11ds27ds28ds50-omissions)). |
+| Monogon, "[Tutorial] Supporting Priority-Queue-like Undoing on DS", Codeforces blog 111117 | https://codeforces.com/blog/entry/111117 | `14-Web Pages/008-codeforces_blog_111117-priority_queue_like_undoing.pdf` | `13ab92dc660eb4567ac9155e0d2ff6aeeb615f8fbbdd03b4997a6614fb2f8765` | pp. 1–4 (post) | Online priority-queue undo with a proof of its bound; see [00-notes.md](00-notes.md#ds30-ds31-ds03-and-ds51-2026-10-17). |
+| cadmiumky, "Deque-like Undoing", Codeforces blog 154645 | https://codeforces.com/blog/entry/154645 | `14-Web Pages/008-codeforces_blog_154645-deque_like_undoing.pdf` | `08b99b901b2c5c6d96e46f2b58fed5b24f633fa82a299f0395e02fddf664a0da` | pp. 1–2 (post) | Deque undo with duplicated power-of-two buckets; the author states it has no proof. See [00-notes.md](00-notes.md#ds30-ds31-ds03-and-ds51-2026-10-17). |
+| CEOI 2009 Day 1, Harbingers, official statement (URL not recorded) |  | `14-Web Pages/009-ceoi_2009_harbingers-official_statement.pdf` | `bd91d7ab77ece9d1bff00a902ddd08c42e2f06ad15b3c3a90f28287cad625294` | pp. 1–2 | A tree DP: each town's time is the minimum over its ancestors u of dp(u) + S_v + V_v (dist(v) − dist(u)); N ≤ 10^5, V_i ≤ 10^9, 1 s, 32 MB. The rollback-CHT problem of the row 21 and 22 omission ([00-notes.md](00-notes.md#ds11-2026-10-28)). |
 | oj.uz, Harbingers (CEOI09_harbingers) | https://oj.uz/problem/view/CEOI09_harbingers | `14-Web Pages/009-oj_uz_ceoi09_harbingers-harbingers.pdf` | `9857d421eedbbb27649611091b5ba847dea5fd9445b2bfaafa8b2c6a5bb5aa96` | pp. 1–2 | The same problem, 1000 ms and 32 MiB. |
 | infinity, "Fully Persistent Convex Hull Trick", Codeforces blog 51684 | https://codeforces.com/blog/entry/51684 | `14-Web Pages/009-codeforces_blog_51684-fully_persistent_convex_hull_trick.pdf` | `41f54cc16d71c4845717fbcea1c39885e44396e75dea0bd2c1e0cceb432ae948` | pp. 1–4, 7 | A persistent stack of lines with jump pointers: O(N log N) space and O(log N) worst-case insert and query for slopes inserted in increasing order. The comments give the rollback variant with binary-search insertion and link CEOI 2009 Harbingers. |
 | DrSwad, "A Beautiful Technique for Some XOR Related Problems", Codeforces blog 68953 | https://codeforces.com/blog/entry/68953 | `14-Web Pages/010-codeforces_blog_68953-xor_related_technique.pdf` | `aa249e7586383529e205be41f82a0e8a5f26ba5389b17d6af615878b78571b4c` | pp. 1–7 (post), comments in part | Basis insertion by leading bit in O(d) per vector, the maximum subset xor, the k-th largest span value and counts of representations in prefixes; no timestamped prefix basis. It agrees with row 62's operations, and no claim rests on it alone. |
-| Shoeib, "XOR Basis with deletion", Codeforces blog 149993 | https://codeforces.com/blog/entry/149993 | `14-Web Pages/010-codeforces_blog_149993-xor_basis_with_deletion.pdf` | `71fafcb69bdea82690922d22337cb89794f60b3fb62cf42680c15d80dba8f832` | pp. 1–2 (question and six comments) | A question with answers in the comments. WorldWarV deletes offline by divide and conquer over time: each value's live interval goes to the segment-tree nodes it covers, and a DFS keeps a rollback basis. This is row 63 `OfflineDeletion` with an undo basis ([00-notes.md](00-notes.md#ds11ds27ds28ds50-omissions)). The same comment says an online method behind a link (not in the copy) costs about O(B^2) per operation, and it describes the timestamp swap of row 62 `PrefixXorBasis`. |
+| Shoeib, "XOR Basis with deletion", Codeforces blog 149993 | https://codeforces.com/blog/entry/149993 | `14-Web Pages/010-codeforces_blog_149993-xor_basis_with_deletion.pdf` | `71fafcb69bdea82690922d22337cb89794f60b3fb62cf42680c15d80dba8f832` | pp. 1–2 (question and six comments) | A question with answers in the comments. WorldWarV deletes offline by divide and conquer over time: each value's live interval goes to the segment-tree nodes it covers, and a DFS keeps a rollback basis. This is row 63 `OfflineDeletion` with an undo basis ([00-notes.md](00-notes.md#ds50-2026-11-02)). The same comment says an online method behind a link (not in the copy) costs about O(B^2) per operation, and it describes the timestamp swap of row 62 `PrefixXorBasis`. |
 | Codeforces 266E, More Queries to Array... and Luogu CF266E, https://www.luogu.com.cn/problem/CF266E; `14-Web Pages/011-codeforces_266e-more_queries_to_array.pdf` | https://codeforces.com/problemset/problem/266/E, | `14-Web Pages/011-luogu_cf266e-more_queries_to_array.pdf` | `521d7699963a77f0a6b50323f0bdff360e07b9798263a7c99db1cfc8753d222f` (CF); `2f0d2fc4e72f259aee6d6503b2ab2dfeb22b8b3a6a39a8a2defb8cf5c3125876` (Luogu) | CF pp. 1–2; Luogu p. 2 | Range assignment and the sum of a_i (i − l + 1)^k over [l, r] for k ≤ 5, modulo 10^9 + 7; n, m ≤ 10^5, 5 s. The CF copy drops the formula image; the Luogu copy shows it. Power sums under assignment, as `RangeLinearRangeSum` covers ([000-monoids.md](000-monoids.md)). |
 | Codeforces 1093G, Multidimensional Queries and Luogu CF1093G, https://www.luogu.com.cn/problem/CF1093G; `14-Web Pages/011-codeforces_1093g-multidimensional_queries.pdf` | https://codeforces.com/problemset/problem/1093/G, | `14-Web Pages/011-luogu_cf1093g-multidimensional_queries.pdf` | `4d85b99861fc75b500cb49ae9680bc9cd6ab1f2df2aff283bad9f44a9598d6eb` (CF); `f56097798f6463b66ecce4fd67bea54ffd04f646ea9c0e8f0407f9fa9b2559e9` (Luogu) | CF pp. 1–2; Luogu pp. 1–2 | Point set of a k-dimensional point and the largest Manhattan distance between two points of [l, r]; n, q ≤ 2 · 10^5, k ≤ 5, coordinates within 10^6, 6 s. |
 | Codeforces 2057D, Gifts Order and Luogu CF2057D, https://www.luogu.com.cn/problem/CF2057D; `14-Web Pages/011-codeforces_2057d-gifts_order.pdf` | https://codeforces.com/problemset/problem/2057/D, | `14-Web Pages/011-luogu_cf2057d-gifts_order.pdf` | `bea21047ec8e2229a3aa1beb45d007959e4b92140619cf069e32e79b2f2ff368` (CF); `2a5acc1502f5a36f76202cc181122e12211148bcdd1c21c94e3a5535193bd75b` (Luogu) | CF pp. 1–2; Luogu pp. 1–2 | The maximum of max − min − (r − l) over all segments, after each point set; n, q ≤ 2 · 10^5 in total, 2 s. An optimal segment has its extremes at its ends, so the answer is the larger `MaxGain` value over a_i − i and over −(a_i + i), which confirms the `MaxGain` use in [000-monoids.md](000-monoids.md). |
@@ -478,7 +478,7 @@ The user supplied these copies on 2026-11-22. They are local and git-ignored und
 
 ## Fetched 2026-11-27 (Omission Sweep)
 
-Candidates of the 2026-11-27 catalog survey, applied the same day; the catalog pages they came from are listed in `00-Guidelines/23-Sweep Ledgers/Docs/00-catalog-survey.md` (Sources), and the decisions are in the rows, the folder notes (Omission Sweep 2026-11-27) and `00-Guidelines/23-Sweep Ledgers/omissions.md` (Recorded Decisions).
+Candidates of the 2026-11-27 catalog survey, applied the same day; the catalog pages they came from are listed in `00-Guidelines/23-Sweep Ledgers/Docs/00-catalog-survey.md` (Sources), and the decisions are in the rows, the folder notes (Omission Sweep (2026-11-27)) and `00-Guidelines/23-Sweep Ledgers/omissions.md` (Recorded Decisions).
 
 | URL | Used For |
 |---|---|
@@ -491,7 +491,7 @@ Candidates of the 2026-11-27 catalog survey, applied the same day; the catalog p
 
 ## Fetched 2026-11-28 (Omission Sweep)
 
-The sources the user placed for the catalog survey, sampled on 2026-11-28 (`00-Guidelines/23-Sweep Ledgers/Docs/00-catalog-survey.md`, What Was Applied? (2026-11-28)); the decisions are in the rows, the package notes and follow-ups, and the folder notes (Omission Sweep 2026-11-28). Items counts the candidate decisions of this folder citing the key.
+The sources the user placed for the catalog survey, sampled on 2026-11-28 (`00-Guidelines/23-Sweep Ledgers/Docs/00-catalog-survey.md`, What Was Applied? (2026-11-28)); the decisions are in the rows, the package notes and follow-ups, and the folder notes (Omission Sweep (2026-11-28)). Items counts the candidate decisions of this folder citing the key.
 
 | Key | Source | URL | Filed Copy | Items |
 |---|---|---|---|---|

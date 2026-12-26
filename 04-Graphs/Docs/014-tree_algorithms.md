@@ -1,6 +1,6 @@
 # 014-tree_algorithms.hpp — Evidence
 
-Owned by package GR05 (tree algorithms and HLD, with `015-hld.hpp`); see the [common graph contract](00-notes.md#gr01gr02-common-contract) and [tree ownership](00-notes.md#tree-ownership).
+Owned by package GR05 (tree algorithms and HLD, with `015-hld.hpp`); see the [common graph contract](00-notes.md#rows-0106-gr01-and-gr02) and [tree ownership](00-notes.md#trees).
 
 ## Contracts
 
@@ -18,7 +18,7 @@ Returns `TreeDiameter {length, vertices, arcs}`: the heaviest simple path, with 
 
 ### treeEccentricities
 
-Returns `TreeEccentricities {radius, ecc, center}`: `ecc[v]` is the maximum of dist(v, u) over all u including v, so it is never negative; `radius` is the minimum of `ecc`, and `center` lists every vertex attaining it, ascending. `treeRadius` and `treeCenter` are these fields (duplicates ledger keep). Algorithm: the two best downward values per vertex, then `up[v] = max(up[u], best downward value of u avoiding v) + w(u, v)`; signed weights are exact. A center inside an edge is not reported; that point center is row 75's `absoluteCenter` ([notes](00-notes.md#gr05-omissions)). O(n).
+Returns `TreeEccentricities {radius, ecc, center}`: `ecc[v]` is the maximum of dist(v, u) over all u including v, so it is never negative; `radius` is the minimum of `ecc`, and `center` lists every vertex attaining it, ascending. `treeRadius` and `treeCenter` are these fields (duplicates ledger keep). Algorithm: the two best downward values per vertex, then `up[v] = max(up[u], best downward value of u avoiding v) + w(u, v)`; signed weights are exact. A center inside an edge is not reported; that point center is row 75's `absoluteCenter` ([notes](00-notes.md#gr05-2026-11-03)). O(n).
 
 ### treeCentroid
 
@@ -148,7 +148,7 @@ See [the 2026-11-03 ledger](00-sources.md#fetched-2026-11-03-gr05): maspypy (rer
 ## Limits and Handoffs
 
 - `Rerooting` and `subtreeMergeDp` take trees only; for a forest, run them per component (`connectedComponents` and `inducedSubgraph`).
-- Invertible-merge rerooting is a recorded omission ([notes](00-notes.md#gr05-omissions)).
+- Invertible-merge rerooting is a recorded omission ([notes](00-notes.md#gr05-2026-11-03)).
 
 ## Aliases
 

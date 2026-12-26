@@ -1,6 +1,6 @@
 # 031-path_cover.hpp — Evidence
 
-Owned by package GR28; omissions are in [00-notes.md](00-notes.md#gr69gr12gr28-omissions). Contest profile: Hopcroft–Karp from row 21 for vertex-disjoint path covers, a word-bitset closure with bitset Hopcroft–Karp for Dilworth chain covers, and a min cut (row 19 Dinic) on the split DAG for weighted antichains. The row was planned; there is no legacy code.
+Owned by package GR28; omissions are in [00-notes.md](00-notes.md#gr69-gr12-and-gr28-2026-10-18). Contest profile: Hopcroft–Karp from row 21 for vertex-disjoint path covers, a word-bitset closure with bitset Hopcroft–Karp for Dilworth chain covers, and a min cut (row 19 Dinic) on the split DAG for weighted antichains. The row was planned; there is no legacy code.
 
 ## Contracts
 
@@ -108,7 +108,7 @@ The bitset Hopcroft–Karp layering and the split-DAG cut argument are this pack
 ## Limits and Handoffs
 
 - The chain cover needs O(n²/w) memory (about 12.5 MB at n = 10,000). `maximumWeightedAntichain` with unit weights gives the width on larger sparse DAGs without chains.
-- The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left; until it lands, condense with row 08 first ([00-notes.md](00-notes.md#gr69gr12gr28-omissions)).
+- The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left; until it lands, condense with row 08 first ([00-notes.md](00-notes.md#gr69-gr12-and-gr28-2026-10-18)).
 - Bipartite matching and flows are rows 21 and 19.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 

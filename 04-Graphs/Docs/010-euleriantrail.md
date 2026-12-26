@@ -1,6 +1,6 @@
 # 010-euleriantrail.hpp — Evidence
 
-Owned by package GR03 (with `007-lca.hpp`, `008-scc.hpp` and `009-bridges_articulation.hpp`; GR26 `011-functionalgraph.hpp` completes GR03); omissions are in [00-notes.md](00-notes.md#gr03gr26-re-audit-omissions) and [00-notes.md](00-notes.md#gr03-follow-ups-2026-12-22). The header covers GR03's static Euler-trail scope. It uses the verified GR01/GR02 `Graph`/`CsrGraph` representation, accepts loops and parallel edges, ignores weights across the full `lng` domain, leaves inputs unchanged and uses iterative traversals.
+Owned by package GR03 (with `007-lca.hpp`, `008-scc.hpp` and `009-bridges_articulation.hpp`; GR26 `011-functionalgraph.hpp` completes GR03); omissions are in [00-notes.md](00-notes.md#gr03-and-gr26-re-audit-2026-10-07) and [00-notes.md](00-notes.md#gr03-follow-ups-2026-12-22). The header covers GR03's static Euler-trail scope. It uses the verified GR01/GR02 `Graph`/`CsrGraph` representation, accepts loops and parallel edges, ignores weights across the full `lng` domain, leaves inputs unchanged and uses iterative traversals.
 
 ## Contracts
 
@@ -150,7 +150,7 @@ Filed for the operations of 2026-12-22 (read then; nothing copied):
 - [Codeforces 209C](https://www.luogu.com.cn/problem/CF209C) (`95-Resources/14-Web Pages/080-luogu_cf209c-trails_and_glades.html`): `eulerianAugmentation` from vertex 1.
 - [ei1333, eulerian-trail.hpp](https://ei1333.github.io/library/graph/others/eulerian-trail.hpp) (`95-Resources/14-Web Pages/080-ei1333_graph_others_eulerian_trail.html`) and [tko919, euler.hpp](https://raw.githubusercontent.com/tko919/library/main/Graph/euler.hpp) (`95-Resources/14-Web Pages/080-github_tko919_graph_euler-euler.hpp`): one trail per component, `eulerianTrails`.
 
-The lexicographic option's sources (OI Wiki 欧拉图; USACO "Riding the Fences") are in [00-sources.md](00-sources.md#fetched-2026-10-07-gr03gr26-re-audit); rejected candidates are in [00-notes.md](00-notes.md#gr03gr26-re-audit-omissions).
+The lexicographic option's sources (OI Wiki 欧拉图; USACO "Riding the Fences") are in [00-sources.md](00-sources.md#fetched-2026-10-07-gr03gr26-re-audit); rejected candidates are in [00-notes.md](00-notes.md#gr03-and-gr26-re-audit-2026-10-07).
 
 Legacy: the `EulerPath` sections of `OLD/Team Notebook/src/algsbetter.cpp` (line 1590), `algs.cpp` (1532) and `test.cpp` (394) provide repeatable undirected Hierholzer with logical edge marks, odd-degree selection and a vertex witness. This header adds directed graphs, explicit starts and arc and edge witnesses, and replaces the old `{0}` result on a zero-vertex graph with the empty successful result. Archived names and signatures are not compatibility APIs. The archived `EulerTourTree` concerns subtree flattening, not Euler trails.
 

@@ -62,7 +62,7 @@ Maximum `sum a / sum b` over subsets with `sum b >= W` (USACO 2018 Open Gold "Ta
 ### Scope
 
 - Graph ratio problems belong to Graphs and call `dinkelbach` with a graph oracle ([00-notes.md](00-notes.md), Ownership Boundaries): the optimum-ratio cycle is row `56`'s planned `minimumRatioCycle`, and the minimum-ratio spanning tree is planned in GR14/GR16/GR23's note (user decision 2026-10-24).
-- Not adopted in the 2026-10-23 sweep: [00-notes.md](00-notes.md), MI18 and MI34 Package Record.
+- Not adopted in the 2026-10-23 sweep: [00-notes.md](00-notes.md), MI18 and MI34 (2026-10-23).
 
 ## Feature-to-Test Map
 

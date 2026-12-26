@@ -646,7 +646,7 @@ The range minimum. "Differences" is a point-update tree over the array's differe
 | 200,000 | 126.8 ms | 117.0 ms | 213.1 ms |
 | 1,000,000 | 158.9 ms | 209.5 ms | 333.7 ms |
 
-**Conclusion:** `StarrySkyTree` takes 48% to 65% of the lazy tree's time, which is why the row keeps it. The tree of differences is 12% faster at 1,000 points, 8% faster at 200,000 and 32% slower at 1,000,000; it stays out ([00-notes.md](00-notes.md#ds04ds05ds06ds47-omissions)).
+**Conclusion:** `StarrySkyTree` takes 48% to 65% of the lazy tree's time, which is why the row keeps it. The tree of differences is 12% faster at 1,000 points, 8% faster at 200,000 and 32% slower at 1,000,000; it stays out ([00-notes.md](00-notes.md#ds04-ds05-ds06-and-ds47-2026-10-08)).
 
 ### What Does the Leftmost Index Cost?
 

@@ -97,7 +97,7 @@ The tool [`grab`](<../../09-Contest Testing/10-grab.py>) prints any function or 
 Package DS31. New header; no legacy source. A fully persistent array by 2^B-ary path copying; row 10's `PersistentDSU` is built on it. Each call asserts its preconditions once.
 
 - k-ary path copying is kept beside row 18's binary `PersistentSegmentTree` get/set as a different time and memory tradeoff (decided 2026-10-17, `duplicates.md`, Keeps).
-- Left out with reasons in [00-notes.md](00-notes.md#ds30ds31ds03ds51-omissions): in-place set, `size`, node pools and garbage collection, the persistent block array.
+- Left out with reasons in [00-notes.md](00-notes.md#ds30-ds31-ds03-and-ds51-2026-10-17): in-place set, `size`, node pools and garbage collection, the persistent block array.
 
 ### Violated Preconditions
 

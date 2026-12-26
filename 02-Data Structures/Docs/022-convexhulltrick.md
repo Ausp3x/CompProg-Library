@@ -296,7 +296,7 @@ namespace cht_detail {
 
 Package DS11. A deque hull for slopes arriving at either extreme (with the merge of two such hulls), its rollback and persistent forms for slopes arriving at one end (a tree DP's root path, version branches), the offline envelope of segments over known query points, and the KACTL line container for arbitrary slopes, each keeping one envelope chosen by `MAX`. The header has no ISA code, reduction or dispatch threshold; the rollback and offline forms were measured against the Li Chao trees of row 21 before they were added (Benchmarks, `01-principles.md`, Priority). Each call asserts its preconditions once.
 
-- Left out with reasons in [00-notes.md](00-notes.md#ds11ds27ds28ds50-omissions): `empty`/`size`/`clear`, `CHT_XY` and static envelope pieces (Geometry rows 20 and 41). Single-crossing functions in a monotone hull are planned Esoteric row 74 (`MonotoneCHTFunction`); the k-th best line at a point (VNOI, CF blogs 130766 and 136495) is a planned Esoteric row of its own (user decision 2026-12-21).
+- Left out with reasons in [00-notes.md](00-notes.md#ds11-2026-10-28): `empty`/`size`/`clear`, `CHT_XY` and static envelope pieces (Geometry rows 20 and 41). Single-crossing functions in a monotone hull are planned Esoteric row 74 (`MonotoneCHTFunction`); the k-th best line at a point (VNOI, CF blogs 130766 and 136495) is a planned Esoteric row of its own (user decision 2026-12-21).
 - `LineContainer::query` returns the value only (user decision 2026-10-28).
 
 ### Domains

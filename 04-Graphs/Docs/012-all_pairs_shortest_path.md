@@ -1,6 +1,6 @@
 # 012-all_pairs_shortest_path.hpp — Evidence
 
-Owned by package GR04 (all-pairs and advanced shortest paths, with `013-shortest_path_advanced.hpp`); see the [common graph contract](00-notes.md#gr01gr02-common-contract).
+Owned by package GR04 (all-pairs and advanced shortest paths, with `013-shortest_path_advanced.hpp`); see the [common graph contract](00-notes.md#rows-0106-gr01-and-gr02).
 
 ## Contracts
 

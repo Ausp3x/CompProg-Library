@@ -266,7 +266,7 @@ namespace monotone_detail {
 
 ### Scope
 
-Package DS02. The contracts common to rows 01 to 08 (indices, preconditions, algebra, moved-from state, braced-list construction, `T = bool`) are in [00-notes.md](00-notes.md#foundations-rows-0108-ds01ds02).
+Package DS02. The contracts common to rows 01 to 08 (indices, preconditions, algebra, moved-from state, braced-list construction, `T = bool`) are in [00-notes.md](00-notes.md#rows-0108-ds01-and-ds02).
 
 - General sliding-window aggregation is row 30 (`030-aggregation_queue.hpp`).
 
@@ -291,7 +291,7 @@ Package DS02. The contracts common to rows 01 to 08 (indices, preconditions, alg
 
 ### Violated Preconditions
 
-Under `NDEBUG` the rules of [00-notes.md](00-notes.md#common-foundation-contracts) hold, and:
+Under `NDEBUG` the rules of [00-notes.md](00-notes.md#rows-0108-ds01-and-ds02) hold, and:
 
 - Rows of unequal length are read outside their ends.
 - Negative heights, cells other than 0 and 1, and `k <= 0` give a meaningless result.
@@ -381,7 +381,7 @@ Under `NDEBUG` the rules of [00-notes.md](00-notes.md#common-foundation-contract
 
 ## Feature-to-Test Map
 
-`96-Local Testing/02-Data Structures/008-monotone_stack_tester.py` runs the oracle suite `008-monotone_stack_tester.cpp`, whose groups the table names; the runner, configurations and failure reporting are described in [00-notes.md](00-notes.md#foundations-rows-0108-ds01ds02).
+`96-Local Testing/02-Data Structures/008-monotone_stack_tester.py` runs the oracle suite `008-monotone_stack_tester.cpp`, whose groups the table names; the runner, configurations and failure reporting are described in [00-notes.md](00-notes.md#rows-0108).
 
 - Quick mode uses histograms through length 4, matrices up to 9 cells, 10 random cases, all-ones 120x90 and staircase 60.
 - Stress uses length 9, all binary matrices through 4x4 (16 cells), 500 random cases and a million-bar plateau.

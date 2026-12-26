@@ -88,7 +88,7 @@ Fetched 2026-10-17 by the completeness sweep ([00-sources.md](00-sources.md#fetc
 
 - Row 10 is partial: `PersistentDSUOffline` is listed under `missing:` in the inventory row. SUP38 (restructure R3, 2026-12-15) moved `PersistentDSU::groups` to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>): no contest source asks for exactly it.
 - `uniteTime` is kept beside row 65 `MergeHistoryForest::earliestConnectTime` as a different algorithm (`duplicates.md`, Kept by the Sweep).
-- `dump` stays out, with the reason in [00-notes.md](00-notes.md#ds30ds31ds03ds51-omissions).
+- `dump` stays out, with the reason in [00-notes.md](00-notes.md#ds30-ds31-ds03-and-ds51-2026-10-17).
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 
 ## Aliases

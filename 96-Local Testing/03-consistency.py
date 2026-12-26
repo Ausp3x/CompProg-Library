@@ -261,9 +261,7 @@ DOCUMENTS_PENDING = ('00-Guidelines/01-principles.md', '00-Guidelines/02-structu
                      '00-Guidelines/History/2026-09-27-core-migration.md', '00-Guidelines/History/2026-09-27-inventory-audit.md',
                      '00-Guidelines/History/2026-09-27-migration.md', '00-Guidelines/History/2026-09-27-monolith-transfer.md',
                      '00-Guidelines/History/2026-12-14-package-ids.md', '01-Core/00-index.md', '01-Core/Docs/00-notes.md',
-                     '01-Core/Docs/00-sources.md', '01-prompts.md', '02-Data Structures/Docs/00-notes.md', '03-Geometry/Docs/00-notes.md',
-                     '04-Graphs/Docs/00-notes.md', '05-Mathematics/Docs/00-notes.md', '06-Miscellaneous/Docs/00-notes.md',
-                     '07-Strings/Docs/00-notes.md', '08-Python/Docs/00-notes.md')
+                     '01-Core/Docs/00-sources.md', '01-prompts.md')
 
 def comment_of(line, mark='//'):
     """(code, comment text or None) of a C++ line: the first `//` (or `mark`, `/*`) outside a string or character literal."""

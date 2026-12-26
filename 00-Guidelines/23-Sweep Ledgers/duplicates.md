@@ -198,7 +198,7 @@ Keep decisions of `/duplicate-sweep` that apply the user's rulings and clarified
 | DS02 | `DifferenceArray(2D)::clear` (`005-prefix_sum.hpp`) | Named special case, in place |
 | DS02 | `PrefixSum` beside `PrefixProduct<Sum<T>>` (`005-prefix_sum.hpp`) | Named special case: the same results for an additive group, taken as a plain `T` with `+` and `-` instead of a group struct, with `prefixSum` and the braced-list constructor; `PrefixProduct` serves noncommutative groups (DS02 review, 2026-11-12) |
 | DS02 | `PrefixSum`, `PrefixSum2D`, `PrefixSum3D`, `DifferenceArray`, `DifferenceArray2D`, `DifferenceArray3D` beside `PrefixSumND`, `DifferenceArrayND` (`005-prefix_sum.hpp`) | Named special cases: the same results at k = 1, 2, 3, with nested-vector input and output, fixed-arity O(1) queries and updates without vector arguments, the braced-list constructors and `addArithmetic` in 1D (DS02 follow-up, 2026-11-27) |
-| DS01/DS02 | Braced-list constructors (`002-fenwick.hpp`, `003-segmenttree.hpp`, `005-prefix_sum.hpp`, `006-sqrt_decomposition.hpp`) | Without them `Fenwick<lng> f{7}` picks the size constructor (`Docs/00-notes.md`, Common Foundation Contracts) |
+| DS01/DS02 | Braced-list constructors (`002-fenwick.hpp`, `003-segmenttree.hpp`, `005-prefix_sum.hpp`, `006-sqrt_decomposition.hpp`) | Without them `Fenwick<lng> f{7}` picks the size constructor (`02-Data Structures/Docs/00-notes.md`, Rows 01–08 (DS01 and DS02)) |
 | DS02 | `CoordinateCompression::decode` (`007-ordered_set.hpp`) | Named inverse of `encode`; replaces MI02's `value` |
 | DS02 | `previousGreater`, `nextGreater`, `slidingMaximum` (`008-monotone_stack.hpp`) | Named special cases |
 | GE01 | `signedAreaApprox` (`003-polygon.hpp`) | Another scale: half the doubled area (clarified rule) |
@@ -281,8 +281,8 @@ Keep decisions of `/duplicate-sweep` that apply the user's rulings and clarified
 | ST09 | `PointUpdateHash::common`, `SequenceHash::common` (`023-dynamicstringhash.hpp`) | Helper of `lcp` and `lcs`, as `StringHash::common` |
 | GE03 | `minkowskiDifference` (`011-minkowskisum.hpp`) | Derived: negation then sum (clarified rule) |
 | GE03 | `minkowskiSumHull` (`011-minkowskisum.hpp`) | Larger domain: any point sets (clarified rule) |
-| GE03 | `halfplane_detail::vertex`; `polygonKernel` (`010-halfplaneintersection.hpp`) | Detail helper; different algorithm, user decision 2026-10-10 (`03-Geometry/Docs/00-notes.md`, GE03/GE24/GE25 Completeness Decisions (2026-10-10)) |
-| GE03 | `polygonKernelLinear` (`010-halfplaneintersection.hpp`) beside `polygonKernel` | Different algorithm (Lee–Preparata, `O(n)`), user decision 2026-10-10 (`03-Geometry/Docs/00-notes.md`, GE03/GE24/GE25 Completeness Decisions (2026-10-10)) |
+| GE03 | `halfplane_detail::vertex`; `polygonKernel` (`010-halfplaneintersection.hpp`) | Detail helper; different algorithm, user decision 2026-10-10 (`03-Geometry/Docs/00-notes.md`, GE03, GE24, and GE25 (2026-10-10)) |
+| GE03 | `polygonKernelLinear` (`010-halfplaneintersection.hpp`) beside `polygonKernel` | Different algorithm (Lee–Preparata, `O(n)`), user decision 2026-10-10 (`03-Geometry/Docs/00-notes.md`, GE03, GE24, and GE25 (2026-10-10)) |
 | DS13 | `lcaRmqBridge` (`027-cartesiantree.hpp`) | An LCA–RMQ reduction, not a rename (clarified rule) |
 | C04 | `explicit operator bool` beside `isNil` (`09-infint.hpp`) | Decided 2026-10-16: both stay, `isNil` for Poly's `BigInt` concept and the modint-style truthiness |
 | C04 | `infint_detail` NTT, FFT and Montgomery kernels beside Poly's and `05-montgomery.hpp` | Decided 2026-10-16: InfInt keeps independent kernels and depends on `01-template.hpp` only |

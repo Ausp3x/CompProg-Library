@@ -1,6 +1,6 @@
 # 005-shortest_path.hpp — Evidence
 
-Owned by package GR02 (graph foundations, with `001-graph.hpp` through `004-dsu.hpp` and `006-mst.hpp`); see the [common graph contract](00-notes.md#gr01gr02-common-contract).
+Owned by package GR02 (graph foundations, with `001-graph.hpp` through `004-dsu.hpp` and `006-mst.hpp`); see the [common graph contract](00-notes.md#rows-0106-gr01-and-gr02).
 
 ## Contracts
 
@@ -56,7 +56,7 @@ Correctness: forward relaxation in topological order computes the maxima into ea
 
 ### shortestPaths
 
-`shortestPaths(g, sources)` scans the weights once and calls `bellmanFord` when any weight is negative, `zeroOneBfs` when every weight is 0 or one common c > 0, and `dijkstra` otherwise (hitonanode `shortest_path::solve` without its Dial and dense branches, [notes](00-notes.md#gr02-omissions)). Its result is that call's, field for field, and its cost is that call's plus O(m).
+`shortestPaths(g, sources)` scans the weights once and calls `bellmanFord` when any weight is negative, `zeroOneBfs` when every weight is 0 or one common c > 0, and `dijkstra` otherwise (hitonanode `shortest_path::solve` without its Dial and dense branches, [notes](00-notes.md#row-notes)). Its result is that call's, field for field, and its cost is that call's plus O(m).
 
 ### bellmanFord and findNegativeCycle
 
@@ -215,7 +215,7 @@ Retrieved and inspected on 2026-09-27; no source code was copied.
 
 Legacy: the original `Dijkstra` in `OLD/algorithms.cpp:4488–4526` and its duplicate in `OLD/[1] algorithms.cpp` are preserved. Its n+1 indexing, multi-source runs and reset behaviour map to `dijkstra` on `Graph::fromAdjacency` input (Legacy Mapping); the graph APIs are zero-based. The notebook's global negative-cycle detector is covered by `findNegativeCycle`.
 
-The GR02 sweep (2026-11-14) sources are in [00-sources.md](00-sources.md#fetched-2026-11-14-gr02); omitted candidates and the copied-code reasons are in [00-notes.md](00-notes.md#gr02-omissions).
+The GR02 sweep (2026-11-14) sources are in [00-sources.md](00-sources.md#fetched-2026-11-14-gr02); omitted candidates are in [00-notes.md](00-notes.md#gr02-2026-11-14), and the copied-code reasons in its [Row Notes](00-notes.md#row-notes).
 
 ## Limits and Handoffs
 

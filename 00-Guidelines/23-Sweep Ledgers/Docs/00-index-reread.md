@@ -93,7 +93,7 @@ Shallow clones of 2026-12-22 gave every entry and its source. Tests, documentati
 - **Adopted Operations:** the adopted operations are in their inventory rows, in the plan note of each open owning package and in a follow-up on each verified one (`Omission sweep 2026-12-22 (RE05)`).
 - **Backlog:** operations that came back from the backlog left it.
 - **Row 075:** Data Structures row 075 returned with package DS68.
-- **Sources:** the sources are in each folder's `Docs/00-sources.md` (Fetched 2026-12-22), the omissions in each folder's `Docs/00-notes.md` (Omission Sweep 2026-12-22).
+- **Sources:** the sources are in each folder's `Docs/00-sources.md` (Fetched 2026-12-22), the omissions in each folder's `Docs/00-notes.md` (Omission Sweep (2026-12-22)).
 - **Re-citations:** the Fetched 2026-11-08 rows that cited an index page for an operation now cite the operation's own page, and so do twelve other rows with the same fault. Rows that record the reading of an index keep its URL.
 - **Dropped Claims:** three claims were dropped because the catalog has no such file: maspypy `angularSweep`, tko919 `TreeWaveletMatrix` and ei1333 `multipointPrefixProductEval`; other sources still support each operation.
 - **Closed Backlog Entries:** `maspypyOther` (every file of maspypy `other/` is now judged) and `convexSum` (Mathematics row 027 `minConvexSumUnderLinearConstraint` owns it).

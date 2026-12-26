@@ -168,7 +168,7 @@ python3 '96-Local Testing/03-Geometry/00-foundations_benchmark.py' --seed 202609
 
 GE01 run of 2026-12-20 (sources with their SHA-256 and the parts read): [00-sources.md](00-sources.md#fetched-2026-12-20-ge01-re-audit).
 
-The implementation was written independently from the algorithms below. Notebook implementations were compared, not copied as correctness guarantees. Completeness-sweep sources: [00-sources.md](00-sources.md#fetched-2026-10-07-ge01-completeness-sweep); candidates not adopted: [00-notes.md](00-notes.md#ge01-completeness-decisions-2026-10-07). GE01 re-audit sources: [00-sources.md](00-sources.md#fetched-2026-11-11-ge01-re-audit); its decisions: [00-notes.md](00-notes.md#ge01-re-audit-decisions-2026-11-11).
+The implementation was written independently from the algorithms below. Notebook implementations were compared, not copied as correctness guarantees. Completeness-sweep sources: [00-sources.md](00-sources.md#fetched-2026-10-07-ge01-completeness-sweep); candidates not adopted: [00-notes.md](00-notes.md#ge01-2026-10-07). GE01 re-audit sources: [00-sources.md](00-sources.md#fetched-2026-11-11-ge01-re-audit); its decisions: [00-notes.md](00-notes.md#ge01-re-audit-2026-11-11).
 
 - [KACTL team notebook PDF](https://raw.githubusercontent.com/kth-competitive-programming/kactl/main/kactl.pdf), November 24, 2024 edition, printed pp. 16–18 (hull): operations, overflow warnings and degeneracy conventions.
 - [cp-algorithms: Convex hull construction](https://cp-algorithms.com/geometry/convex-hull.html), inspected September 27, 2026.

@@ -169,13 +169,13 @@ The tool [`grab`](<../../09-Contest Testing/10-grab.py>) prints any function or 
 
 ### Scope
 
-Package DS01. The contracts common to rows 01 to 08 (indices, preconditions, algebra, moved-from state, braced-list construction, `T = bool`) are in [00-notes.md](00-notes.md#foundations-rows-0108-ds01ds02).
+Package DS01. The contracts common to rows 01 to 08 (indices, preconditions, algebra, moved-from state, braced-list construction, `T = bool`) are in [00-notes.md](00-notes.md#rows-0108-ds01-and-ds02).
 
-- Range-add and multidimensional Fenwick trees are row 11 (`011-fenwick_tree_advanced.hpp`). `reset`/`build` are left out, since constructing a new object does the same ([00-notes.md](00-notes.md#ds01ds02-re-audit-omissions)).
+- Range-add and multidimensional Fenwick trees are row 11 (`011-fenwick_tree_advanced.hpp`). `reset`/`build` are left out, since constructing a new object does the same ([00-notes.md](00-notes.md#ds01-and-ds02-re-audit-2026-10-07)).
 
 ### Violated Preconditions
 
-Under `NDEBUG` the rules of [00-notes.md](00-notes.md#common-foundation-contracts) hold, and:
+Under `NDEBUG` the rules of [00-notes.md](00-notes.md#rows-0108-ds01-and-ds02) hold, and:
 
 - `add` with an index outside `[0, n)` changes nothing, and `prefixSum` of a negative `r` is `T(0)`; a larger `r` than `n` reads outside the arrays.
 - A search with a predicate that breaks its contract ends after `bit_width(n)` steps with a meaningless result.
@@ -229,7 +229,7 @@ The names were removed on 2026-10-13 (prune).
 
 ## Feature-to-Test Map
 
-`96-Local Testing/02-Data Structures/002-fenwick_tester.py` runs the oracle suite `002-fenwick_tester.cpp`, whose groups the table names; the runner, configurations and failure reporting are described in [00-notes.md](00-notes.md#foundations-rows-0108-ds01ds02). Quick mode uses n <= 4, 35 trials and boundaries through n <= 1,025, with timestamped histories on n <= 4 and 40 random trials. Stress uses 600 trials and boundaries through n <= 262,145, with timestamped histories on n <= 7 and 800 random trials. The suite reports named corpus groups instead of a scalar check count.
+`96-Local Testing/02-Data Structures/002-fenwick_tester.py` runs the oracle suite `002-fenwick_tester.cpp`, whose groups the table names; the runner, configurations and failure reporting are described in [00-notes.md](00-notes.md#rows-0108). Quick mode uses n <= 4, 35 trials and boundaries through n <= 1,025, with timestamped histories on n <= 4 and 40 random trials. Stress uses 600 trials and boundaries through n <= 262,145, with timestamped histories on n <= 7 and 800 random trials. The suite reports named corpus groups instead of a scalar check count.
 
 | Operation | Test | Oracle |
 |---|---|---|

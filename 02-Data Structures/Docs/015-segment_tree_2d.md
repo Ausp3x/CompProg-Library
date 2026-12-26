@@ -85,7 +85,7 @@ Fetched 2026-10-10 by the completeness sweep ([00-sources.md](00-sources.md)); t
 
 - `FenwickOfSegmentTrees` is dropped: `SegmentTree2DSparse::prod` answers the same prefix-in-x, range-in-y queries at the same O(log^2 k) bound, and `CompressedFenwick2D` (row 11) is the group-valued Fenwick of Fenwicks.
 - Row 15 is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left. SUP38 (restructure R3, 2026-12-15) moved `SegmentTree2DSparse::maxUp`, `SegmentTree2DSparse::minDown`, `DynamicSegmentTree2D`, `HybridSegmentTree2D` and `DynamicKdTree` to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>): no contest source asks for exactly them.
-- Pluggable range trees stay out, with the reason in [00-notes.md](00-notes.md#ds07ds08ds26-omissions); row 43 owns range trees, including the k-dimensional `RangeTreeK`.
+- Pluggable range trees stay out, with the reason in [00-notes.md](00-notes.md#ds07-ds08-and-ds26-2026-10-10); row 43 owns range trees, including the k-dimensional `RangeTreeK`.
 - Geometry `028-spatial_index.hpp` keeps point-facing kd-tree queries (nearest, kNearest, radius, box reporting); `LazyKdTree` is the rectangle fold/apply engine.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 

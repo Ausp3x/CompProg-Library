@@ -1,6 +1,6 @@
 # 018-twosat.hpp — Evidence
 
-Owned by package GR07 (with `021-matching_bipartite.hpp`, `023-assignment.hpp` and `024-dominatortree.hpp`); omissions are in [00-notes.md](00-notes.md#gr07gr10gr11-omissions). Contest profile: iterative Tarjan on the implication graph, no recursion, no ISA code. The header replaces the `OLD/algorithms.cpp:4641-4700` excerpt (recursive Kosaraju); its `ans` field stays as the data behind `answer()`, and its `addClause(a, na, b, nb)` and `solve()` map to the literal API (Legacy Mapping).
+Owned by package GR07 (with `021-matching_bipartite.hpp`, `023-assignment.hpp` and `024-dominatortree.hpp`); omissions are in [00-notes.md](00-notes.md#gr07-gr10-and-gr11-2026-10-09). Contest profile: iterative Tarjan on the implication graph, no recursion, no ISA code. The header replaces the `OLD/algorithms.cpp:4641-4700` excerpt (recursive Kosaraju); its `ans` field stays as the data behind `answer()`, and its `addClause(a, na, b, nb)` and `solve()` map to the literal API (Legacy Mapping).
 
 ## Contracts
 
@@ -94,7 +94,7 @@ Legacy: `OLD/algorithms.cpp:4641-4700` (recursive Kosaraju with `addClause(a, na
 ## Limits and Handoffs
 
 - The row is `partial`: `TwoSat::addNand` is missing.
-- Incremental 2-SAT, the lexicographically smallest assignment, solution counting (#P-hard) and Horn-SAT stay out of this row ([00-notes.md](00-notes.md#gr07gr10gr11-omissions)).
+- Incremental 2-SAT, the lexicographically smallest assignment, solution counting (#P-hard) and Horn-SAT stay out of this row ([00-notes.md](00-notes.md#gr07-gr10-and-gr11-2026-10-09)).
 - The Python twin `08-Python/033-twosat.py` is a separate row.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 

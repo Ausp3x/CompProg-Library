@@ -89,7 +89,7 @@ Fetched 2026-10-23 by the completeness sweep ([00-sources.md](00-sources.md#fetc
 ## Limits and Handoffs
 
 - Row 36 is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
-- Left out with reasons in [00-notes.md](00-notes.md#ds25ds32ds52-omissions): `clear`/`reset`, `fillOne`, `toString`, counting and k-th.
+- Left out with reasons in [00-notes.md](00-notes.md#ds25-ds32-and-ds52-2026-10-23): `clear`/`reset`, `fillOne`, `toString`, counting and k-th.
 - Planned row 42 (van Emde Boas) lists `WAryTreeSet` as another name for this row's `FastSet` (`duplicates.md`, DS17/DS18/DS21).
 
 ## Aliases

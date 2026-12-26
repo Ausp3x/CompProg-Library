@@ -221,7 +221,7 @@ namespace static_range_queries_detail {
 Package DS28. New header of free functions and query structs over a fixed array: distinct counts, value frequency, mex, strict majority and threshold frequency. The Contest profile requires no benchmark here (no ISA code, reduction or tuned threshold); the scratch timings under [Benchmarks](#benchmarks) record the constant. Dependencies: `000-monoids.hpp` (`Min`, `MajorityVote`), `002-fenwick.hpp`, `003-segmenttree.hpp`, `017-waveletmatrix.hpp`, `018-persistentsegmenttree.hpp`. Every algorithm is deterministic and exact.
 
 - API names (`count`, `mex`, `majority` with a `bool` status, `frequent` returning `(value, count)` pairs) kept by user decision 2026-11-02.
-- Left out with reasons in [00-notes.md](00-notes.md#ds11ds27ds28ds50-omissions) (user decision 2026-11-02): the all-distinct test and the k-th missing value. Weighted distinct sum, closest equal pair, exact-`k` frequency counts and xored mex are planned Esoteric row 73 (`staticRangeDistinctSum`, `staticRangeClosestEqual`, `staticRangeCountValueEqualsFrequency`, `RangeXoredMex`), and `RangeMexChange` row 71.
+- Left out with reasons in [00-notes.md](00-notes.md#ds28-2026-11-02) (user decision 2026-11-02): the all-distinct test and the k-th missing value. Weighted distinct sum, closest equal pair, exact-`k` frequency counts and xored mex are planned Esoteric row 73 (`staticRangeDistinctSum`, `staticRangeClosestEqual`, `staticRangeCountValueEqualsFrequency`, `RangeXoredMex`), and `RangeMexChange` row 71.
 - `00-Guidelines/Ledgers/library-checker-coverage.json`: `majority_voting` now targets rows 00, 03 and 16 and `point_set_range_frequency` row 16 only, since row 32 has no point update (user decision 2026-11-02).
 
 ### Ranges and Queries

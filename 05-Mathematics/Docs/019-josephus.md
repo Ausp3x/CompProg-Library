@@ -105,7 +105,7 @@ Fetched 2026-10-18 by `@researcher` ([00-sources.md](00-sources.md), MA10 sweep)
 
 ## Limits and Handoffs
 
-- Variable steps per round, `k = 3` closed forms and the Halbeisen–Hungerbühler matrix method stay out ([00-notes.md](00-notes.md), MA10 Research Decisions).
+- Variable steps per round, `k = 3` closed forms and the Halbeisen–Hungerbühler matrix method stay out ([00-notes.md](00-notes.md), MA10 (2026-10-18)).
 - `OLD/5-Mathematics/14-miscellaneous.hpp` stays in `OLD`; there was no `97-Legacy` excerpt.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 

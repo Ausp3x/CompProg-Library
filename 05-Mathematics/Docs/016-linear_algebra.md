@@ -192,7 +192,7 @@ From [00-sources.md](00-sources.md), MA08 sweep: Library Checker `linear_algebra
 - `inverse` and `inverseMod` eliminate on the full `[A | I]` width, about 1.5 n^3 multiply-adds instead of the n^3 of an in-place inversion.
 - `tridiagonalSolve`, `cyclicTridiagonalSolve` and `bandedSolve` do not pivot; a nonsingular matrix with a zero leading minor returns `false`, and the caller uses `solveLinear` instead.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
-- Rejected candidates are in [00-notes.md](00-notes.md), MA08 Research Decisions.
+- Rejected candidates are in [00-notes.md](00-notes.md), MA08 (2026-10-28).
 
 ## Aliases
 

@@ -455,17 +455,17 @@ namespace prefix_sum_detail {
 
 ### Scope
 
-Package DS02. The contracts common to rows 01 to 08 (indices, preconditions, algebra, moved-from state, braced-list construction, `T = bool`) are in [00-notes.md](00-notes.md#foundations-rows-0108-ds01ds02).
+Package DS02. The contracts common to rows 01 to 08 (indices, preconditions, algebra, moved-from state, braced-list construction, `T = bool`) are in [00-notes.md](00-notes.md#rows-0108-ds01-and-ds02).
 
 - Difference arrays reconstruct offline; online range-update and range-query structures are rows 11 and 12.
-- Tree prefix sums and path differences need LCA and belong to Graphs ([00-notes.md](00-notes.md#ds01ds02-re-audit-omissions)).
-- The `(n, f(i))` constructor, clamped `sum` and the `add`-then-`build` forms are argument forms of the vector constructors and `sum`, left out ([00-notes.md](00-notes.md#ds02-sweep-2026-11-12)).
+- Tree prefix sums and path differences need LCA and belong to Graphs ([00-notes.md](00-notes.md#ds01-and-ds02-re-audit-2026-10-07)).
+- The `(n, f(i))` constructor, clamped `sum` and the `add`-then-`build` forms are argument forms of the vector constructors and `sum`, left out ([00-notes.md](00-notes.md#ds02-2026-11-12)).
 
 ### Domains
 
 - Ranges and rectangles are zero-based and half-open, `[x1, x2) x [y1, y2)` in (row, column) order; 2D arguments are `(row1, col1, row2, col2)`. Each dimension is in `[0, INT_MAX - 1]`.
 - `T` is an additive commutative group with zero `T(0)`; every stored prefix and intermediate must fit `T`, or `T` is modular. Input vectors are copied.
-- An empty outer vector means 0 x 0; the dimension constructor also represents 0 x m and n x 0. Rows must have equal length (asserted). The 1D types take a braced list (`std::initializer_list<T>`; [00-notes.md](00-notes.md#common-foundation-contracts)).
+- An empty outer vector means 0 x 0; the dimension constructor also represents 0 x m and n x 0. Rows must have equal length (asserted). The 1D types take a braced list (`std::initializer_list<T>`; [00-notes.md](00-notes.md#rows-0108-ds01-and-ds02)).
 
 ### Correctness and Cost
 
@@ -479,7 +479,7 @@ Package DS02. The contracts common to rows 01 to 08 (indices, preconditions, alg
 
 ### Violated Preconditions
 
-Under `NDEBUG` the rules of [00-notes.md](00-notes.md#common-foundation-contracts) hold, and:
+Under `NDEBUG` the rules of [00-notes.md](00-notes.md#rows-0108-ds01-and-ds02) hold, and:
 
 - The guards under Internals keep the k-dimensional types, `OnlineDifferenceArray::get` and `PolynomialDifferenceArray` inside their tables.
 - Everywhere else, an index or range outside the list or grid, or rows of unequal length, may read or write outside the tables.
@@ -698,7 +698,7 @@ Under `NDEBUG` the rules of [00-notes.md](00-notes.md#common-foundation-contract
 
 ## Feature-to-Test Map
 
-`96-Local Testing/02-Data Structures/005-prefix_sum_tester.py` runs the oracle suite `005-prefix_sum_tester.cpp`, whose groups the table names; the runner, configurations and failure reporting are described in [00-notes.md](00-notes.md#foundations-rows-0108-ds01ds02). What each mode runs:
+`96-Local Testing/02-Data Structures/005-prefix_sum_tester.py` runs the oracle suite `005-prefix_sum_tester.cpp`, whose groups the table names; the runner, configurations and failure reporting are described in [00-notes.md](00-notes.md#rows-0108). What each mode runs:
 
 - Quick mode uses length 4, 2x2, depth 2 and 15 cases; arithmetic histories of length 4 and depth 2, products through length 2, 3D dimensions <= 2 and 3D depth 2.
 - Stress uses length 8, history depth 4 and 400 cases; products through length 4 (346,201) and 600 product trials; 3D depth 4 (2x2x2 capped at depth 3; 2.13M nodes) and 250 random 3D trials.

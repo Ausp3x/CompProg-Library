@@ -91,7 +91,7 @@ Fetched 2026-10-10 by the completeness sweep ([00-sources.md](00-sources.md)); t
 ## Limits and Handoffs
 
 - Row 16 is partial: `FenwickValueTrees`, `MergeSortTree::countGreater`, `MergeSortTree::countLeq` and `PointSetRangeMajority` are listed under `missing:` in the inventory row. SUP38 (restructure R3, 2026-12-15) moved `MergeSortTree::countGeq` to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>): no contest source asks for exactly it.
-- Left out, with reasons in [00-notes.md](00-notes.md#ds07ds08ds26-omissions): `sumLeq`/`countSumLeq` (row 17 `sumLess`) and online `lng` x coordinates in `DynamicMergeSortTree` (compress x to slots).
+- Left out, with reasons in [00-notes.md](00-notes.md#ds07-ds08-and-ds26-2026-10-10): `sumLeq`/`countSumLeq` (row 17 `sumLess`) and online `lng` x coordinates in `DynamicMergeSortTree` (compress x to slots).
 - `MergeSortTree::countRange` on the points `(i, a_i)` overlaps row 43's `RangeTree.count`; this row covers arrays, row 43 general point sets.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 

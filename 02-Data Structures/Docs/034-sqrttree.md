@@ -111,7 +111,7 @@ Fetched 2026-10-17 by the completeness sweep ([00-sources.md](00-sources.md#fetc
 ## Limits and Handoffs
 
 - Row 34 is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
-- Left out with reasons in [00-notes.md](00-notes.md#ds30ds31ds03ds51-omissions): the O(sqrt(n))-update range assignment algorithm (another algorithm for `assign`), the generator build and the fixed three-layer layout.
+- Left out with reasons in [00-notes.md](00-notes.md#ds30-ds31-ds03-and-ds51-2026-10-17): the O(sqrt(n))-update range assignment algorithm (another algorithm for `assign`), the generator build and the fixed three-layer layout.
 - Row 28 owns static O(1) products with n log(n) memory and the offline `staticRangeProducts`; row 12 owns range actions.
 
 ## Aliases

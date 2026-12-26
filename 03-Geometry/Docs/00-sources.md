@@ -16,7 +16,7 @@ The keys are the library's (`00-Guidelines/09-sources.md`, Source Keys). CGAL is
 
 ## Read 2026-09-27 (Inventory Audit)
 
-The 2026-09-27 cross-library audit ([2026-09-27-inventory-audit.md](../../00-Guidelines/History/2026-09-27-inventory-audit.md), metadata in [research-sources.json](../../00-Guidelines/Ledgers/research-sources.json)) inspected catalogs, selected API/comments and named paper abstracts. Package-level provenance for the verified rows (KACTL PDF pp. 16–20, Stanford notebook pp. 6–7, cp-algorithms hull/area/Pick/closest-pair/circle pages, KACTL CircleTangents/HullDiameter/ClosestPair, CGAL min_quadrilateral_2, MathWorld circle/triangle pages, Kahan's needle-triangle paper) is recorded with read scope in the per-header evidence documents [001-point.md](001-point.md) through [009-triangle.md](009-triangle.md). Items not adopted are in [00-notes.md](00-notes.md#2026-09-27-audit-not-adopted).
+The 2026-09-27 cross-library audit ([2026-09-27-inventory-audit.md](../../00-Guidelines/History/2026-09-27-inventory-audit.md), metadata in [research-sources.json](../../00-Guidelines/Ledgers/research-sources.json)) inspected catalogs, selected API/comments and named paper abstracts. Package-level provenance for the verified rows (KACTL PDF pp. 16–20, Stanford notebook pp. 6–7, cp-algorithms hull/area/Pick/closest-pair/circle pages, KACTL CircleTangents/HullDiameter/ClosestPair, CGAL min_quadrilateral_2, MathWorld circle/triangle pages, Kahan's needle-triangle paper) is recorded with read scope in the per-header evidence documents [001-point.md](001-point.md) through [009-triangle.md](009-triangle.md). Items not adopted are in [00-notes.md](00-notes.md#inventory-audit-2026-09-27).
 
 ## Fetched 2026-10-06 (Catalog Sweep)
 
@@ -82,7 +82,7 @@ The 2026-09-27 cross-library audit ([2026-09-27-inventory-audit.md](../../00-Gui
 
 ## Fetched 2026-10-10 (GE03/GE24/GE25 Completeness Sweep)
 
-Five `@researcher` passes: one each for rows 10, 11, 16 and 17, and one for the Lee–Preparata case analysis. Decisions are in [00-notes.md](00-notes.md#ge03ge24ge25-completeness-decisions-2026-10-10).
+Five `@researcher` passes: one each for rows 10, 11, 16 and 17, and one for the Lee–Preparata case analysis. Decisions are in [00-notes.md](00-notes.md#ge03-ge24-and-ge25-2026-10-10).
 
 | Source | URL | Used For |
 |---|---|---|
@@ -96,7 +96,7 @@ Five `@researcher` passes: one each for rows 10, 11, 16 and 17, and one for the 
 
 ## Fetched 2026-10-18 (GE05/GE27/GE44 Completeness Sweep)
 
-Five `@researcher` passes, one each for rows 13, 14, 15, 19 and 54. Decisions are in [00-notes.md](00-notes.md#ge05ge27ge44-completeness-decisions-2026-10-18). Pages that failed to load are listed as such.
+Five `@researcher` passes, one each for rows 13, 14, 15, 19 and 54. Decisions are in [00-notes.md](00-notes.md#ge05-ge27-and-ge44-2026-10-18). Pages that failed to load are listed as such.
 
 | Source | URL | Used For |
 |---|---|---|
@@ -120,7 +120,7 @@ Five `@researcher` passes, one each for rows 13, 14, 15, 19 and 54. Decisions ar
 
 ## Fetched 2026-10-19 (GE05/GE27/GE44 Re-audit Sources)
 
-Two `@researcher` passes: k-gon interleaving (row 15) and output-sensitive contours (row 13). Decisions are in [00-notes.md](00-notes.md#ge05ge27ge44-re-audit-decisions-2026-10-19).
+Two `@researcher` passes: k-gon interleaving (row 15) and output-sensitive contours (row 13). Decisions are in [00-notes.md](00-notes.md#ge05-ge27-and-ge44-re-audit-2026-10-19).
 
 | Source | URL | Used For |
 |---|---|---|
@@ -134,7 +134,7 @@ Two `@researcher` passes: k-gon interleaving (row 15) and output-sensitive conto
 
 ## Fetched 2026-10-19 (GE05/GE27/GE44 Round-3 Audit Sources)
 
-Five `@researcher` passes compared every operation of rows 13, 14, 15, 19 and 54 (and Mathematics `floorSumWide`) with the best known bounds; decisions are in [00-notes.md](00-notes.md#ge05ge27ge44-round-3-decisions-2026-10-19). Paper keys used in the new planned rows:
+Five `@researcher` passes compared every operation of rows 13, 14, 15, 19 and 54 (and Mathematics `floorSumWide`) with the best known bounds; decisions are in [00-notes.md](00-notes.md#ge05-ge27-and-ge44-round-3-2026-10-19). Paper keys used in the new planned rows:
 
 | Key | Source | Read | Used For |
 |---|---|---|---|
@@ -162,7 +162,7 @@ Five `@researcher` passes compared every operation of rows 13, 14, 15, 19 and 54
 
 ## Fetched 2026-11-08 (Omission Sweep)
 
-Scope `02`–`07` (SUP23); decisions are in the rows, the folder notes (Omission Sweep 2026-11-08) and `00-Guidelines/23-Sweep Ledgers/omissions.md` (Recorded Decisions).
+Scope `02`–`07` (SUP23); decisions are in the rows, the folder notes (Omission Sweep (2026-11-08)) and `00-Guidelines/23-Sweep Ledgers/omissions.md` (Recorded Decisions).
 
 | URL | Used For |
 |---|---|
@@ -277,7 +277,7 @@ Scope `02`–`07` (SUP23); decisions are in the rows, the folder notes (Omission
 
 ## Fetched 2026-11-10 (SUP26 Re-review)
 
-Pages the SUP26 re-review agents read to confirm the returns in `Docs/00-notes.md` (SUP26 Re-review 2026-11-10).
+Pages the SUP26 re-review agents read to confirm the returns in `Docs/00-notes.md` (SUP26 Re-review (2026-11-10)).
 
 - <https://doc.cgal.org/latest/Manual/packages.html>
 - <https://doc.cgal.org/latest/Snap_rounding_2/group__PkgSnapRounding2Ref.html>
@@ -304,7 +304,7 @@ Pages the SUP26 re-review agents read to confirm the returns in `Docs/00-notes.m
 
 ## Fetched 2026-11-11 (GE01 Re-audit)
 
-Four `@researcher` passes, one per GE01 row; decisions in [00-notes.md](00-notes.md#ge01-re-audit-decisions-2026-11-11).
+Four `@researcher` passes, one per GE01 row; decisions in [00-notes.md](00-notes.md#ge01-re-audit-2026-11-11).
 
 | Source | URL | Used For |
 |---|---|---|
@@ -325,7 +325,7 @@ Four `@researcher` passes, one per GE01 row; decisions in [00-notes.md](00-notes
 
 ## Fetched 2026-11-14 (GE02 Re-audit)
 
-Four `@researcher` passes, one per GE02 row; decisions in [00-notes.md](00-notes.md#ge02-re-audit-decisions-2026-11-14).
+Four `@researcher` passes, one per GE02 row; decisions in [00-notes.md](00-notes.md#ge02-re-audit-2026-11-14).
 
 | Source | URL | Used For |
 |---|---|---|
@@ -367,7 +367,7 @@ The user supplied these copies on 2026-11-22; they are filed under `95-Resources
 
 ## Fetched 2026-11-27 (Omission Sweep)
 
-Candidates of the 2026-11-27 catalog survey, applied the same day; the catalog pages they came from are listed in `00-Guidelines/23-Sweep Ledgers/Docs/00-catalog-survey.md` (Sources), and the decisions are in the rows, the folder notes (Omission Sweep 2026-11-27) and `00-Guidelines/23-Sweep Ledgers/omissions.md` (Recorded Decisions).
+Candidates of the 2026-11-27 catalog survey, applied the same day; the catalog pages they came from are listed in `00-Guidelines/23-Sweep Ledgers/Docs/00-catalog-survey.md` (Sources), and the decisions are in the rows, the folder notes (Omission Sweep (2026-11-27)) and `00-Guidelines/23-Sweep Ledgers/omissions.md` (Recorded Decisions).
 
 | URL | Used For |
 |---|---|
@@ -394,7 +394,7 @@ Candidates of the 2026-11-27 catalog survey, applied the same day; the catalog p
 
 ## Fetched 2026-11-28 (Omission Sweep)
 
-The sources the user placed for the catalog survey, sampled on 2026-11-28 (`00-Guidelines/23-Sweep Ledgers/Docs/00-catalog-survey.md`, What Was Applied? (2026-11-28)); the decisions are in the rows, the package notes and follow-ups, and the folder notes (Omission Sweep 2026-11-28). The Items column counts this folder's candidate decisions that cite the key.
+The sources the user placed for the catalog survey, sampled on 2026-11-28 (`00-Guidelines/23-Sweep Ledgers/Docs/00-catalog-survey.md`, What Was Applied? (2026-11-28)); the decisions are in the rows, the package notes and follow-ups, and the folder notes (Omission Sweep (2026-11-28)). The Items column counts this folder's candidate decisions that cite the key.
 
 | Key | Source | URL | Filed Copy | Items |
 |---|---|---|---|---|
@@ -448,7 +448,7 @@ Candidates of the RE01 omission sweep of `045-kineticheap.hpp`, `026-geometry3d.
 
 ## Fetched 2026-12-20 (GE01 Re-audit)
 
-Four `@researcher` passes, one per GE01 row, then the library files behind each added operation read with `curl`; decisions in [00-notes.md](00-notes.md#ge01-re-audit-decisions-2026-12-20). Filed copies are in `95-Resources/14-Web Pages/`.
+Four `@researcher` passes, one per GE01 row, then the library files behind each added operation read with `curl`; decisions in [00-notes.md](00-notes.md#ge01-re-audit-2026-12-20). Filed copies are in `95-Resources/14-Web Pages/`.
 
 | Key | Source | URL | Filed Copy | SHA-256 | Read | Used For |
 |---|---|---|---|---|---|---|

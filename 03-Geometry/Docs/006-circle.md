@@ -114,7 +114,7 @@ The implementation is written from geometric identities (2026-09-27, extended 20
 - [KACTL `CircleTangents.h`](https://raw.githubusercontent.com/kth-competitive-programming/kactl/main/content/geometry/CircleTangents.h) (CC0): the signed second radius for inner and point tangents.
 - [Stanford ICPC notebook 2015–16](https://raw.githubusercontent.com/jaehyunp/stanfordacm/master/notebook.pdf), printed pages 6–7 (saved as `95-Resources/07-stanford_notebook.pdf`): circle intersection and circumcenter routines. Its perturbed square root and missing concentric guard were not adopted.
 - MathWorld [Circle-Circle Intersection](https://mathworld.wolfram.com/Circle-CircleIntersection.html) and [Incenter](https://mathworld.wolfram.com/Incenter.html): the cap decomposition and the side-length incenter formula.
-- The 2026-10-07 additions (segment, power, radical axis, relation) are cited in [00-sources.md](00-sources.md#fetched-2026-10-07-ge02-completeness-sweep); the 2026-11-14 re-audit sources are in [00-sources.md](00-sources.md#fetched-2026-11-14-ge02-re-audit) and its decisions in [00-notes.md](00-notes.md#ge02-re-audit-decisions-2026-11-14).
+- The 2026-10-07 additions (segment, power, radical axis, relation) are cited in [00-sources.md](00-sources.md#fetched-2026-10-07-ge02-completeness-sweep); the 2026-11-14 re-audit sources are in [00-sources.md](00-sources.md#fetched-2026-11-14-ge02-re-audit) and its decisions in [00-notes.md](00-notes.md#ge02-re-audit-2026-11-14).
 - `OLD/Team Notebook/src/geometry/intersection.cpp`: its circle-line and circle-circle functions are superseded here; its other functions belong to GE01 (`002-line_segment.hpp`, [evidence](002-line_segment.md)). The bytes are unchanged.
 
 ## Limits and Handoffs

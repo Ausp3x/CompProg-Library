@@ -1,6 +1,6 @@
 # 016-centroiddecomposition.hpp — Evidence
 
-Owned by package GR06; omissions are in [00-notes.md](00-notes.md#gr06-omissions). Contest profile. The header holds an iterative centroid decomposition of a forest and, on top of it, nearest-marked and distance-sum structures, contour queries for groups (Fenwick banks with subtraction) and for monoids or commutative actions (binarized decomposition, segment trees), the all-distance histogram through Mathematics convolution, and weighted path counting. It replaces the monolith excerpt `OLD/algorithms.cpp:5005-5044`.
+Owned by package GR06; omissions are in [00-notes.md](00-notes.md#gr06-2026-10-16). Contest profile. The header holds an iterative centroid decomposition of a forest and, on top of it, nearest-marked and distance-sum structures, contour queries for groups (Fenwick banks with subtraction) and for monoids or commutative actions (binarized decomposition, segment trees), the all-distance histogram through Mathematics convolution, and weighted path counting. It replaces the monolith excerpt `OLD/algorithms.cpp:5005-5044`.
 
 ## Contracts
 

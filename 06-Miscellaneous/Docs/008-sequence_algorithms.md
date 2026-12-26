@@ -127,7 +127,7 @@ Code written independently from the recurrences and proofs here; no external cod
 - Checked builds cap the large sequence and interval fixtures at 2000, because debug-STL partition checks make repeated `lower_bound` calls linear.
 - No `long` or POSIX-only calls.
 - Legacy `OLD/Team Notebook/src/misc/old_kadane.cpp` is accounted for by `maximumSubarray(a).sum` (Legacy Mapping).
-- Value-distinct LIS counts, all-LIS enumeration and subcubic rectangle methods remain unowned research items; the other MI03 omissions and their reasons are in [00-notes.md](00-notes.md), Basic Contracts.
+- Value-distinct LIS counts, all-LIS enumeration and subcubic rectangle methods remain unowned research items; the other MI03 omissions and their reasons are in [00-notes.md](00-notes.md), MI03 and MI14 (2026-10-08).
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 
 ## Aliases

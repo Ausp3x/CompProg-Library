@@ -89,7 +89,7 @@ Fetched 2026-10-13 by the completeness sweep ([00-sources.md](00-sources.md#fetc
 
 ## Limits and Handoffs
 
-- Row 19 is partial; its `missing:` list names the operations SUP26 returned. Left out with reasons in [00-notes.md](00-notes.md#ds09ds10ds48-omissions): Treap `next` and difference. Key-range monoid products are row 20 `OrderedMonoidMap`.
+- Row 19 is partial; its `missing:` list names the operations SUP26 returned. Left out with reasons in [00-notes.md](00-notes.md#ds09-ds10-and-ds48-2026-10-13): Treap `next` and difference. Key-range monoid products are row 20 `OrderedMonoidMap`.
 - Persistent treaps belong to row 58, splay trees and RBSTs to row 20; ordered maps with order statistics without split/merge are row 07.
 - Bounds are expected: a caller who fixes the seed and lets an adversary see it loses the expected-depth guarantee.
 

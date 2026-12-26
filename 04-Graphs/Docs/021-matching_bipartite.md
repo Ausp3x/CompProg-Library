@@ -1,6 +1,6 @@
 # 021-matching_bipartite.hpp — Evidence
 
-Owned by package GR10 (with `023-assignment.hpp`); omissions are in [00-notes.md](00-notes.md#gr07gr10gr11-omissions). Contest profile: iterative augmenting searches, a word-parallel dense Kuhn on plain 64-bit words (no ISA code), SCCs through the verified `tarjanScc` of `008-scc.hpp`, and b-matching flow through the verified `MaxFlow` of `019-max_flow.hpp`. The planned row had no implementation; the legacy reference `OLD/Team Notebook/src/graph/old_kuhn.cpp` is defective and served only to identify features.
+Owned by package GR10 (with `023-assignment.hpp`); omissions are in [00-notes.md](00-notes.md#gr07-gr10-and-gr11-2026-10-09). Contest profile: iterative augmenting searches, a word-parallel dense Kuhn on plain 64-bit words (no ISA code), SCCs through the verified `tarjanScc` of `008-scc.hpp`, and b-matching flow through the verified `MaxFlow` of `019-max_flow.hpp`. The planned row had no implementation; the legacy reference `OLD/Team Notebook/src/graph/old_kuhn.cpp` is defective and served only to identify features.
 
 ## Contracts
 
@@ -131,7 +131,7 @@ Legacy: `OLD/Team Notebook/src/graph/old_kuhn.cpp` was inspected. It returns aft
 
 - The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
 - Weighted assignment is row 23; general matching is rows 22 and 64; maximum antichain and DAG path and chain covers are row 31; bipartite edge colouring is row 34.
-- Rank-maximal matching and automatic bipartition stay out, with reasons in [00-notes.md](00-notes.md#gr07gr10gr11-omissions).
+- Rank-maximal matching and automatic bipartition stay out, with reasons in [00-notes.md](00-notes.md#gr07-gr10-and-gr11-2026-10-09).
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 
 ## Aliases

@@ -17,7 +17,7 @@ Then `/omission-sweep apply` moves the decided gaps into rows, packages, and fol
 
 The user decided each item unless its line names the maintainer or a contributor, who may record a slower-algorithm exception (`01-principles.md`, Priority). The items are binding, and only the user changes them.
 
-- 2026-12-25, Library Checker profile scan apply (user decisions on its 12 open questions; rows, plan notes, follow-ups and backlog applied the same day, each folder's `Docs/00-notes.md`, Omission Sweep 2026-12-25):
+- 2026-12-25, Library Checker profile scan apply (user decisions on its 12 open questions; rows, plan notes, follow-ups and backlog applied the same day, each folder's `Docs/00-notes.md`, Omission Sweep (2026-12-25)):
   - `TruncatedMatroid` and `RestrictedMatroid` join Data Structures row 046 and `EvalLinkForest` row 029.
   - `OfflineDynamicConnectivityPotential` joins Graphs row 026 as a composition over `RollbackWeightedDSU`.
   - `matroidPartition` gets a named form with lower and upper class sizes in Graphs row 048, beside the plain one.
@@ -34,7 +34,7 @@ The user decided each item unless its line names the maintainer or a contributor
   - `PerMonotoneCHT`, `MonotoneCHT::merge` (back from the backlog), the parabola wrappers and the smallest-id tie rule of `LiChaoTreeCompressed` join rows 21 and 22.
   - `StaticSegmentCHT` joins row 22 on its measured crossover (decided alone under the user's instruction to keep it only on a measured win).
   - The k-th best line at a point becomes planned Esoteric row 080 (package DS67).
-- 2026-12-20, Omission Sweep 05 apply, Mathematics (user decisions; rows, plan notes and follow-ups applied the same day, `05-Mathematics/Docs/00-notes.md`, Omission Sweep 2026-12-20):
+- 2026-12-20, Omission Sweep 05 apply, Mathematics (user decisions; rows, plan notes and follow-ups applied the same day, `05-Mathematics/Docs/00-notes.md`, Omission Sweep (2026-12-20)):
   - No named Tonelli–Shanks, since `kthRootModPrime(a, 2, p)` answers sqrt_mod; row 034 adopts `eisensteinNormCount` on OI Wiki.
   - `prevPrime` joins row 007 for 3 <= n <= 2^64 and `prevPrime128` row 036 for n <= 2^128, on SPOJ PAGAIN, PAGAIN2 and PAGAIN3 (the last two placed by the user).
   - split-FFT `convolutionArbitraryModSplitFft` reopens as a follow-up on MA06, kept only on a measured crossover.
@@ -107,7 +107,7 @@ The user decided each item unless its line names the maintainer or a contributor
   - The CGAL families the 2026-09-27 Geometry audit excluded return as planned Esoteric rows owned by new research packages, whose completeness research fills in the operations.
   - SUP26's item-level questions go to the ledgers' Open Questions and their owning packages settle them.
 - 2026-11-08, SUP23 omission sweep 02–07 (user decisions):
-  - Every candidate is adopted except exact duplicates or second implementations and items another row owns, which are omitted with their reasons in the folders' `Docs/00-notes.md` (Omission Sweep 2026-11-08).
+  - Every candidate is adopted except exact duplicates or second implementations and items another row owns, which are omitted with their reasons in the folders' `Docs/00-notes.md` (Omission Sweep (2026-11-08)).
   - Compositions and wrappers are adopted, including Esoteric items no contest catalog shows, which go to new research packages when no planned owner fits.
   - `Unicyclic: distance` (answered by `CactusDecomposition: distance`), `palindromicLength` (row 13 owns it) and random graph generators (`09-Contest Testing`) become handoff notes, not omissions.
   - Geometry's scope widens past the 2026-09-27 exclusion of molecular surfaces, mesh generation and cartographic simplification.

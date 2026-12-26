@@ -221,7 +221,7 @@ At n = 2,048, 2D random takes 0.28 ms against 4.05 ms for brute force, and 3D ra
 ## Sources
 
 - The 2D recursion follows the archived divide-and-conquer recurrence (bytes unchanged), reworked as described under Contracts; the folder notes list `OLD/Team Notebook/src/geometry/getnearestpair.cpp` as superseded by GE02. The benchmark times the preserved legacy recurrence.
-- `closestPairRandomized` follows Rabin's sampled grid as cp-algorithms presents it, `minimumPerimeterTriangleApprox` the divide-and-conquer extension in the same article, `closestPairApprox` the random-incremental grid of maspypy's `closest_pair` (Khuller–Matias) over the floating divide and conquer, and `closestPairSimple` KACTL's `ClosestPair.h` sweep. The decisions and the alternatives not adopted are in [00-notes.md](00-notes.md#ge02-re-audit-decisions-2026-11-14).
+- `closestPairRandomized` follows Rabin's sampled grid as cp-algorithms presents it, `minimumPerimeterTriangleApprox` the divide-and-conquer extension in the same article, `closestPairApprox` the random-incremental grid of maspypy's `closest_pair` (Khuller–Matias) over the floating divide and conquer, and `closestPairSimple` KACTL's `ClosestPair.h` sweep. The decisions and the alternatives not adopted are in [00-notes.md](00-notes.md#ge02-re-audit-2026-11-14).
 
 ## Limits and Handoffs
 

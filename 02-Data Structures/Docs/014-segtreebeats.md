@@ -110,7 +110,7 @@ Fetched 2026-10-10 by the completeness sweep ([00-sources.md](00-sources.md)). J
 ## Limits and Handoffs
 
 - Row 14 is partial: `RangeChminChmaxAddAssignRangeSumMinMax`, `RangeChminAddRangeSumMaxHistoricMax`, `RangeGcdAssignRangeMaxSum`, `RangeConvergingMapRangeSumMax`, `RangeChminChmaxAddRangeChangeCount`, `TwoArrayChminAddRangeMaxSum`, `LazySegmentTreeBeats::maxRight` and `LazySegmentTreeBeats::minLeft` are listed under `missing:` in the inventory row. SUP38 (restructure R3, 2026-12-15) moved `DynamicLazySegmentTreeBeats` to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>): no contest source asks for exactly it.
-- Left out, with reasons in [00-notes.md](00-notes.md#ds07ds08ds26-omissions): historic values under chmax (UOJ 169), the historic-max sum, historic sums of squares, and `LazySegmentTreeBeats::values`.
+- Left out, with reasons in [00-notes.md](00-notes.md#ds07-ds08-and-ds26-2026-10-10): historic values under chmax (UOJ 169), the historic-max sum, historic sums of squares, and `LazySegmentTreeBeats::values`.
 - Kinetic segment trees belong to row 45, which may build on `LazySegmentTreeBeats`.
 - Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 

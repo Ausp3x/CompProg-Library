@@ -413,7 +413,7 @@ Package DS23. The header replaces the unchanged extractions `PerSegTree` (`OLD/a
 
 - Every struct owns its node pool; copies are independent snapshots.
 - Destructive meld and split are row 13's (`DynamicSegmentTree`), reclaiming the nodes of unreachable versions is Miscellaneous row 43's (`PersistentArena`), and row 35 is the k-ary persistent array.
-- Position-dependent defaults on huge universes and k-th smallest on a tree path stay out of row 18 by user decision 2026-10-27, with the reasons in [00-notes.md](00-notes.md#ds23-omissions); the tree-path query is Graphs row 88, package GR73.
+- Position-dependent defaults on huge universes and k-th smallest on a tree path stay out of row 18 by user decision 2026-10-27, with the reasons in [00-notes.md](00-notes.md#ds23-2026-10-27); the tree-path query is Graphs row 88, package GR73.
 
 ### Versions
 

@@ -133,13 +133,13 @@ The tool [`grab`](<../../09-Contest Testing/10-grab.py>) prints any function or 
 
 ### Scope
 
-Package DS01. The contracts common to rows 01 to 08 (indices, preconditions, algebra, moved-from state, braced-list construction, `T = bool`) are in [00-notes.md](00-notes.md#foundations-rows-0108-ds01ds02).
+Package DS01. The contracts common to rows 01 to 08 (indices, preconditions, algebra, moved-from state, braced-list construction, `T = bool`) are in [00-notes.md](00-notes.md#rows-0108-ds01-and-ds02).
 
 - Disjoint sparse tables (row 28), Cartesian trees (row 27) and linear-preprocessing RMQ (row 54) are separate rows. No claim is made that ordinary sparse-table preprocessing is the theoretical minimum for RMQ.
 
 ### Violated Preconditions
 
-Under `NDEBUG` the rules of [00-notes.md](00-notes.md#common-foundation-contracts) hold, and:
+Under `NDEBUG` the rules of [00-notes.md](00-notes.md#rows-0108-ds01-and-ds02) hold, and:
 
 - An empty range, and an index or range outside the list or grid, reads outside the tables.
 - A search with a predicate that breaks its contract ends after `bit_width(n)` steps with a meaningless result.
@@ -185,7 +185,7 @@ Under `NDEBUG` the rules of [00-notes.md](00-notes.md#common-foundation-contract
 
 ## Feature-to-Test Map
 
-`96-Local Testing/02-Data Structures/004-sparsetable_tester.py` runs the oracle suite `004-sparsetable_tester.cpp`, whose groups the table names; the runner, configurations and failure reporting are described in [00-notes.md](00-notes.md#foundations-rows-0108-ds01ds02). There are 25 assertion probes in total. Quick mode uses length 4, 2D n * m <= 4 and 10 search rounds; stress uses length 9, 2D n * m <= 9, 150 grids and 300 search rounds.
+`96-Local Testing/02-Data Structures/004-sparsetable_tester.py` runs the oracle suite `004-sparsetable_tester.cpp`, whose groups the table names; the runner, configurations and failure reporting are described in [00-notes.md](00-notes.md#rows-0108). There are 25 assertion probes in total. Quick mode uses length 4, 2D n * m <= 4 and 10 search rounds; stress uses length 9, 2D n * m <= 9, 150 grids and 300 search rounds.
 
 | Operation | Test | Oracle |
 |---|---|---|

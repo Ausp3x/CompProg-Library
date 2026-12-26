@@ -1,6 +1,6 @@
 # 035-subgraph_enumeration.hpp — Evidence
 
-Owned by package GR32; omissions are in [00-notes.md](00-notes.md#gr32-omissions). Contest profile: degeneracy-ordered enumeration and counting of triangles, 4-cycles, 4-cliques and short paths, the clustering coefficients built on them, and the directed triad census. `countTriangles` and `countK4` use `std::popcount` over 64-bit words; there is no handwritten SIMD and no Barrett or Montgomery reduction, so the header has no `Compact` twins. No legacy code covers the row.
+Owned by package GR32; omissions are in [00-notes.md](00-notes.md#gr32-2026-10-29). Contest profile: degeneracy-ordered enumeration and counting of triangles, 4-cycles, 4-cliques and short paths, the clustering coefficients built on them, and the directed triad census. `countTriangles` and `countK4` use `std::popcount` over 64-bit words; there is no handwritten SIMD and no Barrett or Montgomery reduction, so the header has no `Compact` twins. No legacy code covers the row.
 
 ## Contracts
 

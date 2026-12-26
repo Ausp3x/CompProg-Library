@@ -1,6 +1,6 @@
 # 028-cycle_basis.hpp — Evidence
 
-Owned by package GR13; omissions are in [00-notes.md](00-notes.md#gr13-omissions). Contest profile: fundamental cycle and cut bases over one BFS spanning forest, GF(2) independence of edge sets, XOR walk values and a randomized cut-space hash. The row is new and has no legacy code.
+Owned by package GR13; omissions are in [00-notes.md](00-notes.md#gr13-2026-10-28). Contest profile: fundamental cycle and cut bases over one BFS spanning forest, GF(2) independence of edge sets, XOR walk values and a randomized cut-space hash. The row is new and has no legacy code.
 
 ## Contracts
 

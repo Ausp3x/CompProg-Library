@@ -1,6 +1,6 @@
 # 029-planar_graph.hpp — Evidence
 
-Owned by package GR13; omissions are in [00-notes.md](00-notes.md#gr13-omissions). Contest profile: a half-edge rotation system over the canonical `Graph` arcs, with face tracing, a builder from straight-line drawings, a dual graph, tree–cotree decomposition, and the s–t minimum cut of a plane network by a dual shortest path, with a max-flow witness. The row is new and has no legacy code; planarity testing is row 62.
+Owned by package GR13; omissions are in [00-notes.md](00-notes.md#gr13-2026-10-28). Contest profile: a half-edge rotation system over the canonical `Graph` arcs, with face tracing, a builder from straight-line drawings, a dual graph, tree–cotree decomposition, and the s–t minimum cut of a plane network by a dual shortest path, with a max-flow witness. The row is new and has no legacy code; planarity testing is row 62.
 
 ## Contracts
 

@@ -26,7 +26,7 @@ Status-cell keys are the library's (`00-Guidelines/09-sources.md`, Source Keys);
 | NX | NetworkX | Algorithm reference headings; planarity, cycles and eulerize API documentation inspected in the 2026-09-27 audit (eulerize is unweighted; the Edmonds–Johnson reference motivates weighted T-joins). |
 | OGDF | OGDF | Class and group documentation (graph decomposition, planar embedding, flow, separators). |
 | CSES | CSES | Problem set titles (functional graphs, Hamiltonian flights), 2026-09-27 audit. |
-| SPOJ | SPOJ | Problem COT (k-th smallest on a tree path), named by the DS23 sweep (`02-Data Structures/Docs/00-notes.md`, DS23 Omissions); the statement was read on 2026-11-22 ([Source Check](#fetched-2026-11-22-source-check)). |
+| SPOJ | SPOJ | Problem COT (k-th smallest on a tree path), named by the DS23 sweep (`02-Data Structures/Docs/00-notes.md`, DS23 (2026-10-27)); the statement was read on 2026-11-22 ([Source Check](#fetched-2026-11-22-source-check)). |
 | HDT | https://github.com/tomtseng/dynamic-connectivity-hdt | README scope and Holm/de Lichtenberg/Thorup 2001 citation, 2026-09-27 audit; connectivity only. |
 | AUDIT | Candidate list supplied with the 2026-10-06 rewrite task | Level ancestor, linear extensions, exact vertex cover/dominating set, feedback sets, minimum ratio cycle, widest path, shortest-path counting/DAG, planar dual cut, Tutte-matrix matching, convex-cost flow, Hao–Orlin, tree knapsack, Hall violator, graph-class recognition, pseudoforests, degree-constrained MST, Wilson sampling, line graphs, weighted girth; each verified against at least one catalog or standard reference before adoption. |
 | WIKI | English Wikipedia | Articles named in the row (2026-11-04: Level ancestor problem); URLs in [Fetched 2026-11-08](#fetched-2026-11-08-omission-sweep). |
@@ -293,7 +293,7 @@ The header was written independently from these descriptions; no catalog code wa
 
 ## Fetched 2026-11-08 (Omission Sweep)
 
-Scope `02`–`07` (SUP23); decisions are in the rows, the folder notes (Omission Sweep 2026-11-08) and `00-Guidelines/23-Sweep Ledgers/omissions.md` (Recorded Decisions).
+Scope `02`–`07` (SUP23); decisions are in the rows, the folder notes (Omission Sweep (2026-11-08)) and `00-Guidelines/23-Sweep Ledgers/omissions.md` (Recorded Decisions).
 
 | URL | Used For |
 |---|---|
@@ -491,7 +491,7 @@ Read through a summarizing fetch, so code quotes are not byte-checked; catalog i
 
 ## Fetched 2026-11-10 (SUP26 Re-review)
 
-Pages the SUP26 re-review agents read to confirm the returns in `Docs/00-notes.md` (SUP26 Re-review 2026-11-10).
+Pages the SUP26 re-review agents read to confirm the returns in `Docs/00-notes.md` (SUP26 Re-review (2026-11-10)).
 
 - <https://networkx.org/documentation/stable/reference/algorithms/voronoi.html>
 - <https://networkx.org/documentation/stable/reference/algorithms/wiener.html>
@@ -548,7 +548,7 @@ Varol–Rotem enumeration (`allTopologicalSorts`, user decision 2026-11-14): Y. 
 
 ## Fetched 2026-11-14 (GR02)
 
-Completeness sweeps of rows 05 and 06 (two `@researcher` passes). Adopted with the user's confirmation (2026-11-14): row 05 `shortestPaths` (three-branch dispatch) and `dagLongestPath`; the brief's `zeroOneBfs` ({0, c}), `voronoiCells`, `egoGraphWeighted` and `criticalPath` take their contracts from the pages below. Row 06 gained nothing; its candidates are in [00-notes.md](00-notes.md#gr02-omissions).
+Completeness sweeps of rows 05 and 06 (two `@researcher` passes). Adopted with the user's confirmation (2026-11-14): row 05 `shortestPaths` (three-branch dispatch) and `dagLongestPath`; the brief's `zeroOneBfs` ({0, c}), `voronoiCells`, `egoGraphWeighted` and `criticalPath` take their contracts from the pages below. Row 06 gained nothing; its candidates are in [00-notes.md](00-notes.md#gr02-2026-11-14).
 
 - <https://hitonanode.github.io/cplib-cpp/graph/shortest_path.hpp> — 05: `shortest_path::solve` dispatch (`shortestPaths`), `zero_one_bfs` with one positive constant (`zeroOneBfs` {0, c})
 - <https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.voronoi.voronoi_cells.html>, <https://raw.githubusercontent.com/networkx/networkx/main/networkx/algorithms/voronoi.py> — 05: `voronoiCells` (outward cells by multi-source Dijkstra; ties undocumented there)
@@ -566,7 +566,7 @@ Completeness sweeps of rows 05 and 06 (two `@researcher` passes). Adopted with t
 
 ## Fetched 2026-11-15 (GR03)
 
-Completeness sweeps of rows 07–10 (three `@researcher` passes and a gap recheck the user asked for). Adopted: row 07 `lcaSet` and `meet` (user decision 2026-11-15, `meet` kept beside `rerootedLCA`); row 08 `maximumWeightWalk` (user decision) and `reachabilityRealization`; row 09 `evenOutdegreeOrientation`, `localBridges` (user decision) and `BridgesStreaming`. Row 10 gained nothing. Left out: [00-notes.md](00-notes.md#gr03-omissions-2026-11-15).
+Completeness sweeps of rows 07–10 (three `@researcher` passes and a gap recheck the user asked for). Adopted: row 07 `lcaSet` and `meet` (user decision 2026-11-15, `meet` kept beside `rerootedLCA`); row 08 `maximumWeightWalk` (user decision) and `reachabilityRealization`; row 09 `evenOutdegreeOrientation`, `localBridges` (user decision) and `BridgesStreaming`. Row 10 gained nothing. Left out: [00-notes.md](00-notes.md#gr03-2026-11-15).
 
 - <https://oi-wiki.org/graph/lca/> — 07: LCA of a set (the LCA of a union is the LCA of the parts' LCAs; `lcaSet` takes the smallest and largest `t_in`), naive climbing (omitted); `SparseTableLCA` (DFS-order sparse table)
 - <https://maspypy.github.io/library/graph/tree.hpp>, <https://maspypy.github.io/library/graph/fast_lca.hpp> — 07: `meet` (XOR of the three pairwise LCAs, the median), `Fast_LCA` (alias of `SparseTableLCA`)
@@ -592,7 +592,7 @@ The user supplied these copies on 2026-11-22. They are personal study copies, ke
 | Source | URL | Filed Copy | SHA-256 | Read | Finding |
 |---|---|---|---|---|---|
 | R. E. Tarjan, "Finding optimum branchings", Networks 7(1) (1977) 25–35 | https://doi.org/10.1002/net.3230070103 | `13-Papers/016-finding_optimum_branchings-tarjan_1977.pdf` | `f609ebdc28889239ecdd589dab1351f4865e97f921f14d58584d36f2e25db643` | pp. 2–7 (26–31): §2 Algorithm BRANCH, Lemmas 1–2, Algorithm ROOT; §3 the O(m log n) implementation | The contraction rule and the O(m log n) bound of row 25. Only edges of positive value enter a branching (step G1), as in `maximumBranching`. The extraction rests on Lemma 2, given without proof ("follow easily by induction", p. 4) and refuted by Camerini et al. See [025-directedmst.md](025-directedmst.md#sources). |
-| H. N. Gabow, Z. Galil, T. Spencer, R. E. Tarjan, "Efficient algorithms for finding minimum spanning trees in undirected and directed graphs", Combinatorica 6(2) (1986) 109–122 | https://doi.org/10.1007/BF02579168 | `13-Papers/017-minimum_spanning_trees_in_directed_graphs-gabow_1986.pdf` | `b4cf7486fe190fd1db5e412fabe4a19ad328ca2e597f5bc5580dc520d035c44e` | p. 1 (109): abstract; pp. 5–7 (113–115): §3 | Directed bound O(n log n + m) with Fibonacci heaps ([00-notes.md](00-notes.md#gr69gr12gr28-omissions)). §3 is the contraction phase of `DirectedMst`: dummy edges make the graph strongly connected, one growth path is extended by a cheapest entering edge, and a closed cycle is contracted after each member's chosen-edge cost is subtracted from its entering edges. The expansion is only cited ([3, 15]), with the remark that a varied expansion serves a specified or unspecified root; no proof. |
+| H. N. Gabow, Z. Galil, T. Spencer, R. E. Tarjan, "Efficient algorithms for finding minimum spanning trees in undirected and directed graphs", Combinatorica 6(2) (1986) 109–122 | https://doi.org/10.1007/BF02579168 | `13-Papers/017-minimum_spanning_trees_in_directed_graphs-gabow_1986.pdf` | `b4cf7486fe190fd1db5e412fabe4a19ad328ca2e597f5bc5580dc520d035c44e` | p. 1 (109): abstract; pp. 5–7 (113–115): §3 | Directed bound O(n log n + m) with Fibonacci heaps ([00-notes.md](00-notes.md#gr69-gr12-and-gr28-2026-10-18)). §3 is the contraction phase of `DirectedMst`: dummy edges make the graph strongly connected, one growth path is extended by a cheapest entering edge, and a closed cycle is contracted after each member's chosen-edge cost is subtracted from its entering edges. The expansion is only cited ([3, 15]), with the remark that a varied expansion serves a specified or unspecified root; no proof. |
 | R. Hassin, "Maximum flow in (s,t) planar networks", Inf. Process. Lett. 13(3) (1981) 107 | https://doi.org/10.1016/0020-0190(81)90120-4 | `13-Papers/018-maximum_flow_in_st_planar_networks-hassin_1981.pdf` | `ad44c8db50a5a5f74126a51ec072af8631adb932b3df004b82e4fe7c17dd1bd4` | p. 1 (107), whole note | Flow `f(i, j) = u(j′) − u(i′)` from dual shortest-path distances; observations (1)–(3) prove saturation of the minimum cut, the capacity bound and conservation. Confirms the flow witness of `planarMinCutDual` ([029-planar_graph.md](029-planar_graph.md#sources)). |
 | D. Eppstein, "Dynamic Generators of Topologically Embedded Graphs", SODA 2003 | https://arxiv.org/abs/cs/0207082 | `13-Papers/019-dynamic_generators_of_embedded_graphs-eppstein_2003.pdf` | `1279b44853a08d2cad121b731b43ecfd102296959acb41923229f8e73e939912` | pp. 1–5: §1, §3 (Lemmas 1–2, tree–cotree decomposition); p. 9: §4.4 | Defines the decomposition `(T, C, X)`; planar maps leave `X` empty (citing his [7]); the genus is computed from the size of `X` (p. 9). The count itself (`2g` leftover edges) is not written out; [029-planar_graph.md](029-planar_graph.md#treecotree-and-treecotree) derives it from Euler's formula. |
 | J. H. Reif, "Minimum s-t cut of a planar undirected network in O(n log² n) time", SIAM J. Comput. 12(1) (1983) 71–81 | https://doi.org/10.1137/0212005 | `13-Papers/020-planar_minimum_st_cut-reif_1983.pdf` | `afb159f89ab3e5da903a4b0aafb1116410895f197e9245c92905dea3ee5d411f` | p. 1 (71): abstract and §1 | O(n log² n) minimum s–t cut for any `s`, `t` of an undirected planar network; the (s, t)-planar case is the older dual shortest path. Confirms the Limits line of [029-planar_graph.md](029-planar_graph.md#limits-and-handoffs). |
@@ -627,7 +627,7 @@ The user supplied these copies on 2026-11-22. They are personal study copies, ke
 
 ## Fetched 2026-11-27 (Omission Sweep)
 
-Candidates of the 2026-11-27 catalog survey, applied the same day; the catalog pages they came from are listed in `00-Guidelines/23-Sweep Ledgers/Docs/00-catalog-survey.md` (Sources), and the decisions are in the rows, the folder notes (Omission Sweep 2026-11-27) and `00-Guidelines/23-Sweep Ledgers/omissions.md` (Recorded Decisions).
+Candidates of the 2026-11-27 catalog survey, applied the same day; the catalog pages they came from are listed in `00-Guidelines/23-Sweep Ledgers/Docs/00-catalog-survey.md` (Sources), and the decisions are in the rows, the folder notes (Omission Sweep (2026-11-27)) and `00-Guidelines/23-Sweep Ledgers/omissions.md` (Recorded Decisions).
 
 | URL | Used For |
 |---|---|
@@ -644,7 +644,7 @@ Candidates of the 2026-11-27 catalog survey, applied the same day; the catalog p
 
 ## Fetched 2026-11-28 (Omission Sweep)
 
-The sources the user placed for the catalog survey, sampled on 2026-11-28 (`00-Guidelines/23-Sweep Ledgers/Docs/00-catalog-survey.md`, What Was Applied? (2026-11-28)); the decisions are in the rows, the package notes and follow-ups, and the folder notes (Omission Sweep 2026-11-28). Items counts the candidate decisions of this folder citing the key.
+The sources the user placed for the catalog survey, sampled on 2026-11-28 (`00-Guidelines/23-Sweep Ledgers/Docs/00-catalog-survey.md`, What Was Applied? (2026-11-28)); the decisions are in the rows, the package notes and follow-ups, and the folder notes (Omission Sweep (2026-11-28)). Items counts the candidate decisions of this folder citing the key.
 
 | Key | Source | URL | Filed Copy | Items |
 |---|---|---|---|---|

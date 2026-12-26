@@ -119,7 +119,7 @@ Fetched 2026-10-23 by the completeness sweep ([00-sources.md](00-sources.md#fetc
 ## Limits and Handoffs
 
 - Row 65 is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left. SUP38 (restructure R3, 2026-12-15) moved `MovableDSU` to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>): no contest source asks for exactly it.
-- Left out with reasons in [00-notes.md](00-notes.md#ds25ds32ds52-omissions): monoid-only component actions. `GridDSU` stays out as an argument form, a grid vertex being `r * w + c` ([00-notes.md](00-notes.md#sup26-re-review-2026-11-10)).
+- Left out with reasons in [00-notes.md](00-notes.md#ds25-ds32-and-ds52-2026-10-23): monoid-only component actions. `GridDSU` stays out as an argument form, a grid vertex being `r * w + c` ([00-notes.md](00-notes.md#sup26-re-review-2026-11-10)).
 - Kept beside other rows by the user's decisions of 2026-10-23 (`duplicates.md`, Keeps): `SparseDSU` beside `HashMap` plus `DSU::makeSet`; `MergeHistoryForest` beside Graphs `006-mst.hpp` `KruskalReconstruction` and row 10 `PartiallyPersistentDSU::uniteTime`.
 
 ## Aliases
