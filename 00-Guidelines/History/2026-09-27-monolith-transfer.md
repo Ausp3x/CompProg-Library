@@ -1,6 +1,6 @@
 # Unchanged Monolith Transfer — 2026-09-27
 
-This is the record of a move of old code. Two large files of the archive `OLD` held many algorithms each. Every algorithm was copied out of them, without a change, into a file of its own. Open it to see from which old file a piece of code came, and which faults it had then. It says what was true on its day. Most of these files have been rewritten since, and each one's present state stands in the `00-index.md` of its folder.
+This is the record of a move of old code. Two large files of the archive `OLD` held many algorithms each. Their algorithms were copied out without a change, most into new files and some into folders of reference text. Open it to see from which old file a piece of code came, and which faults it had then. It says what was true on its day. Most of these files have been rewritten since, and each one's present state stands in the `00-index.md` of its folder.
 
 ## About This Record
 

@@ -1,6 +1,6 @@
 # Migration and Verification Status — 2026-09-27
 
-This is the record of the day on which the library got its folders. Old code was moved into them, and the first tools and tests were written. Open it to see where a very old file came from, or what was checked then. It says what was true on its day, so most of what it calls missing exists by now. The present state of each file stands in the `00-index.md` of its folder.
+This is the record of the day on which the library got its folders. Old code was moved into them, and the first tools and tests were written. Open it to see where a very old file came from, or what was checked then. It says what was true on its day, so some of what it calls missing exists by now. The present state of each file stands in the `00-index.md` of its folder.
 
 ## About This Record
 

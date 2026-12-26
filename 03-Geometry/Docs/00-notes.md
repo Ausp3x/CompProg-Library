@@ -2,7 +2,7 @@
 
 These notes hold the rules that the geometry headers share, such as which results are exact. They say which folder owns a task that could stand in several. They also say what was left out and why. Read them before you write a header here or propose an operation.
 
-The operations are on the [folder's page](../00-index.md). What was tested for a header stands in its own document in this folder, such as [001-point.md](001-point.md). These notes leave out the first zero of a header's number: `07` is the header whose name starts with `007`.
+The operations are on the [folder's page](../00-index.md). What was tested for a header stands in its own document in this folder, such as [001-point.md](001-point.md). These notes leave out the first zero of a header's number: `12` is the header whose name starts with `012`.
 
 ## Shared Contracts
 

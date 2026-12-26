@@ -2,7 +2,7 @@
 
 These notes hold the rules that the mathematics headers share, and say which folder owns a task that could stand in several. They also explain planned headers, and say what was left out and why. Read them before you write a header here or propose an operation.
 
-The operations are on the [folder's page](../00-index.md). A tested header's own document says more about it. These notes leave out the first zero of a header's number: `07` is the header whose name starts with `007`.
+The operations are on the [folder's page](../00-index.md). A tested header's own document says more about it. These notes leave out the first zero of a header's number: `12` is the header whose name starts with `012`.
 
 ## Shared Contracts
 

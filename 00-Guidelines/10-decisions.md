@@ -1,6 +1,6 @@
 # Decision Log
 
-This is the record of the decisions behind the library, and of the reasons for each. Open it when a rule can be read in two ways, or when you want to know why something is as it is. It says what was true on each date, so it does not show the present state. That stands elsewhere:
+This is the record of the decisions behind the library, and of the reasons for each. Open it when a rule can be read in two ways, or when you want to know why something is as it is. It says what was true on each date, so it does not show the present state. Look elsewhere for these:
 
 - **Rules:** they live in the guides [00-index.md](00-index.md) lists.
 - **Current State:** it lives in [packages.json](13-Plan/packages.json), the folder inventories, and their `Docs/`.
@@ -96,9 +96,10 @@ Recorded after a full stock-take of the library (five parallel audits of the inv
 
 ## 2026-10-24 Session Tuning
 
-- **Effort:** 2026-10-24. In the transcripts of the first 51 verified packages, Opus `/package` sessions cost about 51% cache reads, 25% output and 23% cache writes at list prices, so effort mainly moves output and the number of steps while context size moves the rest. Anthropic's guidance for these models:
-  - Opus 5.5 at `medium` matches or beats Opus 5 at `high` on agentic coding and thinks more per turn at `xhigh` and `max`, which are kept for measured gains, with `high` the floor for intelligence-sensitive work.
-  - Fable 5.1 runs `high` by default and `xhigh` for the most capability-sensitive work, and un-steered at high effort it elaborates beyond the task.
+- **Effort:** 2026-10-24. In the transcripts of the first 51 verified packages, Opus `/package` sessions cost about 51% cache reads, 25% output and 23% cache writes at list prices, so effort mainly moves output and the number of steps while context size moves the rest.
+  - Anthropic's guidance for these models:
+    - Opus 5.5 at `medium` matches or beats Opus 5 at `high` on agentic coding and thinks more per turn at `xhigh` and `max`, which are kept for measured gains, with `high` the floor for intelligence-sensitive work.
+    - Fable 5.1 runs `high` by default and `xhigh` for the most capability-sensitive work, and un-steered at high effort it elaborates beyond the task.
   - Sessions therefore run Opus at `high` and Fable at `xhigh`.
   - `@reviewer` stays at `xhigh` (a subagent's own effort overrides the session's: `@researcher` recorded `high` inside `xhigh` sessions) and runs on Fable for Core full packages, so it is never weaker than the implementer.
   - Switching models inside a session was rejected: caches are per model, and Sonnet 5.5 reads cache at the Opus 5.5 price.
@@ -141,8 +142,8 @@ The repository opens to contributors on Linux; the user decided each point, and 
 
 - **Platforms:** Linux x86-64 is the reference. Windows works through Ubuntu 26.04 on WSL2. Native macOS is dropped, since GCC builds no sanitizer runtimes for Apple Silicon and the tooling needs systemd, `bwrap` and `-static`; macOS works through an arm64 Ubuntu VM once the runners pass x86-only flags only on x86-64, verified by an arm64 cross build under qemu-user.
 - **Licence:** CC0-1.0 for original work, as ACL and KACTL, so contest copies need no notice. `95-Resources` stays tracked and is excluded, as is third-party-derived code, which keeps its own licence.
-- **Claims and Roles:** A draft pull request on a `Pxxx-<batch>-<user>` branch claims a package. `git config compprog.role` separates the maintainer, whose `/finish` lands on local `master`, from contributors, whose `/finish` stops on their branch. Core full packages stay maintainer-only:
-  - Their thresholds and the judge factor are measured on the maintainer's machine, and they run on Fable.
+- **Claims and Roles:** A draft pull request on a `Pxxx-<batch>-<user>` branch claims a package. `git config compprog.role` separates the maintainer, whose `/finish` lands on local `master`, from contributors, whose `/finish` stops on their branch.
+  - Core full packages stay maintainer-only: their thresholds and the judge factor are measured on the maintainer's machine, and they run on Fable.
   - At SUP17 the user chose that any open pull request on a claim branch claims, so a package marked ready for review stays claimed until `/merge-pr` lands or closes it, and set this clone's role to `maintainer`.
   - After the review the user chose that a contributor claims in the checkout the session works in and that their `/finish` commits without rebasing, so a pushed claim branch is never rewritten and the maintainer rebases on landing.
   - The claim lookup reads the canonical repository (`git config compprog.repo`, default `Ausp3x/CompProg-Library`), so a fork's clone cannot report a claimed package as free.
@@ -310,8 +311,7 @@ The SUP23 sweep reopened 19 packages and left 32 verified rows that `plan.py doc
 
 ## 2026-11-11 Fable 5.2
 
-- **Core Model:** Claude Fable 5.2 (released 2026-11-09; Claude Code 2.1.321 or later) replaces Fable 5.1 for Core full work at `high`, with `xhigh` kept for the four Core XL packages (C04, C07, C13, C11).
-  - `@reviewer` on Core full packages and `@speedscout` follow, and the Opus packages are unchanged (user decision).
+- **Core Model:** Claude Fable 5.2 (released 2026-11-09; Claude Code 2.1.321 or later) replaces Fable 5.1 for Core full work at `high`, with `xhigh` kept for the four Core XL packages (C04, C07, C13, C11); `@reviewer` on Core full packages and `@speedscout` follow, and the Opus packages are unchanged (user decision).
   - Anthropic starts Fable 5.2 at `high` and keeps `xhigh` for the hardest long-running coding where a gain is measured.
   - On FrontierCode 2.0, Fable 5.2 scored 45.3% at `high` and 49.1% at `xhigh`, against 32.4% for Fable 5.1 at `xhigh`.
   - On a SWE-bench Pro subset it scored 94.6% at `low`, against 92.4% for Fable 5.1 at its default.
@@ -328,8 +328,7 @@ The SUP23 sweep reopened 19 packages and left 32 verified rows that `plan.py doc
 - **Validator Speed:** `03-consistency.py` runs after every batch of edits: it now derives each Markdown file's path once instead of once per line, and lints scripts through a cache keyed by each script's SHA-256 rather than its file time, which a checkout or a copy keeping times could leave stale (user decision; [00-contribution.md](13-Plan/Docs/00-contribution.md), Lint).
 - **Validator per Batch:** Each edit to a Markdown, header, module or plan file ran the whole validator (5.4–6.0 s on 2026-11-12), so a batch of such edits ran it once per edit, although Claude reads the results only after the batch and every run before the last reports a state the next edit changes.
   - 293 such edits of the six days before came in 156 batches.
-  - A `PostToolBatch` hook now runs it once per batch, in subagents too (checked live on Claude Code 2.1.322), and says so in the context when its input carries no list of the batch's calls, so a client that renames the field cannot stop the validator unnoticed.
-  - `shell.py` still runs it after each shell command that changes such a file (user decision; [consistency.py](../.claude/hooks/consistency.py)).
+  - A `PostToolBatch` hook now runs it once per batch, in subagents too (checked live on Claude Code 2.1.322), and says so in the context when its input carries no list of the batch's calls, so a client that renames the field cannot stop the validator unnoticed; `shell.py` still runs it after each shell command that changes such a file (user decision; [consistency.py](../.claude/hooks/consistency.py)).
 - **Campaign Stages Unchanged:** A precompiled template would save at most 15% of a tester compile, and an `-O1` quick stage at most about 22% of a campaign while a kill there would come from a build the suite does not run.
   - The last stage held 27–78% of the recorded campaigns' time, each survivor's test being the full suite on two builds, and in one campaign its shards' last recorded tests ended between 1,164 and 2,328 s into it, so whether the fixed split of mutants leaves shards idle is diagnosed from the next campaign before any stage changes (user decision; [00-mutation.md](../96-Local%20Testing/Docs/00-mutation.md), Campaign Cost; Limits and Handoffs).
 - **Cache Warning:** The shared cache stood full at ccache's default limit unnoticed, while a full cache evicts the objects parallel sessions and reruns would hit, so `/setup-check` warns once it holds 90% of its limit and names `ccache -M`, without an install line (user decision; [setup_check.py](../.claude/skills/setup-check/setup_check.py)).
@@ -378,6 +377,7 @@ The SUP23 sweep reopened 19 packages and left 32 verified rows that `plan.py doc
   - It never ends another live session's processes, only reports them, nor anything started outside Claude Code or detached by design (`CP_REAP_KEEP=1`: the harness audit scan, the notification click helper).
   - It deletes test temporaries no live process can own.
   - `/package` (step 12) and `/finish` (step 8) run it last.
+  - Note of 2026-12-26: the notification click helper no longer carries `CP_REAP_KEEP`, so `/reap --own` ends it, and `/package` now has a step 13 after `/reap`.
 - **Scratchpads:** user decisions 2026-11-16, same day.
   - `/package` and `/finish` also delete the scratchpads of this project's ended sessions (`--scratchpads`).
   - A session counts as ended only when no live signal names it (the `~/.claude/sessions` registry, a `claude` process's open files, its processes' environment), no process uses its directory and no `/pause` handoff or `/finish` ledger names it.
@@ -385,7 +385,7 @@ The SUP23 sweep reopened 19 packages and left 32 verified rows that `plan.py doc
   - `claude --resume` works without its scratchpad.
   - Loose files beside the scratch roots, which no session owns, stay.
   - So scratch belongs in the session scratchpad, never loose in `/tmp` (`CLAUDE.md`, Output economy), and the loose files of earlier sessions (310 items, 40 MB) were deleted once by hand.
-- **Only Reported:** user decisions 2026-11-16. a process without `CLAUDE_PID` (one started with a scrubbed environment, or by hand) and another project's leftovers, since neither proves this project's ended session owns it.
+- **Only Reported:** user decisions 2026-11-16. A process without `CLAUDE_PID` (one started with a scrubbed environment, or by hand) and another project's leftovers, since neither proves this project's ended session owns it.
 - **Project Boundary:** A path counts as this project's only when it equals or lies under the checkout or a scratch root, so a sibling checkout whose name starts with this one's is another project.
 
 ## 2026-11-16 Other Agents
@@ -425,7 +425,7 @@ Decisions of 2026-11-17 to 2026-11-19, most from C03/C16's optimization sweep; e
     - A redundant zero-extension, a jump the compiler turned into a select, a `pow` no longer inlined and the jump in Montgomery's reduction came only from reading compiled code (generated code).
     - The fastest judge submissions were optional (judge leaders).
     - Nothing said when a sweep is over (stop).
-    - And a later change to Barrett or Montgomery silently outdates the rows of every header above them (order, stale evidence).
+    - A later change to Barrett or Montgomery silently outdates the rows of every header above them (order, stale evidence).
     - Cache-level sizes matter from Poly on: modint never leaves the first cache level.
   - Core full headers verified before the rule stay verified for correctness; `plan.py waiting` lists each as optimization sweep pending until its evidence holds the candidates table, which the validator then enforces. Downgrading every earlier package at once would hide which correctness claims still hold. `01-template.hpp` and `02-debug.hpp` never get a sweep: they are boilerplate, not algorithms, and the user holds them to correctness and ordinary efficiency only.
   - Process: a mutant's test stops at the first failing build, since 16 builds cost 201 CPU-seconds and the tests 1.5 seconds; `/finish` reuses `/package`'s full review when the files are unchanged since it ran; and the whole-file campaign's skipped low-severity mutants, which left arithmetic and comparison operators unmutated, are run once on the whole file, unsampled, when the sweep ends.
@@ -450,12 +450,13 @@ Decisions of 2026-11-17 to 2026-11-19, most from C03/C16's optimization sweep; e
 - **Review:** user request 2026-11-19. The harness was compared with pstack (ahmedbenaw/pstack, d478a0d), firstmate (kunchenguid/firstmate, 427056c), about 20 other public kits and that day's Claude Code docs. The user decided every item found; those adopted form SUP32–SUP34, whose focus texts give each item's reason.
 - **Transcripts Kept a Year:** user decision 2026-11-19, applied that day. `cleanupPeriodDays: 365` in the user settings: at the default of 30 days the October sessions this log measures were already deleted. It is a per-user setting outside the repository.
 - **A Push Guard inside Claude Code:** user decision 2026-11-19. The 2026-11-16 decision (Other Agents) left pushing and submitting unenforced outside Claude Code, since a pre-push hook would also stop the user. SUP32's pre-push hook and `04-submit.py` guard refuse only in Claude Code's shells, keyed on its environment, so they leave the user's own pushes alone and close two forms `shell.py` lets through (`sh -c "git push"`, `g=git; $g push`).
-- **Declined:** user decisions 2026-11-19. an OS sandbox, since `shell.py` and the commit hook already enforce the path rules and a sandbox needs exclusions for judge downloads, mewt, ccache and the memory-cap scopes.
+- **Declined:** user decisions 2026-11-19.
+  - An OS sandbox, since `shell.py` and the commit hook already enforce the path rules and a sandbox needs exclusions for judge downloads, mewt, ccache and the memory-cap scopes.
   - A Stop gate on "done" claims, since verified status already needs evidence and a review.
   - oh-my-claudecode's selective compaction, which puts third-party code in the compaction path.
   - `includeGitInstructions` off, which would drop the git status snapshot.
   - `maxTurns` on the agents, since a cut review is worse than a long one.
-  - And a cross-model reviewer until `finish-log.tsv` measures review yield.
+  - A cross-model reviewer until `finish-log.tsv` measures review yield.
   - The advisor and the third-party tools rejected on 2026-10-31 stay rejected.
   - The one-hour cache lifetime, rejected for all subagents at once, is priced again for @reviewer alone (SUP34).
 
@@ -566,8 +567,8 @@ The user decided each point during the `/tidy` of 2026-11-22.
 - **Backfill Never Delays the Head:** user decision 2026-11-24. A younger run passes the memory queue's oldest waiter only when it fits now and its recorded seconds end before that waiter is expected to fit (EASY backfill); the brief's rule of fitting beside the head's need could never fire.
 - **Bundled Skills Decided in `skillOverrides`:** user decision 2026-11-24. `code-review`, `simplify`, `loop`, `keybindings-help` and `fewer-permission-prompts` are listed `"on"`, and the weekly scan flags any other bundled skill the model is offered that no layer names.
 - **Click-to-Focus Live Checks in `/finish SUP34`:** user decision 2026-11-24. The terminal-focus extension on this machine, VS Code in the WinApps virtual machine and a portable VS Code are checked with the user there, as SUP32's and SUP33's were.
-- **SUP34's Choices Reviewed:** user decisions 2026-11-24, `/finish SUP34`. The user reviewed the choices SUP34 and its `/finish` had made without them. Kept:
-  - The oldest nested waiter starting on a deadlock, the 10 s lock wait, the monotonic clock and `WALL`, the KWin match by process id alone, the walk's stop at the terminal's edge, the probe's WARN, the equal room share, `SHORT` = 8, `fit()`'s cut rules, the facts check in a tester, `/reflect`'s sizes, `pause.py` unfitted, no fallback for a missing `product.json` key, the `--start` record and the validator calling `reattach()`.
+- **SUP34's Choices Reviewed:** user decisions 2026-11-24, `/finish SUP34`. The user reviewed the choices SUP34 and its `/finish` had made without them.
+  - Kept: the oldest nested waiter starting on a deadlock, the 10 s lock wait, the monotonic clock and `WALL`, the KWin match by process id alone, the walk's stop at the terminal's edge, the probe's WARN, the equal room share, `SHORT` = 8, `fit()`'s cut rules, the facts check in a tester, `/reflect`'s sizes, `pause.py` unfitted, no fallback for a missing `product.json` key, the `--start` record and the validator calling `reattach()`.
   - Changed: `02-integration.py` and `06-compare.py run` reserve and record peaks per option set, since one cap for every option set over-reserves; the testers whose modes run the same checks skip the pre-flight, which ran them twice; and the terminal-focus extension also serves Windows, through the toast's link and a relay to the window holding the terminal, since the user closes every limit that can be closed.
 - **Peak Records Keep the Last Three Runs:** user decision 2026-11-24, after `/finish SUP34`. A record had only risen under hand runs and been replaced by `01-run.py`, so it never fell after a suite got lighter, or fell after one light, filtered or warm-cache run. The maxima of the last three runs lower it after three lighter runs while no single run can, and every passing suite of `01-run.py` adds a run ([05-testing.md](05-testing.md), Memory Safety).
 - **Run-In Labels in Title Case:** user decision 2026-11-24, `/finish SUP34`. The bold labels that open list items read as small headings, and SUP32–SUP34's evidence and this log mixed sentence case and Title Case. The heading rule of `02-structure.md` (Names) now covers them, and every label in this log and in the harness evidence was converted, so the log stays uniform.
@@ -816,8 +817,8 @@ The user found the library hard to use in contests (`grab dijkstra` printed 175 
 - **Completeness over Contest Catalogs:** replacing in part the catalog lists of 2026-11-27 and 2026-11-28. Completeness is measured against judge problem sets, contest libraries and notebooks, and contest wikis; software libraries, textbooks, papers and encyclopedias inform algorithms, optimality and correctness but add no task. A candidate with only such sources goes to a backlog that stays searchable and is promoted when a contest source appears; each of the 119 planned rows that cite only such sources is first searched for a contest source; coverage is reported per catalog. This returns to the Scoped Completeness of 2026-09-27.
 - **Topics:** Inventory sections become topics, each row with a Tier column, so that the rows of one task sit together whatever their tier (the segment-tree rows of `02-Data Structures` are spread over all three tier sections).
 - **Then a Freeze:** After the restructure, the rules freeze for about ten packages except for a wrong answer or undefined behavior.
-- **Coverage Replaces Mutation Testing:** `05-testing.md`, Coverage; Mutation Testing; replacing 2026-11-03 Mutation Testing in /package and its later refinements. 53 evidence documents record campaigns:
-  - 22 test additions, 670 survivors argued in writing, several user decisions on single survivors, and no wrong answer or undefined behavior found.
+- **Coverage Replaces Mutation Testing:** `05-testing.md`, Coverage; Mutation Testing; replacing 2026-11-03 Mutation Testing in /package and its later refinements.
+  - 53 evidence documents record campaigns: 22 test additions, 670 survivors argued in writing, several user decisions on single survivors, and no wrong answer or undefined behavior found.
   - A Core campaign takes up to a day (C03), a contest one minutes to tens of minutes plus the writing.
   - Their finds were lines no test reached, which one instrumented build and one run per configuration show with `gcov`; oracle strength stays with the independent-oracle rule.
   - The user dropped the campaigns for every profile.
@@ -832,7 +833,7 @@ The user found the library hard to use in contests (`grab dijkstra` printed 175 
   - Codeforces Gym, EDU, acm.sgu.ru and its article catalog under CF.
   - Contest books (tables of contents unless a copy is placed), the Chinese national team papers and the *Olympiads in Informatics* journal.
   - Contest write-ups on cnblogs, CSDN, Zhihu, Qiita and Hatena; practice sites.
-  - And more contest libraries and team notebooks (`09-sources.md`, Source Keys). jiang.ly, which the user named, is another domain of QOJ, and the user set how its mirrors are tried and its statements read, with Claude's four fixes (`09-sources.md`, Judge Access): symbols checked on the PDF, exact text from raw HTML or PDF, throttled and cached requests, and only cited statements filed.
+  - More contest libraries and team notebooks (`09-sources.md`, Source Keys). jiang.ly, which the user named, is another domain of QOJ, and the user set how its mirrors are tried and its statements read, with Claude's four fixes (`09-sources.md`, Judge Access): symbols checked on the PDF, exact text from raw HTML or PDF, throttled and cached requests, and only cited statements filed.
   - Sites that refuse tools (a Cloudflare or proof-of-work check, a login, statements drawn in the browser) stay listed.
   - The research records what it could not open.
 - **Source Lists Compared:** `09-sources.md`, Source Keys.
@@ -852,28 +853,29 @@ The user found the library hard to use in contests (`grab dijkstra` printed 175 
   - An integration check of the AVX2 pragma form of `03-cpp.md` (Headers) on each compiler.
   - The AVX2 fixtures of Core full headers cross-built with mingw and run under wine where both exist (13 of 18 faulted on 2026-11-29).
   - The result cache for the infint, poly, fastio and contest runners once their binaries read only their arguments and input.
-  - And a gate's third pass in `06-compare.py` rerunning the whole binary with one logged value a pass, since rows depending on earlier state read 0.61–0.69 in one gate and 2.9–3.4 in the next on unchanged code.
-  - Three access rules joined `09-sources.md` (Judge Access): the QOJ habits for every site, a web-search budget, and headless Chromium for pages only a browser renders.
-  - `/reflect`, never run on this clone, runs before C03 lands rather than as R1's first step: a correction recorded later would not reach C03, since new rules apply forward.
-  - The 53 `## Mutation Testing` sections of evidence documents (174,000 characters) are condensed in R1, after C03 lands, each to one History line (date, mutants killed of total, tests added, the commit holding the full record); the tests the campaigns added stay.
+  - A gate's third pass in `06-compare.py` rerunning the whole binary with one logged value a pass, since rows depending on earlier state read 0.61–0.69 in one gate and 2.9–3.4 in the next on unchanged code.
+- **Access Rules before the Freeze:** Three access rules joined `09-sources.md` (Judge Access): the QOJ habits for every site, a web-search budget, and headless Chromium for pages only a browser renders.
+- **`/reflect` before C03:** `/reflect`, never run on this clone, runs before C03 lands rather than as R1's first step: a correction recorded later would not reach C03, since new rules apply forward.
+- **Mutation Sections Condensed:** The 53 `## Mutation Testing` sections of evidence documents (174,000 characters) are condensed in R1, after C03 lands, each to one History line (date, mutants killed of total, tests added, the commit holding the full record); the tests the campaigns added stay.
 - **First `/reflect`:** It read 934 of the user's messages in 69 sessions since 2026-11-11:
   - 213 corrections had reached their owning files, 11 were today's restructure decisions awaiting R1 to R5, and 14 were missing or partial.
-  - The user applied all 14: questions that stand on their own and every user question answered (`CLAUDE.md`).
-  - hand-run steps as complete commands naming their machine (`CLAUDE.md`).
-  - Work while the user is away (`01-principles.md`, Scope Discipline).
-  - Source requests checked before asking and placed files checked before filing (`01-principles.md`, Evidence).
-  - Support changes that name how they survive Claude Code changes (`01-principles.md`, Impact).
-  - A time limit on scratch binaries, identical machine code sparing the test rerun, guards reachable only with assertions off as a coverage reason, no table sized to one CPU's caches (`05-testing.md`); citations by current heading text (`02-structure.md`).
-  - Shared changes despite another session's edits, and waiting for a landing in progress (`01-prompts.md`).
-  - Installs without telemetry or extras and the WinApps VM off for timing (auto-memory).
+  - The user applied all 14:
+    - Questions that stand on their own and every user question answered (`CLAUDE.md`).
+    - Hand-run steps as complete commands naming their machine (`CLAUDE.md`).
+    - Work while the user is away (`01-principles.md`, Scope Discipline).
+    - Source requests checked before asking and placed files checked before filing (`01-principles.md`, Evidence).
+    - Support changes that name how they survive Claude Code changes (`01-principles.md`, Impact).
+    - A time limit on scratch binaries, identical machine code sparing the test rerun, guards reachable only with assertions off as a coverage reason, no table sized to one CPU's caches (`05-testing.md`); citations by current heading text (`02-structure.md`).
+    - Shared changes despite another session's edits, and waiting for a landing in progress (`01-prompts.md`).
+    - Installs without telemetry or extras and the WinApps VM off for timing (auto-memory).
   - The shuffled-link mode of `06-compare.py`, chosen 2026-11-19 and never built, is built in R1.
 - **Contributors Keep More:** Asked how the day's changes affect contributors, the user (the maintainer, more conservative than a contributor may be) decided, for R1:
   - In a contributor's session the contributor may only choose options that keep as much or more, anything that keeps less is left open for the maintainer, and their answers are recorded as `contributor decision <date> (<login>)`, never `user decision`.
   - `/merge-pr` lists what a pull request narrows against `master` (operations removed or renamed, status changes, omissions added, Contracts or Limits changed, tests deleted or weakened) for the maintainer's yes, each other line a finding.
   - The contributor's `/finish` report goes into the pull request body, which `/merge-pr` lists as untrusted text.
   - The gates add the coverage run and the testers of headers that include a changed header.
-  - And the contributor flow gets one end-to-end dry run against a local bare repository before the first real contributor.
-  - Today the contributor is the user of their own session, so a decline reads as a valid Not Done reason, the `/finish` ledger and report stay on their machine, and only lines that say `user decision` are flagged.
+  - The contributor flow gets one end-to-end dry run against a local bare repository before the first real contributor.
+- **Contributors Today:** Today the contributor is the user of their own session, so a decline reads as a valid Not Done reason, the `/finish` ledger and report stay on their machine, and only lines that say `user decision` are flagged.
 - **Process Audit:** The user pays for `/merge-pr` and asked that every process be necessary and free of bloat, merging fast on few tokens. Decided:
   - The audit starts at once rather than in R1, covering every skill, agent, hook, check stage and loaded guide by measured cost and catches.
   - An item is cut only when another step does the same thing, or when it caught nothing in the recorded runs and another step guards the same failure, each cut with the user's yes.
@@ -948,19 +950,19 @@ Asked which rules, gaps, contradictions and open decisions were still missing, t
   - Core minis keep it.
 - **Floor Compiler in Quick Mode for Core Full:** A Core full header's final checks run its testers on `g++-14` in `quick` mode, not `full` (`05-testing.md`, Package Checks): on modint that stage took 87 minutes per run, while quick mode still compiles every build on the floor compiler and runs every fixture once; only a floor-specific code-generation fault that needs full mode's larger inputs goes unchecked. Contest packages keep `full`, which costs them a minute or two. `07-checks.py` follows in R1.
 - **Rounds:** Optimization rounds belong to Core full packages only; "3 otherwise" in `05-testing.md` (Rounds) means a Core full header's follow-ups and minis (wording fixed in R1).
-- **Contributor Pull Requests before R1:** wait for R1, which removes the mutation-record gate; no interim override.
-- **Merge Gates:** add the operation extraction check (`05-extraction.py ops`, about 4 minutes) and one stress round of the changed headers' own testers (R1, with the coverage run and dependents' testers), and rerun the mutation sample of the changed headers (about 2 minutes on a contest header) rather than trusting the recorded counts.
+- **Contributor Pull Requests before R1:** they wait for R1, which removes the mutation-record gate; no interim override.
+- **Merge Gates:** they add the operation extraction check (`05-extraction.py ops`, about 4 minutes) and one stress round of the changed headers' own testers (R1, with the coverage run and dependents' testers), and rerun the mutation sample of the changed headers (about 2 minutes on a contest header) rather than trusting the recorded counts.
 - **Python Coverage:** Python modules (`08-Python`) get a coverage run with the standard library's `trace` module under CPython, every unreached line given a test or a reason as in the C++ run; they get no mutation sample, whose tool mutates C++ only (R1: `05-testing.md`, Coverage; `07-checks.py`).
-- **Clang as a Checker:** `03-cpp.md`, Toolchain and Judges.
-  - `05-testing.md`, Coverage.
+- **Clang as a Checker:** `03-cpp.md`, Toolchain and Judges; `05-testing.md`, Coverage.
   - C03 built the modint tester with clang's source-based coverage, because gcov's block counts could not tie many branches of the template-heavy header to its source.
   - Clang then rejected a generic lambda naming `C::mulWide` for types without it, which GCC accepts but the standard makes ill-formed (no diagnostic required).
   - The fix changed 6 of 40 `g++-15` builds and so cost a speed-gate rerun.
   - Asked how such checks are settled, the user confirmed what C03 did: clang may serve as an extra check, the `g++` coverage run stays the record, and a clang rejection is fixed only when the code is invalid C++, since a future GCC may reject the same code.
-- **Coverage Tools by Role:** `05-testing.md`, Coverage; user decision 2026-12-13 on C03's proposal, replacing the optional clang run of Clang as a Checker. In C03's coverage run, gcov's branch arcs mostly could not be tied to source lines of the template-heavy modint header, while clang's source-based coverage maps each branch to its source position. Each tool now has one role:
-  - Gcov on `g++` for lines, the record on the target compiler.
-  - `clang++ -O1` with `llvm-cov` for branches, now required.
-  - gcov's arcs are ignored, except for a tester clang cannot build for a clang-only reason, whose evidence names it.
+- **Coverage Tools by Role:** `05-testing.md`, Coverage; user decision 2026-12-13 on C03's proposal, replacing the optional clang run of Clang as a Checker. In C03's coverage run, gcov's branch arcs mostly could not be tied to source lines of the template-heavy modint header, while clang's source-based coverage maps each branch to its source position.
+  - Each tool now has one role:
+    - Gcov on `g++` for lines, the record on the target compiler.
+    - `clang++ -O1` with `llvm-cov` for branches, now required.
+    - gcov's arcs are ignored, except for a tester clang cannot build for a clang-only reason, whose evidence names it.
   - The cost is a second instrumented build of each tester, and clang and `llvm-cov` become required tools (R1 lists them in `/setup-check`).
 - **Files Changing under a Run:** `05-testing.md`, Package Checks. C03 has kept its header read-only between edits since an accidental editor save on 2026-11-27, but that lock is no guard:
   - `sed -i`, git and an editor's overwrite prompt replace the file anyway, and it proves nothing about what a run built.
@@ -1082,9 +1084,9 @@ Restructure R3 (package SUP38) applied Completeness over Contest Catalogs (2026-
 - **I/O Match Only Stays:** user decision 2026-12-15. The 464 operations a source asks without their distinctive property stay planned, listed per header in [00-scope-research.md](<23-Sweep Ledgers/Docs/00-scope-research.md#which-operations-match-only-by-input-and-output-2026-12-15>). The package that implements one keeps it only for a Priority reason.
 - **Matching Rules Written:** user decision 2026-12-15. The research brief's six rulings, its fix calls and the two sort calls are binding for later sweeps: a witness form that also widens the domain stays, and the whole table or every answer where one is asked is a generalization.
 - **Unsorted Special Cases Stay:** user decision 2026-12-15. The 9 operations neither kind fits stay planned for their packages to settle.
-- **A Mini for Every Core Full Type:** user decision 2026-12-15, given in the session that ran R2. Barrett, Montgomery, rational, bitset and fast I/O each get a mini (`03-cpp.md`, Headers). It becomes a rule:
-  - Every Core full type has a mini placed right after it, and `No mini (user decision)` stays only as an exception the user grants.
-  - The template, debug and Debug Lite are not full types.
+- **A Mini for Every Core Full Type:** user decision 2026-12-15, given in the session that ran R2. Barrett, Montgomery, rational, bitset and fast I/O each get a mini (`03-cpp.md`, Headers).
+  - It becomes a rule: every Core full type has a mini placed right after it, and `No mini (user decision)` stays only as an exception the user grants.
+    - The template, debug and Debug Lite are not full types.
   - Core is renumbered once, by its own Opus rename package right after R5 (SUP40) and before C16: 01 template, 02 debug, 03 barrett, 04 barrettmini, 05 montgomery, 06 montgomerymini, 07 modint, 08 modintmini, 09 infint, 10 infintmini, 11 rational, 12 rationalmini, 13 matrix, 14 matrixmini, 15 bitmatrix, 16 bitmatrixmini, 17 sparsematrix, 18 sparsematrixmini, 19 poly, 20 polymini, 21 bitset, 22 bitsetmini, 23 fastio, 24 fastiomini.
   - Each new mini's package follows its full type's speed sweep and optimization check in the Core track.
   - The rows, plan entries and rule text follow after R3 lands.
@@ -1165,7 +1167,7 @@ Package SUP46 reviewed restructure R1 to R5 (commits since a0b124d, SUP40 and SU
   - `CLAUDE.md` names the validator's trigger and `04-mutation.py sample`.
   - `grab --find` names the row's name sharing the matched alias entry's words before its first free function, and never a name after `missing:` or `required:`.
   - Grab prints no namespace block without kept code.
-- **Checks:** 2026-12-18, after the fixes. every tool tester in `96-Local Testing/00-Tools` passed in full mode, `08-plan_tester.py` alone (98 tests), but for `06-site_tester.py`, whose three Python-Markdown 3.11.4 cases (`test_emphasis_python_markdown`, `test_heading_pipeline_python_markdown`, `test_table_cell_links`) fail at HEAD too and stay follow-up 2 on SUP08; `03-consistency.py` reported no errors and `05-extraction.py lite` kept its totals (66 rows, 1557 names, 466 over 88 lines in 35 rows).
+- **Checks:** 2026-12-18, after the fixes. Every tool tester in `96-Local Testing/00-Tools` passed in full mode, `08-plan_tester.py` alone (98 tests), but for `06-site_tester.py`, whose three Python-Markdown 3.11.4 cases (`test_emphasis_python_markdown`, `test_heading_pipeline_python_markdown`, `test_table_cell_links`) fail at HEAD too and stay follow-up 2 on SUP08; `03-consistency.py` reported no errors and `05-extraction.py lite` kept its totals (66 rows, 1557 names, 466 over 88 lines in 35 rows).
 
 ## 2026-12-19 Landing beside Live Sessions
 
@@ -1215,8 +1217,8 @@ The second `/reflect` read 343 of the user's messages in 33 sessions since 2026-
 - **Fetch Before Asking:** user decisions 2026-12-12, 2026-12-19. A source counts as unopenable only after the fallback order of [09-sources.md](09-sources.md) (Judge Access) has been tried. Every step of that order runs without asking, because a sweep recorded an auto-mode refusal of its curl retry as awaiting the user's approval. The allow list stays unchanged: an allow rule for every curl command was declined as too broad.
 - **Fixes in the Session, Questions Unbundled:** user decisions 2026-12-16, 2026-12-18. A session fixes review findings itself, in review order, on every model. Independent items are separate questions, each with its own recommendation ([CLAUDE.md](../CLAUDE.md)).
 - **SUP35 Scope:** user decision 2026-12-19. SUP35 converts only the files of verified packages with no open follow-up; every other file is converted by its package when it next changes it ([03-cpp.md](03-cpp.md), Comments, Conversion). `CONVERTED` and the 2026-12-01 rule are therefore deleted by whichever package converts the last file, not by the later of SUP35 and SUP36.
-- **Process Ideas:** user decisions 2026-12-19, SUP44's review of `23-Sweep Ledgers/process.md`. The validator checks each local link's `#fragment` against the target's headings as GitHub numbers them (`03-consistency.py --links`):
-  - R2 broke 294 fragments it did not see, and all 599 resolved when the check landed.
+- **Process Ideas:** user decisions 2026-12-19, SUP44's review of `23-Sweep Ledgers/process.md`.
+  - The validator checks each local link's `#fragment` against the target's headings as GitHub numbers them (`03-consistency.py --links`): R2 broke 294 fragments it did not see, and all 599 resolved when the check landed.
   - A contributor's `/finish` report and `CONTRIBUTING.md` give the commands that remove their worktree and claim branch after landing.
   - `/finish` step 5 reviews a fix of its review's findings only when the fix changes a contract or the review found a wrong answer: from 2026-12-16 the reviewer took 25–45% of each package's usage, most where rounds repeated (SUP23 9 reviews, SUP17 7, C03 6).
   - A main session batches its reads and ends a turn while it waits, since every turn re-reads about 200k tokens (C16: 478 turns, 220 separate reads) ([CLAUDE.md](../CLAUDE.md), Output economy).
@@ -1248,7 +1250,7 @@ Asked in SUP44's process batch about SUP35's thirteen process ideas (`23-Sweep L
   - `01-template.hpp` gives `lll` and `ulll` a stream `<<`, which SUP35 adds when it converts the template.
   - A conversion runs comments and layout (with the unchanged token sequence), access, printing and its test, then the Contracts, in that order.
 - **Advanced Rows Too:** Operations of `Advanced` rows get Lite forms like those of `Basic` rows; `Esoteric` ones only when the notebook selects them, from the session that selects them.
-- **Review Fixes:** an independent audit of these rules the same day. a form keeps `<<` when its full type has no hook, fits its hooks to its own fields and probes only the assertions it keeps; the printing test covers an empty value and every branch; `lll` and `ulll` are the named exception to aliases without `<<`; Python's `__repr__` counts nowhere and stays in forms; a form's simpler algorithm needs no Priority reason (`01-principles.md`); a declaration another listed operation uses stays in the notebook.
+- **Review Fixes:** an independent audit of these rules the same day. A form keeps `<<` when its full type has no hook, fits its hooks to its own fields and probes only the assertions it keeps; the printing test covers an empty value and every branch; `lll` and `ulll` are the named exception to aliases without `<<`; Python's `__repr__` counts nowhere and stays in forms; a form's simpler algorithm needs no Priority reason (`01-principles.md`); a declaration another listed operation uses stays in the notebook.
 - **Notebook:** A Lite form replaces only the declarations it copies, and `<<` prints marked optional beside the hooks; the builder's changes are follow-ups on SUP04.
 - **Check Costs:** Measured on SUP35's final checks for `02-Data Structures` (`~/.cache/cp-checks/SUP35-ds/`):
   - A mutation sample takes 150–550 s and one campaign runs per machine, so the samples queue.
@@ -1256,10 +1258,11 @@ Asked in SUP44's process batch about SUP35's thirteen process ideas (`23-Sweep L
   - Rewrapped lines counted as changed, so `005-prefix_sum.hpp` offered 3,434 candidates for a change whose only new code was printing.
   - A coverage run takes 75–420 s in six builds (three configurations on each of two tools).
   - Neither is removed: on 2026-12-11 the coverage run would have found 3 to 20% of the 293 test gaps mutation found.
-  - SUP48 makes these cuts in its tools before SUP35 converts its next folder, and states them in `05-testing.md`: the mutation sample counts a line as changed only when its comment-stripped tokens changed (the token check becomes a command) and skips `<` to `!=` on a counter that evidently starts at or below its bound and steps by one.
-  - A change whose only new code is printing runs its tests, the printing test included, and no coverage run or mutation sample when every other function keeps its machine code, recording the skip in its evidence.
-  - The coverage run drops its sanitized builds on both tools (four builds of six), since they reach no line the checked build misses and the plain full runs keep their sanitizers.
-  - `07-checks.py` fails a target row whose operation prints over 88 lines without a Lite form, also when the row waited on SUP35 (whoever changes a header writes its form), unless its folder's notes say why none fits.
+  - SUP48 makes these cuts in its tools before SUP35 converts its next folder, and states them in `05-testing.md`:
+    - The mutation sample counts a line as changed only when its comment-stripped tokens changed (the token check becomes a command) and skips `<` to `!=` on a counter that evidently starts at or below its bound and steps by one.
+    - A change whose only new code is printing runs its tests, the printing test included, and no coverage run or mutation sample when every other function keeps its machine code, recording the skip in its evidence.
+    - The coverage run drops its sanitized builds on both tools (four builds of six), since they reach no line the checked build misses and the plain full runs keep their sanitizers.
+    - `07-checks.py` fails a target row whose operation prints over 88 lines without a Lite form, also when the row waited on SUP35 (whoever changes a header writes its form), unless its folder's notes say why none fits.
   - A fifth cut, the coverage run's g++ builds replacing the plain g++ full run, was adopted and then dropped on the review of the same day: it saved only that run's test time, since the stress round would compile the builds it shared, and it would have lost `-Werror` on g++ 16 and the only uninstrumented full run of a Core full header.
 
 ## 2026-12-20 Migration Owners and Rechecks

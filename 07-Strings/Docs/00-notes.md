@@ -2,7 +2,7 @@
 
 These notes hold the rules that the string headers share: how a text is given, what hashes may promise, and which file owns which task. They also say what was left out and why. Read them before you write a header here or propose an operation.
 
-The operations of every header are on the [folder's page](../00-index.md). What was tested stands in each header's own document. If it and these notes say different things, the header's document is right. These notes leave out the first zero of a header's number: `07` is the header whose name starts with `007`.
+The operations of every header are on the [folder's page](../00-index.md). What was tested stands in each header's own document. If it and these notes say different things, the header's document is right. These notes leave out the first zero of a header's number: `12` is the header whose name starts with `012`.
 
 ## Shared Contracts
 

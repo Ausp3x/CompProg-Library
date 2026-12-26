@@ -1,6 +1,6 @@
 # Package Ids before Restructure R2 — 2026-12-14
 
-A package is a unit of planned work with an id, such as `DS27`. Older packages had other ids, such as `P001`. This table gives the present id for each old one. Open it when a commit message, a branch, or an old note names an id that starts with `P`. The packages themselves stand in the [plan](../13-Plan/00-index.md).
+A package is a unit of planned work with an id, such as `DS27`. Older packages had other ids, such as `P001`. This table gives the id that replaced each old one at that time. Open it when a commit message, a branch, or an old note names an id made of `P` and a number. The packages themselves stand in the [plan](../13-Plan/00-index.md).
 
 ## About This Record
 

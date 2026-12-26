@@ -2,7 +2,7 @@
 
 These notes hold the rules that the headers of this folder share, and say which folder owns a task that could stand in several. They also say what was left out and why. Read them before you write a header here or propose an operation.
 
-The operations are listed only on the [folder's page](../00-index.md), and the sources in the [list of sources](00-sources.md). These notes leave out the first zero of a header's number: `07` is the header whose name starts with `007`.
+The operations are listed only on the [folder's page](../00-index.md), and the sources in the [list of sources](00-sources.md). These notes leave out the first zero of a header's number: `12` is the header whose name starts with `012`.
 
 ## Shared Contracts
 
