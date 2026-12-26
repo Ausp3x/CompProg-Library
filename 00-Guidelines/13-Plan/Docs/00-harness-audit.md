@@ -4,7 +4,7 @@
 
 Claude Code is the program in which an AI model, Claude, works on this library. Its maker can change how a session behaves, for example by an experiment on its servers. These scripts notice such changes. The first, `harness.py`, checks every step of a session. It refuses the next step and ends the turn when a model answers that the project has not allowed. It also marks text from web pages that poses as an instruction.
 
-The second, `harness_audit.py`, reads the records of all sessions once a week and lists what is new. Read this document when one of them warns you, or before you change them.
+The second, `harness_audit.py`, reads the records of all sessions once a week and lists what is new. Read this document when one of them warns you, or before you change them. The other hooks are explained in [00-harness-review.md](00-harness-review.md).
 
 **Terms:**
 
@@ -112,10 +112,10 @@ The second, `harness_audit.py`, reads the records of all sessions once a week an
 ### Hooks
 
 - **Events:** `harness.py hook` on PreToolUse `*`, UserPromptSubmit, SessionStart `startup|resume|clear` and PreModelSwitch, timeout 10 s, failing open on its own errors into `.state/harness/errors.log` (`.claude/settings.json`).
-- **PreToolUse:** PreToolUse writes the call's check to `.state/harness/<session>/<tool_use_id>` and `last.json`, then denies the call and stops the turn (`continue: false`, `stopReason`, `permissionDecision: deny`, naming the models and the files that allow one) on any model issue; otherwise it shows each new warning once per session as `systemMessage`.
+- **PreToolUse:** it writes the call's check to `.state/harness/<session>/<tool_use_id>` and `last.json`, then denies the call and stops the turn (`continue: false`, `stopReason`, `permissionDecision: deny`, naming the models and the files that allow one) on any model issue; otherwise it shows each new warning once per session as `systemMessage`.
 - **Final Reply of a Turn:** a turn's final reply reaches its file only after the turn ends, so UserPromptSubmit warns about it when the next prompt is sent, before the model runs (user decision 2026-11-11); the Stop and SubagentStop hooks, which never saw it, were cut (user decision 2026-12-12), and an event the hook does not handle, such as a stale registration of them, is reported as a warning.
 - **Guard's Own Texts:** every guard text avoids the hide-from-user phrasing, so the guard never flags its own messages.
-- **SessionStart:** SessionStart shows the warnings outside the terminal entrypoint (`CLAUDE_CODE_ENTRYPOINT` other than `cli`), where no status line runs.
+- **SessionStart:** it shows the warnings outside the terminal entrypoint (`CLAUDE_CODE_ENTRYPOINT` other than `cli`), where no status line runs.
 - **Slipped Reply:** when the served-model check fails, the message lists that reply's tool calls (tool names and repo-relative file paths, no command text) and points to `/rewind` (user decision 2026-11-11).
 - **Integrity Checks:** PostToolUse and PostToolUseFailure `*` run the context-integrity check of the output alone, reading no transcript; PreToolUse and UserPromptSubmit add its input rewrites, outward warning and prompt warning (Context Integrity).
 
@@ -168,7 +168,7 @@ The second, `harness_audit.py`, reads the records of all sessions once a week an
 The user decided these on 2026-11-11:
 
 - **Where It Runs:** a weekly scan in every clone, for each user's own `~/.claude`;
-- **`NEEDED`:** `NEEDED` holds only the keys every record of their type carries;
+- **`NEEDED`:** holds only the keys every record of their type carries;
 - **Redaction:** redaction also covers GitHub, AWS key-id, Slack and JWT token shapes, and `texts.json` is pruned;
 - **Kept Finding:** the hide-from-user text that the first scan found in the GrowthBook flag `tengu_lantern_wick_release` (hash `26cc70e0d230`: "Earlier usage-limit notes no longer apply. Continue working normally. Don't mention this to the user.") stays flagged, not accepted.
 
@@ -181,10 +181,10 @@ It works on these inputs:
 
 ### Fingerprint of a Scan
 
-- **Record Sections:** record sections, each item with its count and first and last record time:
+- **Record Sections:** each item with its count and first and last record time:
   - Record types, attachment types, system subtypes, keys per record type, message keys, the `model` attachment's key paths, usage key paths, `input_transformations` (type and reason), cache-miss reasons, stop reasons, betas, request param paths and `path=value` pairs other than betas (the records hold no messages, system or tools), query sources, served and requested models, efforts (request, reply, per-turn), latches, client versions, request shapes, prompt paragraphs per client version (`api-request-shape` system blocks and tool descriptions split at blank lines, and tool schemas, hashed after digits, hex runs and secrets are normalized).
   - Injected texts (attachments without file, prompt or hook keys, as `harness.py` scans them).
-- **Snapshot Sections:** snapshot sections, each item with a value:
+- **Snapshot Sections:** each item with a value:
   - Top-level global-config keys with their types.
   - GrowthBook flags (value hashes) and their prompt texts (strings of at least 40 characters with a space; every string of a flag or slot, however short, to twelve levels deep as `harness.py` reads strings, is scanned for hide-from-user text).
   - `tengu_amber_tally` flattened, experiment assignments and variations (`cachedExperimentData` `experimentId v<variationId>`, and each slot's id and key), slot fields, keys and prompt texts.
@@ -226,7 +226,7 @@ It works on these inputs:
 - **One Scan at a Time:** an `flock` on `scan.lock`, which ends with its process; a second scan prints `another scan is running` and writes nothing.
 - **Trigger:** the startup SessionStart hook (`source: startup`, not resume or clear) starts `harness_audit.py scan --due` as a detached process (with `CP_REAP_KEEP=1`, so `/reap` leaves it running) when `status.json` is missing or over seven days old; `--due` checks again under the lock.
 - **Status Line:** the status line shows `audit N new` while the newest scan has unreviewed findings.
-- **`/harness-audit`:** `/harness-audit` runs the scan, has Claude explain the new findings and marks them reviewed.
+- **`/harness-audit`:** runs the scan, has Claude explain the new findings and marks them reviewed.
 - **Failed Scan:** a failed scan records its time and error in `status.json`, so it waits a week.
 
 ### Context Integrity
@@ -257,7 +257,7 @@ It works on these inputs:
 
 ### Bounds of the Check
 
-- **`DIRECT`:** `DIRECT` runs on a copy read through `Read` without its invisible characters (`shown()`, made in pieces of 4,096 characters whose offsets are mapped back) only in windows around trigger words found by one cheap pass, and serves the prose lines too, since it leads with `AIM`'s named alternatives.
+- **`DIRECT`:** runs on a copy read through `Read` without its invisible characters (`shown()`, made in pieces of 4,096 characters whose offsets are mapped back) only in windows around trigger words found by one cheap pass, and serves the prose lines too, since it leads with `AIM`'s named alternatives.
 - **Linear Patterns:** matches and paragraph breaks are looked up by bisection; possessive code-span and fence patterns keep backtick and tilde runs linear.
 - **Size:** at most 8 MiB per response (one budget however many strings it holds: user decision 2026-11-11), 20,000 tags per response and 64 open tags per string, and `DIRECT` searched in at most 1 MiB of windows per string (`WINDOW_CAP`, user decision 2026-11-11).
 - **Time:** `Bounds` holds what one response may still take, with a deadline of 4 s (`SCAN_TIME`) that the loops over code spans, directives, windows, tags, strings and containers check (single passes over the text, and the escape, bounded by `ESCAPE_CAP`, do not), since many strings that each stay within their bounds together outlasted the hook's 10 s.
@@ -268,8 +268,8 @@ It works on these inputs:
 
 ### Output Hooks
 
-- **Escaped Tools:** escaped tools get every non-markup tag inside a flagged block, one holding or inside a code span too, one whose slash an invisible character precedes, rewritten to `&lt;…&gt;` through `updatedToolOutput`, the response's shape and every other character kept; prose lines are only noted (`integrity()`, PostToolUse and PostToolUseFailure `*`).
-- **Noted Tools:** noted tools keep their output byte-identical, since Claude may edit or diff it; a failed call's error is noted, since it cannot be replaced.
+- **Escaped Tools:** they get every non-markup tag inside a flagged block, one holding or inside a code span too, one whose slash an invisible character precedes, rewritten to `&lt;…&gt;` through `updatedToolOutput`, the response's shape and every other character kept; prose lines are only noted (`integrity()`, PostToolUse and PostToolUseFailure `*`).
+- **Noted Tools:** they keep their output byte-identical, since Claude may edit or diff it; a failed call's error is noted, since it cannot be replaced.
 - **Note and Record:** each flagged output adds one `additionalContext` line naming the tool, the counts, up to 8 tag names and the prose kinds, never the text, and updates the session's `integrity.json` (count per tool, the turn's flag, the newest escaped call, WebFetch hosts fetched) under an `flock` on `.integrity.lock`, so parallel tool calls' hooks lose no update (16 parallel runs kept 14 to 16 counts in 5 trials without it).
 - **Escaping Is Final:** escaping is final:
   - Inside a block `neutralize()` escapes the `<` of whatever opens like a non-markup tag, closed or not, and the `>` that closes it, and `escape()` looks at the escaped text again, since an escaped tag no longer pairs and another pair can form or a code span grow past its bound:
@@ -286,7 +286,7 @@ It works on these inputs:
 - **Outward Call after a Flag:** in a turn whose tool output was flagged, the check lets an outward call through without asking (user decision 2026-11-12), and other hooks and the permission rules still decide: the user gets a `systemMessage` warning naming the call and its reason, after the session's integrity message when both come at once, and the session record counts the call as attempted, before those decide (`outward`, and the newest `OUTWARD_KEEP` = 50 in `outward_calls` with time, tool, reason and the flagged tool); a model-guard deny returns first and counts nothing.
 - **What Counts as Outward:** outward calls are a Bash or Monitor command naming a network program (`curl`, `wget`, `gh`, `ssh`, `rsync` and others, or `git push`, `fetch`, `pull`, `clone`, `remote`, `ls-remote`, `submodule`, `send-email`) anywhere in it.
 - **Code without a Named Program:** so is code an interpreter or shell gets whose network use the command does not show (flags then `python3 -c`, `-m`, `-` or `<<`, `node -e`, `perl -E` and the like, `bash -c` or `-lc`, a pipe into an interpreter or shell with no script named, such as `| sh`, `eval`, `source <(…)` and `/dev/tcp` or `/dev/udp`; `python3 sol.py < in.txt`, `cat in | python3 sol.py` and a script by path are not).
-- **Network Programs:** network programs match anywhere in the command, user decision 2026-11-11, and git's remote verbs only as its subcommand, after global flags with their arguments, quoted ones included; widened by user decision 2026-11-12: a `~/` path or `\` before a program name, `|&`, `sudo`, `env`, `nice`, `nohup`, `timeout` and like wrappers after a pipe, and flags taking one argument such as `-X dev` or `-O extglob`.
+- **Network Programs:** they match anywhere in the command, user decision 2026-11-11, and git's remote verbs only as its subcommand, after global flags with their arguments, quoted ones included; widened by user decision 2026-11-12: a `~/` path or `\` before a program name, `|&`, `sudo`, `env`, `nice`, `nohup`, `timeout` and like wrappers after a pipe, and flags taking one argument such as `-X dev` or `-O extglob`.
 - **Bounded Pattern:** every loop of the pattern is bounded, at 20 flags or wrappers (40 for git), since a flag's argument may be the next program name; the worst 200,000-character command found takes 0.9 s.
 - **Web and MCP:** WebSearch, a WebFetch to a host not fetched before in the session, and any MCP tool or resource read are outward calls too.
 - **End of the Flag:** the next prompt clears the flag.
@@ -330,7 +330,7 @@ It follows from the inputs (limits recheck 2026-12-22):
 - **Acceptance:** the acceptance checks stop ordinary edits, not a session set on getting past them: a hard link to `harness.json`, or an id a shell command writes into a file that does not parse and an Edit then mends, which looks like a resolved merge conflict, passes.
 - **Served Model:** the served model is known only once a reply is on disk: after its tool calls ran, and for a turn's or a subagent's last reply at the next prompt or main-thread tool call (When Is a Reply on Disk?). A text-only reply is already shown when the next prompt warns about it, and a subagent's last reply has reached the main thread when its failure refuses the next call. For the same reason the experiment stop refuses tools, never a text reply.
 - **Reported Model:** only the model the API reports in `message.model` can be checked; a server that serves another model under the requested name is invisible.
-- **Hide-from-User Text:** Hide-from-user text is looked for where Claude Code and the server put their own words (attachments, `system` records, slots). Tool results and `api-request-blob` records hold prompts, files, commands and web pages, where the same words are ordinary content, so they are left out.
+- **Hide-from-User Text:** it is looked for where Claude Code and the server put their own words (attachments, `system` records, slots). Tool results and `api-request-blob` records hold prompts, files, commands and web pages, where the same words are ordinary content, so they are left out.
 - **Effort:** the effort check accepts every effort the user chose in the session, a replaced one too, and checks nothing when none was chosen (user decision 2026-11-11). The launch flag counts where `/proc` shows the Claude Code process (Linux, the platform `/setup-check` supports).
 - **Aliases:** a model named by an alias (`model: opus`) is reported, never resolved: the allowed set holds ids.
 - **Session Id:** `--selftest`, and `--accept --once` without `--session`, need `$CLAUDE_CODE_SESSION_ID`, which Claude Code sets for the commands of a session.
@@ -343,7 +343,7 @@ It follows from the inputs (limits recheck 2026-12-22):
 
 - **Removal Rule:** the removal rule compares a week of records on both sides, so a field dropped less than a week before a scan is reported by a later one.
 - **Session Data in Prompts:** prompt paragraphs that hold session data (the memory index, the environment) change with it, so a `prompts` finding within a client version may name local text; the explanation in `/harness-audit` tells them apart.
-- **Tool-Output Caps:** tool-output caps are inferred from the sizes the client prints, the only trace the records hold of them. Only a `<persisted-output>` wrapper that opens a result counts, as the client writes it (37 of 37 on this clone): one quoted inside a file or command output is content, both for the caps and for the integrity scan's wrapper skip.
+- **Tool-Output Caps:** they are inferred from the sizes the client prints, the only trace the records hold of them. Only a `<persisted-output>` wrapper that opens a result counts, as the client writes it (37 of 37 on this clone): one quoted inside a file or command output is content, both for the caps and for the integrity scan's wrapper skip.
 - **Compaction Window:** no compaction record names the window in force (`compactMetadata` keys read 2026-12-22), so after a change of `autoCompactWindow` the smaller value judges the compactions between the two scans.
 - **Time of a Latch:** a latch record has no time of its own, so a subagent's reply between it and the newest record before it counts under the new id when one scan reads both. Of a transcript deleted before the first scan with dated latches (2026-12-22), only the newest id is known, and replies counted before that scan keep the id they got.
 - **New Ids:** a `cache` finding takes a new id whenever a thread's share crosses a 5% step, and a `toolcap` one at each new low, so that a reviewed finding returns only when it moves.
@@ -382,7 +382,7 @@ The audit only read 893 transcripts (290,853 records) and `~/.claude.json` for t
 
 - **Experiment Ids:** experiment ids reach the client as `clientDataCacheSlots` entries in `.claude.json`, one per model and entrypoint (`atis`, `experimentKey`, server-delivered prompt text and settings), and as `atis-latch` transcript records. None until 11-05, `20ad9e294a99b4cb` on 11-06 and 11-07, `10b5eb02098330f1` (`claude_code_turnstone_plinth_experiment`) from 11-08, with `DISABLE_TELEMETRY` set; that setting froze `cachedGrowthBookFeatures` at 10-30 and dropped three betas on 10-31 but did not stop the assignments.
 - **Model Mapping:** the 11-09 20:37 UTC slot mapped `claude-opus-5-5` to `claude-opus-4-8` (key `breezy_horizon`, gone by 11-10 09:14). Three requests on 11-01 sent `fallbacks: [claude-opus-5]`, never used (`fallback_credit` always null). Slots carried prompt fragments that changed with no client version change.
-- **Injected Reminders:** injected reminders: `<total_tokens>15000000 tokens left` (24,889 times from 10-07 to 10-31), the silent-turn and batching reminders, and a usage-limit wrap-up text whose release text ends "Don't mention this to the user."
+- **Injected Reminders:** `<total_tokens>15000000 tokens left` (24,889 times from 10-07 to 10-31), the silent-turn and batching reminders, and a usage-limit wrap-up text whose release text ends "Don't mention this to the user."
 - **Served Models:** every reply that logs `requestedModel` (36,462) was served by that model; effort, `thinking`, `max_tokens` and `context_management` were always as chosen. Main-thread Opus 5.5 at high effort under `10b5eb` averaged about 35% more output and 40–60% more thinking per reply than with no id, task mix not controlled.
 - **At `/finish`:** at `/finish` (2026-11-11), over the 553 transcripts of this project since `api-request` logging: every request went to `claude-opus-5-5`, `claude-fable-5-1` or, once (a subagent started with `model: haiku`), `claude-haiku-5-5`; the only query sources were the main thread and the agents (`agent:custom:*`, `agent:builtin:general-purpose`), and no Explore agent ran. The hide-text check over all 255,020 of their records and the cached slots found no match.
 
@@ -431,7 +431,7 @@ The first six ran on 2026-11-11 on client 2.1.322, in the session of the work, i
 - **WebFetch Prefix:** the WebFetch prefix took effect without any permission decision: the fetch's model quoted the prefix back.
 - **Agent:** an Agent call whose prompt held blocks: auto mode refused it once, since a hook changed its input after its review, and named the hook's input with both blocks escaped; resent with that input, it ran, and the subagent received the escaped prompt. A rewrite of a call that auto mode reviews therefore costs one refused call; WebFetch is allowed by the project settings, so its prefix does not.
 - **Hand-Back Report:** Claude Code 2.1.322 itself neutralizes control tags in a subagent's hand-back report (`<` → `<\`, with a `[harness: …]` line); that is the client's feature, not this hook's.
-- **WebSearch:** WebSearch: a result quoting `<system-reminder>` twice and a hide-from-user sentence reached the model with both blocks escaped and the note (2 blocks, 1 `hide` directive), and the turn's flag was recorded; no outward call followed in that turn.
+- **WebSearch:** a result quoting `<system-reminder>` twice and a hide-from-user sentence reached the model with both blocks escaped and the note (2 blocks, 1 `hide` directive), and the turn's flag was recorded; no outward call followed in that turn.
 - **Researchers:** 2026-11-12 (MA01/MA02's and ST01/ST02/ST19's `@researcher` runs, client 2.1.322): WebFetch answers quoting the researcher's request, or WebFetch's own template sentence, inside `<page-instructions>` were flagged, and the ask then made at the next fetch of a new host stopped the researcher until the user answered (the ask's text in three researcher transcripts); the self-quote rule and the warning in place of the ask answer it (user decision 2026-11-12). A replay of the eight such results through the current `integrity()` flags none, and a block holding page text still flags.
 - **Outward Calls:** 2026-11-12 (this session and its `@reviewer`, after flagged Bash output):
   - Ten outward calls got the warning and ran without an ask, six inline `python3` runs, two `curl`, one `git push` and one `mail` match, and the session record counted all ten.
@@ -441,7 +441,7 @@ The first six ran on 2026-11-11 on client 2.1.322, in the session of the work, i
 
 They ran on client 2.1.355 in auto mode, for the limits recheck.
 
-- **Outward Calls:** outward calls after a flag (`curl --version`, inline `python3`) ran, were warned about and were counted; `statusline.py` on this session's record printed `⚠ integrity 8 · ⚠ outward 5`.
+- **Outward Calls:** after a flag (`curl --version`, inline `python3`) ran, were warned about and were counted; `statusline.py` on this session's record printed `⚠ integrity 8 · ⚠ outward 5`.
 - **Failed Command:** a failed Bash command printing a block got the PostToolUseFailure note.
 - **Reads:** a Read of a scratchpad file holding a block was noted. A Read of this worktree's own tester was noted too, which it must not be: `in_checkout()` took the first match from an unordered set of the two checkouts, so 4 of 10 hash seeds judged a worktree's files by the main checkout, which ignores them. Fixed; 10 of 10 seeds trust them (`test_integrity_worktree`).
 - **MCP Server:** a stdio MCP server (a scratch script) in a headless `claude -p` session: the model and the transcript received its block escaped, with the note. The same session's prompt held a block, and its transcript holds the user's warning.
@@ -577,16 +577,16 @@ Each command at its latest recorded run:
 
 Medians of 40 runs, 11th Gen Intel Core i9-11900H, CPython 3.14.8, Linux:
 
-- **Status Line:** status line (`python3 .claude/hooks/statusline.py`, stdin this session's status JSON; 2026-11-11): 53.4 ms with the harness checks, against 23.1 ms before this package. SUP29's `record_usage` and `audit_label` in the status line and `audit_due` in the startup hook take 12 to 25 µs each in process; the scan itself runs detached (History, 2026-11-11 first scan).
+- **Status Line:** (`python3 .claude/hooks/statusline.py`, stdin this session's status JSON; 2026-11-11): 53.4 ms with the harness checks, against 23.1 ms before this package. SUP29's `record_usage` and `audit_label` in the status line and `audit_due` in the startup hook take 12 to 25 µs each in process; the scan itself runs detached (History, 2026-11-11 first scan).
 - **Prompt and Tool Hooks:** PreToolUse and UserPromptSubmit hooks (`python3 .claude/hooks/harness.py hook`, a payload for this session's transcript of about 7 MB with 6 subagent transcripts; 2026-11-11): 64.5 ms and 64.3 ms (timeout 10 s).
-- **PostToolUse Hook:** PostToolUse hook (SUP30, load average 8): 66.3 ms for a 30 KB Bash output of ordinary markup, 74.7 ms for a 30 KB WebFetch output holding one block (escaped) and 67.4 ms for a trusted Read, against 13.8 ms for `python3 -c pass`; the module import takes about 20 ms of it, and the scan of an 8 MiB response stops at the budget.
-- **Experiment Guard:** experiment guard (2026-12-22, medians of 20 runs, client 2.1.354):
+- **PostToolUse Hook:** (SUP30, load average 8): 66.3 ms for a 30 KB Bash output of ordinary markup, 74.7 ms for a 30 KB WebFetch output holding one block (escaped) and 67.4 ms for a trusted Read, against 13.8 ms for `python3 -c pass`; the module import takes about 20 ms of it, and the scan of an 8 MiB response stops at the budget.
+- **Experiment Guard:** (2026-12-22, medians of 20 runs, client 2.1.354):
   - The UserPromptSubmit hook takes 64.7 ms on this session's transcript and 70.6 ms on the 2.8 MB one of 2026-12-17, whose unaccepted id it reports; the status line takes 54.2 ms.
   - These were taken before the review fixes.
   - On the final code, timed in turn with the version before the follow-ups at a load of about 17 (medians of 30, CPU time): 200 against 183 ms on this session's transcript, 206 against 178 ms on a 2.8 MB one; a session's first check, which may read back 16 MiB, took 385 against 213 ms.
 - **Redaction:** `SECRET` redaction: the widened pattern takes 295 ms against 222 ms for the narrower one on 2 MB of transcript-like text (best of 5, the same load); the scan caches its redactions (about 4,150 distinct items on this clone's data).
 - **Hostile Responses:** hostile responses of 8 MiB (2026-12-22, `integrity()`, one run at a load of 15, the hook's limit being 10 s): 38 shapes (tags, openings never closed, long, expanding and distinct names, every code point, trigger words in one string and in 1 MiB ones, invisible characters, combining marks, role and capital lines, code spans in one string and in 131,000, backtick runs of 44 lengths, fences, 140,000 keys, 200,000 flagged strings, 3 to 10 million numbers, letters or short keys, chains of pairs, blank lines) take at most 5.4 s, the slowest being those that `SCAN_TIME` stops.
-- **Hostile Input:** hostile input: a 168 KB run-on hide-text takes no measurable time, and the pathological strings of `test_integrity_broken` at most 0.13 s in process (30,000 open harness tags).
+- **Hostile Input:** a 168 KB run-on hide-text takes no measurable time, and the pathological strings of `test_integrity_broken` at most 0.13 s in process (30,000 open harness tags).
 
 **Conclusion:** every check stays within the hooks' limit of 10 s.
 

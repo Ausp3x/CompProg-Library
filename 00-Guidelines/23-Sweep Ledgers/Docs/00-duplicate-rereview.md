@@ -208,8 +208,8 @@ Tests: none, as the brief says. Each part was checked as follows.
 | `03-consistency.py` (2026-11-10, re-review) | no errors; its two reports below |
 | Core defect probe, `g++ -std=c++20 -O2 -march=native`, with `ModInt<4294967291u>` (2026-11-10, re-review) | two faults, below |
 
-- **`name_collisions`:** `name_collisions` lists 5. The four from SUP23 remain: `canonicalForm`, `distanceApprox` and `minimalPolynomial` on different argument types, and `primitiveRoot`, whose meanings SUP27 settles. The fifth is `polygonsIntersect`: row 17 takes polygons, row 30 takes a `MultiPolygon`.
-- **`unsourced_rows`:** `unsourced_rows` lists Mathematics 43 and 56, keyless since before SUP23.
+- **`name_collisions`:** lists 5. The four from SUP23 remain: `canonicalForm`, `distanceApprox` and `minimalPolynomial` on different argument types, and `primitiveRoot`, whose meanings SUP27 settles. The fifth is `polygonsIntersect`: row 17 takes polygons, row 30 takes a `MultiPolygon`.
+- **`unsourced_rows`:** lists Mathematics 43 and 56, keyless since before SUP23.
 - **Core Defect Probe:** it found two faults:
   - `Matrix` `+=`, `-=` and scalar `*=` abort at `01-Core/07-modint.hpp:106` (exit 134).
   - The matrix product `*=` fails constant evaluation at `13-matrix.hpp:353`.

@@ -222,7 +222,7 @@ The ideas have no tester.
 
 ## Limits and Handoffs
 
-- **Reading:** many sources were read only in part, as each entry says.
+None.
 
 ## History
 

@@ -56,11 +56,11 @@ Library Checker is a judge for algorithm code. Its users can link their own code
 
 ### Which Libraries Were Read? (2026-12-25)
 
-- **Rank:** rank is the profile's place by solved problems.
+- **Rank:** it is the profile's place by solved problems.
 - **First AI Sign:** a key with a first AI sign counts only for what the library held before that date.
-- **Findings:** findings are adopt/ask/backlog; one operation counts for every library that has it.
-- **Tracked Libraries:** tracked libraries were not read again.
-- **Not Online:** not online on 2026-12-25: [github.com/isaunoya/libra](https://github.com/isaunoya/libra), [github.com/37kt/cprs](https://github.com/37kt/cprs), [github.com/Aeren1564/Algorithms](https://github.com/Aeren1564/Algorithms), [dustin-miao.github.io/library](https://dustin-miao.github.io/library), [jh05013.github.io/ps-snippets](https://jh05013.github.io/ps-snippets/).
+- **Findings:** they are adopt/ask/backlog; one operation counts for every library that has it.
+- **Tracked Libraries:** they were not read again.
+- **Not Online:** on 2026-12-25: [github.com/isaunoya/libra](https://github.com/isaunoya/libra), [github.com/37kt/cprs](https://github.com/37kt/cprs), [github.com/Aeren1564/Algorithms](https://github.com/Aeren1564/Algorithms), [dustin-miao.github.io/library](https://dustin-miao.github.io/library), [jh05013.github.io/ps-snippets](https://jh05013.github.io/ps-snippets/).
 
 | Rank | Library | Commit | Verdict | First AI sign | Findings |
 |---|---|---|---|---|---|
@@ -186,11 +186,11 @@ The survey has no tester.
 
 ## Limits and Handoffs
 
-- **Absence:** absence was checked against names in the inventories, notes and ledgers, not against code. A few candidates may exist under a name no row uses, which the owning package sees when it starts.
-- **Correctness:** a library's correctness was not tested. Each adopted operation still needs its own research, proof and tests.
-- **Unopened Problems:** a problem that a row's Purpose or Reason mentions without a link under Sources was not opened.
-- **Tracked Libraries:** the tracked libraries were searched for instruction files at their root and for marked commits, not file by file.
-- **Older Commits:** a commit older than a library's last 100 can hold an earlier sign where no row cites the library, and for the tracked libraries.
+- **Absence:** it was checked against names in the inventories, notes and ledgers, not against code. A few candidates may exist under a name no row uses, which the owning package sees when it starts (user decision 2026-12-26).
+- **Correctness:** a library's correctness was not tested. Each adopted operation still needs its own research, proof and tests (user decision 2026-12-26).
+- **Unopened Problems:** a problem that a row's Purpose or Reason mentions without a link under Sources was not opened (user decision 2026-12-26).
+- **Tracked Libraries:** the tracked libraries were searched for instruction files at their root and for marked commits, not file by file (user decision 2026-12-26).
+- **Older Commits:** a commit older than a library's last 100 can hold an earlier sign where no row cites the library, and for the tracked libraries (user decision 2026-12-26).
 
 ## History
 

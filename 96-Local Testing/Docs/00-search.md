@@ -111,7 +111,7 @@ This document covers `grab --find WORDS` and the inventory rows grab lists below
   - `vc` (80): the reverse of `HKVariants` under `TWVariants`, as OpenCC's `reverse.py` builds it (an `@reverse-prefer` key first); changes only.
   - `rp` (805): `HKPhrasesRev` under `TWPhrasesRev`.
   - `mw` (175): each word of the classes an `STPhrases` or `TSPhrases` pair links (the mainland side through `tc`, the other through `ts` and `tc`, then `tc`), mapped to its class's word (most often a mainland side, then the shortest, in the basic CJK block, the lowest) where that changes it, plus the identities a class's word needs to stay whole (`富于想像` is no `富于` + `想象`).
-- **Fidelity:** Fidelity, measured against the OpenCC 1.4.2 Python package on the 9,451 distinct runs of Chinese characters in the OI Wiki nav, 20 OI Wiki pages and every Markdown file of `01`–`08` (74,890 characters; 9,448 runs read as mainland):
+- **Fidelity:** measured against the OpenCC 1.4.2 Python package on the 9,451 distinct runs of Chinese characters in the OI Wiki nav, 20 OI Wiki pages and every Markdown file of `01`–`08` (74,890 characters; 9,448 runs read as mainland):
   - The one form changes no mainland run and is idempotent on all 9,451.
   - Each mainland run was converted by OpenCC's `s2t`, `s2tw` and `s2hk` (8,309, 8,303 and 8,308 results read as Traditional). The one form of every result read as Traditional equals that of OpenCC's own `t2s`, `tw2s` and `hk2s` output, and every result's pairs as a query hold all the run's pairs as a document; the 7 `s2tw` results in characters GB2312 holds (as `么半群` and `意味著`) do so through their regional pairs.
   - With `s2twp` (Taiwan words too; 8,266 read as Traditional), 125 results miss some of the run's pairs. OpenCC's own `tw2sp` loses them as well for 115 (`默认` written `預設` comes back `预设`); the other 10 hold `執行`, which the pinned data's `TWPhrasesRev` keeps where OpenCC 1.4.2 gives `運行`.
@@ -137,13 +137,14 @@ This document covers `grab --find WORDS` and the inventory rows grab lists below
   - Class 5 orders by score, tier, status and header path.
   - `-n K` (default 10) keeps the first K library rows, followed by at most min(K, 3) backlog rows (Documents).
   - When nothing scores, the output is `no match`.
-- **Name Shown:** (user decision 2026-11-07) the equal name.
+- **Name Shown:** a hit shows the first of these that exists (user decision 2026-11-07):
+  - The equal name.
   - Else the shortest whole-word or shortened match.
   - Else the name sharing the most query idf, a name's words including its entry's parenthesized qualifiers (`miller rabin` shows `isPrime`, whose entry reads `isPrime (deterministic Miller-Rabin)`), then the one with the most words of the header stem, the stem joined into one word counting too (`segtreeBuild` for `01-seg_tree.hpp`), then the first.
   - When no name shares a query word and the row is no own-stem match, the name sharing the most words of the alias entries the text matched (`lis` shows `longestIncreasingSubsequence` through `LIS (longest increasing subsequence)`; SUP46 review fix, 2026-12-18, within the decision below) is shown, else the row's first lower-case name outside a struct (a free function or alias) is shown, else its first name, so every line names something to grab.
   - A name listed after `missing:` or `required:`, or a member of a type listed there, is never shown, since grab cannot copy it (`kadane` shows `maximumSubarray`, not the struct `SubarraySum` listed before it; user decision 2026-12-10, restructure R5, replacing the header path shown since 2026-11-07).
   - The header path stays only for a row without names, of which the inventories hold none.
-- **Lite Forms:** (restructure R5; `03-cpp.md`, Lite Forms) `find` lists before each library row whose header has a Lite form beside it (`<prefix>-<stem>_lite.hpp`, `_lite.py`) a line for the form, with the row's tier and status and the form's path, named `<name>Lite` for the row's shown name (its first `::` component: `SegmentTreeLite` for `SegmentTree::prod`) when the form defines it, else the first `...Lite` name it defines that no other Lite form of its folder defines (a shared point type is no operation), else its first.
+- **Lite Forms:** `find` lists before each library row whose header has a Lite form beside it (`<prefix>-<stem>_lite.hpp`, `_lite.py`) a line for the form, with the row's tier and status and the form's path, named `<name>Lite` for the row's shown name (its first `::` component: `SegmentTreeLite` for `SegmentTree::prod`) when the form defines it, else the first `...Lite` name it defines that no other Lite form of its folder defines (a shared point type is no operation), else its first (restructure R5; `03-cpp.md`, Lite Forms).
   - `-n K` counts library rows, so a form's line comes on top of K; backlog rows have none.
 - **Output Line:** the name (`-` when the name shown is the header, for a row without names), header, tier and status, each column as wide as its longest entry in the list with no trailing spaces, then `  Python` for a module and `  in template` for a template or debug header. An unknown name's error (libclang path and whole-header fallback) appends `closest rows (name, header, tier, status):` and up to 3 such lines of library rows (`rank`, no backlog row), indented.
 - **Cost and Freshness:** every run parses the inventories and evidence documents anew (545 rows on 2026-12-22; about 0.5 s with the Chinese table at 466 rows) and needs no libclang, cache or index, so a status change, a new row or a new alias line ranks from the next run on.
@@ -204,7 +205,7 @@ Each decision is Claude's unless marked as the user's. The user accepted those o
   - (e), the stem split's tie rule and `unite` (Documents, Tokens); (f) an exact name before an alias whatever the tier and (g) the name classes folded (Ranking).
   - (k), `shortened` tries no piece longer than the word it begins: a 20,000-letter one-word query had taken 8 s.
   - (b) and (d) are invisible to the corpus; `test_repo_chinese` and `test_phrase` probe them.
-- **Complexity Expressions:** complexity expressions are dropped from queries and documents alike (Claude, third run, found while reading the remaining misses). `Finding Bridges in O(N+M)` had listed no bridges row in its top 10: its letters `n`, `m` and `o` are rare tokens that 179 field positions hold (`O(NM)`, `O(log n)` in qualifiers and aliases), and `O(NM)` gave the directed MST row the item `nm`. Without them the cp-algorithms titles with a bound find their rows (bridges at 3, articulation points 3 → 2; objective 0.8845 → 0.8850, `cp` recall 0.975 → 0.981).
+- **Complexity Expressions:** they are dropped from queries and documents alike (Claude, third run, found while reading the remaining misses). `Finding Bridges in O(N+M)` had listed no bridges row in its top 10: its letters `n`, `m` and `o` are rare tokens that 179 field positions hold (`O(NM)`, `O(log n)` in qualifiers and aliases), and `O(NM)` gave the directed MST row the item `nm`. Without them the cp-algorithms titles with a bound find their rows (bridges at 3, articulation points 3 → 2; objective 0.8845 → 0.8850, `cp` recall 0.975 → 0.981).
 - **Diacritics:** Latin letters with diacritics fold to their base letters (third run), since corpus titles and user queries write `Prüfer`, `Möbius` and `Pólya` either way.
 - **Aliases of Related Structures:** an alias may name a related structure answering the same queries when the library has no row of its own (user decision 2026-11-07).
   - Each is marked so in its History line.
@@ -306,7 +307,7 @@ with out.open('w', encoding='utf-8', newline='\n') as f:
 
 ## Results
 
-### Who Mapped the Queries
+### Who Mapped the Queries (2026-11-07 to 2026-12-22)
 
 The oracle is independent of the ranker: queries were mapped to rows before any ranking result was seen. The list is the corpus [`14-search_corpus.json`](<../00-Tools/14-search_corpus.json>) plus the Library Checker problems of [`library-checker-coverage.json`](../../00-Guidelines/Ledgers/library-checker-coverage.json) (query: the problem id with `_` as spaces; targets: its `targets`). A query counts as found when any target is among the hits. Every cp-algorithms title was compared byte by byte with the raw navigation page, and every OI Wiki slug and Chinese title with the raw `mkdocs.yml`.
 

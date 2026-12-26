@@ -69,12 +69,12 @@ The decisions behind all three parts stand in [10-decisions.md](../../10-decisio
 ### Commands of `plan.py`
 
 - **`next` and `status`:** `next`, `status` and `show next` take the first ready package the gate does not block; `show next` looks the claims up once.
-- **`show`:** `show` prints the claims line second, then one of four lines.
+- **`show`:** prints the claims line second, then one of four lines.
   - `STOP: <id> is <why>` when blocked.
   - `Claimed by you: pull request #n on <branch>` when the user holds the claim, with `git fetch origin <branch> && git switch <branch>` when the current branch differs.
   - For a contributor and any other package (verified ones included, for a pruning or conversion edit; user decision 2026-10-29), `Unclaimed:`, or `Claims unknown:` after a SKIP, with the claim commands to run in the checkout the session will work in: `git switch -c <branch>`, an empty claim commit, `CP_USER=1 git push -u origin <branch>` ([CLAUDE.md](../../../CLAUDE.md), Git), then `gh pr create --draft --fill --repo <repo>`.
   - The branch is `claim_branch` of the package, with the follow-up part for a verified package with open follow-ups.
-- **`ready`:** `ready` starts with the claims line and marks held packages, which never enter the disjoint set. Live and claimed packages, whoever claimed them and whether ready or still waiting on a prerequisite, reserve their folders, and its Live here line names every live package; a package that is only maintainer-only does not.
+- **`ready`:** starts with the claims line and marks held packages, which never enter the disjoint set. Live and claimed packages, whoever claimed them and whether ready or still waiting on a prerequisite, reserve their folders, and its Live here line names every live package; a package that is only maintainer-only does not.
 
 ### Role Line of `gaps.py`
 
@@ -121,7 +121,7 @@ The decisions behind all three parts stand in [10-decisions.md](../../10-decisio
 The row and `--alias` came with SUP22 (user decision 2026-11-06).
 
 - **Row:** a row after the role row, always WARN when not OK: the login shell's startup file (`$SHELL` basename `bash`: `~/.bashrc`; `zsh`: `$ZDOTDIR/.zshrc`, else `~/.zshrc`; any other or none: the row prints the line to add) must hold an `alias grab=` line whose last definition hands `python3` exactly this clone's `09-Contest Testing/10-grab.py`, after `$NAME`/`${NAME}` expansion (not in a value holding a single quote) and unquoted leading `~`; other forms read as differing, so the row warns where it cannot tell.
-- **`--alias`:** `--alias` writes `alias grab='python3 "<path>"'` (shell-quoted when the path holds a quote, `$`, a backquote, a backslash or `!`): it replaces the last definition in place keeping its indentation, else appends with a newline when the file lacks one; a definition already running this clone is left untouched; an unknown shell or an unwritable file exits 1 with the line on stderr.
+- **`--alias`:** writes `alias grab='python3 "<path>"'` (shell-quoted when the path holds a quote, `$`, a backquote, a backslash or `!`): it replaces the last definition in place keeping its indentation, else appends with a newline when the file lacks one; a definition already running this clone is left untouched; an unknown shell or an unwritable file exits 1 with the line on stderr.
 
 ### Output and Install Lines
 
@@ -152,12 +152,12 @@ The row and `--alias` came with SUP22 (user decision 2026-11-06).
 
 - **`LICENSE`:** `03-consistency.py` pins `LICENSE` to the CC0-1.0 legal code by SHA-256.
 - **Line Ends:** `.gitattributes` normalizes text to LF except `OLD/**` (`-text`, original bytes).
-- **`THIRD-PARTY.md`:** `THIRD-PARTY.md` carries each derived file's licence text, including the Python-Markdown `fenced_code` notice that pymdown-extensions' `superfences` keeps.
+- **`THIRD-PARTY.md`:** carries each derived file's licence text, including the Python-Markdown `fenced_code` notice that pymdown-extensions' `superfences` keeps.
 - **Archive:** code derived from `OLD/algorithms.cpp` is the owner's own work and stays under CC0 (user decision 2026-10-30).
 
 ### Library Code in a Pull Request
 
-- **`LIBRARY`:** `LIBRARY` fullmatches the algorithm folders `0[1-8]-*/…`, their testers `96-Local Testing/0[1-8]-*/…` and `96-Local Testing/00-index.md`, `97-Online Testing/src|Docs/…`, the notebook data `98-Team Notebook/02-selection.json` and `98-Team Notebook/Articles/…`, the records a package updates (`00-Guidelines/Ledgers/*`, `00-Guidelines/23-Sweep Ledgers/*`, `packages.json`, `finish-log.tsv`), and `01-prompts.md` when its text outside the plan block is unchanged (user decision 2026-11-01).
+- **`LIBRARY`:** fullmatches the algorithm folders `0[1-8]-*/…`, their testers `96-Local Testing/0[1-8]-*/…` and `96-Local Testing/00-index.md`, `97-Online Testing/src|Docs/…`, the notebook data `98-Team Notebook/02-selection.json` and `98-Team Notebook/Articles/…`, the records a package updates (`00-Guidelines/Ledgers/*`, `00-Guidelines/23-Sweep Ledgers/*`, `packages.json`, `finish-log.tsv`), and `01-prompts.md` when its text outside the plan block is unchanged (user decision 2026-11-01).
 - **Outside:** everything else is outside: `.claude/`, guidelines, root files, the top-level `96-Local Testing` scripts (host-run, or shared by every suite), `00-Tools` and `Docs`, `09`, the rest of `98` (its scripts run on the host), `95-Resources` (third-party documents: licence and size are the user's call), `OLD` (user decisions 2026-11-01).
 - **Hidden Paths:** outside also covers any path with a component matching `HIDDEN` (dot files and folders, `CLAUDE*.md`, `AGENTS.md`: git and agent files act in any folder, and a nested `CLAUDE.md` would reach the session as instructions; `__pycache__`, `*.pyc` and `*.so`: Python imports bytecode or an extension module in place of the reviewed source, and the diff shows only `Binary files differ`) and any path whose old or new mode is a symlink or a gitlink.
 - **Renames:** `changes(base, head)` reads `git diff --raw -z --no-renames`, so a rename shows both paths.
@@ -189,7 +189,7 @@ The row and `--alias` came with SUP22 (user decision 2026-11-06).
   - A value both sides changed differently (a field, a deletion against a modification, an add/add or deleted file, a side that is not JSON) or such a list repeating an id is a clash that aborts the rebase naming its path (`packages.json.packages[SUP19].note`).
 - **Other Failures:** any other failure inside the conflict loop (a failing `render`, a git error) also aborts the rebase before it propagates.
 - **Order:** the merged order is `master`'s unless only the pull request reordered the shared ids, with each one-sided id after its nearest placed predecessor, and `plan.py render` then re-renders the plan block (no reordering since restructure R2: the order is stable).
-- **`finish-log.tsv`:** `finish-log.tsv` stays a union merge (`.gitattributes`).
+- **`finish-log.tsv`:** stays a union merge (`.gitattributes`).
 
 ### Landing beside Live Sessions
 
@@ -249,7 +249,7 @@ This command came with restructure R1 (user decision 2026-12-11).
   - Two runs of `07-checks.py --headers <changed library headers> --all --jobs 1` (`--all`: the landing stages too, `05-testing.md`, Landing Run), `checks` (the coverage run, the printing comparison, one stress round and the quick runs of the headers' includers) and `extraction` (`05-extraction.py ops` and `lite --check`), with no mutation sample (user decision 2026-12-21, replacing the sample of restructure R1; `05-testing.md`, Package Checks).
   - `02-integration.py` (its declared 8192 MB), with `--sanitizers` when the pull request changes a `01-Core` header, a Core test or what builds them (`CORE`; user decision 2026-12-22).
   - `03-workspace.py --check`.
-- **Overview Gate:** `09-overview.py check` runs on every changed document that has an Overview.
+- **Overview Gate:** `09-overview.py check` runs on the header documents with an Overview that changed or belong to a changed header, and on a changed header whose pieces another document's copy list takes.
 - **Migration:** the `migration` stage (`08-migration.py --check --changed`, user decision 2026-12-20) runs after `plan.py doctor` in a third `07-checks.py` run.
 - **Missing Tester:** a tester `master` has for the package's targets, or any tester among the changed paths (read with `--no-renames`, so a deletion beside an identical new file still shows), that the worktree lacks is a FAIL; a deliberate deletion is landed by hand.
 - **Logs:** logs go to `.claude/merge-pr/N/`.
@@ -264,7 +264,7 @@ This command came with restructure R1 (user decision 2026-12-11).
 - **Carried Results:** each other gate, once it passes, records the head, its command with `CXX`, the tool versions (`versions`: compilers, linker, libc, interpreters, `wine`, and the blobs of `merge_pr.py` and `_00_inputs.py`) and the files it builds or reads. A later `gates` prints `CARRY` and does not run it while none of these changed, whatever moved (a fix, a rebase onto a newer `master`, nothing after a stopped run), else `RERUN` with the first reason (user decision 2026-12-22, replacing the documents-only re-gate of 2026-11-09).
 - **Record:** the record is written after each gate, replaced whole, so a stopped or failed run resumes at the gate it had reached; `--fresh` ignores every entry.
 - **Edits during a Gate:** a gate during which the worktree's head moved or a file in it changed fails and records nothing; an edit undone before the gate ends goes unseen, so nobody edits the worktree meanwhile.
-- **`REVIEW` Lines:** `REVIEW` lines name the library files that `master` changed since the gates last ran and that a suite or `checks` reads: the review repeats for them (`/merge-pr`, step 6), and the record keeps the list for a resumed run.
+- **`REVIEW` Lines:** they name the library files that `master` changed since the gates last ran and that a suite or `checks` reads: the review repeats for them (`/merge-pr`, step 6), and the record keeps the list for a resumed run.
 
 ### What a Slow Gate Reads
 
@@ -272,8 +272,8 @@ This command came with restructure R1 (user decision 2026-12-11).
 - **Suites and `checks`:** a suite and `checks` read their testers, the files of the same number, the modules they import, every header these name (its file name in the text, its folder the tester's or in the text too, else every header of that name) and the include closure; and of each test folder concerned the files that belong to no row (`00-…`, `_…`).
 - **Suite of a Tool:** the suite of a tool (`96-Local Testing/00-Tools`), whose subjects are loaded by path, reruns after any change.
 - **More for `checks`:** `checks` adds the testers that use a changed header, `06-compare.py`, `07-checks.py`, `plan.py` and the headers' `Coverage run` and `Machine code` lines, which can skip a coverage run (`covered`).
-- **`extraction`:** `extraction` reads every header, since grab indexes them all, grab's own files, `05-extraction.py` and, of the inventories, notes, evidence, plan and notebook selection, only what concerns the changed headers (`facts`: their rows, Core's mini rows, `no Lite form` and `full-only until` lines, statuses of their packages and of open ones whose support targets they are, selection).
-- **`integration`:** `integration` reads every header, the Core tests and the workspace template.
+- **`extraction`:** reads every header, since grab indexes them all, grab's own files, `05-extraction.py` and, of the inventories, notes, evidence, plan and notebook selection, only what concerns the changed headers (`facts`: their rows, Core's mini rows, `no Lite form` and `full-only until` lines, statuses of their packages and of open ones whose support targets they are, selection).
+- **`integration`:** reads every header, the Core tests and the workspace template.
 - **Shared Files:** all read `96-Local Testing/_*` and `00-*.hpp`.
 - **Python Modules:** a changed Python module concerns every gate that runs one.
 - **Kinds of Paths:** a path is library code, a test or a tool (`CODE`), which concerns the gates that read it, or a file no slow gate reads (`UNREAD`); a path that is neither, a symlink or a nested repository reruns every slow gate, and so does a recorded head that git no longer has.
@@ -304,7 +304,7 @@ This command came with restructure R1 (user decision 2026-12-11).
 - **Public Domain:** the SplitMix64 finalizer is Vigna's public-domain dedication.
 - **Original Code:** cases where a document names a source without a copy statement (`01-template` `indexed_map`, the `11-rational` hash, ACL lazysegtree, the ecnerwala fold, the sortedcontainers policy, `04-Graphs` 21 and 24, `03-Geometry/005-closestpair` from the owner's `OLD` notebook) are original by user decision 2026-10-30.
 - **Archive:** `OLD`, which holds the co-authored team notebook, is excluded from CC0 with no licence granted (user decision 2026-10-30, after the review).
-- **Licence Texts:** licence texts were fetched from each project's repository on 2026-10-30; `LICENSE` is the CC0-1.0 legal code, identical (SHA-256 `a2010f34…0499`) from creativecommons.org and SPDX.
+- **Licence Texts:** they were fetched from each project's repository on 2026-10-30; `LICENSE` is the CC0-1.0 legal code, identical (SHA-256 `a2010f34…0499`) from creativecommons.org and SPDX.
 
 ### End-to-End Run of a Claim (2026-12-19)
 

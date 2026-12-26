@@ -93,15 +93,15 @@ This document covers [`land.py`](../../../.claude/skills/finish/land.py), whose 
   - Appends and reads take a file lock.
   - Past 1 MB an append drops the lines of processes that have ended, and of lines without a process older than a week.
 - **Writers:** `plan.py`, two hooks, and `worktree.py --finish` write it, as the next points say. Unrecorded Changes lists what escapes it.
-- **`plan.py`:** `plan.py` writes on every save, with the session id from `CLAUDE_CODE_SESSION_ID` (`journal()`).
+- **`plan.py`:** writes on every save, with the session id from `CLAUDE_CODE_SESSION_ID` (`journal()`).
 - **`guard.py`:** `.claude/hooks/guard.py` writes before every Edit or Write of the file, with the hook's session id: the entries that differ between the file and what the call would leave; when either is not valid JSON, the entry the edited text starts in, every id inside it and every id the new text names; for a Write, every id of both texts.
 - **`shell.py`:** `.claude/hooks/shell.py` writes after every Bash command that changed the file (`sed`, a Python one-off, `git restore`):
   - From a digest of each entry taken before the command, every id either side names when one is not valid JSON, less the ids other processes journaled while the command ran (user decision 2026-12-19).
   - Its line is marked `unsure`, since another session's edit made while the command ran can still fall into it (an Edit journaled by `guard.py` before it applies, an edit that leaves the file invalid JSON).
   - An unsure line holds a package against other sessions but never counts as the landing session's own change, so an entry this session changed only by a Bash command other than `plan.py` lands only by the finish-log condition of ended, with its own package's landing or by hand.
-- **`worktree.py --finish`:** `worktree.py --finish` writes a line marked `landed` with the entries its landing changed in the main checkout and a digest of each. It is no session's own change, so `land.py` passes over it, and `shell.py` leaves an entry that still has that digest out of the line of a Bash command that ran meanwhile, such as a save that waited for the landing (user decision 2026-12-26).
+- **`worktree.py --finish`:** writes a line marked `landed` with the entries its landing changed in the main checkout and a digest of each. It is no session's own change, so `land.py` passes over it, and `shell.py` leaves an entry that still has that digest out of the line of a Bash command that ran meanwhile, such as a save that waited for the landing (user decision 2026-12-26).
 - **Unrecorded Changes:** unrecorded: a change made in a shell outside Claude Code or by a `!` command the user types; a command run through the Monitor tool (`shell.py` takes no snapshot for it); what a Bash command run in the background changes after its start (its hook compares only until then); an edit through any tool other than Edit, Write and Bash; a change while a hook fails (a hook never blocks a tool call); every change made before the journal existed (2026-12-19), which waits for its package's own landing.
-- **Recorded without a Change:** recorded without a change: an Edit or Write the user then declines, since `guard.py` journals it before the permission prompt.
+- **Recorded without a Change:** an Edit or Write the user then declines, since `guard.py` journals it before the permission prompt.
 
 ### How It Commits
 

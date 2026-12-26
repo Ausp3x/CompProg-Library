@@ -31,7 +31,7 @@ This document covers the memory-capped execution of every test entry point by [`
 
 When a tester, benchmark driver, or `02-integration.py` starts, `ensure()` turns the uncapped process into a small supervisor. It works in these steps:
 
-1. **Admission** (SUP33, after the out-of-memory kills of 2026-11-17 and 2026-11-18). `supervise()` waits in [`_00_memory_gate.py`](../_00_memory_gate.py) until the machine's free memory covers the run's expected peak beside the gated runs of every session. The contracts and tests are in [00-harness-review.md](../../00-Guidelines/13-Plan/Docs/00-harness-review.md), Memory Admission Gate (SUP33/SUP34).
+1. **Admission** (SUP33, after the out-of-memory kills of 2026-11-17 and 2026-11-18). `supervise()` waits in [`_00_memory_gate.py`](../_00_memory_gate.py) until the machine's free memory covers the run's expected peak beside the gated runs of every session. The contracts and tests are in [00-harness-review.md](../../00-Guidelines/13-Plan/Docs/00-harness-review.md), Memory Admission Gate.
 2. **Pre-flight.** In `full` or `stress` mode it reruns the same entry point in quick mode under a 2048 MB cap and skips the long run if quick fails or is killed. The pre-flight's output is captured, and only its tail is shown on failure.
 3. **Main Run.** It reruns the command inside a transient systemd user scope with `MemoryMax` at the cap (4096 MB default), `MemorySwapMax=0`, `OOMPolicy=continue`, and `--expand-environment=no` so that `$` in arguments stays literal.
 4. **Report.** The scope's first process, the reporter, prints the peak and ends what is left.
@@ -163,7 +163,7 @@ None.
 
 - 2026-10-09: SUP06 introduced after the MA03/MA04 incident (also guarding `01-Core/16-poly_tester.py` and `16-poly_benchmark.py`, then another package's uncommitted work); review fixed four findings; quick run of all suites, integration and consistency passed.
 - 2026-10-24: MI18/MI34 `/finish` (user decision 2026-10-24): the six folder runners (`02`–`07`) accept `--configuration ASan-UBSan` in quick mode, so the pre-flight of a full or stress ASan retry no longer fails; checked with `055-fractional_programming_tester.py --mode full --configuration ASan-UBSan`.
-- 2026-10-24: to 2026-10-25, SUP16 (user decision 2026-10-25: kept, [00-parallel.md](00-parallel.md)): `supervise()` and the CLI reporter ignore SIGINT; an interrupted pre-flight prints `INTERRUPTED` instead of a FAIL; a second `ensure()` in one process prints its `MEMORY` line once.
+- 2026-10-24 to 2026-10-25: SUP16 (user decision 2026-10-25: kept, [00-parallel.md](00-parallel.md)): `supervise()` and the CLI reporter ignore SIGINT; an interrupted pre-flight prints `INTERRUPTED` instead of a FAIL; a second `ensure()` in one process prints its `MEMORY` line once.
 - 2026-11-04: SUP21 `/finish` (user decision 2026-11-04): SIGTERM and SIGHUP forwarding in `supervise()` and the CLI reporter; six tests, seven seeded defects caught.
 - 2026-11-05: SUP22 retired the Compact-twin check with the Compact rule.
 - 2026-11-09: SUP25: the six folder runners merged into `_00_contest_runner.py`, one directory above its testers, so `honours_mode_env` also reads the runner beside the tester's folder; every suite runs up to three builds at once within its cap; `RLIMIT_CORE=1` in capped runs.

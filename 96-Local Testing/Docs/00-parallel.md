@@ -53,7 +53,7 @@ This document covers [`01-run.py`](../01-run.py), which runs the suites, and [`0
   - The runtime is recorded even without systemd scopes, with peak 0 meaning unmeasured.
   - The file affects scheduling and the memory gate's reservations.
   - `CP_RUN_STATS` names another file, which tests use.
-  - Since SUP34 the runner merges the records of its passing suites into the file under the memory gate's lock, so two runs in any checkouts of one clone lose neither's records, and two runs of the same suite each add a run to its record (`00-Guidelines/13-Plan/Docs/00-harness-review.md`, Memory Admission Gate (SUP33/SUP34)).
+  - Since SUP34 the runner merges the records of its passing suites into the file under the memory gate's lock, so two runs in any checkouts of one clone lose neither's records, and two runs of the same suite each add a run to its record (`00-Guidelines/13-Plan/Docs/00-harness-review.md`, Memory Admission Gate).
   - A run takes at least as long as its longest suite.
 - **Equal to a Sequential Run:** a parallel run shows the same as a sequential one:
   - Logs print in task order, each after its `RUN` line; with `-j 1` the running suite streams live.
@@ -89,7 +89,7 @@ This document covers [`01-run.py`](../01-run.py), which runs the suites, and [`0
   - With 8192 MB, four fit.
   - Its scope's peak reaches the cap in an uncached run, page cache included, which the kernel reclaims: 8,192 MB with no process killed (2026-12-19).
   - Like every capped run, it first waits in the memory gate (`05-testing.md`, Memory Safety) until MemAvailable covers its recorded peak, kept under its `--jobs`, `--sanitizers` and compiler, or the 8192 MB cap while unrecorded.
-- **Defaults:** (user decision 2026-10-25)
+- **Defaults:** they are these (user decision 2026-10-25):
   - `-j` is the number of logical CPUs: `-j 16` beat `-j 8` on a warm quick run, 892 s against 957 s (2026-10-24).
   - Integration: 8192 MB cap; 512 and 1664 MB reservations, and the measured ones of `SANITIZED` and `WINDOWS` (2026-12-19).
 
@@ -203,10 +203,10 @@ The landing run (`05-testing.md`, Landing Run; user decisions 2026-12-24).
 - **Leftovers:** `_00_leftovers.py` decides what an assertion's failure is (`fails()`, from the operands in the order clang counts them) and what the document lists (`cited()`: the line numbers of its newest coverage passage, carried over from the blob it names to the present text, a changed line left out). A document names lines and not outcomes, so on a listed line any one-sided branch counts as listed; the listing still names each.
 - **Counts:** the counts of both modes are added up.
 - **Builds:** each mode runs the header's testers twice, with `CP_TEST_CACHE=0`, `CCACHE_DISABLE=1`, `CP_TEST_PREFLIGHT=0` and `CP_TEST_COVERAGE=1`, under which a tester builds its checked configuration, its AVX2 and native ones, and the optimized scalar one only where its checks depend on the build (Fewer Configurations), each through a compiler wrapper written into the work directory on every run (`covg++`, `covclang++`) that `CXX` names.
-- **Lines:** lines from `g++ --coverage -Wno-error`, at `-O1` where the tester asks for `-O2` or `-O3`, as the branch builds are (the listings are the same), read by the `gcov` of the same version (`-b -c --json-format`), restricted to the header's own path.
+- **Lines:** from `g++ --coverage -Wno-error`, at `-O1` where the tester asks for `-O2` or `-O3`, as the branch builds are (the listings are the same), read by the `gcov` of the same version (`-b -c --json-format`), restricted to the header's own path.
 - **Warnings of the Line Builds:** `-Wno-error`, since out-of-line copies of libstdc++'s debug-mode functions raise false `-Wuninitialized` warnings and the tester's own builds gate warnings.
 - **Bodies without a Counter:** `UNEMITTED` lists the function bodies `bodies()` finds with no counter, requires-expressions apart: an inline function no test calls, a template or member none instantiates, or one that runs only in constant evaluation. `-fkeep-inline-functions` would give the first a counter; it is left out since it made one build over eighty times slower (Benchmarks), and all it adds to the two lists together is an uncalled member written `= default`, six lines of the library, user decision 2026-12-25.
-- **Branches:** branches from `clang++ -O1 -fprofile-instr-generate -fcoverage-mapping` (the wrapper drops `-Werror`, `-g` and sanitizers, maps `-O2`/`-O3` to `-O1` and answers `-dumpversion` as `g++` does, so a tester's version probe keeps working), merged by `llvm-profdata` and read by `llvm-cov export` of clang's version, each branch's counts summed over a function's instantiations within a binary and the largest taken across binaries.
+- **Branches:** from `clang++ -O1 -fprofile-instr-generate -fcoverage-mapping` (the wrapper drops `-Werror`, `-g` and sanitizers, maps `-O2`/`-O3` to `-O1` and answers `-dumpversion` as `g++` does, so a tester's version probe keeps working), merged by `llvm-profdata` and read by `llvm-cov export` of clang's version, each branch's counts summed over a function's instantiations within a binary and the largest taken across binaries.
 - **Shared Ranges:** the regions one function has at one source range (the operands of an assertion, the uses of a macro) stay apart, each listed with its place `(j of n here)` (`regions()`; follow-up 1 on SUP48).
 - **Fallback for Branches:** a tester clang cannot build for a reason other than a syntax probe it expects prints `SKIP branches clang++ ...` with the failing compile's lines, and gcov's arcs stand in, marked as such; one killed at the memory cap fails the stage.
 - **Tool Versions:** the tool versions are checked against their compilers' (`version()`), so a toolchain update that splits them fails loudly.

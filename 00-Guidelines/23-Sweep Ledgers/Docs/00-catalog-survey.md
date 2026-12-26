@@ -28,8 +28,8 @@ The library wants every algorithm that programming contests use. To find them, i
 - **Other Sources:** a source that failed the rule kept or got a source key when the folder ledgers already cite it or it holds verification problems, and was otherwise left out.
 - **Session's Choice:** the rule was this session's choice; its alternative, the agents' stricter yield thresholds (about ten absent operations, or two), would have left out about 30 of the 63.
 - **Rule since 2026-12-11:** since 2026-12-11 a key's Kind in `09-sources.md` (Source Keys) decides whether it is a catalog, and the sources below that it marks `reference` add no operation (`10-decisions.md`, 2026-12-11 Completeness over Contest Catalogs).
-- **Samples:** samples are not exhaustive: the candidates are what the samples found, and a sweep reads each catalog in full.
-- **Absence:** absence was checked against inventories, notes and the omissions ledger, not against code, so a few candidates may exist under names the rows do not use.
+- **Samples:** they are not exhaustive: the candidates are what the samples found, and a sweep reads each catalog in full.
+- **Absence:** it was checked against inventories, notes and the omissions ledger, not against code, so a few candidates may exist under names the rows do not use.
 - **Outside Contests:** cryptographic hashes and classical ciphers, check digits (Luhn, Damm, Verhoeff), Jaro–Winkler and phonetic codes, k-means, ant colony, ellipsoidal geodesics, Quine–McCluskey, Knuth–Bendix, the LFU cache and the date of Easter were found absent; they joined as Esoteric operations in algorithmic form (user decision 2026-11-27); restructure R3 moved those no contest source asks for to the backlog ([00-scope-research.md](00-scope-research.md)).
 
 ## Results
@@ -54,7 +54,7 @@ Counts are sampled and absent names; each source's key is in `09-sources.md` (So
 
 - **No New Operation:** cited in the folder ledgers, no new operation in the sample: EMTHRM (29/0), YOSUPO (10/0), TOURIST (6/0), TATYAM, UOJ (6/0), DMOJ (21 broad types).
 - **ERICKSON and LUOGU:** ERICKSON (20/1) and LUOGU (78/1, the widest template list) found only operations other catalogs name (Karger; online tree blocking).
-- **CF:** CF stays a key: Codeforces tags are coarse and its catalog blog adds nothing.
+- **CF:** it stays a key: Codeforces tags are coarse and its catalog blog adds nothing.
 
 ### Which Sources Were Left Out? (2026-11-27)
 
@@ -82,7 +82,7 @@ These were left out, each with its reason:
 - **Open Questions:** the user decided the two questions the rules left open: structures whose only gain is space join as Esoteric operations, and the planar Gomory–Hu tree joins row 46 (`omissions.md`, Recorded Decisions, 2026-11-27).
 - **Totals:** the totals are in History.
 - **Item:** an item is one candidate operation or type; each row's added operations are in its Operations cell and its package's note or follow-up.
-- **`RunningMedian`:** `RunningMedian` joined Data Structures row 25 as the C++ form of the `08-Python` `052-heaps.py` structure.
+- **`RunningMedian`:** joined Data Structures row 25 as the C++ form of the `08-Python` `052-heaps.py` structure.
 - **Records:** left-out items are in each folder's `Docs/00-notes.md` (Omission Sweep 2026-11-27), and the fetched pages in each `Docs/00-sources.md` (Fetched 2026-11-27).
 - **Reopened Rows:** sixteen verified rows became `partial` with the new operations after `missing:`; their packages stay verified with a follow-up: DS01/DS02, GR01/GR02, MA01/MA02, MI01/MI02, MI15/MI16/MI17 and ST01/ST02/ST19.
 - **Geometry:** one verified Geometry row belongs to an in-progress package, whose note carries the work.
@@ -105,9 +105,9 @@ These were left out, each with its reason:
 - **Speed Notes:** faster forms of existing operations, each for its owner to measure and decide (`05-testing.md`, Benchmarks), among them three Core full candidates: the Stehlé–Zimmermann gcd for `InfInt` (C04, follow-up), the Harley–Seal population count for `Bitset` and the block-swap transpose for `BitMatrix`.
 - **Settled without the User:** vertex-connectivity augmentation (SCHRIJVER) joined Graphs row 45, since the GR69/GR12/GR28 omission's only reason, that no catalog had it, no longer held; the agents had left it to the user.
 
-### What Else Was Found?
+### What Else Was Found? (2026-11-28)
 
-- **Tonelli–Shanks:** Tonelli–Shanks is decided in `05-Mathematics/Docs/011-discrete_log_root.md` (row only, 2026-10-16) rather than in the notes.
+- **Tonelli–Shanks:** it is decided in `05-Mathematics/Docs/011-discrete_log_root.md` (row only, 2026-10-16) rather than in the notes.
 - **Mahonian Numbers:** the Mahonian-numbers hand-off to MA26/MA41/MA52 (`omissions.md`, 2026-11-17) waits on MA26/MA41/MA52, which are in progress.
 
 ## Feature-to-Test Map
@@ -117,7 +117,7 @@ The survey has no tester.
 ## Sources
 
 - **Fetching:** each catalog's index, tag list or table of contents was fetched at the URL its key gives, and Luogu, LibreOJ, Codeforces, LeetCode, TLX, DMOJ, CodeChef, Rosetta Code and Aizu through their JSON APIs.
-- **Saved Files:** saved files read: `95-Resources/01-competitive_programmers_handbook-laaksonen.pdf` (contents, pages 1–8), eight of the NOI.PH notes (section headings), `13-Papers/001-modern_computer_algebra-von_zur_gathen_2013.pdf` (contents, pages 1–15), `13-Papers/002-computational_algebraic_number_theory-cohen_1993.pdf` (contents, pages 1–22) and `02-algorithms-erickson.pdf`.
+- **Saved Files:** `95-Resources/01-competitive_programmers_handbook-laaksonen.pdf` (contents, pages 1–8), eight of the NOI.PH notes (section headings), `13-Papers/001-modern_computer_algebra-von_zur_gathen_2013.pdf` (contents, pages 1–15), `13-Papers/002-computational_algebraic_number_theory-cohen_1993.pdf` (contents, pages 1–22) and `02-algorithms-erickson.pdf`.
 - **Filing:** the documents and catalog index pages downloaded were filed on 2026-11-27 (user decision 2026-11-27; fetched by Claude, not user-placed); each folder of pages is one zip of the files as fetched.
 - **Not Kept:** repository tree listings, API dumps used only for counting and text extracts were not kept.
 - **Placed Sources:** the sources the user placed were filed on 2026-11-28 (user-placed), each read as its row says.
@@ -175,13 +175,13 @@ The survey has no tester.
 
 ## Limits and Handoffs
 
-- **Not Opened:** the DMOJ and VNOI sites (403; VNOI through its GitHub source). The pages and books the agents could not open on 2026-11-27 (solved.ac, SPOJ, QOJ, CMU 15-451 and 15-750, the *Encyclopedia*, the Algorithm Wiki, which now lives at https://algorithm-wiki.org/, and the books below) were placed by the user and read on 2026-11-28.
-- **Read in Part:** the last 118k characters of Wikipedia's List of algorithms, the tails of the emthrm and beet-aizu sites, PARI chapters on elliptic curves, number fields and modular forms, SageMath's per-module lists, 21 of the NOI.PH notes, the GEOS page beyond 100k characters and six SHOHAG files whose meaning was not opened. On 2026-11-28:
+- **Not Opened:** the DMOJ and VNOI sites (403; VNOI through its GitHub source). The pages and books the agents could not open on 2026-11-27 (solved.ac, SPOJ, QOJ, CMU 15-451 and 15-750, the *Encyclopedia*, the Algorithm Wiki, which now lives at https://algorithm-wiki.org/, and the books below) were placed by the user and read on 2026-11-28 (user decision 2026-12-26).
+- **Read in Part:** the last 118k characters of Wikipedia's List of algorithms, the tails of the emthrm and beet-aizu sites, PARI chapters on elliptic curves, number fields and modular forms, SageMath's per-module lists, 21 of the NOI.PH notes, the GEOS page beyond 100k characters and six SHOHAG files whose meaning was not opened (user decision 2026-12-26). On 2026-11-28:
   - Of the *Encyclopedia*, only its alphabetical list of 633 entries.
   - Of each book, its full contents (with HDCG's section headings and result tables, Crandall–Pomerance's numbered algorithms, TAOCP 4A's text by OCR, Navarro's list of algorithms and de Berg's index), not its body.
   - The placed O'Rourke stops at page 350, without its bibliography and index.
-- **Samples:** each catalog was sampled, so the next completeness sweep still reads each one in full; absence was checked against inventories, notes and the ledger, not against code.
-- **Paywalled Books:** the paywalled books are filed whole since 2026-11-28 (Sources), so a sweep reads their bodies where an operation needs them: AMO, CLRS, CRANDALL, DEBERG, EOA, GUSFIELD, HACKERS, JEWELS, MEHTASAHNI, NAVARRO, OROURKE, SCHRIJVER, TAOCP.
+- **Samples:** each catalog was sampled, so the next completeness sweep still reads each one in full; absence was checked against inventories, notes and the ledger, not against code (user decision 2026-12-26).
+- **Paywalled Books:** the paywalled books are filed whole since 2026-11-28 (Sources), so a sweep reads their bodies where an operation needs them: AMO, CLRS, CRANDALL, DEBERG, EOA, GUSFIELD, HACKERS, JEWELS, MEHTASAHNI, NAVARRO, OROURKE, SCHRIJVER, TAOCP (user decision 2026-12-26).
 
 ## History
 

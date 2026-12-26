@@ -253,10 +253,10 @@ python3 '96-Local Testing/00-Tools/14-search_tester.py' --mode quick
 ## Limits and Handoffs
 
 - **Core Full Renames:** `InfInt::getBaseId`, `InfInt::divModSlow` and `Poly::sparseMul` keep their old names, since Core full renames need Fable: follow-up on C20.
-- **`InfIntMini::getBaseId`:** `InfIntMini::getBaseId` keeps its old name until it is renamed with the full type's: follow-up on C18.
+- **`InfIntMini::getBaseId`:** keeps its old name until it is renamed with the full type's: follow-up on C18.
 - **`sparseGauss`:** the planned `sparseGauss` of Core row 17 puts the variant word first: follow-up on C13.
 - **Row 07:** `rref<1>` stands beside `BitMatrix::ref`, and the row-only `invReal`, `rankReal` and `solveReal` are still to be removed: follow-up on C07.
-- **`Mo::getHilOrd`:** `Mo::getHilOrd` leaves Data Structures row 23 with its owner (`duplicates.md`, Recorded Decisions): follow-up on DS12.
+- **`Mo::getHilOrd`:** leaves Data Structures row 23 with its owner (`duplicates.md`, Recorded Decisions): follow-up on DS12.
 - **`gallopingIntersection`:** the planned `gallopingIntersection` of Miscellaneous row 15 repeats row 08's `intersectSortedGalloping`: follow-up on MI04.
 - **Graphs Row 13:** Graphs row 13 `dialDijkstra` and `radixHeapDijkstra` put the algorithm word first; a header that changes is converted whole and gets its Lite forms, seven here, which its open package does: follow-up on GR04.
 

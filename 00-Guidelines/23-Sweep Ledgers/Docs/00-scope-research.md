@@ -46,9 +46,9 @@ The library plans many algorithms. This research asked one question about each p
 | None | 1,755 | backlog (25 with a `superset` lead) |
 | Unclear | 6 | backlog with the lead |
 
-### What Was Corrected Later?
+### What Was Corrected Later? (2026-12-15)
 
-- **POJ 3584:** POJ 3584 (Small Polynomial Factorization, an integer polynomial of degree at most 10 factored over Z), which pass 2 could not read (poj.org answered 502), was read through its PTEZOJ copy on 2026-12-15, so `factorInteger` and `factorIntegerLll` stay in `05-Mathematics/046-polynomial_factorization.hpp`.
+- **POJ 3584:** Small Polynomial Factorization, an integer polynomial of degree at most 10 factored over Z. Pass 2 could not read (poj.org answered 502), so it was read through its PTEZOJ copy on 2026-12-15, so `factorInteger` and `factorIntegerLll` stay in `05-Mathematics/046-polynomial_factorization.hpp`.
 - **`OdeStatus`:** `OdeStatus`, the result type of the kept solvers of `05-Mathematics/068-ode_solvers.hpp`, stays although no source names it.
 - **Research Row 043:** in the research row of `043-rationalreconstruction.hpp`, `crtReconstructRational` (Codeforces Gym 102354 I, BOJ 18617), `padeApproximant` (Codeforces blog 101628, NTNU), `sumOfRationals` (maspypy, tko919) and `partialFractionSimple` (maspypy, Nyaan) are contest, `rationalReconstruct` is the asked step of the first, and `sumOfRationalsLinear` (maspypy) joined; the rest went to the backlog.
 

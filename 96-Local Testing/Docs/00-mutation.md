@@ -20,7 +20,7 @@ This tool measures how good the tests of a header are. It makes small mistakes i
 | Command | What It Does |
 |---|---|
 | `python3 '96-Local Testing/04-mutation.py' install` | Installs the program `mewt`, which makes the mutants |
-| `python3 '96-Local Testing/04-mutation.py' sample <header>` | Tests 50 mutants, made on the lines that changed since the header's last such run |
+| `python3 '96-Local Testing/04-mutation.py' sample <header>` | Tests at most 50 mutants, made on the lines that changed since the header's last such run or, without one, since `master` |
 | `python3 '96-Local Testing/04-mutation.py' run <header>` | Tests mutants with more choices, such as `--whole` for the whole file |
 | `python3 '96-Local Testing/04-mutation.py' check <headers>` | Says whether the last such run, noted in the header's document, still fits the header |
 
@@ -105,7 +105,7 @@ This document covers [`04-mutation.py`](../04-mutation.py) and the choice of the
   - The baseline runs the same way, so its time and peak set fitting limits.
   - Each stage first measures its baseline alone with `CCACHE_RECACHE=1`, since a mutant compiles and a cached baseline's limits would not cover that; a failing baseline stops the campaign.
   - Each mutant's test gets the timeout and memory-capped scope of `05-testing.md`, and as many shards run at once as `--memory-mb` (default MemAvailable minus 2048) holds.
-  - The campaign reserves memory in the admission gate (`_00_memory_gate.py`, SUP33) in its own process: each baseline its tester's cap before the timed run, each stage part its shards times the need of the baseline's scope peak, and every test it starts passes `--need 0`, so no mutant waits in the queue while its timeout runs; a reservation still queued when `--budget` runs out stops the campaign as a budget stop (`00-Guidelines/13-Plan/Docs/00-harness-review.md`, Memory Admission Gate (SUP33/SUP34)).
+  - The campaign reserves memory in the admission gate (`_00_memory_gate.py`, SUP33) in its own process: each baseline its tester's cap before the timed run, each stage part its shards times the need of the baseline's scope peak, and every test it starts passes `--need 0`, so no mutant waits in the queue while its timeout runs; a reservation still queued when `--budget` runs out stops the campaign as a budget stop (`00-Guidelines/13-Plan/Docs/00-harness-review.md`, Memory Admission Gate).
   - The mutants that timed out are then retested side by side, each test keeping its own cores (`<stage>-alone`).
   - Those still pending at a stop are kept in `campaign.json` and retested on resume.
 - **Stops:** after each stage every shard's header is compared with the checkout, and the campaign scope (the wrapper and mewt only) must show no OOM kill.
@@ -247,7 +247,7 @@ Stage split, beside other sessions' campaigns at load 8–22. The table gives th
 
 ## Limits and Handoffs
 
-- **ARM:** the arm64 source build ran on x86-64 only (the same code path; cargo 1.99.1, 102 s, peak 2,742 MB, `mewt --version` 4.0.0, 2026-11-04). No arm64 machine built it, and no Rust older than 1.99.1 did (Ubuntu 26.04 ships cargo 1.93.1 on amd64 and arm64, packages.ubuntu.com, 2026-11-04; Arch ships 1.99.1). cargo fetches the crates from crates.io and checks each against the checksum in `Cargo.lock`, which the archive digest covers, so the build needs network access.
+- **ARM:** the arm64 source build ran on x86-64 only (the same code path; cargo 1.99.1, 102 s, peak 2,742 MB, `mewt --version` 4.0.0, 2026-11-04). No arm64 machine built it, and no Rust older than 1.99.1 did (Ubuntu 26.04 ships cargo 1.93.1 on amd64 and arm64, packages.ubuntu.com, 2026-11-04; Arch ships 1.99.1). cargo fetches the crates from crates.io and checks each against the checksum in `Cargo.lock`, which the archive digest covers, so the build needs network access (user decision 2026-12-26).
 - **Last Stage:** the tail is not explained (user decision 2026-11-12). In the next campaign on this machine, compare each shard's last outcome time in that stage (its `mewt.sqlite`) with the stage's end, and read the `full-rest` and `full-rest-alone` lines (`N mutants on w of K shards`). They show whether the fixed split of the mutants across shards (`ids[k::w]` in `04-mutation.py`) or the alone retests at reduced width leave shards idle (Benchmarks). No stage changes before that.
 
 ## History

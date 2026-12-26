@@ -26,13 +26,13 @@ They date from 2026-11-08 (user decisions).
 
 - **One API per Context:** one API per operation now applies per context (`03-cpp.md`).
 - **One-Problem Algorithms:** one-problem algorithms that a contest catalog names are operations (`01-principles.md`, Completeness), placed in Esoteric (`02-structure.md`, Tiers and Core Order).
-- **Operation Names:** operation names follow one vocabulary (`02-structure.md`, Operation Names).
+- **Operation Names:** they follow one vocabulary (`02-structure.md`, Operation Names).
 - **Source Keys:** one library source key list (`09-sources.md`, Source Keys), with 216 status cells rewritten to it.
 - **Later Work:** SUP26 re-reviewed older duplicates, prunes and omissions ([00-duplicate-rereview.md](00-duplicate-rereview.md)); SUP27 made the renames ([00-operation-renames.md](00-operation-renames.md)).
 
 ### Checks of the Status Cells
 
-- **Status Cells:** status cells follow `02-structure.md` (Inventory Contract) and `09-sources.md` (Source Keys): a status word, then links, `missing:` operations, `legacy:` paths or keys.
+- **Status Cells:** they follow `02-structure.md` (Inventory Contract) and `09-sources.md` (Source Keys): a status word, then links, `missing:` operations, `legacy:` paths or keys.
 - **Added by the Check:** the check adds that a `legacy:` path names a file git tracks, with an optional `:<lines>` range and parenthesized detail, and that a key's parenthesized detail holds no nested parentheses.
 - **Errors:** anything else is an error, and so is a row with neither a link nor a key or path (user decision 2026-12-19, replacing the `unsourced_rows` report).
 
@@ -42,7 +42,7 @@ These rules hold for the `01`–`07` header rows, which `09-Contest Testing/_11_
 
 - **Type Names:** a type name (capitalized, or a Core alias such as `mint`) in two rows is an error, and so is a name from `01-template.hpp` or one of the debug row's ungrouped names (the macros `debug` and `trace`, the hook `debugString`) reused in another row, since every contest file includes both headers. The debug row's `formatted kinds` are descriptions, not names.
 - **Lower-Case Names:** a lower-case name in two contest rows goes to `name_collisions`, a report, never an error (`02-structure.md`, Operation Names).
-- **Other Core Rows:** other Core rows contribute type names only: their functions are members or hidden friends, and mini rows repeat their full rows' names.
+- **Other Core Rows:** they contribute type names only: their functions are members or hidden friends, and mini rows repeat their full rows' names.
 - **Members:** across rows, members are not compared, since a member may reuse a template name (`AddChminChmax::chmin`) and collides at no namespace scope. Neither are the entries under a function head (`cartesianTree: parent, leftChild, ...`; `staticRangeLIS: strict, reconstruct`): `_11_search.py` reads them as the function's result fields or variants, part of its qualifier, never names of their own.
 - **Names within a Row:** within one row, a name listed twice with the same qualifier is an error, members included (`repeated_operations`); a group head counts once beside its `ctor` entries, which name its type too, so a repeated constructor fails.
 - **`--rows`:** `--rows SOURCES INVENTORY...` runs the status-cell and repeated-operation rules alone on any inventory file.
@@ -78,9 +78,9 @@ These rules hold for the `01`–`07` header rows, which `09-Contest Testing/_11_
 
 The user made these on 2026-11-08 (user decisions).
 
-- **`SortableArray`:** `SortableArray` stays.
+- **`SortableArray`:** stays.
 - **Beats Preset:** the Beats preset reverted to a plain BeatsMonoid preset.
-- **`LinearRMQ`:** `LinearRMQ` uses bitmask microblocks.
+- **`LinearRMQ`:** uses bitmask microblocks.
 - **`offlineRangeSum`:** Miscellaneous row 10 adopts `offlineRangeSum`.
 - **Labelled and Unlabelled:** labelled and unlabelled constructions are separate contexts.
 - **Older Duplicates:** `duplicates.md` items from before 2026-11-08 went to SUP26.

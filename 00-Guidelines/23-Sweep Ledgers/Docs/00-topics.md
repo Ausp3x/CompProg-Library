@@ -38,10 +38,10 @@ Every folder of the library has a list of its files with their operations. Since
 
 ### Scripts That Read the Lists
 
-- **`plan.py`:** `plan.py` `inventories()` reads the tier from the Tier cell (`Core` in `01-Core`) and, with `topics=True`, the topic; `show` prints a row's Operations and Status.
-- **`03-consistency.py`:** `03-consistency.py` checks the shape (`inventory_shape`, also `--inventory FOLDER FILE`): the folder's table head, a row inside a topic, a Tier cell of `Basic`, `Advanced` or `Esoteric`, tier order within each topic, one table per topic, topics with Basic rows first, a topic named once per folder, prefix width and uniqueness.
-- **`_11_search.py`:** `_11_search.py` takes the tier from the Tier cell, and Core's `Basic` cell as before.
-- **`06-site.py`:** `06-site.py` builds folder pages, the nav and the facts line by topic and adds the home page's topic table.
+- **`plan.py`:** `inventories()` reads the tier from the Tier cell (`Core` in `01-Core`) and, with `topics=True`, the topic; `show` prints a row's Operations and Status.
+- **`03-consistency.py`:** checks the shape (`inventory_shape`, also `--inventory FOLDER FILE`): the folder's table head, a row inside a topic, a Tier cell of `Basic`, `Advanced` or `Esoteric`, tier order within each topic, one table per topic, topics with Basic rows first, a topic named once per folder, prefix width and uniqueness.
+- **`_11_search.py`:** takes the tier from the Tier cell, and Core's `Basic` cell as before.
+- **`06-site.py`:** builds folder pages, the nav and the facts line by topic and adds the home page's topic table.
 - **Sweeps:** `/omission-sweep` chunks name each row's topic, a new-row candidate names its topic, and an adopted row joins its topic's section; `/duplicate-sweep` keeps a topic's rows in one chunk.
 - **Conflicts:** `worktree.py` and `merge_pr.py` treat the topic block as generated, re-rendering it on a conflict.
 - **Other Readers:** readers that take a row's last two cells (`05-extraction.py`, `merge_pr.py`, `gaps.py` through the validator) read both shapes unchanged.

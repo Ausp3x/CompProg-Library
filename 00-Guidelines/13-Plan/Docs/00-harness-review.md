@@ -50,7 +50,7 @@ The settings stand in `.claude/settings.json`, all but `syncClaudeAiSkills`.
   - The key lists skills by name, so a bundled skill Claude Code adds or renames is offered until the weekly audit's `skills` finding shows it and it is added.
 - **`enableArtifact`:** `enableArtifact: false` turns the Artifact tool off for every session of the project; no file can turn it back on.
 - **`syncClaudeAiSkills`:** `syncClaudeAiSkills: false` sits in `.claude/settings.local.json` (git-ignored), since the key's scope is user, local or managed and a project value is ignored. It applies to this clone and its worktrees, where Claude Code reads the main checkout's file (its docs, Settings, read 2026-12-22); another clone sets it in its own local or user settings, since the choice is each user's. In local settings Claude Code stops loading the synced skills but does not move them to `~/.claude/skills/.trash/`.
-- **`includeGitInstructions`:** `includeGitInstructions` stays on, so sessions keep the git status snapshot.
+- **`includeGitInstructions`:** stays on, so sessions keep the git status snapshot.
 
 ### PreCompact
 
@@ -103,10 +103,10 @@ The user decided on it on 2026-11-23, before and after `/finish SUP33`, and kept
 - **Path in the Title:** VS Code shows `${rootPath}` with the home folder as `~/` (its tildify rule, read in its 1.140 bundle), so the path is matched in that form: a literal full path would never match.
 - **Project Setting:** the project's `.vscode/settings.json` sets `window.title` to VS Code's Linux default with `${rootName}` replaced by `${rootPath}`, so the title names the full folder (user decision 2026-11-23; it changes the title bar).
 - **Default Title:** the default is 1.148's since 2026-12-04, which adds `${folderLocation}` after the folder (empty in a local window, and an editor that does not know the variable renders nothing for it); `test_notify_title_setting` compares it with the installed bundle.
-- **`/setup-check` Row:** `/setup-check` row `click to focus` (SKIP outside a VS Code terminal, outside KDE, or without `gdbus`/`qdbus` and `journalctl`): it builds the click's own KWin script in a print-only mode with a unique marker, loads, runs and unloads it through the same function, and reads the marker's line from the user journal, then the system journal, for up to 3 s.
+- **`/setup-check` Row:** `click to focus` (SKIP outside a VS Code terminal, outside KDE, or without `gdbus`/`qdbus` and `journalctl`): it builds the click's own KWin script in a print-only mode with a unique marker, loads, runs and unloads it through the same function, and reads the marker's line from the user journal, then the system journal, for up to 3 s.
 - **Failure of the Row:** no match or no report is a WARN, not a FAIL, since the feature is optional (kept by user decision 2026-11-24).
 - **Live Result:** live on 2026-11-24: `OK    click to focus (KWin finds the window): 2 matching window(s) (2 by pid 169192, 1 by full path, 0 by name); KWin picks '00-Order.md - ~/Documents/CompProg Library - Visual Studio Code'`.
-- **`journalctl`:** `journalctl` joined `setup_check.py`'s `TOOLS` as optional.
+- **`journalctl`:** joined `setup_check.py`'s `TOOLS` as optional.
 - **Ending:** on SIGTERM or SIGHUP (`/reap --own`, the SessionEnd hook, or any reap after its session ended) the helper sends SIGINT to its `notify-send`, which closes the notification, and exits 0.
 - **Other Sessions:** another live session's reap only reports it while it waits.
 
@@ -202,8 +202,8 @@ It follows from the inputs (limits recheck 2026-12-23):
 
 ### Git's Own Files
 
-- **`guard.py`:** `guard.py` refuses Edit, Write and NotebookEdit of any path whose resolved form passes through a `.git` file or folder in any case, in any repository, since `.git/config` names the hooks folder that guards pushes and commits (2026-11-23, closing a limit at the user's request; the text refusal's width a user decision 2026-11-24).
-- **`GUARD_TEXT`:** `GUARD_TEXT` also refuses a command naming `.git/config`, `.git/hooks` or a worktree's `config` under `.git/worktrees/` in any case, with repeated slashes or `/./`, and a git config include (`include.path`, `includeIf.`), which could point git at another config file. Like the rest of `GUARD_TEXT` it refuses a command that only mentions such a path; git commands that read or change the repository through git itself are unaffected.
+- **`guard.py`:** refuses Edit, Write and NotebookEdit of any path whose resolved form passes through a `.git` file or folder in any case, in any repository, since `.git/config` names the hooks folder that guards pushes and commits (2026-11-23, closing a limit at the user's request; the text refusal's width a user decision 2026-11-24).
+- **`GUARD_TEXT`:** also refuses a command naming `.git/config`, `.git/hooks` or a worktree's `config` under `.git/worktrees/` in any case, with repeated slashes or `/./`, and a git config include (`include.path`, `includeIf.`), which could point git at another config file. Like the rest of `GUARD_TEXT` it refuses a command that only mentions such a path; git commands that read or change the repository through git itself are unaffected.
 
 ### Ledger, Facts and Lab Log
 
@@ -234,14 +234,14 @@ It follows from the inputs (limits recheck 2026-12-23):
 ### Output of a Skill
 
 - **One Script per Line:** each `!` line runs one script, which fits its output to the room of its skill (Room of a Skill, above; SUP34; one script since 2026-12-23, because scripts sharing a line would each take the whole room): `/package`'s `brief.py`, `reap.py` (FAIL, LEFT and verdict lines first) and `setup_check.py` (OK and SKIP rows cut first).
-- **`fit()`:** `fit()` prints whole lines in order and holds `CUT` = 160 characters for the first line and each marked line, or an equal share when there are too many for that, which no other line may take (a marked line goes missing only where that share would fall below `LEAST` = 60).
+- **`fit()`:** prints whole lines in order and holds `CUT` = 160 characters for the first line and each marked line, or an equal share when there are too many for that, which no other line may take (a marked line goes missing only where that share would fall below `LEAST` = 60).
   - A line of commands (`WHOLE`: a brief's first, claim, `Step:` and commit-hook lines) comes before all of them, never cut while it fits.
   - Any other too long to print whole is cut to its share of what is left (so since 2026-12-23: before, a long marked line such as a brief's `Focus:` line went missing when the lines after it left less than 160 characters).
   - It ends with one line naming what it cut and a file holding all of it, written to the session scratchpad (`spill()`; not `.claude/finish`, which `/reap` reads as protecting a session's scratchpad).
   - 140 characters are kept for that line (these choices kept by user decision 2026-11-24).
-- **`pause.py`:** `pause.py` prints at most 874 characters for its 24-hour maximum, under the floor, which a test holds, so it is not fitted (kept by user decision 2026-11-24).
+- **`pause.py`:** prints at most 874 characters for its 24-hour maximum, under the floor, which a test holds, so it is not fitted (kept by user decision 2026-11-24).
 - **Test on Real Packages:** `08-plan_tester.py`'s `test_real_rooms` runs `gaps.py` and `brief.py` on every open package of the real repository (with a fake `gh`), not the validator, since one `gaps.py` run takes about 2 s (2026-12-23), much of it waiting for `gh pr list`, which would add minutes to every validator run (a tester instead of the validator kept by user decision 2026-11-24).
-- **`brief.py`:** `brief.py` prints three parts: `plan.py show`'s brief (its WARNING, STOP, Focus and follow-up lines kept, its first, claim, `Step:` and commit-hook lines whole, since step 1 of `/package` reads them or hands their commands to the user), the package's section of `duplicates.md` with the recorded decisions naming it, and the migration lines (`08-migration.py`'s `brief()`, its Lite line kept; `resume.py` prints them again after a compaction).
+- **`brief.py`:** prints three parts: `plan.py show`'s brief (its WARNING, STOP, Focus and follow-up lines kept, its first, claim, `Step:` and commit-hook lines whole, since step 1 of `/package` reads them or hands their commands to the user), the package's section of `duplicates.md` with the recorded decisions naming it, and the migration lines (`08-migration.py`'s `brief()`, its Lite line kept; `resume.py` prints them again after a compaction).
 - **Shares:** `plan.share()` divides the room among them by need: a part that needs at most an equal part of what the shorter ones leave prints whole, and the longer ones split the rest; `plan.py show`'s brief gets at least the room that holds each line it keeps (`LEAST` characters of one that is not `WHOLE`), as far as the other two parts keep the least room `fit()` needs, a bound no real package reaches; this extra room goes to a contributor's long claim line in 3 packages.
 - **Measured Sizes:** on 2026-12-23, over the 482 packages with work left, the three parts together printed a median of about 2,100 characters and at most about 12,700, for a room of 2,719, and the migration lines at most 746, so a fixed equal split would cut the brief while the other parts leave room unused. All 964 briefs (both roles) kept their Focus, follow-up and migration lines, cut or whole.
 - **Failure:** whatever fails, a part, the start record or an unknown id, is said in its place with exit 0, since a failing command would keep the skill from loading. `next` is resolved once, so that every part names the same package.
@@ -282,11 +282,11 @@ SUP33 built the gate and SUP34 refined it (user decisions 2026-11-23; backfill's
 
 - **Recording:** `supervise()` of a tester or benchmark that reserved its recorded need records `[max(pre-flight peak, main peak), seconds]` under its `.run-stats.json` key (`<mode> <path>`, or `run <path>` for a benchmark, which has no mode) after a passing run (the main scope's peak reaches it through a temporary `cp-peak-*` file named in `CP_MEMORY_PEAK`, which `/reap` deletes when a killed run leaves it).
 - **Three Runs:** a record is `[peak, seconds, runs]`: the last three runs' pairs, and their maxima before them (user decision 2026-11-24). So a suite that got lighter lowers its record after three runs, while one light, partial or warm-cache run cannot; an older two-element record counts as one run.
-- **`01-run.py`:** `01-run.py` adds a run for every suite that passed, marks the suites it starts with `CP_RUN_STATS_OWNER` so they do not record twice (they still reserve with their recorded seconds).
+- **`01-run.py`:** adds a run for every suite that passed, marks the suites it starts with `CP_RUN_STATS_OWNER` so they do not record twice (they still reserve with their recorded seconds).
 - **Runs without a Record:** an entry point without a key, which records nothing, reserves its cap and reads no record.
 - **Shared File:** all writers merge under `.run-stats.json.lock`. `CP_RUN_STATS` points every reader and writer at another file, keys still relative to `96-Local Testing`; `05-runner_tester.py`'s real tester runs use it, so they never touch the real file (2026-11-25, user decision 2026-11-24).
 - **Variants:** `02-integration.py` and `06-compare.py run` reserve and record under their key followed by what their peaks depend on (`ensure(variant=...)`, user decision 2026-11-24): `--jobs N`, `--sanitizers` and the compiler command for the integration build (`run 02-integration.py --jobs 16 g++`), and the rig, `--compilers` and `--gate` for a comparison, since its builder runs at most three builds at once whatever the sides; an unrecorded variant reserves the cap (a comparison `OWN_MB`, Own Need), and their options are parsed before the cap, so a bad one exits uncapped.
-- **Seconds:** seconds count from admission and include the pre-flight; `01-run.py` subtracts the queue time each suite prints in its own `ADMIT <tester file>: after N s in the memory queue` line (a nested run's line, which waits inside the suite's reservation, is not subtracted), so its records leave it out too (user decision 2026-11-24).
+- **Seconds:** they count from admission and include the pre-flight; `01-run.py` subtracts the queue time each suite prints in its own `ADMIT <tester file>: after N s in the memory queue` line (a nested run's line, which waits inside the suite's reservation, is not subtracted), so its records leave it out too (user decision 2026-11-24).
 - **Consequences:** what the three-run rule implies: a suite that got lighter reserves too much for up to three runs, and since a key holds the mode (and for the two variant entries their options) but not `CXX`, a filter or the state of the build cache, a heavier run after three light ones, such as a cold build after three warm-cache runs, reserves too little; its cap still bounds it.
 
 ### Margin and Own Need
@@ -364,7 +364,7 @@ Since 2026-11-26 (user decisions, final process change), sessions test and mutat
 - **Duration of the Hold:** the hold is created under the gate's lock, so no timed run starts once the command has returned; when the lock's holder is stuck (Lock, above), the command holds them without it and warns that one may just have started. The hold ends with a logout or restart, which clears `$XDG_RUNTIME_DIR` (not with lingering on, nor in the temporary folder used without that variable). A gate file `CP_MEMORY_GATE` names has a hold of its own, and a run that goes on without the gate (an unusable file, a stuck lock) does not see it.
 - **Code from before the Hold:** code from before the hold in another worktree starts its own timed runs despite it until that branch takes `master` in; its ordinary runs go on, since a held entry's `beat` is saved as 0, which that code takes for stale.
 - **Breaking a Cycle:** when every running reservation waits for a queued run below it, the run that breaks the cycle (Memory Admission Gate, Admission) is the oldest one inside the running exclusive run, if there is one: the others wait for that run (2026-12-24).
-- **Shared State:** shared state: in a linked worktree `.run-stats.json`, `96-Local Testing/.judge-cache` and `09-Contest Testing/.grab-cache` resolve to the main checkout's (`main_checkout()`: the `.git` file's git directory, then its `commondir`; the checkout itself otherwise), so a worktree session reserves with the main checkout's recorded peaks and reuses its fetched sources, regenerated tests and grab index.
+- **Shared State:** in a linked worktree `.run-stats.json`, `96-Local Testing/.judge-cache` and `09-Contest Testing/.grab-cache` resolve to the main checkout's (`main_checkout()`: the `.git` file's git directory, then its `commondir`; the checkout itself otherwise), so a worktree session reserves with the main checkout's recorded peaks and reuses its fetched sources, regenerated tests and grab index.
 - **Merging:** the stats merge under their lock (SUP34); the judge cache and the grab index replace files atomically, and the judge's sparse clone and tests change under the cache's lock (`96-Local Testing/Docs/00-judge.md`).
 - **Resource Folders:** at startup and after `/clear`, `.claude/hooks/resume.py` links `95-Resources/00-Inbox`, `13-Papers` and `14-Web Pages`, git-ignored and holding no tracked file, to the main checkout's (created there when missing); a non-empty folder the worktree already holds is kept and named in a note, and an empty one is replaced.
 - **Removal:** `git worktree remove --force` removes the links and leaves the main checkout's files.
@@ -382,7 +382,7 @@ User decision 2026-11-27: every source file the work reads is filed when first c
   - A filed file without an entry in any checkout's manifest.
   - And with a private history, entries whose file is missing and filed files not backed up, counted per file.
   - Another session's pending request is left alone.
-- **`fetch`:** `fetch` first moves an inbox file with a missing entry's SHA-256 into place and drops its request line.
+- **`fetch`:** first moves an inbox file with a missing entry's SHA-256 into place and drops its request line.
 - **Validator and `gaps.py`:** `03-consistency.py` reports each citation and each such entry `check` finds as an error, so the commit hook and CI refuse them; it added about 0.2 s to a validator run (2.4 s to 2.6 s, 2026-11-27). `gaps.py` prints `check` for the key and its package as the Sources section after the follow-ups, which `/package` step 13 and `/finish` steps 2 and 6 require empty.
 
 ### Startup Context
@@ -398,7 +398,7 @@ User decision 2026-11-27: every source file the work reads is filed when first c
 - **What It Reads:** its `!` line runs `reflect.py list`: it reads this clone's main transcripts (the weekly audit's `project_folders()`), keeps what the user typed, messages sent while Claude was working included (`queued_command` attachments of human origin), slash commands with arguments, AskUserQuestion answers and rejected tool calls after the last recorded run (else the last 30 days; `--since YYYY-MM-DD` overrides), each with its time, session and the last 400 characters of the reply before it (an answer: the questions), and skips meta records, compaction summaries, local-command output, commands without arguments and sidechains.
 - **Chunks:** items are cut at 50,000 characters, which no message has reached, and written to chunk files of at most 60,000 characters under the git-ignored `.claude/reflect/`, a session split across chunks repeating its heading.
 - **Agents:** one read-only agent per chunk, at most as many at once as `CLAUDE.md` (Models and Delegation) allows (user decision 2026-12-20; the chunk size, the 30-day default and the 400-character context kept by user decision 2026-11-24), returns each correction with its owning file and whether that file states it; the skill merges them, proposes the smallest edit for each one not reached, asks row by row and edits only approved rows.
-- **`reflect.py done`:** `reflect.py done` records the time `list` started as the last run, so messages sent during a run are read next time, and a stopped run records nothing.
+- **`reflect.py done`:** records the time `list` started as the last run, so messages sent during a run are read next time, and a stopped run records nothing.
 
 ### Modes of Three Testers
 
@@ -408,11 +408,11 @@ User decision 2026-11-27: every source file the work reads is filed when first c
 ### Status Line and Agents
 
 - **`miss N`:** the status line's cache part gains `miss N` from `prompt_cache.misses` once that is an integer above 0 (a bool shows nothing).
-- **`@researcher`:** `@researcher` sets `omitClaudeMd: true` (v2.1.271 or later): it starts without the user, project and local CLAUDE.md files, since its procedure and the delegation prompt name every file it reads.
+- **`@researcher`:** sets `omitClaudeMd: true` (v2.1.271 or later): it starts without the user, project and local CLAUDE.md files, since its procedure and the delegation prompt name every file it reads.
 - **Live Check:** live check 2026-11-24 (SUP34, client 2.1.330): a minimal `@researcher` run's transcript has no `instructions` attachment and no text found only in `CLAUDE.md` (`autoCompactWindow`), `01-principles.md` (`Every implementation satisfies`) or the memory index, while an earlier researcher transcript has all three; all 68 earlier researcher transcripts listed `CLAUDE.md`, `01-principles.md` and `MEMORY.md` in that attachment.
 - **Effect:** so `omitClaudeMd` also drops the always-loaded `01-principles.md` and the auto-memory index; the agent's procedure cites the `01-principles.md` sections it applies by path, so it reads them when needed.
 - **Other Agents:** `@reviewer` and `@speedscout` keep CLAUDE.md for its scratchpad and memory rules. No agent sets `maxTurns`, since a cut review is worse than a long one.
-- **`@reviewer`'s Report:** `@reviewer`'s report ends with a `Not verified` section listing each claim it could not check, with the reason, or `none`.
+- **`@reviewer`'s Report:** ends with a `Not verified` section listing each claim it could not check, with the reason, or `none`.
 - **Brief to the Reviewer:** `/package` (step 10) and `/finish` (step 2) say that a brief to `@reviewer` names what to review, never what not to flag.
 - **Cross-Model Reviewer:** a cross-model reviewer waits until `finish-log.tsv` measures review yield.
 - **Pinned Models:** the skills that pin their model are listed in `01-prompts.md` (Workflow), which says to start each in a fresh session of the matching preset, since a skill whose model differs from the session's makes that turn re-read the whole context uncached.
@@ -424,7 +424,7 @@ User decision 2026-11-27: every source file the work reads is filed when first c
 - **Finding:** SUP33's failed click was read on 2026-11-24 from `/proc` without touching windows. VS Code had run as a native Wayland window since 2026-11-21 (`--ozone-platform=wayland` on its GPU process and both window renderers, with no setting in `~/.vscode/argv.json` and no `code-flags.conf`), before SUP32's successful click on 2026-11-22, and KWin reports both windows with its main process id.
 - **Window List:** a window list of 2026-11-24 01:07 showed the title `00-Order.md - CompProg Library - Visual Studio Code`, which the old name match would have selected, so why SUP32's click raised the window and SUP33's did not is not established.
 
-### Live Checks with the User
+### Live Checks with the User (2026-11-23 to 2026-12-23)
 
 The brief's 2026-11-23 decision asked for them; SUP34's moved to `/finish SUP34` by user decision 2026-11-24.
 
@@ -572,7 +572,7 @@ Each command at its latest run here, with its date, experiment `none`; full and 
 ### What Does the Gate Cost?
 
 - **Poll:** on 2026-12-22, i9-11900H, CPython 3.14, load average 11, 471 processes, 20 polls beside six live reservations: `look()` (the `/proc` walk, outside the lock) 22.7 ms median (max 27.9), reading and encoding the reservations under the lock 0.28 ms (max 0.46).
-- **Simulated Sessions:** simulated sessions (`test_gate_sessions`, 300 seeds): 7 machines run over their memory with the margin, each after a WARNING admission, and 26 without it, 5 of them without a WARNING.
+- **Simulated Sessions:** (`test_gate_sessions`, 300 seeds): 7 machines run over their memory with the margin, each after a WARNING admission, and 26 without it, 5 of them without a WARNING.
 
 **Conclusion:** the lock is held for about 0.3 ms per poll, and the margin cuts the runs over memory from 26 to 7.
 

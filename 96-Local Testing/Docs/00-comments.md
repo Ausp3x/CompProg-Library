@@ -90,6 +90,6 @@ None.
 
 ## History
 
-- 2026-12-21: until 2026-12-23, SUP35 converted the folders `02` to `07` one after another, each landed after its review and checks.
+- 2026-12-21 to 2026-12-23: SUP35 converted the folders `02` to `07` one after another, each landed after its review and checks.
 - 2026-12-23: the template, the aggregates of `01-Core` and `08-Python`, the module checks and this document; reviewed, checked and landed. One `@reviewer` pass over this last part found no wrong answer and no undefined behavior; its eleven findings are fixed. The main ones: `001-point_tester.cpp` asserted that a point of `lll` is not writable and no longer compiled; the validator used an f-string that Python 3.11, the scripts' floor, cannot parse; and the module check missed a comment at the end of a function body, a comment inside open brackets, a string standing as a statement and the line length.
 - 2026-12-26: written in the shape of Other Documents (SUP53).
