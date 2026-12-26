@@ -1,6 +1,9 @@
 #pragma once
 #include "../01-Core/01-template.hpp"
 
+
+// --- POINT TYPE ---
+
 // T: O(1); M: O(1)
 // D: T int, lng, lll or floating, sums and products of two coordinates fit T
 template<typename T> struct PLite {
@@ -16,6 +19,9 @@ template<typename T> struct PLite {
     template<typename O> friend void debugView(const PLite &p, O &out) { out("x", p.x); out("y", p.y); }
 };
 
+
+// --- CONVEX POLYGONS ---
+
 // D: b, d > 0; R: a / b < c / d, exact
 template<typename U> bool ratioLessLite(U a, U b, U c, U d) {
     for (bool flip = false;; flip = !flip) {
@@ -24,6 +30,7 @@ template<typename U> bool ratioLessLite(U a, U b, U c, U d) {
         a %= b; c %= d;
         if (!a || !c) { return flip ? a > c : a < c; }
         swap(a, b); swap(c, d);}}
+
 // R: {area, perimeter, counterclockwise corners} of the box over [l, r] along e and [0, v] along perp(e) from o
 template<typename T>
 tuple<long double, long double, array<PLite<long double>, 4>> caliperBoxLite(PLite<T> o, PLite<T> e, T l, T r, T v) {
@@ -93,6 +100,31 @@ template<typename T> struct ConvexCalipersLite {
         out("p", c.p); out("opposite", c.opposite); out("width", c.width);}
 };
 
+// D: p as ConvexCalipersLite, n >= 3; R: ConvexCalipersLite(p).minimumRectangleApprox(perimeter)
+template<typename T> auto rectangleQuadraticLite(const vector<PLite<T>> &p, bool perimeter) {
+    using U = std::make_unsigned_t<T>;
+    int n = int(p.size()), b = -1; T l = 0, r = 0, w = 0; U num = 0, den = 1;
+    assert(n >= 3);
+    for (int i = 0; i < n; ++i) {
+        PLite<T> e = p[(i + 1) % n] - p[i]; T lo = 0, hi = 0, v = 0;
+        for (auto q : p) { lo = min(lo, e.dot(q - p[i])); hi = max(hi, e.dot(q - p[i])); v = max(v, e.cross(q - p[i])); }
+        U a = perimeter ? U(hi - lo + v) * U(hi - lo + v) : U(hi - lo) * U(v), d = U(e.dot(e));
+        if (b == -1 || ratioLessLite(a, d, num, den)) { b = i; num = a; den = d; l = lo; r = hi; w = v; }}
+    return caliperBoxLite(p[b], p[(b + 1) % n] - p[b], l, r, w);}
+
+// T: O(n^2); M: O(1)
+// D: as rectangleQuadraticLite; R: ConvexCalipersLite(h).minimumRectangleApprox(false)
+template<typename T> auto minimumAreaRectangleApproxQuadraticLite(const vector<PLite<T>> &h) {
+    return rectangleQuadraticLite(h, false);}
+
+// T: O(n^2); M: O(1)
+// D: as rectangleQuadraticLite; R: ConvexCalipersLite(h).minimumRectangleApprox(true)
+template<typename T> auto minimumPerimeterRectangleApproxQuadraticLite(const vector<PLite<T>> &h) {
+    return rectangleQuadraticLite(h, true);}
+
+
+// --- FARTHEST PAIRS ---
+
 // T: O(n * log(n)); M: O(n)
 // D: integral T; R: {i, j, squared distance} of the farthest pair, lexicographically smallest, i < j for n >= 2
 template<typename T> tuple<int, int, T> farthestPairLite(const vector<PLite<T>> &p) {
@@ -129,23 +161,3 @@ template<typename T> tuple<int, int, T> farthestPairNaiveLite(const vector<PLite
             T d = (p[i] - p[j]).dot(p[i] - p[j]);
             if (d > std::get<2>(res)) { res = {i, j, d}; }}}
     return res;}
-
-// D: p as ConvexCalipersLite, n >= 3; R: ConvexCalipersLite(p).minimumRectangleApprox(perimeter)
-template<typename T> auto rectangleQuadraticLite(const vector<PLite<T>> &p, bool perimeter) {
-    using U = std::make_unsigned_t<T>;
-    int n = int(p.size()), b = -1; T l = 0, r = 0, w = 0; U num = 0, den = 1;
-    assert(n >= 3);
-    for (int i = 0; i < n; ++i) {
-        PLite<T> e = p[(i + 1) % n] - p[i]; T lo = 0, hi = 0, v = 0;
-        for (auto q : p) { lo = min(lo, e.dot(q - p[i])); hi = max(hi, e.dot(q - p[i])); v = max(v, e.cross(q - p[i])); }
-        U a = perimeter ? U(hi - lo + v) * U(hi - lo + v) : U(hi - lo) * U(v), d = U(e.dot(e));
-        if (b == -1 || ratioLessLite(a, d, num, den)) { b = i; num = a; den = d; l = lo; r = hi; w = v; }}
-    return caliperBoxLite(p[b], p[(b + 1) % n] - p[b], l, r, w);}
-// T: O(n^2); M: O(1)
-// D: as rectangleQuadraticLite; R: ConvexCalipersLite(h).minimumRectangleApprox(false)
-template<typename T> auto minimumAreaRectangleApproxQuadraticLite(const vector<PLite<T>> &h) {
-    return rectangleQuadraticLite(h, false);}
-// T: O(n^2); M: O(1)
-// D: as rectangleQuadraticLite; R: ConvexCalipersLite(h).minimumRectangleApprox(true)
-template<typename T> auto minimumPerimeterRectangleApproxQuadraticLite(const vector<PLite<T>> &h) {
-    return rectangleQuadraticLite(h, true);}

@@ -114,9 +114,32 @@ A final review (three `@reviewer` agents, 2026-12-24) asked what is still missin
 - The last reader failed two items, which no one has read in their new wording. 003, old: "the positions for `setManySorted` must be in increasing order." New: "no position for `setManySorted` may be less than the one before it." 006, old: "The positions that they get count in the whole list, not in the block." New: "These functions get positions in the whole list, not in the block."
 - All 617 results in the examples of the 19 pages are what `debug` prints.
 
+### One-Pass Tests of 03-Geometry (2026-12-26)
+
+The same test on the 8 documents of `03-Geometry` that SUP51 converted first, readers on Claude Opus 5.6, three planted mistakes in every copy. The items of a second reader include the planted ones.
+
+| Document | First Reader: Items | Failed | Tasks | Programs | Second Reader: Items | Failed |
+|---|---|---|---|---|---|---|
+| 005-closestpair | 59 | 1 | 6 of 6 | 4 of 4 | 7 | 0 |
+| 007-rotatingcalipers | 79 | 5 | 6 of 6 | 4 of 4 | 12 | 0 |
+| 008-coordinate_transform | 109 | 3 | 6 of 6 | 4 of 4 | 8 | 0 |
+| 009-triangle | 114 | 3 | 6 of 6 | 4 of 4 | 10 | 0 |
+| 011-minkowskisum | 42 | 0 | 6 of 6 | 4 of 4 | not needed | |
+| 014-minimumenclosingcircle | 46 | 6 | 6 of 6 | 4 of 4 | 13 | 0 |
+| 016-circle_polygon | 44 | 0 | 6 of 6 | 4 of 4 | not needed | |
+| 054-fixed_radius_queries | 53 | 3 | 6 of 6 | 4 of 4 | 9 | 0 |
+
+- The first reader of 016 and the second one of 005 called a planted mistake clear and were replaced. In 005 the mistake stood before the text that it contradicts, so a contradiction is now planted after that text.
+- The first reader of 009 counted the lines of its own answers with `grep` after its last answer. It saw only the counts, so its reading stands.
+- The folder's review changed 15 more items: two each in 005, 007, 008, 009, and 054, one in 011, and four in 014. Two new readers read them, one for the first four documents and one for the other three, each with three planted mistakes. They found every planted mistake and failed no item.
+- One failed item was a wrong cost: `Triangle2::circumradius2` reduces a fraction, which takes O(log(C)) and not O(1).
+- All 185 results in the examples of the 8 pages are what `debug` prints.
+
 ### Copy Lists Compiled by Hand (2026-12-24)
 
 `05-extraction.py` instantiates no use of `Monoid`, `ActedMonoid`, `BlockDecomp`, `LiChaoTree`, and `LiChaoTreeCompressed` that fits, so `09-overview.py check` names them. Their copy lists were pasted in order and compiled with a real call of each on 2026-12-24: all five passed.
+
+In `03-Geometry` it names the lists of `closestPairApprox` (005), `cross` (008, 009, 014, 016, 054), `angleApprox` (009), `minkowskiSum` and `minkowskiSumLite` (011), `minimumEnclosingCircleApprox` (014), and `polygonWinding` and `circleArcsInPolygonApproxLite` (016). They passed in the same way on 2026-12-26.
 
 ## Feature-to-Test Map
 
@@ -140,6 +163,14 @@ The docstring of [25-overview_tester.py](../00-Tools/25-overview_tester.py) maps
 | Examples of the 19 documents | 617 of 617 results match |
 | Quick gate, `01-run.py --mode quick` | passed: 199 suites, none run a second time |
 
+2026-12-26, the same machine and compilers, with GCC 15.3.0 for the machine code: the eight headers of `03-Geometry`.
+
+| Run | Result |
+|---|---|
+| `07-checks.py --headers` with the 8 changed headers | 77 of 77 stages passed: the machine code of all eight stayed the same, so their tests and coverage runs were not needed |
+| Examples of the 8 documents | 185 of 185 results match |
+| Quick gate, `01-run.py --mode quick` | passed: 199 suites |
+
 ```bash
 python3 '96-Local Testing/07-checks.py' --headers <the 13 headers>
 python3 '96-Local Testing/00-Tools/20-consistency_tester.py' --mode full
@@ -155,3 +186,5 @@ None.
 
 - 2026-12-23: SUP51: the layout parser, the Overview tool, the checks, and the 19 documents of `02-Data Structures`.
 - 2026-12-26: written in the shape of Other Documents (SUP53).
+- 2026-12-26: SUP51: the function table keeps the overloads of a function together, at the place of the first one (`groups_of`; `test_groups`). Before, the tool sorted them by their own lines and its page check then refused the table.
+- 2026-12-26: SUP51: three cases that `03-Geometry` was the first to have. A labelled struct in a file with labels: its groups stand before the file's group when it stands first there, and its Lite row under the file's label (`group_order`, `lite`; `test_groups`). A helper of another file's detail namespace that no public piece needs, and two pieces that need each other, have a shared row (`copy_model`; `test_copy_model`). A file of which a list takes over 1,000 lines, as `09-infint.hpp`, is pasted whole (`pieces_of`; `test_long_file`); its 151 pieces had made one check run for five minutes.

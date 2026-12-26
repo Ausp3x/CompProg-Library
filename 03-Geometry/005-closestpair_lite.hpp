@@ -1,6 +1,9 @@
 #pragma once
 #include "../01-Core/01-template.hpp"
 
+
+// --- POINT TYPES ---
+
 // T: O(1); M: O(1)
 // D: T int, lng, lll or floating, sums and products of two coordinates fit T
 template<typename T> struct PLite {
@@ -31,10 +34,14 @@ template<typename T> struct P3Lite {
     template<typename O> friend void debugView(const P3Lite &p, O &out) { out("x", p.x); out("y", p.y); out("z", p.z); }
 };
 
+
+// --- CLOSEST PAIRS ---
+
 // E: b = min(b, {the squared distance of p[i] and p[j], {min(i, j), max(i, j)}})
 template<typename P, typename T> void closestUpdateLite(const vector<P> &p, pair<T, pair<int, int>> &b, int i, int j) {
     P d = p[i] - p[j];
     b = min(b, pair{d.dot(d), pair{min(i, j), max(i, j)}});}
+
 // D: n >= 2; R: the ids in (point, id) order; E: b = the best of the pair 0, 1 and the pairs of equal neighbours
 template<typename P, typename T> vector<int> closestSortLite(const vector<P> &p, pair<T, pair<int, int>> &b) {
     int n = int(p.size());
@@ -44,14 +51,6 @@ template<typename P, typename T> vector<int> closestSortLite(const vector<P> &p,
     for (int i = 1; i < n; ++i) {
         if (p[id[i - 1]] == p[id[i]]) { closestUpdateLite(p, b, id[i - 1], id[i]); }}
     return id;}
-// R: the best pair over all pairs; N: {0, {-1, -1}} for n < 2
-template<typename T, typename P> pair<T, pair<int, int>> closestNaiveLite(const vector<P> &p) {
-    int n = int(p.size());
-    if (n < 2) { return {0, {-1, -1}}; }
-    pair<T, pair<int, int>> b{(p[1] - p[0]).dot(p[1] - p[0]), {0, 1}};
-    for (int j = 2; j < n; ++j) {
-        for (int i = 0; i < j; ++i) { closestUpdateLite(p, b, i, j); }}
-    return b;}
 
 // T: O(n * log(n)); M: O(n)
 // D: squared distances fit T; R: {squared distance, {i, j}}, i < j, smallest ids on ties; N: {0, {-1, -1}} for n < 2
@@ -81,6 +80,15 @@ template<typename T> pair<T, pair<int, int>> closestPairLite(const vector<PLite<
     rec(rec, 0, n);
     return b;}
 
+// R: the best pair over all pairs; N: {0, {-1, -1}} for n < 2
+template<typename T, typename P> pair<T, pair<int, int>> closestNaiveLite(const vector<P> &p) {
+    int n = int(p.size());
+    if (n < 2) { return {0, {-1, -1}}; }
+    pair<T, pair<int, int>> b{(p[1] - p[0]).dot(p[1] - p[0]), {0, 1}};
+    for (int j = 2; j < n; ++j) {
+        for (int i = 0; i < j; ++i) { closestUpdateLite(p, b, i, j); }}
+    return b;}
+
 // T: O(n^2); M: O(1)
 // D: as closestPairLite; R: as closestPairLite
 template<typename T> pair<T, pair<int, int>> closestPairNaiveLite(const vector<PLite<T>> &p) { return closestNaiveLite<T>(p); }
@@ -104,6 +112,7 @@ template<typename T> pair<T, pair<int, int>> closestPairSimpleLite(const vector<
     return b;}
 
 inline const ulng rndLite = ulng(std::chrono::steady_clock::now().time_since_epoch().count());
+
 // T: O(n) expected; M: O(n)
 // D: integral T, as closestPairLite; R: as closestPairLite for every seed, which affects only the time
 template<typename T> pair<T, pair<int, int>> closestPairRandomizedLite(const vector<PLite<T>> &p, ulng seed = rndLite) {
@@ -147,6 +156,9 @@ template<typename T> pair<T, pair<int, int>> closestPairRandomizedLite(const vec
 // T: O(n * log(n)); M: O(n)
 // D: floating T, squared distances finite, 0 or normal; R: the ids of closestPairLite(p); N: {-1, -1} for n < 2
 template<typename T> pair<int, int> closestPairApproxLite(const vector<PLite<T>> &p) { return closestPairLite(p).second; }
+
+
+// --- CLOSEST PAIRS IN SPACE ---
 
 // T: O(n * log(n)); M: O(n)
 // D: integral T, as closestPairLite over three axes; R: as closestPairLite
@@ -194,6 +206,9 @@ template<typename T> pair<T, pair<int, int>> closestPair3Lite(const vector<P3Lit
 // T: O(n^2); M: O(1)
 // D: as closestPair3Lite; R: as closestPair3Lite
 template<typename T> pair<T, pair<int, int>> closestPair3NaiveLite(const vector<P3Lite<T>> &p) { return closestNaiveLite<T>(p); }
+
+
+// --- SMALLEST TRIANGLES ---
 
 // R: {the computed perimeter of the sorted triple i, j, k in long double, the triple}
 template<typename T> pair<long double, array<int, 3>> trianglePerimeterLite(const vector<PLite<T>> &p, int i, int j, int k) {

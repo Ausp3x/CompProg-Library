@@ -1,6 +1,9 @@
 #pragma once
 #include "../01-Core/01-template.hpp"
 
+
+// --- POINT TYPE ---
+
 // T: O(1); M: O(1)
 // D: T int, lng, lll or floating, sums and products of two coordinates fit T
 template<typename T> struct PLite {
@@ -15,6 +18,9 @@ template<typename T> struct PLite {
     T cross(PLite p) const { return x * p.y - y * p.x; }
     template<typename O> friend void debugView(const PLite &p, O &out) { out("x", p.x); out("y", p.y); }
 };
+
+
+// --- DISK AREAS ---
 
 // R: the signed area of the disk of radius r about the origin intersected with the triangle (0, a, b)
 template<typename T> T diskFanLite(T r, PLite<T> a, PLite<T> b) {
@@ -46,6 +52,9 @@ template<typename T> T diskRingsAreaApproxLite(PLite<T> c, T r, const vector<vec
     for (const auto &p : rings) { s += diskPolygonAreaApproxLite(c, r, p); }
     return s;}
 
+
+// --- CIRCLE ARCS ---
+
 // R: the nonzero winding of q about the rings, q off them
 template<typename T> int circleWindingLite(const vector<vector<PLite<T>>> &rings, PLite<T> q) {
     int w = 0;
@@ -55,6 +64,7 @@ template<typename T> int circleWindingLite(const vector<vector<PLite<T>>> &rings
             PLite<T> a = p[i], b = p[i + 1 == n ? 0 : i + 1]; T s = (b - a).cross(q - a);
             w += (a.y <= q.y && q.y < b.y && s > 0) - (b.y <= q.y && q.y < a.y && s < 0);}}
     return w;}
+
 // T: O(n * log(n)); M: O(n)
 // D: floating T, r > 0, n vertices, nonzero winding inside; R: sorted arcs (b, e), b in [-pi, pi), e <= b + 2 * pi
 template<typename T> vector<pair<T, T>> circleArcsInPolygonApproxLite(PLite<T> c, T r, const vector<vector<PLite<T>>> &rings) {

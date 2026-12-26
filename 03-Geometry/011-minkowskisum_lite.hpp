@@ -1,6 +1,9 @@
 #pragma once
 #include "../01-Core/01-template.hpp"
 
+
+// --- POINT TYPE ---
+
 // T: O(1); M: O(1)
 // D: T int, lng, lll or floating, sums and products of two coordinates fit T
 template<typename T> struct PLite {
@@ -15,6 +18,9 @@ template<typename T> struct PLite {
     T cross(PLite p) const { return x * p.y - y * p.x; }
     template<typename O> friend void debugView(const PLite &p, O &out) { out("x", p.x); out("y", p.y); }
 };
+
+
+// --- MINKOWSKI SUMS ---
 
 // R: p rotated to start at its lexicographic minimum
 template<typename T> vector<PLite<T>> minkowskiStartLite(vector<PLite<T>> p) {
@@ -66,6 +72,7 @@ template<typename T> vector<PLite<T>> minkowskiHullLite(vector<PLite<T>> p) {
         h[k++] = p[i];}
     h.resize(k - 1);
     return h;}
+
 // T: O((n + m) * log(n + m)); M: O(n + m)
 // D: any point sets, as minkowskiSumLite; R: the exact hull of the sum, as minkowskiSumLite
 template<typename T> vector<PLite<T>> minkowskiSumHullLite(const vector<PLite<T>> &p, const vector<PLite<T>> &q) {

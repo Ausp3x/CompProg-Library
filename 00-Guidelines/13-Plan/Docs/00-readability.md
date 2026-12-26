@@ -365,7 +365,7 @@ You agreed to land the rules before SUP36. On 2026-12-23 you replaced the five p
 
 SUP51 stays in progress until the last folder has landed.
 
-Before a folder starts, open work on its headers lands. For the later folders that is GR26, MA01, MI01, and GE01. The random seed follow-up of ST02 changes two headers of `07-Strings` and is best done before that folder. C03 comes before SUP36. SUP48 splits slow testers. It saves time if it lands before step 6, but nothing waits for it.
+Before a folder starts, open work on its headers lands. For the later folders that is GR26, MA01, MI01, and GE01. The random seed follow-up of ST02 changes two headers of `07-Strings` and is best done before that folder. C03 comes before SUP36. SUP48 splits slow testers. It saves time if it lands before step 6, but nothing waits for it. Of `03-Geometry`, the eight headers that no pull request holds land first, and `001` to `004` follow once pull request 10 (GE01) has landed (user decision 2026-12-26).
 
 **What can run in parallel.** Readers need no processor time. Only the machine code check, the examples, and the copy lists compile, and those wait in the shared memory queue.
 

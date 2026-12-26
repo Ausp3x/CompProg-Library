@@ -23,6 +23,32 @@ template<typename T> struct Affine2ApproxLite {
     T a = 1, b = 0, c = 0, d = 1;
     PLite<T> t{};
 
+    // --- CONSTRUCTION ---
+
+    static Affine2ApproxLite translation(PLite<T> v) { return {1, 0, 0, 1, v}; }
+    // R: the scaling of the axes by x and y about center
+    static Affine2ApproxLite scaling(T x, T y, PLite<T> center = {}) { return {x, 0, 0, y, {center.x * (1 - x), center.y * (1 - y)}}; }
+    // R: the counterclockwise rotation by angle radians about center
+    static Affine2ApproxLite rotation(T angle, PLite<T> center = {}) {
+        T co = std::cos(angle), si = std::sin(angle);
+        Affine2ApproxLite r{co, -si, si, co}; r.t = center - r.applyVector(center); return r;}
+    // D: p != q; R: the orthogonal projection onto the line through p and q
+    static Affine2ApproxLite projection(PLite<T> p, PLite<T> q) {
+        auto v = q - p; v = v / std::hypot(v.x, v.y);
+        Affine2ApproxLite r{v.x * v.x, v.x * v.y, v.x * v.y, v.y * v.y};
+        r.t = p - r.applyVector(p); return r;}
+    // D: p != q; R: the reflection in the line through p and q
+    static Affine2ApproxLite reflection(PLite<T> p, PLite<T> q) {
+        auto r = projection(p, q);
+        return {2 * r.a - 1, 2 * r.b, 2 * r.c, 2 * r.d - 1, r.t * 2};}
+    // D: p != q; R: the direct similarity mapping p to u and q to v
+    static Affine2ApproxLite similarity(PLite<T> p, PLite<T> q, PLite<T> u, PLite<T> v) {
+        auto x = q - p, y = v - u; T len = std::hypot(x.x, x.y);
+        x = x / len; y = y / len; T co = x.dot(y), si = x.cross(y);
+        Affine2ApproxLite r{co, -si, si, co}; r.t = u - r.applyVector(p); return r;}
+
+    // --- QUERIES ---
+
     PLite<T> applyPoint(PLite<T> p) const { return applyVector(p) + t; }
     PLite<T> applyVector(PLite<T> v) const { return {a * v.x + b * v.y, c * v.x + d * v.y}; }
     // D: a nonzero image; R: the unit image of the direction v
@@ -48,34 +74,14 @@ template<typename T> struct Affine2ApproxLite {
         Affine2ApproxLite r{d / det, -b / det, -c / det, a / det};
         r.t = r.applyVector(t) * -1; out = r; return true;}
 
+    // --- OPERATORS ---
+
     bool operator==(const Affine2ApproxLite &) const = default;
     // R: the map applying g first, then f
     friend Affine2ApproxLite operator*(const Affine2ApproxLite &f, const Affine2ApproxLite &g) {
         return {f.a * g.a + f.b * g.c, f.a * g.b + f.b * g.d, f.c * g.a + f.d * g.c, f.c * g.b + f.d * g.d, f.applyPoint(g.t)};}
     template<typename O> friend void debugView(const Affine2ApproxLite &f, O &out) {
         out("a", f.a); out("b", f.b); out("c", f.c); out("d", f.d); out("t", f.t);}
-
-    static Affine2ApproxLite translation(PLite<T> v) { return {1, 0, 0, 1, v}; }
-    // R: the scaling of the axes by x and y about center
-    static Affine2ApproxLite scaling(T x, T y, PLite<T> center = {}) { return {x, 0, 0, y, {center.x * (1 - x), center.y * (1 - y)}}; }
-    // R: the counterclockwise rotation by angle radians about center
-    static Affine2ApproxLite rotation(T angle, PLite<T> center = {}) {
-        T co = std::cos(angle), si = std::sin(angle);
-        Affine2ApproxLite r{co, -si, si, co}; r.t = center - r.applyVector(center); return r;}
-    // D: p != q; R: the orthogonal projection onto the line through p and q
-    static Affine2ApproxLite projection(PLite<T> p, PLite<T> q) {
-        auto v = q - p; v = v / std::hypot(v.x, v.y);
-        Affine2ApproxLite r{v.x * v.x, v.x * v.y, v.x * v.y, v.y * v.y};
-        r.t = p - r.applyVector(p); return r;}
-    // D: p != q; R: the reflection in the line through p and q
-    static Affine2ApproxLite reflection(PLite<T> p, PLite<T> q) {
-        auto r = projection(p, q);
-        return {2 * r.a - 1, 2 * r.b, 2 * r.c, 2 * r.d - 1, r.t * 2};}
-    // D: p != q; R: the direct similarity mapping p to u and q to v
-    static Affine2ApproxLite similarity(PLite<T> p, PLite<T> q, PLite<T> u, PLite<T> v) {
-        auto x = q - p, y = v - u; T len = std::hypot(x.x, x.y);
-        x = x / len; y = y / len; T co = x.dot(y), si = x.cross(y);
-        Affine2ApproxLite r{co, -si, si, co}; r.t = u - r.applyVector(p); return r;}
 };
 
 // T: O(1); M: O(1)
@@ -84,10 +90,14 @@ template<typename R> struct Affine2Lite {
     // a, b, c, d = the linear part of the exact map p -> [[a, b], [c, d]] * p + (tx, ty)
     R a{1}, b{}, c{}, d{1}, tx{}, ty{};
 
+    // --- CONSTRUCTION ---
+
     static Affine2Lite translation(PLite<R> v) { return {R(1), R(), R(), R(1), v.x, v.y}; }
     // R: the scaling of the axes by x and y about center
     static Affine2Lite scaling(R x, R y, PLite<R> center = {}) {
         return {x, R(), R(), y, center.x * (R(1) - x), center.y * (R(1) - y)};}
+    // R: the same linear part with the translation that maps p to u
+    Affine2Lite fixing(PLite<R> p, PLite<R> u) const { auto v = applyVector(p); return {a, b, c, d, u.x - v.x, u.y - v.y}; }
     // D: co^2 + si^2 = 1; R: the counterclockwise rotation with cosine co and sine si about center
     static Affine2Lite rotation(R co, R si, PLite<R> center = {}) { return Affine2Lite{co, -si, si, co}.fixing(center, center); }
     // D: p != q; R: the orthogonal projection onto the line through p and q
@@ -103,8 +113,10 @@ template<typename R> struct Affine2Lite {
         auto x = q - p, y = v - u; R len2 = x.dot(x), co = x.dot(y) / len2, si = x.cross(y) / len2;
         return Affine2Lite{co, -si, si, co}.fixing(p, u);}
 
-    PLite<R> applyVector(PLite<R> v) const { return {a * v.x + b * v.y, c * v.x + d * v.y}; }
+    // --- APPLYING THE MAP ---
+
     PLite<R> applyPoint(PLite<R> p) const { auto v = applyVector(p); return {v.x + tx, v.y + ty}; }
+    PLite<R> applyVector(PLite<R> v) const { return {a * v.x + b * v.y, c * v.x + d * v.y}; }
     // R: the images of both ends of a segment, ray or line s
     array<PLite<R>, 2> applyLinear(const array<PLite<R>, 2> &s) const { return {applyPoint(s[0]), applyPoint(s[1])}; }
     // E: out = the image of the line l[0] * x + l[1] * y = l[2], its positive side kept; N: false as inverse, out unchanged
@@ -113,14 +125,17 @@ template<typename R> struct Affine2Lite {
         if (!inverse(g)) { return false; }
         R x = g.a * l[0] + g.c * l[1], y = g.b * l[0] + g.d * l[1];
         out = {x, y, l[2] + x * tx + y * ty}; return true;}
+
+    // --- DETERMINANT AND INVERSE ---
+
     R determinant() const { return a * d - b * c; }
-    // R: the same linear part with the translation that maps p to u
-    Affine2Lite fixing(PLite<R> p, PLite<R> u) const { auto v = applyVector(p); return {a, b, c, d, u.x - v.x, u.y - v.y}; }
     // E: out = the inverse map; N: false for a zero determinant, out unchanged
     bool inverse(Affine2Lite &out) const {
         R det = determinant();
         if (det == R()) { return false; }
         out = Affine2Lite{d / det, -b / det, -c / det, a / det}.fixing({tx, ty}, {}); return true;}
+
+    // --- KIND OF MAP ---
 
     bool isTranslation() const { return a == R(1) && b == R() && c == R() && d == R(1); }
     bool isScaling() const { return b == R() && c == R() && (a != R(1) || tx == R()) && (d != R(1) || ty == R()); }
@@ -131,6 +146,8 @@ template<typename R> struct Affine2Lite {
         return a == -d && b == c && a * a + b * b == R(1) && (a + R(1)) * tx + b * ty == R()
                && c * tx + (d + R(1)) * ty == R();}
     bool isSimilarity() const { return a == d && b == -c; }
+
+    // --- OPERATORS ---
 
     bool operator==(const Affine2Lite &) const = default;
     // R: the map applying g first, then f

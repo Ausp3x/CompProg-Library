@@ -309,7 +309,7 @@ def summary(log, against, loss, top):
 
 
 FRAME = re.compile(r'\s*\.(cfi_|file\b|loc\b|ident\b|section\b|text\b|data\b|bss\b|globl\b|weak\b|type\b|size\b|p2align\b|align\b|hidden\b|local\b)|# \d+ "|\s*$')  # directives and the line marker before and after an inline assembly statement
-ENDS = re.compile(r'\S|\s*\.(section|text|data|bss)\b')  # what ends a constant's content: a label or another section
+ENDS = re.compile(r'\S|\s*\.(section|text|data|bss)\b|\s*\.(?:type|size|globl|weak|hidden|local)\s+(?!\.L)')  # what ends a constant's content: a label, another section, or the header of a named symbol
 NAMED = re.compile(r'(?<![%\w.])[A-Za-z_][\w$.]*')  # a symbol an operand may name: no register, no local label
 CONST = re.compile(r'\.LC\d+|(?<![\w$.])C\.\d+\.\d+(?!\w)')  # a constant GCC numbers: a pool label, the array of an initializer list
 COLD = re.compile(r'\.cold(\.\d+)?$')
@@ -471,8 +471,25 @@ NUMBERED = re.compile(r'\.(?:LC|Lubsan_data|Lubsan_type|LASANLOC|LASAN)\d+(?!\w)
 NUMBERED_DEF = re.compile(r'(\.(?:LC|Lubsan_data|Lubsan_type|LASANLOC|LASAN)\d+):')
 ANON = re.compile(r'(\._anon_|\.LASANPC)\d+')  # the number of a closure type in a sanitizer's type name, and of a function in ASan's frame records
 NEXT = re.compile(r'\s*\.(?:type|size)\s+\.L')  # the header of the next numbered record, which GCC writes before its label: none of this one's content
+ALIGN, HEADER = re.compile(r'\s*\.align\s+(\d+)'), re.compile(r'\s*\.(?:type|size|globl|weak|hidden|local)\s')  # the alignment of data, and what may stand between it and its label
+DATUM = re.compile(r'(?:\.(?:LC|Lubsan_data|Lubsan_type|LASANLOC)\d+|[A-Za-z_$][\w$.]*):')  # a data label whose alignment counts: all but ASan's table
 FRAMES = re.compile(r'\b\d+ ([^\s:"]+):\d+')  # a variable in an ASan frame description: the length of `name:line`, the name and its line
 JOIN = re.compile(r'\.ascii(\s+)"((?:[^"\\\x00]|\\.)*)"\x00\s*\.(ascii|string)\s+"')  # a description GCC splits over several literals
+
+
+def aligned(lines):
+    """The lines with each `.align` below the data label it belongs to, as `.balign`, which symbols() counts: above the label
+    it would end the content of the constant before."""
+    out, held = [], None
+    for l in lines:
+        if m := ALIGN.match(l):
+            held = m[1]
+            continue
+        out.append(l)
+        if held and DATUM.match(l):
+            out.append(f'\t.balign\t{held}')
+        held = held if HEADER.match(l) else None
+    return out
 
 
 def normalized(text, sanitized):
@@ -482,8 +499,9 @@ def normalized(text, sanitized):
     each variable's line (and the length written before it) after their literals are joined, the number of a closure type
     and of ASan's function records goes, with the padding after such a type's name and the two sizes of its record in
     ASan's table of globals (C03, 2026-12-23: `._anon_999` became `._anon_1000`), a record's content ends before the next
-    record's header, and ASan's table of globals counts as a set of records."""
-    lines = [ANON.sub(r'\1', l) for l in text.split('\n') if not re.match(r'# \d+ "[^"]*"( \d+)*$', l)]
+    record's header, the alignment of data counts with its own label (`aligned`; SUP51, 2026-12-26: two float constants of one
+    section in the other order), and ASan's table of globals counts as a set of records."""
+    lines = aligned([ANON.sub(r'\1', l) for l in text.split('\n') if not re.match(r'# \d+ "[^"]*"( \d+)*$', l)])
     body, span, i = {}, {}, 0
     while i < len(lines):
         if m := NUMBERED_DEF.match(lines[i]):
@@ -499,7 +517,8 @@ def normalized(text, sanitized):
                 joined = '\x00'.join(content)
                 while (k := JOIN.subn(r'.\3\1"\2', joined))[1]:
                     joined = k[0]
-                content = FRAMES.sub(r'L \1:N', joined).split('\x00')
+                joined, frames = FRAMES.subn(r'L \1:N', joined)
+                content = [l for l in joined.split('\x00') if not (frames and l.startswith('\t.balign'))]  # GCC aligns a string from 32 bytes on, which the line's digits decide
             body[m[1]], span[i], i = content, j, j
         else:
             i += 1

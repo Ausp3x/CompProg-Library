@@ -261,6 +261,7 @@ Tester `96-Local Testing/02-Data Structures/009-rollbackdsu_tester.cpp`, entry `
 |---|---|
 | full, GCC 16.2.1 | PASS, 3 configurations; peak 77 MB. On 2026-10-17 (seed 20261017): 3,714,962 checks per configuration, 10 assertion probes |
 | full, GCC 14.4.1 | PASS; peak 68 MB. On 2026-10-17 (seed 20261017): 3,714,962 checks per configuration |
+| quick, seed 1, 2026-12-25 | PASS, 2 configurations; 397,024 checks optimized, 397,018 checked; 10 assertion probes; peak 824 MB |
 | stress, one round | PASS; peak 805 MB. On 2026-10-17 (seed 7): 27,165,990 checks per configuration |
 | extraction `ops`, `testers`, and `lite` | PASS |
 | `02-integration.py` | PASS, 840 s; peak 6836 MB |
@@ -302,7 +303,7 @@ Fetched 2026-10-17 by the completeness sweep ([00-sources.md](00-sources.md#fetc
 
 ## Limits and Handoffs
 
-- Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
+None.
 
 ## Aliases
 

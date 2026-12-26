@@ -10,7 +10,7 @@ bounds: products, powers, logarithms with a number added, nested functions, case
 cells there and back, code, links, symbols, bounds -> test_cells; labels in Title Case -> test_title; the groups of rows -> test_groups;
 plain text to rows and back -> test_plain_text; the fixed introductions, shared terms, sorted names, rows in the header's order, a function described in the row of its struct -> test_fixture, test_groups; a message in place of a traceback -> test_wrong_input; results in one column -> test_align; result types and field types -> test_types;
 public names of a detail namespace, base types there -> test_exported; copy lists of the presets' own header -> test_presets; a public function with a helper's
-name -> test_trimmed; the time of a type's calls -> test_costs; calls of a PBDS tree, one method in two structs -> test_native;
+name -> test_trimmed; helpers, pieces that need each other and whole files of other headers -> test_copy_model, test_long_file; the time of a type's calls -> test_costs; calls of a PBDS tree, one method in two structs -> test_native;
 what a stamp covers -> test_seen;
 the sentence for one piece, the list for more -> test_copy_section;
 the sentences above the Lite table -> test_lines_note;
@@ -350,6 +350,41 @@ None.
 '''
 
 
+LABELLED = '''#pragma once
+
+
+// --- ROUND SHAPES ---
+
+// S: O(1); Q: O(1); M: O(1)
+struct Shape {
+    int x = 0;
+
+    // --- CONSTRUCTION ---
+
+    explicit Shape(int x) : x(x) {}
+
+    // --- QUERIES ---
+
+    int a() const { return x; }
+};
+
+// T: O(1); M: O(1)
+inline int area(int x) { return x; }
+
+
+// --- OTHER SHAPES ---
+
+// S: O(1); Q: O(1); M: O(1)
+struct Plain {
+    int x = 0;
+    explicit Plain(int x) : x(x) {}
+};
+
+// T: O(1); M: O(1)
+inline int other(int x) { return x; }
+'''
+
+
 class Text(unittest.TestCase):
     def test_formula(self):
         for bound, want in {
@@ -446,6 +481,17 @@ class Text(unittest.TestCase):
             mixed = O.groups_of(rows[::-1], src)[0]
             self.assertEqual([[r.calls[0] for r in rs] for _, gs in mixed for _, rs in gs], [[r.calls[0] for r in rs] for _, gs in groups for _, rs in gs], 'rows in any order')
             self.assertEqual([(e.kind, e.struct) for r in rows for e in entities[id(r)]][:3], [('ctor', 'Hull'), ('type', 'Hull'), ('member', 'Hull')])
+            path.write_text('#pragma once\n#include "../01-Core/01-template.hpp"\n\n' + '\n\n'.join(
+                f'// T: O(1); M: O(1)\ninline int {x} {{ return 0; }}' for x in ('sum(int a, int b)', 'less(int a, int b)', 'sum(const vector<int> &a)', 'last(int a)')) + '\n')
+            rows = O.rows_of('last(a)\n- x\n\nsum(v)\n- x\n\nless(a, b)\n- x\n\nsum(a, b)\n- x', 'functions')
+            self.assertEqual([r.calls[0] for _, gs in O.groups_of(rows, O.Source(path))[0] for _, rs in gs for r in rs], ['sum(a, b)', 'sum(v)', 'less(a, b)', 'last(a)'],
+                             'the overloads of one name stand together where the first one does')
+            path.write_text(LABELLED)
+            src = O.Source(path)
+            rows = O.rows_of('area(1)\n- x\n\nShape s(a)\n- x\n\ns.a()\n- x\n\nother(1)\n- x\n\nPlain p(a)\n- x', 'functions')
+            groups = O.groups_of(rows, src)[0]
+            self.assertEqual([(s, [g for g, _ in gs]) for s, gs in groups], [('Shape', ['Construction', 'Queries']), (None, ['Round Shapes', 'Other Shapes'])],
+                             'a label counts from the first declaration that is no labelled struct')
 
     def test_exported(self):
         """A function of a detail namespace that a using-declaration makes public, under labels, and a base type in a detail namespace."""
@@ -523,6 +569,31 @@ struct Real : shared_detail::Base {
         two = O.copy_section(doc, [('This File', [(['A'], '', [('', ['A'])]), (['B'], '', [('', ['A']), ('', ['B'])])])])
         self.assertEqual(two.count('<tr><td>'), 2)
         self.assertIn('<tr><td><code>B</code></td><td><ol><li><code>A</code> <span class="more">3–5</span></li><li><code>B</code> <span class="more">7–9</span></li></ol>', two)
+
+    def test_copy_model(self):
+        """What a copy list takes from other files: a helper of a detail namespace alone, two pieces that need each other, a whole file."""
+        a, b, c, home = '01-Core/02-a.hpp', '01-Core/03-b.hpp', '01-Core/04-c.hpp', '02-Data Structures/001-use.hpp'
+        big = [(b, 'Big'), (b, 'hash')]
+        needs = {'a_detail::check': [(a, 'a_detail::check')], 'Big': big, 'hash': big, 'f': [(a, 'a_detail::check'), (home, 'f')], 'g': [*big, (home, 'g')],
+                 'h': [(c, ''), (home, 'h')]}
+        with tempfile.TemporaryDirectory(prefix='cp-overview-test-') as d, mock.patch.object(O, 'closure', lambda n, h: needs[n]), \
+                mock.patch.object(O, 'index', lambda: None), mock.patch.object(O, 'trimmed', lambda n, h, ps, w: ps):
+            path = Path(d) / home
+            path.parent.mkdir()
+            path.write_text('#pragma once\n\n' + '\n\n'.join(f'// T: O(1); M: O(1)\ninline int {x}(int a) {{ return a; }}' for x in 'fgh') + '\n')
+            src = O.Source(path)
+            src.rel, src.lite_rel = home, home.replace('.hpp', '_lite.hpp')
+            model = dict(O.copy_model(SimpleNamespace(src=src), {'functions': O.rows_of('\n\n'.join(f'{x}(1)\n- x' for x in 'fgh'), 'functions')}))
+        self.assertEqual(model['Shared Pieces'], [(['a_detail::check'], a, [('a_detail', ['check'])]), (['Big'], b, [('', ['Big']), ('', ['hash'])])])
+        self.assertEqual(model['This File'], [(['f'], '', [('all', 'a_detail::check'), ('', ['f'])]), (['g'], '', [('all', 'Big'), ('', ['g'])]),
+                                              (['h'], '', [('file', c), ('', ['h'])])])
+
+    def test_long_file(self):
+        """A file that includes only the template and gives over LONG_FILE lines is one piece; another long file and a short one give their pieces."""
+        units = [{'header': h, 'qual': q, 'ext': (1, 0, last)} for h, q, last in (
+            ('a.hpp', 'A', 700), ('a.hpp', 'B', 700), ('b.hpp', 'C', 1400), ('c.hpp', 'D', 10), ('home.hpp', 'f', 1400))]
+        with mock.patch.object(O, 'included', lambda h: ['01-template.hpp', *(['a.hpp'] if h == 'b.hpp' else [])]):
+            self.assertEqual(O.pieces_of(units, 'home.hpp'), [('a.hpp', ''), ('b.hpp', 'C'), ('c.hpp', 'D'), ('home.hpp', 'f')])
 
     def test_wrong_input(self):
         """A row without a call or a goal, a symbol without its new name, and a file that does not exist give a message."""

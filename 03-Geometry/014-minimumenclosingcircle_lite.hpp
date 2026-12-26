@@ -1,6 +1,9 @@
 #pragma once
 #include "../01-Core/01-template.hpp"
 
+
+// --- POINT TYPE ---
+
 // T: O(1); M: O(1)
 // D: T int, lng, lll or floating, sums and products of two coordinates fit T
 template<typename T> struct PLite {
@@ -16,8 +19,11 @@ template<typename T> struct PLite {
     template<typename O> friend void debugView(const PLite &p, O &out) { out("x", p.x); out("y", p.y); }
 };
 
-// T: O(1) per query; M: O(1)
-// D: integral T holding products of four coordinates
+
+// --- ENCLOSING CIRCLES ---
+
+// T: O(log(C)), O(1) for locate; M: O(1)
+// D: integral T holding products of four coordinates, C = 1.5 * 10^29 the bound of a rational part
 template<typename T> struct EnclosingCircleLite {
     using P = PLite<T>;
     // support = 1 to 3 distinct input indices; points = their coordinates; c, r = the rounded centre and radius

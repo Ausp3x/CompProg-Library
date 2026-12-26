@@ -3,6 +3,9 @@
 #include "001-point.hpp"
 #include "004-convexhull.hpp"
 
+
+// --- CONVEX POLYGONS ---
+
 // T: O(1); M: O(1)
 struct ConvexDiameter {
     int first = -1, second = -1;
@@ -11,6 +14,7 @@ struct ConvexDiameter {
     template<typename O> friend void debugView(const ConvexDiameter &d, O &out) {
         out("first", d.first); out("second", d.second); out("squared", d.squared);}
 };
+
 // T: O(1); M: O(1)
 struct ConvexWidthApprox {
     long double width = 0;
@@ -19,6 +23,7 @@ struct ConvexWidthApprox {
     template<typename O> friend void debugView(const ConvexWidthApprox &w, O &out) {
         out("width", w.width); out("edge", w.edge); out("opposite", w.opposite);}
 };
+
 // T: O(1); M: O(1)
 struct CaliperBoxApprox {
     bool exists = false;
@@ -44,8 +49,10 @@ namespace calipers_detail {
             a %= b; c %= d;
             if (!a || !c) { return flip ? a > c : a < c; }
             swap(a, b); swap(c, d); flip = !flip;}}
+
     template<typename T> bool bounded(Point2<T> q) {
         return q.x >= -1000000000 && q.x <= 1000000000 && q.y >= -1000000000 && q.y <= 1000000000;}
+
     template<typename T> vector<point> hull(const vector<Point2<T>> &h) {
         static_assert(std::is_integral_v<T> && std::is_signed_v<T>);
         assert(h.size() <= INT_MAX / 2);
@@ -57,12 +64,14 @@ namespace calipers_detail {
         assert(n < 2 || p[0] != p[1]);
         for (int i = 0; n > 2 && i < n; ++i) { assert(orient(p[i], p[(i + 1) % n], p[(i + 2) % n]) > 0); }
         return p;}
+
     inline CaliperBoxApprox degenerate(const vector<point> &p) {
         CaliperBoxApprox ans;
         if (!p.empty()) {
             ans.exists = true; ans.vertices.fill(p[0].cast<long double>());
             if (p.size() == 2) { ans.vertices[1] = ans.vertices[2] = p[1].cast<long double>(); ans.perimeter = 2 * distanceApprox(p[0], p[1]); }}
         return ans;}
+
     // R: the box over x in [left, right] along e and y in [0, v] along perp(e) from o, in units of 1 / |e|^2
     inline CaliperBoxApprox rectangle(point o, point e, lll left, lll right, lll v, int edge) {
         CaliperBoxApprox ans; ans.exists = true; ans.edges[0] = edge;
@@ -74,6 +83,7 @@ namespace calipers_detail {
         long double u = static_cast<long double>(right - left);
         ans.area = u * h / d; ans.perimeter = 2 * (u + h) / std::sqrt(d);
         return ans;}
+
     // R: the box ConvexCalipers(h).rectangleApprox(perimeter) returns
     template<typename T> CaliperBoxApprox quadratic(const vector<Point2<T>> &h, bool perimeter) {
         vector<point> p = hull(h);
@@ -237,10 +247,15 @@ protected:
 // D: as ConvexCalipers; R: the box minimumAreaRectangleApprox returns
 template<typename T> CaliperBoxApprox minimumAreaRectangleApproxQuadratic(const vector<Point2<T>> &h) {
     return calipers_detail::quadratic(h, false);}
+
 // T: O(n^2); M: O(n)
 // D: as ConvexCalipers; R: the box minimumPerimeterRectangleApprox returns
 template<typename T> CaliperBoxApprox minimumPerimeterRectangleApproxQuadratic(const vector<Point2<T>> &h) {
     return calipers_detail::quadratic(h, true);}
+
+
+// --- FARTHEST PAIRS ---
+
 // T: O(n * log(n)); M: O(n)
 // D: integral |x|, |y| <= 10^9; R: the farthest pair of input indices, lexicographically smallest, distinct for n >= 2
 template<typename T> ConvexDiameter farthestPair(const vector<Point2<T>> &p) {

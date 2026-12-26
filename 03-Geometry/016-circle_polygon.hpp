@@ -16,12 +16,14 @@ namespace circle_polygon_detail {
         if (lo >= hi) { return sector(a, b); }
         dpoint u = a + d * lo, v = a + d * hi;
         return sector(a, u) + cross(u, v) / 2 + sector(v, b);}
+
     // E: f(a, b) on each edge of the closed walk p, cast to long double
     template<typename T, typename F> void edges(const vector<Point2<T>> &p, F f) {
         assert(p.size() <= INT_MAX); int n = int(p.size());
         for (int i = 0; i < n; ++i) { f(p[i].template cast<long double>(), p[i + 1 == n ? 0 : i + 1].template cast<long double>()); }}
     template<typename T, typename F> void edges(const vector<vector<Point2<T>>> &rings, F f) {
         for (const auto &p : rings) { edges(p, f); }}
+
     template<typename T> vector<dpoint> approx(const vector<Point2<T>> &p) {
         vector<dpoint> res;
         for (auto q : p) { res.push_back(q.template cast<long double>()); }
@@ -43,6 +45,7 @@ template<typename T> long double diskPolygonAreaApprox(CircleApprox c, const vec
     long double s = 0;
     circle_polygon_detail::edges(p, [&](dpoint a, dpoint b) { s += circle_polygon_detail::fan(c.r, a - c.c, b - c.c); });
     return s;}
+
 // T: O(n + r); M: O(1)
 // D: n total vertices, r rings, outer counterclockwise, holes clockwise; R: the sum over the rings
 template<typename T> long double diskRingsAreaApprox(CircleApprox c, const vector<vector<Point2<T>>> &rings) {

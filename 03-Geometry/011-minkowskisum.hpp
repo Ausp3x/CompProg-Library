@@ -11,12 +11,14 @@ namespace minkowski_detail {
         for (int i = 0; i < n && n >= 3; ++i) { assert(orient(p[i], p[(i + 1) % n], p[(i + 2) % n]) > 0); }
         std::rotate(p.begin(), std::min_element(p.begin(), p.end()), p.end());
         return p;}
+
     // R: -1, 0 or 1 as the angle of u in (-pi / 2, 3 * pi / 2] is below, equal to or above that of v
     template<typename T> int compare(Point2<T> u, Point2<T> v) {
         bool hu = u.x < 0 || (u.x == 0 && u.y < 0), hv = v.x < 0 || (v.x == 0 && v.y < 0);
         if (hu != hv) { return hu ? 1 : -1; }
         auto c = cross(u, v);
         return c > 0 ? -1 : c < 0 ? 1 : 0;}
+
     // D: p, q from canonical; R: the vertex index pairs of the merged edge sequence, from {0, 0}
     template<typename T> vector<pair<int, int>> merge(const vector<Point2<T>> &p, const vector<Point2<T>> &q) {
         int n = int(p.size()), m = int(q.size()), en = n > 1 ? n : 0, em = m > 1 ? m : 0, i = 0, j = 0;
@@ -36,6 +38,7 @@ template<typename T> vector<Point2<T>> minkowskiSum(const vector<Point2<T>> &p, 
     vector<Point2<T>> res;
     for (auto [i, j] : minkowski_detail::merge(a, b)) { res.push_back(a[i] + b[j]); }
     return res;}
+
 // T: O(n + m); M: O(n + m)
 // D: as minkowskiSum, negated vertices of q fit T; R: minkowskiSum(p, -q)
 template<typename T> vector<Point2<T>> minkowskiDifference(const vector<Point2<T>> &p, vector<Point2<T>> q) {

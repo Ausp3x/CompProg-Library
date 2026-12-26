@@ -3,6 +3,9 @@
 #include "../06-Miscellaneous/002-customhash.hpp"
 #include "001-point.hpp"
 
+
+// --- CLOSEST PAIRS ---
+
 // T: O(1); M: O(1)
 struct ClosestPair {
     // ids = the original indices, increasing, {-1, -1} for fewer than two points
@@ -19,6 +22,7 @@ namespace closest_detail {
         // d = the squared distance of ids
         W d{};
     };
+
     // D: the squares of the spans sum to at most 2^127 - 1, asserted
     inline void fits(std::initializer_list<ulll> spans) {
         [[maybe_unused]] ulll room = (ulll(1) << 127) - 1;
@@ -37,29 +41,36 @@ namespace closest_detail {
             lo = {min(lo.x, q.x), min(lo.y, q.y), min(lo.z, q.z)};
             hi = {max(hi.x, q.x), max(hi.y, q.y), max(hi.z, q.z)};}
         fits({ulll(lll(hi.x) - lo.x), ulll(lll(hi.y) - lo.y), ulll(lll(hi.z) - lo.z)});}
+
     // D: 0 <= d < 2^127; R: floor(sqrt(d)) or floor(sqrt(d)) + 1
     inline lll cellSide(lll d) { return lll(std::sqrt(static_cast<long double>(ulll(d)))); }
+
     // E: b = {i, j} increasing when their squared distance is smaller, or equal with smaller ids
     template<typename P, typename W> void update(const vector<P> &p, Best<W> &b, int i, int j) {
         pair<int, int> ij = std::minmax(i, j); W d = dist2(p[i], p[j]);
         if (b.ids.first < 0 || d < b.d || (d == b.d && ij < b.ids)) { b = {ij, d}; }}
+
     // R: the best pair over all pairs, by update
     template<typename P> ClosestPair naive(const vector<P> &p) {
         Best<lll> b;
         for (int j = 1; j < int(p.size()); ++j) {
             for (int i = 0; i < j; ++i) { update(p, b, i, j); }}
         return {b.ids, b.d};}
+
     // E: best, per = the sorted triple i, j, k and its perimeter when smaller, or equal with smaller ids
     inline void updateTriangle(const vector<dpoint> &q, array<int, 3> &best, long double &per, int i, int j, int k) {
         array<int, 3> t{i, j, k}; sort(t.begin(), t.end());
         long double v = distanceApprox(q[t[0]], q[t[1]]) + distanceApprox(q[t[1]], q[t[2]]) + distanceApprox(q[t[0]], q[t[2]]);
         if (best[0] < 0 || v < per || (v == per && t < best)) { best = t; per = v; }}
+
     template<typename T> vector<dpoint> points(const vector<Point2<T>> &p) {
         vector<dpoint> q;
         for (auto r : p) { q.push_back(r.template cast<long double>()); }
         return q;}
+
     template<typename T> bool finite(const vector<Point2<T>> &p) {
         return std::all_of(p.begin(), p.end(), [](auto q) { return __builtin_isfinite(q.x) && __builtin_isfinite(q.y); });}
+
     // R: the ids in (point, id) order; E: b updated by the pair 0, 1 and by each pair of equal neighbours
     template<typename P, typename W> vector<int> sorted(const vector<P> &p, Best<W> &b) {
         vector<int> ids(p.size()); iota(ids.begin(), ids.end(), 0);
@@ -68,6 +79,7 @@ namespace closest_detail {
         for (int i = 1; i < int(p.size()); ++i) {
             if (p[ids[i - 1]] == p[ids[i]]) { update(p, b, ids[i - 1], ids[i]); }}
         return ids;}
+
     // D: n >= 2 in the domain of closestPair or closestPairApprox; R: the best pair, its squared distance in Wide<T>
     template<typename T> Best<geometry_detail::Wide<T>> closest2(const vector<Point2<T>> &p) {
         using W = geometry_detail::Wide<T>;
@@ -100,6 +112,7 @@ namespace closest_detail {
                 tmp[k++] = a;}};
         solve(solve, 0, n);
         return b;}
+
     // D: n >= 2; R: false when a cell side leaves [2^(-1020), 2^980) or reaches span / 2^40; E: b = the best pair if true
     template<typename T> bool incremental(const vector<Point2<T>> &p, Best<long double> &b, ulng seed) {
         using C = std::conditional_t<(sizeof(T) <= sizeof(double)), double, long double>;
@@ -244,6 +257,9 @@ template<typename T> pair<int, int> closestPairApprox(const vector<Point2<T>> &p
     closest_detail::Best<long double> b;
     return p.size() >= 1024 && closest_detail::incremental(p, b, seed) ? b.ids : closest_detail::closest2(p).ids;}
 
+
+// --- CLOSEST PAIRS IN SPACE ---
+
 // T: O(n * log(n)); M: O(n)
 // D: as closestPair, the diagonal over three axes; R: as closestPair
 template<typename T> ClosestPair closestPair3(const vector<Point3<T>> &p) {
@@ -301,6 +317,9 @@ template<typename T> ClosestPair closestPair3Naive(const vector<Point3<T>> &p) {
     if (p.size() < 2) { return {}; }
     closest_detail::fits(p);
     return closest_detail::naive(p);}
+
+
+// --- SMALLEST TRIANGLES ---
 
 // T: O(n * log(n)); M: O(n)
 // D: integral T of at most 64 bits, or floating T with differences 0 or normal; R: increasing ids; N: {-1, -1, -1}

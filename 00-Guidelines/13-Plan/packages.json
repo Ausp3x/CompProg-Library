@@ -12177,7 +12177,7 @@
       "evidence": [
         "96-Local Testing/Docs/00-layout.md"
       ],
-      "note": "Left: 03 to 07, folder by folder, then 01-Core/08-modintmini (LAYOUT_PENDING of 03-consistency.py lists their headers)."
+      "note": "Left: 04 to 07, folder by folder, then 01-Core/08-modintmini, and 001 to 004 of 03-Geometry after pull request 10 (GE01) has landed (LAYOUT_PENDING of 03-consistency.py lists their headers). Files of pull requests 7 to 9 wait for their merge; 04-Graphs/011 of pull request 7 then joins LAYOUT_PENDING. Drop the outdated probe line of SUP44 in the documents 017, 028 and 029 of 04-Graphs."
     },
     {
       "id": "SUP53",

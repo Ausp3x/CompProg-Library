@@ -15,6 +15,7 @@ namespace enclosing_detail {
         point a = s[0] - q, b = s[1] - q, c = s[2] - q;
         lll x = norm2(a) * cross(b, c), y = norm2(b) * cross(c, a), z = norm2(c) * cross(a, b);
         return -orient(s[0], s[1], s[2]) * (x + y > -z ? 1 : x + y < -z ? -1 : 0);}
+
     // D: fit(s, k) fits positions s[0..k), out(i) tests position i; R: the support size k in s, 0 after budget tests
     template<typename F, typename O> int welzl(int n, array<int, 3> &s, bool mtf, lng budget, F fit, O out) {
         vector<int> nx(n + 1), pv(n + 1);
@@ -41,6 +42,7 @@ namespace enclosing_detail {
                 front(i);}
             i = ni;}
         return budget >= 0 ? k : 0;}
+
     // R: as welzl, move-to-front within budget, then plain scans; E: o = the last shuffle, which load() applies
     template<typename L, typename F, typename O>
     int run(int n, ulng seed, lng budget, vector<int> &o, array<int, 3> &s, L load, F fit, O out) {
@@ -51,7 +53,11 @@ namespace enclosing_detail {
             if (int k = welzl(n, s, !pass, pass ? LLONG_MAX : budget, fit, out)) { return k; }}}
 } // namespace enclosing_detail
 
-// T: O(1) per query; M: O(1)
+
+// --- ENCLOSING CIRCLES ---
+
+// T: O(log(C)), O(1) for locate and contains; M: O(1)
+// D: C = 5.2 * 10^56 the bound of a rational part
 struct EnclosingCircle {
     // support = 1 to 3 distinct input indices; points = their coordinates; circle = the rounded circle
     vector<int> support;

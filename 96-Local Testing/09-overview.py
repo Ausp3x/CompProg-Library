@@ -56,7 +56,7 @@ OPEN, CLOSE = '## Overview', '## Contracts'
 PARTS = ('Shared Functions', 'How the Names Work', 'Which One to Use', 'How to Use It', 'Good to Know', 'Functions', 'Lite Forms', 'Copying by Hand')
 SMALL = {'a', 'an', 'and', 'as', 'at', 'between', 'by', 'for', 'from', 'in', 'into', 'of', 'on', 'or', 'over', 'per', 'the', 'to', 'under', 'with'}
 SPELLED = {'DSU', 'LCA', 'MST', 'CHT', 'GCD', 'LCM', 'DAG', 'BFS', 'DFS', 'XOR', 'AND', 'OR', 'LCP', 'RMQ', 'SCC', 'ID', 'IDS', 'PBDS'}
-SHORT = {'ADD', 'FLIP', 'GRID', 'MEX', 'PATH', 'RUNS', 'SUM', 'SUMS', 'TREE', 'TWO'}  # words of up to four letters that are no abbreviation
+SHORT = {'ADD', 'DISK', 'FLIP', 'GRID', 'KIND', 'MAP', 'MAPS', 'MEX', 'MOST', 'PATH', 'RUNS', 'SIZE', 'SUM', 'SUMS', 'TREE', 'TWO'}  # words of up to four letters that are no abbreviation
 LITE_LINK = 'Short versions for typing by hand are under [Lite Forms](#lite-forms).'
 # the terms that several documents explain, word for word the same in each (a term's list stands in `check_terms`)
 TERMS = {
@@ -537,15 +537,16 @@ class Source:
         return out
 
     def group_order(self):
-        """[(group title, struct name of a labelled struct or None)] in the order of the file."""
+        """[(group title, struct name of a labelled struct or None)] in the order of the file. A label counts from the first declaration
+        below it that is no labelled struct, whose groups stand on their own."""
         out = []
         labelled = self.labelled()
         for label, members in self.head.groups(self.head.root):
-            if label:
-                out.append((title(label), None))
             for m in members:
                 if m.kind == 'type' and m.name in labelled:
                     out += [(title(l), m.name) for _, l in self.head.labels_in(m)]
+                elif label:
+                    out.append((title(label), None))
                 elif not self.file_labels() and m.kind in ('type', 'alias') and m.name:
                     out.append((m.name, None))
         if not self.file_labels():
@@ -962,7 +963,8 @@ def groups_of(rows, src):
         return place(e.name, n)
 
     def position(r):
-        """Where the header declares what a row describes: a struct, then its constructors, then its other members."""
+        """Where the header declares what a row describes: a struct, then its constructors, then its other members. A function at file
+        scope stands where the first overload of its name in the same group does, so that the overloads stand together (_page)."""
         e = entities[id(r)][0]
         nodes = [n for h, n in e.nodes if h is head] or [n for _, n in e.nodes]
         first = min((n.first for n in nodes), default=0)
@@ -973,7 +975,9 @@ def groups_of(rows, src):
             base = next((b.members for b in layout.types(h.root) if n in b.members), [])
             lines = {m.name: m.first for m in reversed(t.public()) if m.name}
             at = (next((lines[m.name] for m in base if m.first > n.first and m.name in lines), t.last) - 0.5, n.first)
-        return (t.first if t else first, 0 if e.kind == 'type' and not e.owner else 1 if e.kind == 'ctor' else 2, at)
+        near = [] if t else next((ms for _, ms in head.groups(head.root) if any(n in ms for n in nodes)), [])
+        home = min((m.first for m in near if any(m.name and m.name == n.name for n in nodes)), default=first)
+        return (t.first if t else home, 0 if e.kind == 'type' and not e.owner else 1 if e.kind == 'ctor' else 2, at)
 
     by = collections.defaultdict(list)
     for r in sorted(rows, key=position):
@@ -1064,12 +1068,13 @@ def build(doc, prose, tables, copy, sizes, old=()):
         rows = tables.get('lite', [])
         names, full = variables([c for r in rows for c in r.calls if not r.none], src, True), variables([c for r in tables.get('functions', []) for c in r.calls], src)
         of = {}
-        for struct, groups in grouped:
+        for struct, groups in grouped:  # a labelled struct stands under its label in the file, as in the copy list
+            home = next((title(l) for l, ms in src.head.groups(src.head.root) if l and any(m.name == struct for m in ms)), None) if struct else None
             for name, rs in groups:
                 for r in rs:
                     for e in entities[id(r)]:
-                        of.setdefault(e.struct, name)
-        cells, order, kinds = collections.defaultdict(list), [g for _, gs in grouped for g, _ in gs], set()
+                        of.setdefault(e.struct, home or name)
+        cells, order, kinds = collections.defaultdict(list), list(dict.fromkeys(of.values())), set()
         for r in rows:
             es = [entity(c, src, full if r.none else names, '', not r.none) for c in r.calls]
             base = es[0].owner or es[0].name
@@ -1146,6 +1151,9 @@ def index():
     return ix
 
 
+LONG_FILE = 1000  # lines of one other file from which a person pastes the whole file instead of its pieces
+
+
 def closure(name, home):
     """[(header, qualified name)] a person pastes for the declaration name of the header home, in order, whole declarations only."""
     grab, ix = tool('overview_grab', '09-Contest Testing/10-grab.py'), index()
@@ -1158,14 +1166,32 @@ def closure(name, home):
         got = [i for h in grab.topo(ix, list(lines)) for i in sorted(ix.where[h], key=lambda i: ix.units[i]['ext'])
                if top(i) and any(l in lines[h] for l in range(ix.units[i]['ext'][0], ix.units[i]['ext'][2] + 1))]
         if set(got) <= set(roots):
-            return list(dict.fromkeys((ix.units[i]['header'], ix.units[i]['qual']) for i in got if not ix.units[i]['qual'].startswith('<')))  # a deduction guide has its type's name
+            return pieces_of([ix.units[i] for i in got], home)
         roots = sorted(set(roots) | set(got))
+
+
+def pieces_of(units, home):
+    """[(header, qualified name)] of grab's units. A file that includes only the template and gives over LONG_FILE lines (`09-infint.hpp`)
+    stands as one piece without a name, (header, '')."""
+    took = collections.Counter()
+    for u in units:
+        took[u['header']] += u['ext'][2] - u['ext'][0] + 1
+    long = {h for h, n in took.items() if n > LONG_FILE and h != home and included(h) == ['01-template.hpp']}
+    return list(dict.fromkeys((u['header'], '' if u['header'] in long else u['qual']) for u in units if not u['qual'].startswith('<')))  # a deduction guide has its type's name
+
+
+def included(h):
+    """The names of the library files that the header h includes."""
+    return [Path(m).name for m in re.findall(r'(?m)^\s*#include "([^"]+)"', (ROOT / h).read_text(encoding='utf-8'))]
 
 
 def pasted(pieces):
     """The file a person gets from pasting pieces in order below the template."""
     out = [f'#include "{ROOT}/01-Core/01-template.hpp"']
     for h, q in pieces:
+        if not q:
+            out.append(re.sub(r'(?m)^(?:#pragma once|\s*#include "[^"]+")\n', '', (ROOT / h).read_text(encoding='utf-8')))
+            continue
         head = read_header(ROOT / h)
         ns, _, name = q.rpartition('::')
         if not (ranges := layout.pieces(head).get(q)):
@@ -1255,12 +1281,16 @@ def copy_model(doc, tables):
         index()
         full = dict(zip(jobs, pool.map(lambda j: trimmed(j[1], j[0], closure(j[1], j[0]), work), jobs)))
     outside = lambda h: h not in (src.rel, src.lite_rel)
-    whole = functools.lru_cache(maxsize=None)(lambda h, q: closure(q, h))
+    whole = functools.lru_cache(maxsize=None)(lambda h, q: closure(q, h) if q else [(h, q)])
 
     def tops(pieces):
-        """The public declarations among pieces of other files that no other of them needs."""
-        public = [(h, q) for h, q in pieces if not any(s.endswith('_detail') for s in q.split('::')[:-1])]
-        return [x for x in public if not any(y != x and x in whole(*y) and y not in whole(*x) for y in public)]
+        """The declarations among pieces of other files that no other of them needs: the public ones, and a helper of a detail
+        namespace that none of these needs (`linear_detail::check`). Of pieces that need each other the first counts."""
+        inner = lambda x: any(s.endswith('_detail') for s in x[1].split('::')[:-1])
+        pieces = [x for x in pieces if x[1]]  # a whole file is a step of its own
+        public = [x for x in pieces if not inner(x)]
+        alone = [x for x in pieces if inner(x) and not any(x in whole(*y) for y in public)]
+        return [x for part in (public, alone) for x in part if not any(y != x and x in whole(*y) and (y not in whole(*x) or part.index(y) < part.index(x)) for y in part)]
 
     shared, work = [], [x for j in jobs for x in tops([p for p in full[j] if outside(p[0])])]
     while work:
@@ -1271,18 +1301,22 @@ def copy_model(doc, tables):
     shared.sort()
     placed = []
     while shared:  # a piece stands below the shared pieces it needs
-        x = next(s for s in shared if not any(t != s and t in whole(*s) for t in shared))
+        x = next(s for s in shared if not any(t != s and t in whole(*s) and s not in whole(*t) for t in shared))
         placed.append(x); shared.remove(x)
     ids = {q: h for h, q in placed}
 
     def steps(pieces, me, home):
         out, rest = [], list(pieces)
-        inside = [x for x in placed if x in rest and x != me and set(whole(*x)) <= set(pieces)]
-        inside = [x for x in inside if not any(y != x and x in whole(*y) for y in inside)]
+        inside = [x for x in placed if x in rest and x != me and me not in whole(*x) and set(whole(*x)) <= set(pieces)]
+        inside = [x for x in inside if not any(y != x and x in whole(*y) and (y not in whole(*x) or placed.index(y) < placed.index(x)) for y in inside)]
         covered = set().union(*(whole(*x) for x in inside)) if inside else set()
         out += [('all', q) for h, q in placed if (h, q) in inside]
-        for h, q in rest:
+        late = next((k for k, x in enumerate(rest) if x == me), 0) + 1
+        for h, q in [x for x in rest if x not in rest[late:] or me not in whole(*x)]:
             if (h, q) in covered or (h, q) == me:
+                continue
+            if not q:
+                out.append(('file', h))
                 continue
             ns, _, n = q.rpartition('::')
             if h != home:
@@ -1291,11 +1325,16 @@ def copy_model(doc, tables):
                 out[-1][1].append(n)
             else:
                 out.append((ns, [n]))
+        ns, _, n = me[1].rpartition('::')
+        out.append((ns, [n]))
+        for h, q in rest[late:]:  # a piece that needs me in turn, such as the `hash` of a type, stands below me
+            if me in whole(h, q) and (h, q) not in covered:
+                out.append((q.rpartition('::')[0], [q.rpartition('::')[2]]))
         return out
 
-    groups = [('Shared Pieces', [([q], h, [*steps(whole(h, q), (h, q), h), ('', [q])]) for h, q in placed])]
+    groups = [('Shared Pieces', [([q], h, steps(whole(h, q), (h, q), h)) for h, q in placed])]
     for (home, names), label in zip(entries, ('This File', 'Lite File')):
-        groups.append((label, [([n], '', [*map(tuple, steps(full[home, n], (home, n), home)), ('', [n])]) for n in names]))
+        groups.append((label, [([n], '', [*map(tuple, steps(full[home, n], (home, n), home))]) for n in names]))
     return [(t, r) for t, r in groups if r]
 
 
@@ -1308,7 +1347,7 @@ def copy_section(doc, model):
         name = items[0][0][0]
         return f'{COPY_NOTE} Paste `01-Core/01-template.hpp`. Then paste all of `{name}`, lines {spans(layout.pieces(src.head)[name])} of {file}.'
     shared = next(([next((r for r in rows if len(r[2]) > 1), rows[0])] for t, rows in model if t == 'Shared Pieces'), None)
-    space = next(((s[0], s[1]) for t, rows in sorted(model, key=lambda g: g[0] == 'Shared Pieces') for r in rows for s in r[2] if s[0] not in ('', 'all')), None)
+    space = next(((s[0], s[1]) for t, rows in sorted(model, key=lambda g: g[0] == 'Shared Pieces') for r in rows for s in r[2] if s[0] not in ('', 'all', 'file')), None)
     steps = ['Paste `01-Core/01-template.hpp`.',
              'Find your function in the list and paste its pieces from top to bottom. '
              f'The numbers after a name are its first and last line in {file}' + (', or in the file that its row names.' if any(r[1] for r in items) else '.')
@@ -1333,6 +1372,9 @@ def copy_section(doc, model):
             for ns, parts in how:
                 if ns == 'all':
                     items.append(f'All of <code>{parts}</code>')
+                    continue
+                if ns == 'file':
+                    items.append(f'The whole file <code>{parts}</code>, without the line that includes <code>01-template.hpp</code>')
                     continue
                 shown = [piece(p, where.get(f'{ns}::{p}' if ns else p, [])) for p in parts]
                 items.append((f'In <code>{ns}</code>: ' if ns else '') + ', '.join(shown))
@@ -2082,6 +2124,10 @@ def _expanded(doc, model, home, name):
         for ns, parts in rows[h, n]:
             if ns == 'all':
                 walk(shared[parts], parts)
+                continue
+            if ns == 'file':
+                if (parts, '') not in out:
+                    out.append((parts, ''))
                 continue
             for p in [n] if n in parts and not ns else parts:
                 q = (h, f'{ns}::{p}' if ns else p)

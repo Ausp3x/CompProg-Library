@@ -6,7 +6,9 @@
 
 namespace fixed_radius_detail {
     inline lng floorDiv(lng x, lng r) { return x >= 0 ? x / r : -((r - 1 - x) / r); }
+
     inline ulng key(lng x, lng y) { return ulng(uint32_t(int32_t(x))) << 32 | uint32_t(int32_t(y)); }
+
     // R: the sign of a * b - c * d, exact
     inline int compareProducts(ulll a, ulll b, ulll c, ulll d) {
         auto mul = [](ulll x, ulll y) {
@@ -15,26 +17,33 @@ namespace fixed_radius_detail {
             return pair<ulll, ulll>{x1 * y1 + (p01 >> 64) + (p10 >> 64) + (mid >> 64), (mid << 64) | ulng(p00)};};
         auto x = mul(a, b), y = mul(c, d);
         return x < y ? -1 : x > y ? 1 : 0;}
+
     // Mag = a 384-bit magnitude, least significant limb first
     using Mag = array<ulng, 6>;
+
     // R: a * x
     inline Mag mag(ulll a, ulng x = 1) {
         ulll lo = ulll(ulng(a)) * x, hi = (a >> 64) * x + (lo >> 64);
         return {ulng(lo), ulng(hi), ulng(hi >> 64)};}
+
     inline bool less(const Mag &a, const Mag &b) { return std::lexicographical_compare(a.rbegin(), a.rend(), b.rbegin(), b.rend()); }
+
     inline Mag add(Mag a, const Mag &b, bool minus = false) {
         ulng c = 0;
         for (int i = 0; i < 6; ++i) {
             ulll x = minus ? ulll(a[i]) - b[i] - c : ulll(a[i]) + b[i] + c;
             a[i] = ulng(x); c = ulng(x >> 64) & (minus ? 1 : ~ulng(0));}
         return a;}
+
     inline Mag mul(const Mag &a, const Mag &b) {
         Mag r{};
         for (int i = 0; i < 6; ++i) {
             ulng c = 0;
             for (int j = 0; a[i] && i + j < 6; ++j) { ulll x = ulll(a[i]) * b[j] + r[i + j] + c; r[i + j] = ulng(x); c = ulng(x >> 64); }}
         return r;}
+
     template<typename T> int sgn(const T &x) { return (T(0) < x) - (x < T(0)); }
+
     // D: x, y >= 0; R: the sign of a * sqrt(x) + b * sqrt(y)
     template<bool Wide> int signSum(lll a, lll x, lll b, lll y) {
         int s = sgn(a) * (x > 0), t = sgn(b) * (y > 0);
@@ -45,16 +54,19 @@ namespace fixed_radius_detail {
         else {
             lll l = a * a * x, r = b * b * y;
             return r < l ? s : l < r ? t : 0;}}
+
     struct Event {
         // d = the neighbour minus the pivot; D = norm2(d); X = 4 * r2 - D; e = -1 at the arc's entry, 1 at its exit
         point d;
         lll D, X;
         int e;
     };
+
     // R: whether the centre direction of a has its angle in [pi, 2 * pi)
     inline bool lower(const Event &a) {
         int y = signSum<false>(a.d.y, a.D, a.e * a.d.x, a.X);
         return y < 0 || (y == 0 && signSum<false>(a.d.x, a.D, -a.e * a.d.y, a.X) < 0);}
+
     // R: the sign of the cross product of the centre directions of u and v
     template<bool Wide> int crossSign(const Event &u, const Event &v) {
         lll c = cross(u.d, v.d), t = dot(u.d, v.d); int e = v.e;
@@ -72,26 +84,33 @@ namespace fixed_radius_detail {
             if (sk && sl && sk != sl) { z = compareProducts(ulll(abs(k)), ulll(abs(k)), ulll(abs(l)) * ulll(abs(l)), ulll(m)); }}
         int s = !sk || !sl || sk == sl ? (sk ? sk : sl) : z > 0 ? sk : z < 0 ? sl : 0;
         return s > 0 ? sp : s < 0 ? sq : 0;}
+
     // R: whether a precedes b counterclockwise from +x, entries first at equal angles
     template<bool Wide> bool before(const Event &a, const Event &b) {
         bool x = lower(a), y = lower(b);
         if (x != y) { return y; }
         int c = crossSign<Wide>(a, b);
         return c ? c > 0 : a.e < b.e;}
+
     // D: near(i, f) calls f(j) for every j within distance r of point i
     template<typename N> vector<int> neighbours(N near, int i) {
         vector<int> res;
         near(i, [&](int j) { if (j != i) { res.push_back(j); } });
         return res;}
+
     template<typename N> vector<pair<int, int>> pairsWithin(N near, int n) {
         vector<pair<int, int>> res;
         for (int i = 0; i < n; ++i) { near(i, [&](int j) { if (i < j) { res.push_back({i, j}); } }); }
         return res;}
+
     template<typename N> vector<int> diskCoverCounts(N near, int n) {
         vector<int> res(n);
         for (int i = 0; i < n; ++i) { near(i, [&](int) { ++res[i]; }); }
         return res;}
 } // namespace fixed_radius_detail
+
+
+// --- POINTS WITHIN A RADIUS ---
 
 // S: O(n) expected; Q: O(1 + c) expected; M: O(n)
 // D: integral |coordinate| <= 10^9, 1 <= r <= 4 * 10^9, n <= 2^29, c = the points in the 9 cells around p[i]
@@ -209,6 +228,9 @@ protected:
             for (int t = start[c]; t < start[c + 1]; ++t) {
                 if (dist2(p[i], p[order[t]]) <= lll(r) * r) { f(order[t]); }}}}
 };
+
+
+// --- MOST POINTS IN DISK ---
 
 // T: O(n * K * log(K + 1)); M: O(n)
 // D: |x|, |y| <= 10^9, 0 <= r2 <= 4 * 10^18, K = most points in a closed disk of squared radius r2; R: {K, a centre}

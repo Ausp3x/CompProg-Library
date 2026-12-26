@@ -392,6 +392,19 @@ class Compare(unittest.TestCase):
         self.assertEqual(digests(longer), b, 'a closure number one digit longer: the padding of its type\'s name and the sizes of its record in ASan\'s table')
         self.assertNotEqual(digests(named.replace('\t.quad\t2\n', '\t.quad\t3\n')), b, 'the size of a record that names no closure type')
         self.assertNotEqual(digests(named.replace('struct ._anon_999', 'union ._anon_999')), b, 'a type\'s name beside the number')
+        half, three = '\t.align 4\n.LC{}:\n\t.long\t1056964608\n', '\t.align 4\n.LC{}:\n\t.long\t1077936128\n'
+        pool = '\t.text\nf:\n\tflds\t.LC{}(%rip)\n\tret\n\t.section\t.rodata.cst4\n'
+        c = digests(pool.format(1) + half.format(1) + three.format(2) + '\t.text\n')
+        self.assertEqual(digests(pool.format(2) + three.format(1) + half.format(2) + '\t.text\n'), c, 'two constants of one section in the other order')
+        self.assertNotEqual(digests(pool.format(2) + half.format(1) + three.format(2) + '\t.text\n'), c, 'the other constant')
+        table = '\t.align {}\n\t.type\ttab, @object\n\t.size\ttab, 4\ntab:\n\t.long\t7\n'
+        d = digests(pool.format(1) + half.format(1) + three.format(2) + table.format(32))
+        self.assertEqual(digests(pool.format(2) + three.format(1) + half.format(2) + table.format(32)), d, 'the last constant before a named table')
+        self.assertNotEqual(digests(pool.format(1) + half.format(1) + three.format(2) + table.format(8)), d, 'the alignment of a named table')
+        self.assertNotEqual(digests(pool.format(1) + half.format(1).replace('align 4', 'align 16') + three.format(2) + table.format(32)), d,
+                            'the alignment of a numbered constant')
+        frame = '\t.text\nf:\n\tmovq\t$.LC1, 8(%rax)\n\tret\n\t.section\t.rodata\n{}.LC1:\n\t.string\t"2 48 4 4 i:{} 64 8 8 near:{}"\n\t.text\n'
+        self.assertEqual(digests(frame.format('\t.align 8\n', 146, 149)), digests(frame.format('', 46, 49)), 'a frame description of 32 bytes, which GCC aligns')
 
     def test_same_lines(self):
         f = {'f': '1', 'g': '2'}

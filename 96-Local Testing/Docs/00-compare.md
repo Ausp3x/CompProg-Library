@@ -142,7 +142,7 @@ This document covers [`06-compare.py`](../06-compare.py), the A/B comparison `05
   - a query (`-fsyntax-only`, a version) reaches the compiler unchanged.
 - **Sanitized Builds:** more is made equal before the digest:
   - the sanitizers' location records lose their line and column words, and ASan's frame descriptions their variables' lines;
-  - every numbered data label stands for its content;
+  - every numbered data label stands for its content, and the alignment of data counts with the label it stands above, so that constants may swap places but not change their alignment;
   - the number of a closure type in a sanitizer's type name goes, with the padding and the two sizes in ASan's table that follow its length;
   - ASan's table of globals counts as a set.
 - **Line per Build:** `IDENTICAL <source> <flags>: N functions`, or `DIFFER` with the differing functions, a build made on one side only, or one failing on one. A compile that fails alike on both sides, a rejection the tester checks, prints `IDENTICAL` with `the compile fails on both sides`.
@@ -255,3 +255,4 @@ None.
 - 2026-12-23 (C03, user decision 2026-12-23): `same` no longer reports a build as different when a closure type's number gains a digit. The debug view hook of `07-modint.hpp` adds one lambda, which turned `._anon_999` into `._anon_1000` in one sanitized build of its tester; the type's name grew by a byte, and its record in ASan's table of globals carried the size, so the two functions that register the table differed (`normalized`; `test_normalized`).
 - 2026-12-24 (SUP48 follow-ups 3 and 4): a build reserves its recorded peak instead of the modint rig's 6,800 MB (Memory), and a `--since` gate that times nothing prints its `Comparison:` line with 0 rows (`run --gate --since`). Tests: `test_build_mb` added, `test_e2e_since` extended.
 - 2026-12-26: written in the shape of Other Documents (SUP53).
+- 2026-12-26 (SUP51): `same` no longer reports a sanitized build as different when two constants of one section change places. The `.align` line of the constant after it, or the header of a named table after it, was read as part of a constant's content. Alignment now counts with the label it stands above, so a changed alignment still differs, but for a frame description of ASan, whose length depends on line numbers. The old reading hid that the moves of `03-Geometry/008` and `009` compile to the same code (`normalized`; `test_normalized`).

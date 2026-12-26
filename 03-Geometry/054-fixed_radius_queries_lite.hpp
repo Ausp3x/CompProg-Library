@@ -1,6 +1,9 @@
 #pragma once
 #include "../01-Core/01-template.hpp"
 
+
+// --- POINT TYPE ---
+
 // T: O(1); M: O(1)
 // D: T int, lng, lll or floating, sums and products of two coordinates fit T
 template<typename T> struct PLite {
@@ -15,6 +18,9 @@ template<typename T> struct PLite {
     T cross(PLite p) const { return x * p.y - y * p.x; }
     template<typename O> friend void debugView(const PLite &p, O &out) { out("x", p.x); out("y", p.y); }
 };
+
+
+// --- POINTS WITHIN A RADIUS ---
 
 // S: O(n) expected; Q: O(1 + c) expected; M: O(n)
 // D: integral T holding r^2 and squared differences, |coordinate| <= 10^9, r >= 1, c = points in the 9 cells near p[i]
@@ -130,18 +136,23 @@ template<typename T> struct SortedGridLite {
         out("r", g.r); out("p", g.p); out("order", g.order); out("start", g.start); out("cell", g.cell);}
 };
 
+
+// --- MOST POINTS IN DISK ---
+
 template<typename T> struct DiskEventLite {
     // d = the neighbour minus the pivot; D = d.dot(d); X = 4 * r2 - D; e = -1 at the arc's entry, 1 at its exit
     PLite<T> d;
     T D, X;
     int e;
 };
+
 // D: x, y >= 0; R: the sign of a * sqrt(x) + b * sqrt(y)
 template<typename T> int signSumLite(T a, T x, T b, T y) {
     int s = ((a > 0) - (a < 0)) * (x > 0), t = ((b > 0) - (b < 0)) * (y > 0);
     if (!s || !t || s == t) { return s ? s : t; }
     T l = a * a * x, r = b * b * y;
     return r < l ? s : l < r ? t : 0;}
+
 // R: the sign of a * b - c * d, exact
 template<typename U> int compareProductsLite(U a, U b, U c, U d) {
     auto mul = [](U x, U y) {
@@ -150,6 +161,7 @@ template<typename U> int compareProductsLite(U a, U b, U c, U d) {
         return pair<U, U>{x1 * y1 + (p01 >> 64) + (p10 >> 64) + (mid >> 64), (mid << 64) | ulng(p00)};};
     auto x = mul(a, b), y = mul(c, d);
     return x < y ? -1 : x > y ? 1 : 0;}
+
 // R: whether a precedes b counterclockwise from +x, entries first at equal angles
 template<typename T> bool beforeLite(const DiskEventLite<T> &a, const DiskEventLite<T> &b) {
     using U = std::make_unsigned_t<T>;
