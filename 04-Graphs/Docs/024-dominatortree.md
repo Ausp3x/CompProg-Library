@@ -25,6 +25,8 @@ Construction is iterative and O(n). It asserts the root and that every entry lie
 
 A final pass sets `dom[w] = dom[dom[w]]` where `dom[w] ≠ semi[w]`. `eval` and `link` are Tarjan's balanced versions with child chains and subtree sizes. `eval` returns `label[v]` even at a virtual-tree root, where the code differs from the simple compression-only variant; path compression is iterative. Time O((V + E)·α(E, V)), memory O(V + E). The semidominator theorem and the idom corollary are Theorem 4 and Corollary 1 of Lengauer and Tarjan (1979).
 
+For post-dominators, run it on `g.reverse()` from the exit.
+
 ### dominatorTreeSimple
 
 `dominatorTreeSimple(g, root)` has the same input domain and returns the same tree. For each reachable `d ≠ root`, a BFS from the root that skips `d` marks the vertices that `d` strictly dominates: the reachable vertices left unreached. The strict dominators of `w` form a chain whose dominated sets strictly shrink, so `idom(w)` is the one dominating the fewest vertices; `w` defaults to the root when nothing else strictly dominates it. Time O(V·(V + E)), memory O(V + E). Cooper–Harvey–Kennedy iteration is simpler to state but has no known O(V·E) bound (the paper bounds it by d(G) + 3 passes of O(N + E·D)).
@@ -46,24 +48,22 @@ Machine: Intel Core i9-11900H, GNU++20, CPython 3.14, GCC 16.2.1 and GCC 14.4.1 
 
 | Date | Command | Result |
 |---|---|---|
+| 2026-12-25 | `024-dominatortree_tester.py --mode quick --seed 1` (library-wide, C01) | PASS, 2 configurations, 231,118 checks, 7 assertion probes; MEMORY peak 58 MB (2 of the 2 main runs taken from the result cache) |
 | 2026-11-10 | `01-run.py --mode full` (SUP25, library-wide) | PASS (counts not recorded): pre-flight quick peak 766 MB; optimized 0.1 s compile + 7.7 s run, checked 13.1 + 28.0 s, ASan-UBSan 14.8 + 139.5 s; MEMORY peak 914 MB |
 | 2026-11-10 | `CXX=g++-14 01-run.py --mode full` (SUP25) | PASS (counts not recorded): pre-flight quick peak 823 MB; optimized 0.2 + 8.4 s, checked 16.2 + 32.8 s, ASan-UBSan 17.6 + 151.1 s; MEMORY peak 985 MB |
-| 2026-11-10 | `01-run.py --mode quick` (SUP25) | PASS (counts not recorded): optimized 22.2 + 0.2 s, checked 18.2 + 3.2 s; MEMORY peak 762 MB |
 | 2026-11-10 | `01-run.py --mode stress --rounds 1` (SUP25) | PASS (counts not recorded): pre-flight quick peak 767 MB; optimized 0.1 + 5.5 s, checked 6.2 + 26.5 s, ASan-UBSan 6.9 + 104.7 s; MEMORY peak 979 MB |
-| 2026-11-06 | SUP22: `01-run.py --filter 04-Graphs` quick, full and `CXX=g++-14` full; `02-integration.py` | PASS (counts not recorded) |
-| 2026-10-09 | `024-dominatortree_tester.py --mode quick` | PASS 2 configurations, 1,870 cases, 232,084 checks, 7 probes |
+| 2026-11-06 | SUP22: `02-integration.py` | PASS (counts not recorded) |
 | 2026-10-09 | `024-dominatortree_tester.py --mode full --seed 1` | PASS 3 configurations, 267,714 cases, 24,270,210 checks, 7 probes; MEMORY peak 725 MB |
 | 2026-10-09 | `CXX=g++-14 024-dominatortree_tester.py --mode full --seed 2` | PASS 3 configurations, 267,714 cases, 24,257,760 checks, 7 probes; MEMORY peak 756 MB |
 | 2026-10-09 | `024-dominatortree_tester.py --mode stress --seed 3` | PASS 3 configurations, 293,714 cases, 33,805,505 checks, 7 probes; MEMORY peak 1,049 MB |
-| 2026-10-09 | `02-integration.py --sanitizers` | PASS 113 standalone and aggregate headers (header alone, `999-all`), multi-TU, workspace, sanitizer self-tests; MEMORY peak 2,755 MB |
 | 2026-10-09 | `03-consistency.py` | No GR11 errors |
 
 ```bash
-python3 '96-Local Testing/04-Graphs/024-dominatortree_tester.py' --mode quick
+python3 '96-Local Testing/04-Graphs/024-dominatortree_tester.py' --mode quick --seed 1
 python3 '96-Local Testing/04-Graphs/024-dominatortree_tester.py' --mode full --seed 1
 CXX=g++-14 python3 '96-Local Testing/04-Graphs/024-dominatortree_tester.py' --mode full --seed 2
 python3 '96-Local Testing/04-Graphs/024-dominatortree_tester.py' --mode stress --seed 3
-python3 '96-Local Testing/02-integration.py' --sanitizers
+python3 '96-Local Testing/02-integration.py'
 python3 '96-Local Testing/03-consistency.py'
 ```
 
@@ -91,10 +91,7 @@ Read on 2026-11-22 ([00-sources.md](00-sources.md#fetched-2026-11-22-source-chec
 
 ## Limits and Handoffs
 
-- The row is `partial`: `dominatorTreeDag` and `DominatorTree::dominatedCount` are missing. SUP38 (restructure R3, 2026-12-15) moved `postDominatorTree` to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>): no contest source asks for exactly it. For post-dominators, run `dominatorTree` on `g.reverse()` from the exit.
-- Multiple roots: add a super-source. Edge dominators: subdivide each edge.
-- Iterated dominance frontiers stay out ([00-notes.md](00-notes.md#gr07-gr10-and-gr11-2026-10-09)).
-- Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
+- The row is `partial`: `dominatorTreeDag` and `DominatorTree::dominatedCount` are missing.
 
 ## Aliases
 
@@ -105,4 +102,6 @@ Search aliases (SUP24, grab --find): 支配树, 必经点, 支配点, 最近支�
 - 2026-10-09: verified (GR11); quick, full and stress passed on g++, full on g++-14; independent review: no wrong answers (own Cooper–Harvey–Kennedy oracle, overflow probes at the stated domain bounds).
 - 2026-11-06: SUP22 /finish (user decision 2026-11-06, `03-cpp.md`, Headers): template parameters taking a library type default to it (`template<class G = Graph>`), so `grab` of a function brings that type; quick, full, `CXX=g++-14` full and integration passed.
 - 2026-11-07: SUP24 follow-up added Chinese names to the search aliases (`grab --find`): OI Wiki page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-11-10: SUP25 test speed: builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-12-15: SUP38 (restructure R3) moved `postDominatorTree` to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>): no contest source asks for exactly it.
+- 2026-12-25: C01, library-wide quick run passed on g++.

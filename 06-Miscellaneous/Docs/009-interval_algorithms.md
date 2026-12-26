@@ -1,10 +1,10 @@
 # 009-interval_algorithms.hpp — Evidence
 
-`009-interval_algorithms.hpp` (batch MI03, package MI03) handles intervals with open or closed ends over continuous or integer points: union, events and overlap, stabbing, scheduling, cover, partition and nesting. It reuses the DS Fenwick tree. Every implemented operation of the row has an independent-oracle test (map below); the row's `missing:` operations are not implemented. Prerequisites C01/C15, DS01/DS02 and MI01/MI02 are verified.
+`009-interval_algorithms.hpp` (batch MI03, package MI03) handles intervals with open or closed ends over continuous or integer points: union, events and overlap, stabbing, scheduling, cover, partition and nesting. It reuses the DS Fenwick tree. Every implemented operation of the row has an independent-oracle test (map below). Prerequisites C01/C15, DS01/DS02 and MI01/MI02 are verified.
 
 ## Contracts
 
-Common rules: [00-notes.md](00-notes.md), Basic contracts.
+Common rules: [00-notes.md](00-notes.md), Basic Contracts.
 
 ### `IntervalDomain`, `Interval`: `bounds`, `empty`, `contains`
 
@@ -63,15 +63,17 @@ Containment is set containment in the chosen domain. `removeNestedIntervals` kee
 | `intervalPartitionAssignment` | Machines equal `max(peak, n > 0)` from the probe peak; per-machine disjointness from conflicts; empties on machine 0; empty-only and empty inputs; large disjoint and identical sets |
 | `removeNestedIntervals`, `nestedIntervalCounts` | Containment by probe-mask implication for every pair: kept set, start order and both counts; empty sets; full-width nesting; large identical sets `(n-1, n-1)` |
 
+The size assertions (at most `INT_MAX` intervals) were checked by reading, not by a run. The checked build caps the large fixtures at 2000, because its `lower_bound` calls check the whole range.
+
 ## Commands and Results
 
 Conditions: Intel Core i9-11900H, Linux x86-64, GNU++20, GCC 16.2.1 and GCC 14.4.1 (`CXX=g++-14`), CPython 3.14.7; optimized, checked and ASan/UBSan builds. The 2026-11-10 runs are library-wide (seed 42, beside the other suites, build cache emptied before each cold run); their figures are this tester's.
 
 | Date | Command | Result |
 |---|---|---|
+| 2026-12-25 | `python3 '96-Local Testing/06-Miscellaneous/009-interval_algorithms_tester.py' --mode quick --seed 1` (library-wide, C01) | PASS, 2 configurations, 13 assertion probes; MEMORY peak 64 MB (2 of the 2 main runs taken from the result cache) |
 | 2026-11-10 (SUP25) | `python3 '96-Local Testing/01-run.py' --mode full` (GCC 16.2.1) | PASS; quick preflight peak 939 MB; optimized 0.3 s compile + 1.8 s run, checked 31.1 s + 11.4 s, ASan-UBSan 36.3 s + 35.0 s; peak 1179 MB |
 | 2026-11-10 (SUP25) | `CXX=g++-14 python3 '96-Local Testing/01-run.py' --mode full` | PASS; quick preflight peak 958 MB; optimized 0.3 s + 1.9 s, checked 46.8 s + 17.2 s, ASan-UBSan 47.1 s + 32.5 s; peak 1170 MB |
-| 2026-11-10 (SUP25) | `python3 '96-Local Testing/01-run.py' --mode quick` | PASS; optimized 32.3 s + 0.2 s, checked 35.3 s + 5.9 s; peak 943 MB |
 | 2026-11-10 (SUP25) | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | PASS; quick preflight peak 949 MB; optimized 0.1 s + 2.6 s, checked 11.0 s + 23.4 s, ASan-UBSan 13.6 s + 58.6 s; peak 674 MB |
 | 2026-10-08 | `python3 '96-Local Testing/06-Miscellaneous/009-interval_algorithms_tester.py' --mode full --seed 20261008` | PASS in all three builds on g++ and g++-14: 12410 cases per build (6402 exhaustive), large n = 100000, 13 assertion probes |
 | 2026-10-08 | `python3 '96-Local Testing/06-Miscellaneous/009-interval_algorithms_tester.py' --mode stress --seed 7` | PASS in 123 s, one round, three builds: 64858 cases (28850 exhaustive), 15000 random, n = 500000 |
@@ -80,7 +82,7 @@ Conditions: Intel Core i9-11900H, Linux x86-64, GNU++20, GCC 16.2.1 and GCC 14.4
 
 ## Benchmarks
 
-No benchmark: no tuned threshold or specialized backend. The MI14 sorting/selection benchmark is in [011-sorting_selection.md](011-sorting_selection.md).
+No benchmark: no tuned threshold or specialized backend.
 
 ## Sources
 
@@ -88,13 +90,7 @@ The code was written independently from the recurrences and proofs here; no exte
 
 ## Limits and Handoffs
 
-- Vector sizes beyond `INT_MAX` are reviewed, not allocated.
-- Comparator, callback and window-validity obligations are the caller's and are not asserted.
-- Checked builds cap the large interval fixtures (and the sequence fixtures) at 2000, because debug-STL partition checks make repeated `lower_bound` calls linear.
-- `039-scheduling.hpp`'s planned `intervalPartitionMachines` left its row as the projected `.first` of `intervalPartitionAssignment` (MI28, applied by SUP23 2026-11-08). Geometry `13`'s `segmentUnionLength` stays beside `intervalUnionMeasure` by decision (2026-10-18, GE05/GE27/GE44, [duplicates.md](<../../00-Guidelines/23-Sweep Ledgers/duplicates.md>)).
-- The code uses no `long` or POSIX-only calls.
-- Omitted candidates, with reasons in [00-notes.md](00-notes.md) (MI03 and MI14 (2026-10-08)): k-machine schedules; interval jump queries; circular arc cover; ConstantIntervals.
-- Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
+- The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
 
 ## Aliases
 
@@ -107,3 +103,4 @@ Search aliases (SUP24, grab --find): 区间合并, 区间选点, 区间调度, �
 - 2026-10-08: re-audit added `intervalCover`, `intervalPartitionAssignment`, `removeNestedIntervals` and `nestedIntervalCounts`, 11 findings fixed; full seed 20261008 passed on g++ and g++-14, stress seed 7, integration and consistency passed.
 - 2026-11-07: SUP24 added Chinese search aliases (`grab --find`); no code or test change.
 - 2026-11-10: SUP25 moved builds to the shared runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; inputs and checks unchanged; every library-wide run passed.
+- 2026-12-25: C01, library-wide quick run passed on g++.

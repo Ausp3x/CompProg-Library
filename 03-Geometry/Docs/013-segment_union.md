@@ -1,6 +1,6 @@
 # 013-segment_union.hpp — Evidence
 
-Owned by package GE05, with [014-minimumenclosingcircle.md](014-minimumenclosingcircle.md) and [015-convex_polygon_query.md](015-convex_polygon_query.md). Every implemented operation in the row has a test; the row is partial: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
+Owned by package GE05, with [014-minimumenclosingcircle.md](014-minimumenclosingcircle.md) and [015-convex_polygon_query.md](015-convex_polygon_query.md). Every implemented operation in the row has a test.
 
 ## Contracts
 
@@ -16,7 +16,7 @@ Rectangles are `array<T, 4>` `{x1, y1, x2, y2}`, the half-open box `[x1, x2) × 
 
 Input: segments `pair<T, T>` with endpoints in either order, for signed integral or floating `T`; segments with equal endpoints are ignored. `segmentUnionLength` returns the length of the union, `lll` for integral `T` and rounded `long double` for floating `T`; open and closed ends give the same length. `coverageCount` returns a vector `c` of size `n + 1`: for `k >= 1`, `c[k]` is the length covered by exactly `k` segments, and `c[0]` is the length of the gaps between the extreme endpoints of the nonempty segments. Both sort `2 * n` endpoint events: `O(n * log(n))` time and `O(n)` memory.
 
-`segmentUnionLength` is kept beside `06-Miscellaneous` `intervalUnionMeasure` by decision (2026-10-18, `duplicates.md`) because it also takes floating endpoints. `coverageCount` is the 1D depth histogram by decision (2026-10-18); the other readings of the name belong to `06-Miscellaneous/009-interval_algorithms.hpp`.
+`segmentUnionLength` is kept beside `06-Miscellaneous` `intervalUnionMeasure` by user decision (2026-10-18, `duplicates.md`) because it also takes floating endpoints. `coverageCount` is the 1D depth histogram by user decision (2026-10-18); the other readings of the name belong to `06-Miscellaneous/009-interval_algorithms.hpp`.
 
 ### rectangleUnionArea, rectangleUnionPerimeter
 
@@ -68,7 +68,7 @@ Returns the same segments as `rectangleUnionBoundary` (as a multiset; the order 
 
 The trees work in rank space: leaves and node keys are x-ranks among the rectangles' distinct x coordinates (nodes are 20 bytes), queries pass the ranks of their x-range, and the pieces are mapped back to coordinates at the end. The same rank-space pieces feed `rectangleUnionContours`.
 
-Time `O(n * log(n) + out)`; memory `O(n * log(n) + out)` for the shared tree nodes. Kept beside the sweep by decision (2026-10-19). In the measurements below the sweep is as fast or faster at every size but one (the 600-bar lattice, by 4%): its extra `log(n)` factor on the output does not show yet, and the shared trees cost memory traffic.
+Time `O(n * log(n) + out)`; memory `O(n * log(n) + out)` for the shared tree nodes. Kept beside the sweep by decision (2026-10-19). In the measurements below the sweep is as fast or faster at every size but one (the 600-bar lattice, by 4%): its extra `log(n)` factor on the output does not show yet, and the shared trees cost memory traffic. A linear-memory contour sweep is planned as row 58 `rectangleUnionBoundaryLinearMemory` (GE48).
 
 ### rectangleUnionContours
 
@@ -88,7 +88,7 @@ Returns the union's boundary as rings of corners, `vector<vector<Point2<T>>>`, e
 
 These count or list the pairs `(horizontal i, vertical j)` that share a point (closed segments, so touching counts); parallel overlaps are not pairs. The sweep orders events at equal x as horizontal starts, vertical queries, then horizontal ends. The count uses a `Fenwick<int>` over the compressed y values of the horizontals: `O((n + m) * log(n + m))` time, `O(n + m)` memory, `lng` result. The report keeps a `set` of active `(y, index)` pairs, and each vertical lists the active horizontals with `y` in its range in increasing `y`, so the output is grouped by vertical in increasing x: `O((n + m) * log(n + m) + out)`.
 
-`orthogonalIntersectionCount` is kept beside Data Structures row 33 `OfflineRectangleSweep` by decision (2026-10-18, `duplicates.md`).
+`orthogonalIntersectionCount` is kept beside Data Structures row 33 `OfflineRectangleSweep` by user decision (2026-10-18, `duplicates.md`).
 
 ### Legacy Mapping
 
@@ -131,7 +131,7 @@ Build caps (domains unchanged):
 - **ASan:** the quarantine and redzones multiply the contour trees' memory (a 3.4 GB peak at `n = 100,000` before this cap), so the build caps the large phase at `n = 25,000` (which also selects the 300 × 300 grid), 5,000 nested squares and 200 bars.
 - **Optimized:** nested squares are capped at 20,000 in every mode, because there the blocks touch every block on every event.
 
-Quick mode (the 10 s quick bound, SUP25): `k` = 2, 16, 100, depth / 2 and depth + 1 of the nested-squares coverage check run in full and stress only; quick keeps `k` = 1, 17 and depth. Quick alone also uses 400 staircase and nested squares instead of 800 (blocks of 5 instead of 7) and 3 depth-array cases instead of 5 (`/finish` SUP25, checked quick 10.8 s alone).
+Quick mode (the 10 s quick bound, SUP25): `k` = 2, 16, 100, depth / 2 and depth + 1 of the nested-squares coverage check run in full and stress only; quick keeps `k` = 1, 17 and depth. Quick alone also uses 400 staircase and nested squares instead of 800 (blocks of 5 instead of 7) and 3 depth-array cases instead of 5.
 
 ## Commands and Results
 
@@ -139,25 +139,21 @@ Linux x86-64, Intel Core i9-11900H, GCC 16.2.1 and GCC 14.4.1, GNU++20.
 
 | Date | Command | Result |
 |---|---|---|
-| 2026-11-10 (SUP25) | `01-run.py --mode full` on g++ and `CXX=g++-14`, `--mode quick`, `--mode stress --rounds 1`, and after the `/finish` quick cut `013-segment_union_tester.py --mode full --seed 42` alone on g++ and g++-14 | PASS (counts not recorded); times below |
-| 2026-10-19 (Python 3.14.8) | `013-segment_union_tester.py --mode quick` (optimized, checked) | PASS, 194,820 checks (optimized), 220,669 (checked), 4 probes |
-| 2026-10-19 | `013-segment_union_tester.py --mode full --seed 20260927` (optimized, checked, ASan/UBSan) | PASS, 1,853,795 checks in the optimized and ASan/UBSan builds, 731,567 in the capped checked build, 4 probes, `MEMORY peak=2091MB` |
+| 2026-11-10 (SUP25) | `01-run.py --mode stress --rounds 1`, and after the `/finish` quick cut `013-segment_union_tester.py --mode full --seed 42` alone on g++ and g++-14 | PASS (counts not recorded); times below |
+| 2026-12-25 | `013-segment_union_tester.py --mode quick --seed 1` (library-wide, C01) | PASS, 2 configurations, 109,501 / 107,413 checks, 4 assertion probes; MEMORY peak 86 MB (2 of the 2 main runs taken from the result cache) |
+| 2026-10-19 (Python 3.14.8) | `013-segment_union_tester.py --mode full --seed 20260927` (optimized, checked, ASan/UBSan) | PASS, 1,853,795 checks in the optimized and ASan/UBSan builds, 731,567 in the capped checked build, 4 probes, `MEMORY peak=2091MB` |
 | 2026-10-19 | same with `CXX=g++-14` | PASS, same counts, 4 probes, `MEMORY peak=2083MB` |
 | 2026-10-19 | `013-segment_union_tester.py --mode stress --seed 42 --configuration optimized` | PASS, 17,600,194 checks, `MEMORY peak=489MB` |
 | 2026-10-19 | `-Wall -Wextra -Wconversion` builds of the tester and benchmark with `g++` and `g++-14`, with and without `-DNDEBUG`; the header alone with `int` rectangles and `double` segments | No warnings; correct results |
-| 2026-10-19 | `02-integration.py` (every header alone, aggregates, two translation units including `999-all.hpp`) | PASS, 168 headers, `MEMORY peak=652MB` |
 | 2026-10-19 | `02-integration.py --sanitizers` | PASS, 168 headers, sanitizer self-tests, `MEMORY peak=1833MB` |
 | 2026-10-19 | `03-consistency.py`; `--braces` on the header, tester and benchmark | No errors; no violations, comment share 32 of 419 lines |
 
 The full-mode peak comes from the ASan/UBSan build: Güting's contour trees on the 25,000-square staircase, built twice (pieces and rings) under redzones and quarantine.
 
-Times of the 2026-11-10 runs (SUP25; seed 42; the library-wide runs beside the other suites with the build cache emptied before each cold run, the tester runs alone; seconds as compile + run):
+Times of the 2026-11-10 runs (SUP25; seed 42; the library-wide stress run beside the other suites with the build cache emptied before it, the tester runs alone; seconds as compile + run):
 
 | Command | Pre-flight quick | Optimized | Checked | ASan-UBSan | MEMORY peak |
 |---|---|---|---|---|---|
-| `01-run.py --mode full` (GCC 16.2.1) | peak 843 MB | 0.2 + 14.7 | 55.5 + 35.5 | 63.2 + 100.0 | 2152 MB |
-| `CXX=g++-14 01-run.py --mode full` (GCC 14.4.1) | peak 850 MB | 0.2 + 20.2 | 95.5 + 64.8 | 88.8 + 197.0 | 2031 MB |
-| `01-run.py --mode quick` | — | 44.5 + 0.7 | 48.0 + 49.9 | — | 843 MB |
 | `01-run.py --mode stress --rounds 1` | peak 74 MB | 0.1 + 77.3 | 27.4 + 138.9 | 29.0 + 601.3 | 2794 MB |
 | `013-segment_union_tester.py --mode full --seed 42`, after the quick cut | peak 843 MB; runs 0.1 s optimized, 6.0 s checked | 0.0 + 5.2 | 19.7 + 13.3 | 19.9 + 37.8 | 2160 MB |
 | same with `CXX=g++-14` | peak 855 MB; runs 0.2 s optimized, 7.4 s checked | 0.0 + 5.6 | 20.9 + 15.0 | 19.9 + 40.4 | 2158 MB |
@@ -165,12 +161,12 @@ Times of the 2026-11-10 runs (SUP25; seed 42; the library-wide runs beside the o
 The tester's command limit is 1500 s instead of 720 s, because its ASan-UBSan stress run took 601 s in the stress round beside the other suites.
 
 ```bash
+python3 '96-Local Testing/03-Geometry/013-segment_union_tester.py' --mode quick --seed 1
 python3 '96-Local Testing/03-Geometry/013-segment_union_tester.py' --mode full --seed 20260927
 CXX=g++-14 python3 '96-Local Testing/03-Geometry/013-segment_union_tester.py' --mode full --seed 20260927
 python3 '96-Local Testing/03-Geometry/013-segment_union_tester.py' --mode full --seed 42
 python3 '96-Local Testing/03-Geometry/013-segment_union_tester.py' --mode stress --seed 42 --configuration optimized
 python3 '96-Local Testing/03-Geometry/013-segment_union_benchmark.py' --seed 20260927
-python3 '96-Local Testing/02-integration.py'
 python3 '96-Local Testing/02-integration.py' --sanitizers
 python3 '96-Local Testing/03-consistency.py'
 ```
@@ -217,11 +213,7 @@ The implementation was written independently. Completeness-sweep sources: [00-so
 
 ## Limits and Handoffs
 
-- `IncrementalRectangleUnion` (`add` of an anchored `[0, x] × [0, y]`, `area`; maspypy `incremental_rectangle_union`) is planned in the row. The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
-- `rectangleCoverageArea` answers one `k` in `O(n * k * log(n))` for `k <= 16` and `O(n * sqrt(n))` above, with `O(n)` memory. The whole depth distribution in `O(n^1.5 * log(n))` (Barbay et al.) belongs to row 58 `rectangleDepthDistribution` (GE48, planned).
-- `rectangleUnionBoundary` is `O((n + out) * log(n))`. `rectangleUnionBoundaryGuting` and `rectangleUnionContours` reach the optimal `O(n * log(n) + out)` at `O(n * log(n))` working memory. A linear-memory contour sweep (Güting's contracted segment tree) is row 58 `rectangleUnionBoundaryLinearMemory` (GE48, planned).
-- Floating coordinates are exact in structure and rounded in sums; nearly equal coordinates are never merged by a tolerance.
-- Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
+- The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
 
 ## Aliases
 
@@ -229,9 +221,10 @@ Search aliases (SUP24, grab --find): sweep line, scanning line (OI Wiki: 扫描�
 
 ## History
 
-- 2026-10-18: first implementation (GE05); independent review: the documented `4 * 10^18` bounds for segments removed (lengths are taken in `lll`), `k` raised to 1 under `NDEBUG`, the order check of the report test tightened; full suite passed on g++ and g++-14, stress passed.
-- 2026-10-19: GE05 re-audit added `rectangleUnionBoundaryGuting`; independent review: page references unified, the ASan cap documented; full suite passed on g++ and g++-14, stress passed.
-- 2026-10-19 (round 3): floating coordinates for every rectangle and orthogonal operation, a square-root-decomposition coverage path with `O(n)` memory beside a compact tree, and `rectangleUnionContours`; Güting moved to rank space at unchanged speed; independent review: the half-scale exactness guard lowered to `2^30`, independent real-coordinate perimeter, boundary and orthogonal oracles added, benchmark wording corrected; final full suite passed on g++ and g++-14, stress passed.
+- 2026-10-18: first implementation (GE05); independent review, 3 findings fixed; full suite passed on g++ and g++-14, stress passed.
+- 2026-10-19: GE05 re-audit added `rectangleUnionBoundaryGuting`; independent review, 2 findings fixed; full suite passed on g++ and g++-14, stress passed.
+- 2026-10-19 (round 3): floating coordinates for every rectangle and orthogonal operation, a square-root-decomposition coverage path with `O(n)` memory beside a compact tree, `rectangleUnionContours`, and Güting in rank space; independent review, its findings fixed; final full suite passed on g++ and g++-14, stress passed.
 - 2026-11-07: SUP24 added the English search aliases (`grab --find`); no code or test change.
 - 2026-11-07: SUP24 follow-up added Chinese search aliases (`grab --find`; Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound and a raised command limit; full and stress inputs and checks unchanged, quick inputs cut in `/finish`; every run passed.
+- 2026-11-10: SUP25 test speed: builds moved to the shared runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound and a raised command limit; full and stress inputs and checks unchanged, quick inputs cut in `/finish`; every run passed.
+- 2026-12-25: C01, library-wide quick run passed on g++.

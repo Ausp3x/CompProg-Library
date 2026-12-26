@@ -87,22 +87,20 @@ The header's logic is unchanged since 2026-10-07 (SUP25 added only `[[maybe_unus
 
 | Command | Result |
 |---|---|
+| `006-circle_tester.py --mode quick --seed 1` (library-wide, C01), 2026-12-25 | PASS, 2 configurations, 85,782 checks, 14 assertion probes; MEMORY peak 54 MB (2 of the 2 main runs taken from the result cache) |
 | 2026-11-15 `/finish GE02`: full on g++ and g++-14, stress, extraction, `02-integration.py` | PASS (counts not recorded) |
 | `006-circle_tester.py --mode full --seed 20261114` (optimized, checked, ASan/UBSan; GCC 16.2.1), 2026-11-14 | PASS, 7,261,398 checks per configuration; 14 assertion probes; `MEMORY peak=828MB` |
 | `CXX=g++-14 006-circle_tester.py --mode full --seed 20261114` (GCC 14.4.1), 2026-11-14 | PASS, the same counts; `MEMORY peak=882MB` |
 | `006-circle_tester.py --mode stress --seed 42` (all three configurations), 2026-11-14 | PASS, 80,654,252 checks per configuration; `MEMORY peak=528MB` |
 | `05-extraction.py testers --filter 03-Geometry/0`, 2026-11-14 | PASS, 20 names for this tester, quick on the extracted build |
-| `02-integration.py --sanitizers`, 2026-11-14 | PASS |
-| `01-run.py --mode full`, library-wide, 2026-11-10 (SUP25, seed 42, build cache emptied before each cold run) | PASS; GCC 16.2.1: optimized 0.2 s compile + 2.3 s run, checked 13.0 s + 2.7 s, ASan/UBSan 14.2 s + 35.6 s, peak 835 MB (pre-flight quick 703 MB); GCC 14.4.1: optimized 0.2 s + 2.9 s, checked 17.5 s + 3.6 s, ASan/UBSan 18.6 s + 24.9 s, peak 884 MB (pre-flight quick 759 MB) |
-| `01-run.py --mode quick`, library-wide, 2026-11-10 | PASS; optimized 20.3 s compile + 0.1 s run, checked 15.6 s + 0.4 s; peak 700 MB |
-| `01-run.py --mode stress --rounds 1`, library-wide, 2026-11-10 | PASS; optimized 0.1 s compile + 7.5 s run, checked 4.5 s + 10.1 s, ASan/UBSan 6.0 s + 134.1 s; peak 528 MB (pre-flight quick 718 MB) |
 
 ```bash
+python3 '96-Local Testing/03-Geometry/006-circle_tester.py' --mode quick --seed 1
 python3 '96-Local Testing/03-Geometry/006-circle_tester.py' --mode full --seed 20261114
 CXX=g++-14 python3 '96-Local Testing/03-Geometry/006-circle_tester.py' --mode full --seed 20261114
 python3 '96-Local Testing/03-Geometry/006-circle_tester.py' --mode stress --seed 42
 python3 '96-Local Testing/05-extraction.py' testers --filter 03-Geometry/0
-python3 '96-Local Testing/02-integration.py' --sanitizers
+python3 '96-Local Testing/02-integration.py'
 python3 '96-Local Testing/03-consistency.py'
 ```
 
@@ -119,7 +117,7 @@ The implementation is written from geometric identities (2026-09-27, extended 20
 
 ## Limits and Handoffs
 
-None.
+- The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left (follow-up on GE02).
 
 ## Aliases
 
@@ -131,7 +129,8 @@ Search aliases (SUP24, grab --find): 圆的切线, 公切线, 两圆交点, 圆�
 - 2026-10-07: re-audit, implemented `circleSegmentIntersectionApprox`, `powerApprox`, `radicalAxisApprox` and `circleRelation`; 7 findings fixed; full suite and stress passed on g++ 16; the independent review reproduced every full count and probe and confirmed one defect (the `circleRelation` domain assertion), fixed.
 - 2026-10-14: floor check, full suite (seed 20261014) passed with g++-14.
 - 2026-11-07: SUP24 follow-up added common Chinese names of the row's operations to the search aliases (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; `[[maybe_unused]]` on names only an `assert` uses, no logic change; library-wide full, quick and stress passed.
-- 2026-11-14: GE02 re-audit (experiment none): the completeness sweep found no operation missing from the row; five tests closed its gaps (`onBoundary`, the right-hand-first order of `commonTangentsApprox`, now documented by user decision, the `nan-line` probe, the exact `segmentArea` switch at 0.5, exact nested-disk areas) and an endpoint-tangency segment regression was added; no header change; full on g++ and g++-14, stress, extraction and `02-integration.py --sanitizers` passed; the independent review found no defect in this header.
-- 2026-11-15: `/finish GE02` (experiment none): the independent review found disks disjoint by `6e-20` and near-tangent segments untested; each is now a regression, and the computed signs those segments depend on are pinned in Contracts (user decision 2026-11-14); no header change; full on g++ and g++-14, stress, extraction and `02-integration.py` passed.
+- 2026-11-10: SUP25 test speed: builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; `[[maybe_unused]]` on names only an `assert` uses, no logic change; library-wide full, quick and stress passed.
+- 2026-11-14: GE02 re-audit (experiment none): no operation missing from the row; six test gaps closed, and the right-hand-first order of `commonTangentsApprox` documented (user decision 2026-11-14); no header change; full on g++ and g++-14, stress, extraction, and `02-integration.py --sanitizers` passed; the independent review found no defect in this header.
+- 2026-11-15: `/finish GE02` (experiment none): independent review, 2 untested cases became regressions; the computed signs of near-tangent segments are pinned in Contracts (user decision 2026-11-14); no header change; full on g++ and g++-14, stress, extraction, and `02-integration.py` passed.
 - 2026-11-27: `/package GE02`, Limits recheck (experiment none): the items naming other rows' operations moved to Contracts (Ownership), and the uncertified floating claim is the folder policy the Numeric Policy links; independent review of the documents; no code or test change.
+- 2026-12-25: C01, library-wide quick run passed on g++.

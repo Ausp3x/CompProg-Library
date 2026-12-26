@@ -10,7 +10,7 @@ Inputs are `lng`; the arithmetic uses `__int128` where products can exceed 64 bi
 - row 11 `sqrtModPrimeCipolla`;
 - row 33 `sqrtModAll` and `quadraticCongruenceMod`.
 
-It performs no Barrett or Montgomery arithmetic itself; the `Compact` twins such headers once needed were superseded on 2026-11-05 by Core type parameters (`10-decisions.md`, 2026-11-05 Mini-First, Completeness First, Extraction).
+It performs no Barrett or Montgomery arithmetic itself.
 
 Violated preconditions return an empty result or the sentinel after the assertion. A `-DNDEBUG` ASan/UBSan probe ran every violated call in 0.6 ms with no undefined behaviour; [033-modular_square_roots.md](033-modular_square_roots.md#contracts) lists the calls.
 
@@ -25,12 +25,12 @@ Violated preconditions return an empty result or the sentinel after the assertio
 
 `pellFundamental<T>(D)` returns the least positive `(x, y)` with `x^2 - D y^2 = 1`. It returns `(0, 0)` when `D < 2` or `D` is a square; that pair is not a solution, so it cannot be confused with one.
 
-- `T` needs construction from `lng`, `+` and `*`. `lll` is exact while `x < 2^127`, `iint` (Core `InfInt`) is always exact, and a modint gives residues.
+- `T` needs construction from `lng`, `+` and `*`. `lll` is exact while `x < 2^127`, `iint` (Core `InfInt`) is always exact, and a modint gives residues. The fundamental unit has `O(sqrt(D) log(D))` digits.
 - `pellUnit` runs the continued fraction of `sqrt(D)` with `lng` states (`0 < P <= s`, `0 < Q <= 2s`), updating the convergents `p_i` and `q_i` in `T`. It stops at the first `Q = 1`, the end of the period `l`. Then `p_(l-1)^2 - D q_(l-1)^2 = (-1)^l`.
 - When `l` is odd, the result is the square `(x^2 + D y^2, 2 x y)`.
 - Cost: `O(l)` ring operations, with `l = O(sqrt(D) * log(D))`.
 
-`pellSolutions<T>(x, y, x1, y1, D, k)` returns `(x + y sqrt(D)) (x1 + y1 sqrt(D))^k` by binary powering, for a unit with `x1^2 - D y1^2 = 1` (asserted, so `x1^2` must fit `T` and `T` needs `==`). A negative `k` uses the conjugate unit, which is the inverse.
+`pellSolutions<T>(x, y, x1, y1, D, k)` returns `(x + y sqrt(D)) (x1 + y1 sqrt(D))^k` by binary powering, for a unit with `x1^2 - D y1^2 = 1` (asserted, so `x1^2` must fit `T` and `T` needs `==`). With `lll` the results must stay below `2^127`. A negative `k` uses the conjugate unit, which is the inverse.
 
 - It generates a family: the unit's powers from `(1, 0)`, or every member of a generalized-Pell class from its fundamental solution.
 - With a modint `T` it gives the k-th member modulo a prime for huge `k`.
@@ -41,7 +41,7 @@ Violated preconditions return an empty result or the sentinel after the assertio
 `pellGeneralized<T>(D, N)` returns one solution per solution class of `x^2 - D y^2 = N`:
 
 - Domain: `D >= 2` not a square, and `N > LLONG_MIN` (asserted).
-- `T` must be ordered, exact and constructible from `lll`: `iint`, or `lll` when `64 x1^2 max(|N|, 1) < 2^127` with `x1` the fundamental solution. The unit, the expansion's convergents and the products unit times solution are formed in `T`, so a large unit overflows `lll` even when the answers are small (`D = 1021`, `N = -1020` has the class `(-1022, 32)` but a unit near `10^37`). A tracking number type over `iint` recorded the largest magnitude formed in 35,345 cases (every non-square `D <= 3000` with `N` in `{±1, ±4}`, random `|N| <= 10^3` and `<= 10^12`, and planted solutions): every case stayed below `64 x1^2 |N|`, by at least one decimal digit.
+- `T` must be ordered, exact and constructible from `lll`: `iint`, or `lll` when `64 x1^2 max(|N|, 1) < 2^127` with `x1` the fundamental solution. The unit, the expansion's convergents and the products unit times solution are formed in `T`, so a large unit overflows `lll` even when the answers are small (`D = 1021`, `N = -1020` has the class `(-1022, 32)` but a unit near `10^37`). A tracking number type over `iint` recorded the largest magnitude formed in 35,345 cases (every non-square `D <= 3000` with `N` in `{±1, ±4}`, random `|N| <= 10^3` and `<= 10^12`, and planted solutions): every case stayed below `64 x1^2 |N|`, by at least one decimal digit. Modular images of the solutions are taken after an exact `iint` run.
 - Two solutions are in one class when they differ by a factor `±(x1 + y1 sqrt(D))^k`.
 - The solution reported for a class is its fundamental one: the least `y >= 0`, and then the larger `x` (`x >= 0` for an ambiguous class).
 - The output is sorted by `(y, x)`, and `N = 0` gives `(0, 0)`.
@@ -173,16 +173,16 @@ The Python oracle uses constructed factorizations and closed formulas, listed in
 
 Machine: Intel Core i9-11900H, Arch Linux, GNU++20, GCC 16.2 (`g++`) and GCC 14.4.1 (`CXX=g++-14`), CPython 3.14. Every command passed; times are compile + run.
 
+- 2026-12-25, `034-quadratic_congruence_tester.py --mode quick --seed 1` (library-wide, C01): PASS, 2 configurations, 236,791 checks, 24 assertion probes; MEMORY peak 71 MB (2 of the 2 main runs taken from the result cache).
 - 2026-11-10, SUP25 library-wide runs on the shared contest runner's optimized, checked and ASan-UBSan builds, seed 42, beside the other suites, build cache emptied before each cold run:
 
   | Command | Optimized | Checked | ASan-UBSan | MEMORY peak | Pre-flight quick peak |
   |---|---|---|---|---|---|
   | `python3 '96-Local Testing/01-run.py' --mode full` | 0.1 + 13.1 s | 37.5 + 18.6 s | 49.2 + 31.7 s | 1544 MB | 1031 MB |
   | `CXX=g++-14 python3 '96-Local Testing/01-run.py' --mode full` | 0.2 + 22.2 s | 65.4 + 32.5 s | 88.9 + 47.8 s | 1548 MB | 1123 MB |
-  | `python3 '96-Local Testing/01-run.py' --mode quick` | 70.6 + 1.9 s | 42.6 + 5.2 s | — | 1065 MB | — |
   | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | 0.1 + 20.1 s | 16.6 + 27.4 s | 24.2 + 44.6 s | 853 MB | 1067 MB |
 
-- 2026-10-17, MA17, the latest run with check counts. Configurations: optimized `-O2 -DNDEBUG`, checked `-O0 -g -D_GLIBCXX_DEBUG` with probes, and ASan/UBSan (full and stress); counts are per configuration and equal on both compilers.
+- 2026-10-17, MA17, the latest full and stress runs with check counts. Configurations: optimized `-O2 -DNDEBUG`, checked `-O0 -g -D_GLIBCXX_DEBUG` with probes, and ASan/UBSan (full and stress); counts are per configuration and equal on both compilers.
 
   ```bash
   python3 '96-Local Testing/05-Mathematics/034-quadratic_congruence_tester.py' --mode full --seed 1
@@ -192,12 +192,11 @@ Machine: Intel Core i9-11900H, Arch Linux, GNU++20, GCC 16.2 (`g++`) and GCC 14.
 
   | Command | Result |
   |---|---|
-  | `034-quadratic_congruence_tester.py --mode quick --seed 1` | PASS 2 configurations, 236,791 C++ checks and 283 Python cases, 24 probes; MEMORY peak 583 MB |
   | `034-quadratic_congruence_tester.py --mode full --seed 1` | PASS 3 configurations, 2,316,828 C++ checks and 2,112 Python cases, 24 probes; MEMORY peak 753 MB |
   | same with `CXX=g++-14` | PASS, same counts; MEMORY peak 774 MB |
   | `034-quadratic_congruence_tester.py --mode stress --seed 2` | PASS 3 configurations, 6,813,251 C++ checks (68,372 Pell scans) and 8,430 Python cases, 24 probes; MEMORY peak 781 MB |
 
-The header and tester build with no warnings under `-Wall -Wextra -Wconversion -Werror` on both compilers. With `999-all.hpp` included, the only warning comes from `006-segmentedsieve.hpp:151`, outside this package.
+The header and tester build with no warnings under `-Wall -Wextra -Wconversion -Werror` on both compilers.
 
 ## Benchmarks
 
@@ -236,16 +235,13 @@ Everything was written independently. Research decisions are in [00-notes.md](00
 
 ## Limits and Handoffs
 
-- The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left. SUP38 (restructure R3, 2026-12-15) moved `BinaryQuadraticForm::pow`, `BinaryQuadraticForm::principal`, `BinaryQuadraticForm::inverse`, `BinaryQuadraticForm::primeForm`, `BinaryQuadraticForm::order` and `eisensteinNormCount` to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>): no contest source asks for exactly them.
-- Pell sizes: the fundamental unit has `O(sqrt(D) log(D))` digits. `pellFundamental` and `pellSolutions` with `lll` need the results below `2^127`, and `pellGeneralized` with `lll` needs `64 x1^2 max(|N|, 1) < 2^127`; `iint` has no limit. Modular images of generalized solutions are taken after an exact `iint` run.
-- `threeSquares` has a heuristic expected bound. The deterministic fallback is exponential in the worst case, and was reached only by 214, 526, 1414 and their `4^k` multiples.
-- `BinaryQuadraticForm` is positive definite only. Indefinite reduction cycles and NUCOMP are out of scope (00-notes).
+- The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
 - `quadratic_detail::isqrt` duplicates row 21 `isqrt` (and the private `primality_detail::kthRoot(n, 2)` of `07`); migrating to it is this package's follow-up ([021-integer_roots.md](021-integer_roots.md#limits-and-handoffs)).
-- Row 57 lists `gaussianPrimeFactor` (two squares of a prime) and `fourSquaresFromHurwitz`, which overlap `twoSquares` and `fourSquares` here; the row 57 package settles them under `03-cpp.md` (One API per Operation).
-- Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
+- Row 57 lists `gaussianPrimeFactor` (two squares of a prime) and `fourSquaresFromHurwitz`, which overlap `twoSquares` and `fourSquares` here, to be settled under `03-cpp.md` (One API per Operation) (follow-up on MA42).
 
 ## History
 
 - 2026-10-17: MA17 implementation; `reducedForms` adopted from the sweep, `fourSquares` made deterministic through `threeSquares`, UBSan found 2 overflows (fixed, with regressions), and the review found 7 issues, all fixed; full passed on g++ and g++-14, stress on g++.
 - 2026-11-07: SUP24 added Chinese search aliases (OI Wiki page titles and common names, Simplified plus Taiwan or Hong Kong terms where they differ); no code or test change.
 - 2026-11-10: SUP25 moved the builds to the shared contest runner with `-Werror` and the 10 s quick bound; full and stress inputs unchanged; every library-wide run passed.
+- 2026-12-25: C01, library-wide quick run passed on g++.

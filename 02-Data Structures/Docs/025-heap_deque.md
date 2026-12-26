@@ -41,7 +41,7 @@ Package DS48. New header; no legacy source. Every heap is a min-heap for its com
 | `BinaryHeap` as a separate implementation | alias `BinaryHeap<T, C> = DAryHeap<T, 2, C>`; `erase` lives in `DAryHeap` |
 | `RingDeque` | `std::deque` (same operations and bounds) |
 | `MinMaxQueue` | `SWAGQueue` (row 30) over a (min, max) monoid |
-| `TwoHeapMedian` | `PrioritySum` with `setK((size() + 1) / 2)` and `boundary()` |
+| `TwoHeapMedian` | `PrioritySum` with `setK((size() + 1) / 2)` and `boundary()`; the row's missing `RunningMedian` (adopted 2026-11-27) will offer it directly |
 
 ## Feature-to-Test Map
 
@@ -69,14 +69,13 @@ Library-wide runs of 2026-11-10 (SUP25) on an Intel Core i9-11900H, GNU++20, see
 |---|---|
 | `01-run.py --mode full` (GCC 16.2.1) | Pre-flight quick peak 940 MB; optimized 0.1 + 6.6 s, checked 30.1 + 44.1 s, ASan-UBSan 38.3 + 44.0 s; MEMORY peak 1312 MB |
 | `CXX=g++-14 01-run.py --mode full` (GCC 14.4.1) | Pre-flight quick peak 974 MB; optimized 0.2 + 5.9 s, checked 33.6 + 69.2 s, ASan-UBSan 45.6 + 42.3 s; MEMORY peak 1276 MB |
-| `01-run.py --mode quick` | Optimized 29.8 + 0.7 s, checked 24.1 + 21.3 s; MEMORY peak 965 MB |
 | `01-run.py --mode stress --rounds 1` | Pre-flight quick peak 57 MB; optimized 0.1 + 5.4 s, checked 13.5 + 47.4 s, ASan-UBSan 20.3 + 42.0 s; MEMORY peak 747 MB |
 
-Latest per-header run 2026-10-13, after the review fixes and the pair layout, on the same machine with CPython 3.14.7, in the optimized, checked and ASan/UBSan builds. MEMORY peaks are dominated by compilation.
+Latest per-header run 2026-10-13 on the same machine with CPython 3.14.7, in the optimized, checked and ASan/UBSan builds. MEMORY peaks are dominated by compilation.
 
-| Command (2026-10-13) | Result |
+| Command (2026-10-13 unless dated) | Result |
 |---|---|
-| `025-heap_deque_tester.py --mode quick` | PASS as the pre-flight of every run, peak about 525 MB |
+| 2026-12-25: `025-heap_deque_tester.py --mode quick --seed 1` (library-wide, C01) | PASS, 2 configurations, 355,699 checks, 31 assertion probes; MEMORY peak 67 MB |
 | `025-heap_deque_tester.py --mode full --seed 1` (GCC 16.2.1) | PASS, 7,415,440 checks per configuration, 31 assertion probes, MEMORY peak 696 MB |
 | `CXX=g++-14 025-heap_deque_tester.py --mode full --seed 1` (GCC 14.4.1) | PASS, 7,415,440 checks per configuration, 31 assertion probes, MEMORY peak 724 MB |
 | `01-run.py --mode stress --seed 7 --rounds 1` (120,000 random steps per group) | PASS, 14,662,383 checks per configuration, MEMORY peak 695 MB |
@@ -88,7 +87,7 @@ Latest per-header run 2026-10-13, after the review fixes and the pair layout, on
 python3 '96-Local Testing/02-Data Structures/025-heap_deque_tester.py' --mode quick --seed 1
 python3 '96-Local Testing/02-Data Structures/025-heap_deque_tester.py' --mode full --seed 1
 CXX=g++-14 python3 '96-Local Testing/02-Data Structures/025-heap_deque_tester.py' --mode full --seed 1
-python3 '96-Local Testing/01-run.py' --mode stress --seed 7 --rounds 1 --filter '02-Data Structures/25-' --no-integration
+python3 '96-Local Testing/01-run.py' --mode stress --seed 7 --rounds 1 --filter '02-Data Structures/025-' --no-integration
 python3 '96-Local Testing/02-Data Structures/025-heap_deque_benchmark.py' --runs 5
 python3 '96-Local Testing/03-consistency.py' --braces '02-Data Structures/025-heap_deque.hpp' '96-Local Testing/02-Data Structures/025-heap_deque_tester.cpp' '96-Local Testing/02-Data Structures/025-heap_deque_benchmark.cpp'
 python3 '96-Local Testing/03-consistency.py'
@@ -130,10 +129,7 @@ Fetched 2026-10-13 by the completeness sweep ([00-sources.md](00-sources.md#fetc
 
 ## Limits and Handoffs
 
-- Row 25 is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left. SUP38 (restructure R3, 2026-12-15) moved `DAryHeap::chmin` to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>): no contest source asks for exactly it.
-- Left out with reasons in [00-notes.md](00-notes.md#ds09-ds10-and-ds48-2026-10-13): `decreaseKey` on binomial and leftist heaps, handle `erase` on the other meldable heaps, pool `clear`, sorted dumps, Brodal and soft heaps.
-- The file keeps its planned stem although the deque structures left the row; a rename is a separately scoped task (`02-structure.md`, Names).
-- Row 31 owns radix heaps, row 45 kinetic heaps, row 48 persistent leftist heaps; Graphs Dijkstra and Miscellaneous optimal merge consume these heaps.
+- Row 25 is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
 
 ## Aliases
 
@@ -141,10 +137,11 @@ Search aliases (SUP24, grab --find): binary heap, leftist tree (左偏树), left
 
 ## History
 
-- 2026-10-13: DS48 first verification. The review led to fixes, with regression tests, for argument aliasing in `PrioritySum` and `applyAdd` and for `NDEBUG` writes on absent `DAryHeap` ids; after the benchmark, `DAryHeap` moved to the `(key, id)` pair layout with a `key(i)` accessor.
+- 2026-10-13: DS48 first verification; the independent review's findings fixed with regression tests; after the benchmark, `DAryHeap` moved to the `(key, id)` pair layout.
 - 2026-10-14: `02-integration.py --sanitizers` passed.
 - 2026-11-06: SUP22 `/finish` (user decision 2026-11-06): the inventory's `build` became `ctor` for `DAryHeap`, `ErasableHeap` and `DoubleEndedPriorityQueue`, so `96-Local Testing/05-extraction.py ops` resolves their constructors; no code changed.
 - 2026-11-07: SUP24 added the search aliases (`grab --find`); no code or test change.
 - 2026-11-07: SUP24 follow-up added the Chinese search aliases (`grab --find`); no code or test change.
-- 2026-11-10: SUP25 test speed (SUP25): builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-11-10: SUP25 test speed: builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
 - 2026-12-22: SUP24 added English names to the search aliases (`grab --find`); no code or test change.
+- 2026-12-25: C01, library-wide quick run passed on g++.

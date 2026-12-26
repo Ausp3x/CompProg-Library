@@ -156,7 +156,7 @@ What the sweep of this day and the monoid sweeps of 2026-10-17 left out of rows 
 - **Run-based range-assignment tree (MAS):** rare; `IntervalMap` (row 24) plus a point-update tree does the same.
 - **`Dummy` monoid (MAS):** rare; `Monoid` with a user op.
 - **Euler-tour diameter monoid (CF 1149C):** Graphs owns tree diameters.
-- **Dynamic tree one-node-per-key sparse variant (MAS):** a memory variant of the same API.
+- **Dynamic tree one-node-per-key sparse variant (MAS):** a memory variant of the same API; DS06 benchmarks it as row 13's representation (user decision 2026-11-04).
 - **Dynamic tree range `clear` (TKO):** rare.
 - **Dynamic tree split by count (MAS sortable):** rare; it is `split(root, maxRight(root, lo, count <= k))`, and sortable trees are row 51.
 - **Dynamic tree vector build (legacy `DynSegTree(span)`):** a dense array is row 12.
@@ -215,7 +215,6 @@ What the sweep of this day left out of rows 26, 27, 28 and 33 ([sources](00-sour
 
 **Left Out:**
 
-- **Binary trie meld (OI, NYA):** merging in amortized O(total nodes) needs tries sharing one node pool; small-to-large insertion gives O(n log(n) B).
 - **The count of pairs with xor below t (HIT, yukicoder 2977):** n `countLess` calls.
 - **Index payloads per key (EI, NYA, MAS):** a map beside the trie.
 - **Per-query xor masks on `BinaryTrie::kth`, `countLess` and `lowerBound` (EI, MAS, SUI):** `applyXor` around the query; `PersistentBinaryTrie` takes the mask because versions are immutable.

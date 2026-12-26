@@ -1,8 +1,6 @@
 # 020-min_cost_flow.hpp — Evidence
 
-Owned by package GR09. The header implements `MinCostFlow<Cap, Cost>`, successive shortest paths with Dijkstra on reduced costs. Potentials are kept across calls, so `flow` and `slope` resume from any residual state with any source and sink. Negative costs get an automatic DAG-order or Bellman–Ford initialization, convex piecewise-linear edges cost one arc pair each, and `potentials` returns the dual certificate. Contest profile: no SIMD and no Barrett or Montgomery reduction, so no `Compact` twins.
-
-Row 20 is `partial`: `maxCostFlow` joined it under `missing:` (user decision 2026-11-22; source CF 884F), and GR09 implements it. Everything below covers the operations the header has.
+Owned by package GR09. The header implements `MinCostFlow<Cap, Cost>`, successive shortest paths with Dijkstra on reduced costs. Potentials are kept across calls, so `flow` and `slope` resume from any residual state with any source and sink. Negative costs get an automatic DAG-order or Bellman–Ford initialization, convex piecewise-linear edges cost one arc pair each, and `potentials` returns the dual certificate. Contest profile: no SIMD and no Barrett or Montgomery reduction.
 
 ## Contracts
 
@@ -94,15 +92,15 @@ Every library call is compared with an oracle and then certified: `edge` and `ed
 
 ## Commands and Results
 
-Machine: Intel Core i9-11900H, GNU++20, CPython 3.14, GCC 16.2.1 and GCC 14.4.1 (`CXX=g++-14`). The 2026-11-10 library-wide runs used seed 42, beside the other suites, with the build cache emptied before each cold run. The 2026-10-14 runs followed the rebase onto master; the benchmark, review and `NDEBUG` probe of 2026-10-13 ran on the same header.
+Machine: Intel Core i9-11900H, GNU++20, CPython 3.14, GCC 16.2.1 and GCC 14.4.1 (`CXX=g++-14`). The 2026-11-10 library-wide runs used seed 42, beside the other suites, with the build cache emptied before each cold run. The 2026-10-14 runs followed the rebase onto master; the benchmark and `NDEBUG` probe of 2026-10-13 ran on the same header.
 
 | Date | Command | Result |
 |---|---|---|
+| 2026-12-25 | `020-min_cost_flow_tester.py --mode quick --seed 1` (library-wide, C01) | PASS, 2 configurations, 333,585 checks, 24 assertion probes; MEMORY peak 69 MB (2 of the 2 main runs taken from the result cache) |
 | 2026-11-10 | `01-run.py --mode full` (SUP25, library-wide) | PASS (counts not recorded): pre-flight quick peak 1181 MB; optimized 0.1 s compile + 1.4 s run, checked 44.2 + 10.3 s, ASan-UBSan 57.5 + 25.9 s; MEMORY peak 1643 MB |
 | 2026-11-10 | `CXX=g++-14 01-run.py --mode full` (SUP25) | PASS (counts not recorded): pre-flight quick peak 1215 MB; optimized 0.2 + 2.3 s, checked 66.1 + 11.9 s, ASan-UBSan 78.7 + 32.1 s; MEMORY peak 1617 MB |
-| 2026-11-10 | `01-run.py --mode quick` (SUP25) | PASS (counts not recorded): optimized 60.5 + 0.2 s, checked 41.8 + 3.9 s; MEMORY peak 1158 MB |
 | 2026-11-10 | `01-run.py --mode stress --rounds 1` (SUP25) | PASS (counts not recorded): pre-flight quick peak 1197 MB; optimized 0.1 + 1.9 s, checked 20.6 + 6.3 s, ASan-UBSan 25.3 + 25.5 s; MEMORY peak 905 MB |
-| 2026-11-10 | SUP27 rename: tester full on g++ and g++-14, stress, `05-extraction.py` | PASS (counts not recorded) |
+| 2026-11-10 | SUP27 rename: `05-extraction.py` | PASS (counts not recorded) |
 | 2026-10-14 | `020-min_cost_flow_tester.py --mode full --seed 20261013` | PASS 3 configurations, 41,380 cases; 5,514,597 checks optimized and ASan/UBSan, 2,653,157 checked; 24 probes; MEMORY peak 769 MB (pre-flight quick 707 MB) |
 | 2026-10-14 | `CXX=g++-14 020-min_cost_flow_tester.py --mode full --seed 20261013` | PASS, same counts; MEMORY peak 782 MB (pre-flight quick 720 MB) |
 | 2026-10-14 | `020-min_cost_flow_tester.py --mode stress --seed 7` | PASS 3 configurations, 68,345 cases; 13,906,568 checks optimized and ASan/UBSan, 4,115,298 checked; 24 probes; MEMORY peak 888 MB |
@@ -110,7 +108,6 @@ Machine: Intel Core i9-11900H, GNU++20, CPython 3.14, GCC 16.2.1 and GCC 14.4.1 
 | 2026-10-14 | `02-integration.py` | PASS: 138 standalone and aggregate headers (including `020-min_cost_flow.hpp` alone and `999-all.hpp`), scalar and available-AVX2 multi-TU, workspace; MEMORY peak 647 MB |
 | 2026-10-14 | `03-consistency.py`, with `--braces` on the header, tester and benchmark | No errors |
 | 2026-10-13 | `NDEBUG` boundedness probe (ad hoc, `-O1 -DNDEBUG -fsanitize=address,undefined`, 512 MB cap) | Cases below; no sanitizer report; peak 27 MB |
-| 2026-10-13 | `@reviewer` (independent: own unit-step Bellman–Ford SSP oracle, 3,000 rounds under ASan/UBSan and 30,000 at `-O2` with assertions, n ≤ 12 and up to 40 calls each; 20,000 × 300-call `NDEBUG` zero-length-piece fuzz; reran quick, full and consistency) | No wrong answer on valid inputs; 6 findings fixed, 4 suggestions adopted; by the user's decision `flow` stays beside `slope` (Keeps in `duplicates.md`) |
 
 | `NDEBUG` probe case | Result |
 |---|---|
@@ -130,10 +127,13 @@ Machine: Intel Core i9-11900H, GNU++20, CPython 3.14, GCC 16.2.1 and GCC 14.4.1 
 | valid: loop of cost `LIM` and zero-capacity edge of cost `-LIM` beside a `±LIM/2` path | `{2, 0}` |
 
 ```bash
+python3 '96-Local Testing/04-Graphs/020-min_cost_flow_tester.py' --mode quick --seed 1
 python3 '96-Local Testing/04-Graphs/020-min_cost_flow_tester.py' --mode full --seed 20261013
 CXX=g++-14 python3 '96-Local Testing/04-Graphs/020-min_cost_flow_tester.py' --mode full --seed 20261013
 python3 '96-Local Testing/04-Graphs/020-min_cost_flow_tester.py' --mode stress --seed 7
 python3 '96-Local Testing/04-Graphs/020-min_cost_flow_benchmark.py'
+python3 '96-Local Testing/05-extraction.py' ops --filter 04-Graphs/020-min_cost_flow.hpp
+python3 '96-Local Testing/05-extraction.py' testers --filter 020-min_cost_flow
 python3 '96-Local Testing/02-integration.py'
 python3 '96-Local Testing/03-consistency.py'
 ```
@@ -173,15 +173,13 @@ The sweep is in [00-sources.md](00-sources.md#fetched-2026-10-13-gr09-min-cost-f
 ## Limits and Handoffs
 
 - The row is `partial`: `maxCostFlow` is missing (user decision 2026-11-22; source CF 884F) and GR09 implements it.
-- Elsewhere: supplies and demands, lower bounds and circulations, row 30; negative cycles and min-cost b-flow (cost scaling, network simplex), rows 65 and 66; assignment, row 23; min-cost-flow duals for difference constraints, row 44; Chinese postman, row 69.
-- Not provided, with reasons in the notes: changing an edge's capacity or cost after a flow, convex costs given by a callable over large capacities, and floating-point capacities or costs.
-- Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 
 ## History
 
-- 2026-10-13: GR09 implementation; independent review, 6 findings fixed; benchmark and `NDEBUG` probe.
+- 2026-10-13: GR09 implementation; independent review: no wrong answer on valid inputs (own Bellman–Ford oracle), 6 findings fixed and 4 suggestions adopted; benchmark and `NDEBUG` probe.
 - 2026-10-14: verified (GR09) after the rebase onto master; full (seed 20261013) passed on g++ and g++-14, stress (seed 7), integration and consistency passed.
 - 2026-11-07: SUP24 follow-up added Chinese names to the search aliases (`grab --find`): OI Wiki page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); `zkw费用流` names a related method for the same problem and stays a search synonym (user decision 2026-11-07); no code or test change.
-- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-11-10: SUP25 test speed: builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
 - 2026-11-10: SUP27 rename (`getEdge` → `edge`); full on g++ and g++-14, stress and extraction passed.
 - 2026-11-22: row set to `partial`: `maxCostFlow` added under `missing:` (user decision 2026-11-22; source CF 884F); GR09 reopens to implement it. No code or test change.
+- 2026-12-25: C01, library-wide quick run passed on g++.

@@ -22,7 +22,7 @@ Correctness: `r_{j-1} = floor(r_j / j)`, and the gap of `j-1` is `r_j - j * r_{j
 
 ### nextTrotterJohnson
 
-`nextTrotterJohnson(p)` replaces `p` by its successor and returns `true`; from the last permutation it wraps to the identity and returns `false`, like `std::next_permutation`. The empty and one-element permutations wrap at once. O(n) time and memory per call (the inverse and the sign), then one pass from the largest value down.
+`nextTrotterJohnson(p)` replaces `p` by its successor and returns `true`; from the last permutation it wraps to the identity and returns `false`, like `std::next_permutation`. The empty and one-element permutations wrap at once. O(n) time and memory per call (the inverse and the sign), then one pass from the largest value down. A whole traversal is `forEachTrotterJohnson`, which keeps the sweep directions between steps (user decision 2026-11-17).
 
 Correctness: values `m, ..., n-1` that have finished their sweep are parked at the two ends of the array, so the values below `m` occupy one block `[st, st+m)`. At level `m` the loop holds the parity of `r_m`, the rank of the block's restriction. It starts as the parity of `p`, since every step of the order is one adjacent transposition from the identity. Dropping `m-1` removes its `m-1-d` inversions, `d` being its position in the block, so the update yields the parity of `r_{m-1}`, which gives the sweep direction of `m-1` (left to right when odd). If `m-1` can still move that way, the successor is that single swap; otherwise `m-1` is parked at the end it reached, the block shrinks from that side, and the successor is that of the smaller restriction. If no level can move, `p` was the last permutation.
 
@@ -51,6 +51,7 @@ MI02 `/finish` runs: Intel Core i9-11900H, Linux x86-64, GCC 16.2.1 and GCC 14.4
 
 | Date | Command | Result |
 |---|---|---|
+| 2026-12-25 | `python3 '96-Local Testing/06-Miscellaneous/059-permutation_orders_tester.py' --mode quick --seed 1` (library-wide, C01) | PASS, 2 configurations, 6 assertion probes; MEMORY peak 59 MB (2 of the 2 main runs taken from the result cache) |
 | 2026-11-17 | `python3 '96-Local Testing/06-Miscellaneous/059-permutation_orders_tester.py' --mode quick` | PASS, 2 configurations, 1,134 Python cases; run optimized 0.15 s, checked 3.03 s; `MEMORY peak=826MB` |
 | 2026-11-17 | `... --mode full --seed 1` | PASS, 3 configurations, 8,334 Python cases, 6 probes; run optimized 2.8 s, checked 19.2 s, ASan-UBSan 74.1 s; `MEMORY peak=1017MB` (preflight quick 822 MB) |
 | 2026-11-17 | same with `CXX=g++-14` | PASS, same counts; run optimized 1.8 s, checked 13.6 s, ASan-UBSan 55.0 s; `MEMORY peak=1056MB` (preflight quick 884 MB) |
@@ -71,8 +72,7 @@ Read 2026-11-17; implemented locally, no code copied.
 
 ## Limits and Handoffs
 
-- Ranks need `n <= 20` to fit `ulng`; a modular or big-integer rank of longer permutations is not provided (no catalog names one).
-- `nextTrotterJohnson` takes a plain permutation, so each call pays O(n) to recover the sweep directions; a whole traversal is `forEachTrotterJohnson`, which keeps them between steps (user decision 2026-11-17).
+- The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
 
 ## Aliases
 
@@ -81,3 +81,4 @@ Search aliases (grab --find): Steinhaus-Johnson-Trotter, Johnson-Trotter, SJT, p
 ## History
 
 - 2026-11-17: MI02 `/finish` created the row (user decision 2026-11-17) with `trotterJohnsonRank`, `trotterJohnsonUnrank` (O(n) with `BitOps::select` after the review), `nextTrotterJohnson` and Even's enumerator `forEachTrotterJohnson` (user decision); the unrank's size assertion moved inside its `NDEBUG` guard; full and stress passed on g++ and g++-14.
+- 2026-12-25: C01, library-wide quick run passed on g++.

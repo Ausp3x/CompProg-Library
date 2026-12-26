@@ -12,7 +12,7 @@ The first six items are the common rules of headers `08` to `11`.
 
 - **Sizes and Ranges:** Sizes are below `INT_MAX`, and indices and ranges follow `03-cpp.md`.
 - **Inputs:** They are borrowed and never mutated unless a contract says so.
-- **Ties and Comparators:** Ties are deterministic but otherwise arbitrary. Comparators are pure strict weak orders, and equality callbacks are pure equivalences.
+- **Ties and Comparators:** Ties are deterministic but otherwise arbitrary. Comparators are pure strict weak orders, and equality callbacks are pure equivalences. The headers do not assert these obligations.
 - **Projections and Predicates:** They are pure and depend on element values, not on addresses or positions.
 - **Exceptions:** Callback exceptions propagate, with no rollback once mutation has begun.
 - **Cost:** Each bound counts a comparison, projection, copy, move or `Count` operation as O(1).
@@ -150,7 +150,7 @@ What the sweeps of MI15, MI16, and MI17 left out, one reason each. Some of it wa
 - **The any-`n` vector traversal `forEachCombinationCoolLex` and the rank `combinationRankCoolLex` (row 12):** the mask form is limited to machine words. No cool-lex unrank was asked for (user decision 2026-11-27).
 - **`equalPartitionCount` and `signedSumCount` (row 13):** by user decisions in MI16 (2026-11-26).
 - **Tower knapsack:** it went to row `39` as `lawlerMoore` (user decisions in MI16, 2026-11-26).
-- **The zero-sum two-team knapsack (DMOJ Knapsack 4):** it went to row `29` as `zeroSumKnapsack` (user decisions in MI16, 2026-11-26).
+- **The zero-sum two-team knapsack (DMOJ Knapsack 4):** it went to row `29` as `zeroSumKnapsack` (user decisions in MI16, 2026-11-26). Two exact `KnapsackDP` tables also answer it, in O((n + m) * S), S the smaller side's total.
 - **`orbitTerm` (row 14):** adopted.
 
 **Left Out:**
@@ -290,6 +290,10 @@ User decisions in `omissions.md`.
 
 - **The standalone k-inversion greedy `permutationWithInversions`:** the Esoteric row 60 (user decision 2026-11-17).
 - **The Trotter–Johnson order:** the Esoteric row 59.
+
+**Left Out:**
+
+- **A modular or big-integer Trotter–Johnson rank for `n > 20` (row 59):** no catalog names one.
 
 ### MI15 (2026-11-26)
 

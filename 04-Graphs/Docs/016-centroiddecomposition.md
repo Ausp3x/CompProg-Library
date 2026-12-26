@@ -127,24 +127,22 @@ Machine: Intel Core i9-11900H, GNU++20, CPython 3.14.7, GCC 16.2.1 and GCC 14.4.
 
 | Date | Command | Result |
 |---|---|---|
+| 2026-12-25 | `016-centroiddecomposition_tester.py --mode quick --seed 1` (library-wide, C01) | PASS, 2 configurations, 985,284 checks, 14 assertion probes; MEMORY peak 68 MB (2 of the 2 main runs taken from the result cache) |
 | 2026-11-10 | `01-run.py --mode full` (SUP25, library-wide) | PASS (counts not recorded): pre-flight quick peak 1157 MB; optimized 0.1 s compile + 9.3 s run, checked 29.3 + 34.9 s, ASan-UBSan 32.1 + 79.3 s; MEMORY peak 1560 MB |
 | 2026-11-10 | `CXX=g++-14 01-run.py --mode full` (SUP25) | PASS (counts not recorded): pre-flight quick peak 1160 MB; optimized 0.2 + 19.7 s, checked 58.2 + 54.5 s, ASan-UBSan 69.6 + 146.3 s; MEMORY peak 1537 MB |
-| 2026-11-10 | `01-run.py --mode quick` (SUP25) | PASS (counts not recorded): optimized 38.3 + 0.6 s, checked 32.1 + 33.6 s; MEMORY peak 1139 MB |
 | 2026-11-10 | `01-run.py --mode stress --rounds 1` (SUP25) | PASS (counts not recorded): pre-flight quick peak 57 MB; optimized 0.1 + 36.9 s, checked 18.6 + 30.7 s, ASan-UBSan 21.4 + 69.1 s; MEMORY peak 1546 MB |
-| 2026-11-06 | SUP22: `01-run.py --filter 04-Graphs` quick, full and `CXX=g++-14` full; `02-integration.py` | PASS (counts not recorded) |
+| 2026-11-06 | SUP22: `02-integration.py` | PASS (counts not recorded) |
 | 2026-10-17 | `016-centroiddecomposition_tester.py --mode full --seed 20261017` | PASS, 3 configurations, 31,217,625 checks per configuration, 14 assertion probes, MEMORY peak 964 MB |
 | 2026-10-17 | `CXX=g++-14 016-centroiddecomposition_tester.py --mode full --seed 20261017` (floor) | PASS, 31,217,625 checks per configuration, MEMORY peak 952 MB |
 | 2026-10-17 | `016-centroiddecomposition_tester.py --mode stress --seed 7` | PASS, 39,037,872 checks per configuration, MEMORY peak 1560 MB |
-| 2026-10-17 | `02-integration.py --sanitizers` | PASS: 156 standalone and aggregate headers, scalar and available AVX2 multi-TU, workspace, sanitizer self-tests, MEMORY peak 1834 MB |
 | 2026-10-17 | `03-consistency.py` | No errors |
 
-On 2026-10-19 the MA26/MA41/MA52 follow-up reran this suite in full mode as a dependent of row 13's `convolutionLong`; [013-convolution.md](../../05-Mathematics/Docs/013-convolution.md#commands-and-results) records the PASS.
-
 ```bash
+python3 '96-Local Testing/04-Graphs/016-centroiddecomposition_tester.py' --mode quick --seed 1
 python3 '96-Local Testing/04-Graphs/016-centroiddecomposition_tester.py' --mode full --seed 20261017
 CXX=g++-14 python3 '96-Local Testing/04-Graphs/016-centroiddecomposition_tester.py' --mode full --seed 20261017
 python3 '96-Local Testing/04-Graphs/016-centroiddecomposition_tester.py' --mode stress --seed 7
-python3 '96-Local Testing/02-integration.py' --sanitizers
+python3 '96-Local Testing/02-integration.py'
 python3 '96-Local Testing/03-consistency.py'
 ```
 
@@ -179,7 +177,7 @@ End-to-end timings on n = 200,000 trees, with 200,000 contour queries `[l, l + 4
 | caterpillar | 44.0 | 508.2 | 67.5 | 190.1 |
 | binary | 32.1 | 59.1 | 71.0 | 189.4 |
 
-Paths and caterpillars take the NTT branch at the upper levels; random trees stay naive almost everywhere. `ContourFold` costs about 3–8 times `ContourSum`, since it walks the binarized decomposition (up to `2n` vertices) with up to two segment-tree folds per level.
+Paths and caterpillars take the NTT branch at the upper levels; random trees stay naive almost everywhere. `ContourFold` costs about 2.4–16 times `ContourSum`, since it walks the binarized decomposition (up to `2n` vertices) with up to two segment-tree folds per level.
 
 ## Sources
 
@@ -198,18 +196,14 @@ The binarization, the two-bank subtraction identity and the per-centroid squarin
 ## Limits and Handoffs
 
 - The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
-- The contour structures, `treeDistanceFrequency`, `ContourFold` and `ContourApply` use edge counts. No catalog offers weighted contours or contours on edges.
-- `NearestMarked` heap memory grows with the number of effective `mark` calls.
-- Static (update-free) contour sums are `ContourSum` without updates.
-- Row 14 owns centroid finding, diameter and reroot DP; row 15 owns path queries.
-- Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 
 ## History
 
-- 2026-10-16: verified (GR06); legacy excerpt replaced; completeness sweep added `unmark`, `DistanceSum`, `ContourFold`, `ContourApply` and `countPathsWithin`; independent review: 3 findings fixed (`countPathsWithin` domain narrowed to `[-2^62, 2^62)`, directed input routed to the `NDEBUG` fallback, `treeDistanceFrequency` asserts `n < 2^24`); quick, full and stress passed on g++, full on g++-14.
+- 2026-10-16: verified (GR06); legacy excerpt replaced; completeness sweep added `unmark`, `DistanceSum`, `ContourFold`, `ContourApply` and `countPathsWithin`; independent review: 3 findings fixed; quick, full and stress passed on g++, full on g++-14.
 - 2026-10-17: DS04/DS05/DS06/DS47 monoid pass (stored-object monoid contract, `prod`/`allProd` names, stateful-monoid tests); full (seed 20261017) on g++ and g++-14 and stress (seed 7) passed, MEMORY peak 964/952/1560 MB.
 - 2026-10-19: MA26/MA41/MA52 follow-up: `treeDistanceFrequency` contract updated for row 13's any-length `convolutionLong`; full suite passed as a row 13 dependent.
 - 2026-11-06: SUP22 /finish (user decision 2026-11-06, `03-cpp.md`, Headers): template parameters taking a library type default to it (`template<class G = Graph>`), so `grab` of a function brings that type; quick, full, `CXX=g++-14` full and integration passed.
 - 2026-11-07: SUP24 added the search aliases (`grab --find`); no code or test change.
 - 2026-11-07: SUP24 follow-up added Chinese names to the search aliases: OI Wiki page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); `边分治` names a related method for the same problem and stays a search synonym (user decision 2026-11-07); no code or test change.
-- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-11-10: SUP25 test speed: builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-12-25: C01, library-wide quick run passed on g++.

@@ -27,12 +27,12 @@ All four structures combine values with an operation that must be commutative: a
 
 - `A` is an acted monoid ([000-monoids.md](000-monoids.md#monoid-contract)) whose `op` is commutative. Points keep their input index `i`; they start at `w[i]`, or `e()` when `w` is empty (an inactive point, which an acted monoid maps to itself).
 - Build: median split by `nth_element`, alternating x and y by depth; every node stores the tight bounding box of its points. Memory O(k); build O(k log k).
-- `get(i)`, `set(i, s)` O(log k) (push along the leaf's ancestors, then pull); `prod` and `apply` on a rectangle O(sqrt(k)): a node is skipped when its box misses the rectangle, used whole when its box lies inside, and split otherwise. With alternating median splits, a rectangle edge crosses O(sqrt(k)) boxes; equal coordinates do not break this, because two siblings split on y both straddling a horizontal edge would need the median below and above the edge at once. `allProd()` O(1).
+- `get(i)`, `set(i, s)` O(log k) (push along the leaf's ancestors, then pull); `prod` and `apply` on a rectangle O(sqrt(k)): a node is skipped when its box misses the rectangle, used whole when its box lies inside, and split otherwise. With alternating median splits, a rectangle edge crosses O(sqrt(k)) boxes; equal coordinates do not break this, because two siblings split on y both straddling a horizontal edge would need the median below and above the edge at once. `allProd()` O(1). Measured in review (2026-10-10), on a 64 x 64 grid with heavy duplicates: 448, 1022, and 2245 ms for k = 2^16, 2^18, 2^20, about 2.2x per 4x, consistent with O(sqrt(k)).
 - The Library Checker task `dynamic_point_set_rectangle_affine_rectangle_sum` is `LazyKdTree<RangeAffineRangeSum<mint>>` over every point the input ever inserts (registered at `e()`); inserting or setting point `i` with weight `w` is `set(i, leaf(w))`.
 
 ### Legacy Mapping
 
-`SegTree2D<Mon>` (recursive `4n x 4m` arrays, inclusive ranges, `Mon::init/ope/map/idS`, silent no-op on bad ranges) becomes `SegmentTree2DDense<M>`: `update(i, j, f)` is `set(i, j, mapping(f, get(i, j)))` or `apply` for a combining update, `query(i1, j1, i2, j2)` is `prod(i1, i2 + 1, j1, j2 + 1)`, `queryAll` is `allProd`. The row's `FenwickOfSegmentTrees` is dropped (see Limits).
+`SegTree2D<Mon>` (recursive `4n x 4m` arrays, inclusive ranges, `Mon::init/ope/map/idS`, silent no-op on bad ranges) becomes `SegmentTree2DDense<M>`: `update(i, j, f)` is `set(i, j, mapping(f, get(i, j)))` or `apply` for a combining update, `query(i1, j1, i2, j2)` is `prod(i1, i2 + 1, j1, j2 + 1)`, `queryAll` is `allProd`. The row's `FenwickOfSegmentTrees` is dropped ([00-notes.md](00-notes.md#ds07-ds08-and-ds26-2026-10-10)).
 
 ## Feature-to-Test Map
 
@@ -58,13 +58,13 @@ Library-wide runs of 2026-11-10 (SUP25; seed 42, beside the other suites, build 
 |---|---|---|---|---|---|
 | `python3 '96-Local Testing/01-run.py' --mode full` (GCC 16.2.1) | 873 MB | 0.1 + 0.3 | 24.8 + 1.3 | 28.2 + 3.2 | 1094 MB |
 | `CXX=g++-14 python3 '96-Local Testing/01-run.py' --mode full` (GCC 14.4.1) | 935 MB | 0.3 + 0.5 | 29.8 + 1.6 | 35.5 + 3.2 | 1051 MB |
-| `python3 '96-Local Testing/01-run.py' --mode quick` | | 34.8 + 0.0 | 29.3 + 0.4 | | 879 MB |
 | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | 879 MB | 0.1 + 0.7 | 10.4 + 3.4 | 11.8 + 7.0 | 574 MB |
 
-Package runs of 2026-10-17 (DS04/DS05/DS06/DS47 monoid pass):
+Package runs of 2026-10-17 (DS04/DS05/DS06/DS47 monoid pass), unless a row gives another date:
 
 | Command | Result |
 |---|---|
+| 2026-12-25: `python3 '96-Local Testing/02-Data Structures/015-segment_tree_2d_tester.py' --mode quick --seed 1` (library-wide, C01) | PASS, 2 configurations, 14,886 checks, 17 assertion probes; MEMORY peak 61 MB (2 of the 2 main runs taken from the result cache) |
 | `python3 '96-Local Testing/02-Data Structures/015-segment_tree_2d_tester.py' --mode full --seed 20261017` (GCC 16.2.1) | PASS, 3 configurations, 308,032 checks per configuration, 17 assertion probes, MEMORY peak 553 MB |
 | `CXX=g++-14 python3 '96-Local Testing/02-Data Structures/015-segment_tree_2d_tester.py' --mode full --seed 20261017` (GCC 14.4.1, floor) | PASS, 308,032 checks per configuration, MEMORY peak 542 MB |
 | `python3 '96-Local Testing/02-Data Structures/015-segment_tree_2d_tester.py' --mode stress --seed 7` | PASS, 1,369,924 checks per configuration, MEMORY peak 552 MB |
@@ -83,11 +83,7 @@ Fetched 2026-10-10 by the completeness sweep ([00-sources.md](00-sources.md)); t
 
 ## Limits and Handoffs
 
-- `FenwickOfSegmentTrees` is dropped: `SegmentTree2DSparse::prod` answers the same prefix-in-x, range-in-y queries at the same O(log^2 k) bound, and `CompressedFenwick2D` (row 11) is the group-valued Fenwick of Fenwicks.
-- Row 15 is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left. SUP38 (restructure R3, 2026-12-15) moved `SegmentTree2DSparse::maxUp`, `SegmentTree2DSparse::minDown`, `DynamicSegmentTree2D`, `HybridSegmentTree2D` and `DynamicKdTree` to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>): no contest source asks for exactly them.
-- Pluggable range trees stay out, with the reason in [00-notes.md](00-notes.md#ds07-ds08-and-ds26-2026-10-10); row 43 owns range trees, including the k-dimensional `RangeTreeK`.
-- Geometry `028-spatial_index.hpp` keeps point-facing kd-tree queries (nearest, kNearest, radius, box reporting); `LazyKdTree` is the rectangle fold/apply engine.
-- Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
+- Row 15 is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
 
 ## Aliases
 
@@ -96,8 +92,9 @@ Search aliases (SUP24, grab --find): 2D segment tree, segment tree of segment tr
 ## History
 
 - 2026-10-10: DS08 first verification; legacy `SegTree2D` replaced by `SegmentTree2DDense`, dual dense, sparse and lazy kd-tree added.
-- 2026-10-10: independent review (DS08): no wrong answers; replaced two `size_t` loop counters; the reviewer's kd scaling probe on a 64 x 64 grid with heavy duplicates took 448, 1022 and 2245 ms for k = 2^16, 2^18, 2^20, about 2.2x per 4x, consistent with O(sqrt(k)).
+- 2026-10-10: independent review (DS08), 1 style finding fixed, no wrong answers.
 - 2026-10-17: DS04/DS05/DS06/DS47 monoid pass (stored-object monoid contract and `prod`/`allProd` names, stateful-monoid tests added); full (seed 20261017) on g++ and g++-14 and stress (seed 7) passed, MEMORY peak 553/542/552 MB.
 - 2026-11-07: SUP24 added the search aliases (`grab --find`); no code or test change.
 - 2026-11-07: SUP24 follow-up added common Chinese names of the row's operations to the search aliases (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-11-10: SUP25 test speed: builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-12-25: C01, library-wide quick run passed on g++.

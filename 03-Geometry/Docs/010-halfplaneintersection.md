@@ -1,6 +1,6 @@
 # 010-halfplaneintersection.hpp — Evidence
 
-Package GE03 owns this header together with [011-minkowskisum.md](011-minkowskisum.md); GE03 also owns [016-circle_polygon.md](016-circle_polygon.md) (GE24) and [017-polygon_distance.md](017-polygon_distance.md) (GE25). Every implemented operation in the row has a test.
+Package GE03 owns this header together with [011-minkowskisum.md](011-minkowskisum.md). Every implemented operation in the row has a test.
 
 ## Contracts
 
@@ -65,7 +65,7 @@ It is a Lee–Preparata march, adapted:
 
 ### chebyshevCenterApprox
 
-Returns false unless the intersection is a `Polygon`; then it returns true with an approximate center of a largest inscribed disk and its radius `r > 0`. It bisects on the inward offset of the polygon's irredundant planes, sorted once, so each feasibility test is an `O(k)` floating deque with strict semantics. Bisection starts on `[0, perimeter / 4]`, valid because `2 * r <= diameter <= perimeter / 2`, and stops when the midpoint no longer moves or after 256 steps. The center is the vertex mean of the last feasible offset polygon. `O(n * log(n) + k * 256)` time, `O(n)` memory. The result is rounded, with no certified error. The optimum is a three-variable LP, so an exact-arithmetic route belongs to row 42 (`lp3d`), still planned.
+Returns false unless the intersection is a `Polygon`; then it returns true with an approximate center of a largest inscribed disk and its radius `r > 0`. It bisects on the inward offset of the polygon's irredundant planes, sorted once, so each feasibility test is an `O(k)` floating deque with strict semantics. Bisection starts on `[0, perimeter / 4]`, valid because `2 * r <= diameter <= perimeter / 2`, and stops when the midpoint no longer moves or after 256 steps. The center is the vertex mean of the last feasible offset polygon. `O(n * log(n) + k * 256)` time, `O(n)` memory. The result is rounded, with no certified error. The optimum is a three-variable LP: the planned `chebyshevCenterLpApprox` of this row solves it with row 42 `lp3d` in expected `O(n)`, still rounded because the constraint norms are irrational.
 
 ### Renames
 
@@ -100,10 +100,11 @@ Package runs 2026-10-19: Linux x86-64, Intel Core i9-11900H, GCC 16.2.1 and GCC 
 | `02-integration.py --sanitizers` | PASS, 167 headers, two translation units, sanitizer self-tests, `MEMORY peak=1831MB` |
 | `03-consistency.py --braces` on the four headers, testers and benchmark; `03-consistency.py` | No violations; no errors |
 | `01-run.py --mode full`, library-wide, 2026-11-10 (SUP25, seed 42, build cache emptied before each cold run) | PASS; GCC 16.2.1: optimized 0.1 s compile + 4.2 s run, checked 25.0 s + 31.1 s, ASan/UBSan 25.3 s + 44.8 s, peak 1126 MB (pre-flight quick 890 MB); GCC 14.4.1: optimized 0.3 s + 5.5 s, checked 39.4 s + 64.2 s, ASan/UBSan 46.9 s + 93.2 s, peak 1073 MB (pre-flight quick 933 MB) |
-| `01-run.py --mode quick`, library-wide, 2026-11-10 | PASS; optimized 37.1 s compile + 0.7 s run, checked 25.7 s + 13.4 s; peak 875 MB |
+| `010-halfplaneintersection_tester.py --mode quick --seed 1` (library-wide, C01), 2026-12-25 | PASS, 2 configurations, 575,243 / 575,245 checks, 10 assertion probes; MEMORY peak 62 MB (2 of the 2 main runs taken from the result cache) |
 | `01-run.py --mode stress --rounds 1`, library-wide, 2026-11-10 | PASS; optimized 0.1 s compile + 15.6 s run, checked 11.8 s + 137.5 s, ASan/UBSan 12.4 s + 160.5 s; peak 843 MB (pre-flight quick 890 MB) |
 
 ```bash
+python3 '96-Local Testing/03-Geometry/010-halfplaneintersection_tester.py' --mode quick --seed 1
 python3 '96-Local Testing/03-Geometry/010-halfplaneintersection_tester.py' --mode full --seed 20260927
 CXX=g++-14 python3 '96-Local Testing/03-Geometry/010-halfplaneintersection_tester.py' --mode full --seed 20260927
 python3 '96-Local Testing/03-Geometry/010-halfplaneintersection_tester.py' --mode stress --seed 42 --configuration optimized
@@ -139,11 +140,7 @@ The implementation was written independently. The legacy notebook routine was re
 
 ## Limits and Handoffs
 
-- Completeness of the single-point recovery path rests on the closed-sweep argument plus exhaustive tests; soundness is certified by the exact check.
-- `chebyshevCenterApprox` uses bisection. A fixed-dimension LP (row 42 `lp3d`) would give expected `O(n)`, still rounded because the constraint norms are irrational.
-- Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
-- Polygons with holes have no kernel API; the intersection of all ring edge halfplanes is available directly through `halfplaneIntersection`.
-- Convex polygon queries such as `contains`, `tangents` and `convexIntersection` belong to row 15. The 3D halfspace intersection belongs to row 38.
+- The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
 
 ## Aliases
 
@@ -156,4 +153,5 @@ Search aliases (SUP24, grab --find): 半平面交, 多边形的核, 凸多边形
 - 2026-10-18: GE05/GE27/GE44 factored the edge rotation of `clipConvex` into `halfplane_detail::edges` for `convexIntersection`; full suite passed on g++ and g++-14, stress passed.
 - 2026-10-19: GE05/GE27/GE44 re-audit rerun (row 15 changed), header unchanged; full suite passed on g++ and g++-14, stress passed.
 - 2026-11-07: SUP24 follow-up added Chinese names to the search aliases: OI Wiki's page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; `[[maybe_unused]]` on names only an `assert` uses, no logic change; library-wide full, quick and stress passed.
+- 2026-11-10: SUP25 test speed: builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; `[[maybe_unused]]` on names only an `assert` uses, no logic change; library-wide full, quick and stress passed.
+- 2026-12-25: C01, library-wide quick run passed on g++.

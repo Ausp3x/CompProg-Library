@@ -138,6 +138,7 @@ All three take a `vector<double>` and return its sum; an empty vector gives 0.
 
 - `gaussLegendreNodes(n)` (`n >= 1` asserted; `NDEBUG` clamps to 1) returns `{nodes ascending, weights}` of the n-point Gauss–Legendre rule on `[-1, 1]`, exact for polynomials of degree `2 n - 1`. Each of the `ceil(n / 2)` nonnegative nodes is found by Newton on `P_n`, which the three-term recurrence evaluates in O(n), starting from `cos(pi (i + 3/4) / (n + 1/2))` (Numerical Recipes `gauleg`). Newton stops once a step is at most `4 eps`, then `P_n'` is recomputed at the final node for the weight `2 / ((1 - z^2) P_n'(z)^2)`. Nodes are mirrored, so the rule is exactly symmetric. Cost: O(n^2) time, O(n) memory.
 - `gaussLegendreIntegrate(l, r, f, nw, panels = 1)` applies a rule `nw` from `gaussLegendreNodes` on each of `panels` equal parts of `[l, r]`, with `panels * n` evaluations. Computing the rule once is the caller's precomputation. Asserted: `panels >= 1` and a non-empty rule of matching sizes. Under `NDEBUG` a mismatched rule uses the shorter length, so no read leaves either vector.
+- Multidimensional integration nests this function or `simpsonAdaptive`.
 
 ### rombergIntegrate
 
@@ -183,7 +184,7 @@ All three take a `vector<double>` and return its sum; an empty vector gives 0.
 - Operators: `+`, `-`, unary `-`, `*`, `/` and their compound forms, all hidden friends. The implicit constructor from `T` lets scalars mix, as in `2.0 * u`.
 - Division computes `x / o.x` first and then `(dx - x' o.dx) / o.x`, and follows `T` for a zero divisor (IEEE infinities and NaN for `double`).
 - `DualNumber<T>::derivative(f, x)` evaluates `f` at `DualNumber(x, 1)` and returns `dx = f'(x)` exactly in the arithmetic of `T`, with no truncation error.
-- Nesting `DualNumber<DualNumber<double>>` gives second derivatives. Elementary functions are written by the chain rule at the call site.
+- Nesting `DualNumber<DualNumber<double>>` gives second derivatives. Until `DualNumber::sqrt`, `exp`, `log`, `sin`, and `cos` land, elementary functions are written by the chain rule at the call site.
 
 ### Legacy Mapping
 
@@ -195,7 +196,7 @@ All three take a `vector<double>` and return its sum; an empty vector gives 0.
 
 ## Feature-to-Test Map
 
-Entry: [`017-numerical_methods_tester.py`](<../../96-Local Testing/05-Mathematics/017-numerical_methods_tester.py>), which drives `017-numerical_methods_tester.cpp` in the shared runner's optimized `-O2 -DNDEBUG` and checked `-g -D_GLIBCXX_DEBUG` (`-O0` in quick, `-O1` in full and stress) builds, plus ASan/UBSan outside quick mode. A Python oracle on exact rationals (`fractions.Fraction`) and 80-digit `decimal` checks the discriminant sign and the quadratic roots against a derived error bound, and the three sums against exact sums. The tester subagent reported that a naive discriminant, naive summation and a dropped Neumaier correction, each planted in a scratch copy, were caught; that check has no recorded command.
+Entry: [`017-numerical_methods_tester.py`](<../../96-Local Testing/05-Mathematics/017-numerical_methods_tester.py>), which drives `017-numerical_methods_tester.cpp` in the shared runner's optimized `-O2 -DNDEBUG` and checked `-g -D_GLIBCXX_DEBUG` (`-O0` in quick, `-O1` in full and stress; `-O0` in every mode before 2026-11-10) builds, plus ASan/UBSan outside quick mode. A Python oracle on exact rationals (`fractions.Fraction`) and 80-digit `decimal` checks the discriminant sign and the quadratic roots against a derived error bound, and the three sums against exact sums.
 
 | Feature | Independent verification |
 |---|---|
@@ -218,20 +219,19 @@ Modes: random counts are x1, x10 and x100 for quick, full and stress; Gauss–Le
 
 Machine: Intel Core i9-11900H, GNU++20, GCC 16.2.1 (`g++`) and GCC 14.4.1 (`CXX=g++-14`), CPython 3.14.8. Every command passed; times are compile + run.
 
+- 2026-12-25, `017-numerical_methods_tester.py --mode quick --seed 1` (library-wide, C01): PASS, 2 configurations, 65,952 checks, 40 assertion probes; MEMORY peak 64 MB (2 of the 2 main runs taken from the result cache).
 - 2026-11-10, SUP25 library-wide runs on the shared contest runner's optimized, checked and ASan-UBSan builds, seed 42, beside the other suites, build cache emptied before each cold run:
 
   | Command | Optimized | Checked | ASan-UBSan | MEMORY peak | Pre-flight quick peak |
   |---|---|---|---|---|---|
   | `python3 '96-Local Testing/01-run.py' --mode full` | 0.1 + 34.8 s | 27.7 + 41.8 s | 32.8 + 117.4 s | 1195 MB | 939 MB |
   | `CXX=g++-14 python3 '96-Local Testing/01-run.py' --mode full` | 0.4 + 52.6 s | 43.5 + 52.0 s | 51.5 + 93.0 s | 1150 MB | 963 MB |
-  | `python3 '96-Local Testing/01-run.py' --mode quick` | 40.0 + 1.8 s | 26.5 + 3.2 s | — | 926 MB | — |
   | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | 0.1 + 45.7 s | 11.2 + 46.1 s | 13.9 + 105.4 s | 764 MB | 932 MB |
 
-- 2026-11-03, the latest run with check counts: the maintainer's runs in MA09's `/merge-pr 3` after its fixes, under `merge_pr.py run 3` and its gates (bwrap, memory cap). Counts are per configuration and equal on both compilers.
+- 2026-11-03, the latest full and stress runs with check counts: the maintainer's runs in MA09's `/merge-pr 3` after its fixes, under `merge_pr.py run 3` and its gates (bwrap, memory cap). Counts are per configuration and equal on both compilers.
 
   | Command | Result |
   |---|---|
-  | `017-numerical_methods_tester.py --mode quick` | PASS, 2 configurations, 6,702,077 C++ checks, 402 Python quadratics and 62 sums, 40 assertion probes |
   | `017-numerical_methods_tester.py --mode full --seed 1` | PASS, 3 configurations, 7,094,311 C++ checks, 20,002 Python quadratics and 602 sums, `MEMORY peak=629MB` |
   | same with `CXX=g++-14` | PASS, same counts, `MEMORY peak=630MB` |
   | `017-numerical_methods_tester.py --mode stress --seed 2` | PASS, 3 configurations, 10,602,856 C++ checks, `MEMORY peak=782MB` |
@@ -249,7 +249,7 @@ The sources read on 2026-11-22 are recorded in [00-sources.md](00-sources.md#fet
 | Reference | Inspected claim and use |
 |---|---|
 | Numerical Recipes 3rd ed., §4.5, §4.6, §5.6, §9.3, §9.4, read 2026-11-22 | Match the code: the DE substitution, the `gauleg` start `cos(pi (i + 3/4) / (n + 1/2))`, the quadratic and cubic formulas (5.6.4)–(5.6.17), the `zbrent` tolerance `2 eps \|b\| + tol / 2` and the `rtsafe` midpoint start. §9.3 states only that the method is "guaranteed (by Brent) to converge"; the step bound is Brent's (next row). |
-| Brent, *Algorithms for Minimization without Derivatives* (1973), Chapter 4, printed pp. 47–50 and 53–54, read 2026-11-22 ([ledger](00-sources.md#fetched-2026-11-22-source-check)) | `brentRoot` follows procedure `zero`. The step tolerance `δ(x) = 2 macheps \|x\| + t` (3.3) is the header's `t`, and the stop test `\|m\| <= δ`, the step of at least `δ` toward `m` and the rule that forces a bisection when `\|p/q\| >= \|e\| / 2` or `\|e\| < δ` (pp. 48–50) match the code. Section 3 (p. 53) gives `k = ceil(log2((b - a) / δ_m))`, with `δ_m` the minimum of `δ` over `[a, b]`, and at most `2 + (5 + 7 + ... + (2k + 1)) = (k + 1)^2 - 2` evaluations (3.4), against `k + 1` for bisection. Brent adds that the bound is reached only by contrived examples and that his tests never needed more than `3(k + 1)` evaluations. The introduction (p. 48) rounds the bound to "about `[log2((b - a)/δ)]^2`", which is the form the evidence used before. |
+| Brent, *Algorithms for Minimization without Derivatives* (1973), Chapter 4, printed pp. 47–50 and 53–54, read 2026-11-22 ([ledger](00-sources.md#fetched-2026-11-22-source-check)) | `brentRoot` follows procedure `zero`. The step tolerance `δ(x) = 2 macheps \|x\| + t` (3.3) is the header's `t`, and the stop test `\|m\| <= δ`, the step of at least `δ` toward `m` and the rule that forces a bisection when `\|p/q\| >= \|e\| / 2` or `\|e\| < δ` (pp. 48–50) match the code. Section 3 (p. 53) gives `k = ceil(log2((b - a) / δ_m))`, with `δ_m` the minimum of `δ` over `[a, b]`, and at most `2 + (5 + 7 + ... + (2k + 1)) = (k + 1)^2 - 2` evaluations (3.4), against `k + 1` for bisection. Brent adds that the bound is reached only by contrived examples and that his tests never needed more than `3(k + 1)` evaluations. The introduction (p. 48) rounds the bound to "about `[log2((b - a)/δ)]^2`". |
 | [KACTL numerical](https://github.com/kth-competitive-programming/kactl/tree/main/content/numerical) | `Integrate.h` (fixed Simpson) and `IntegrateAdaptive.h` (adaptive Simpson with the 15-fold Richardson test). |
 | [cp-algorithms, Simpson's rule](https://cp-algorithms.com/num_methods/simpson-integration.html); [Newton's method](https://cp-algorithms.com/num_methods/roots_newton.html) | Composite Simpson error, Newton convergence. |
 | [OI Wiki, numerical integration](https://oi-wiki.org/math/numerical/integral/) | Adaptive Simpson recursion. |
@@ -260,10 +260,7 @@ The sources read on 2026-11-22 are recorded in [00-sources.md](00-sources.md#fet
 
 ## Limits and Handoffs
 
-- The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left. SUP38 (restructure R3, 2026-12-15) moved `falsePositionRoot` and `doubleExponentialIntegrateInfinite` to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>): no contest source asks for exactly them.
-- Polynomial real-root isolation and complex roots belong to row 29, contour integrals (`045-contourintegral.hpp`) to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>) (SUP38, 2026-12-15), and real searches by predicate to row 02.
-- Multidimensional integration nests `simpsonAdaptive` or `gaussLegendreIntegrate`.
-- Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
+- The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
 
 ## Aliases
 
@@ -271,9 +268,10 @@ Search aliases (SUP24, grab --find): 数值积分, 牛顿迭代法, Kahan 求和
 
 ## History
 
-- 2026-11-03: MA09 implementation; the tester found 2 defects (cubic double roots, iteration counts on an exact zero) and the review 8 (cubic and quadratic range, cubic slack, adaptive Simpson noise floor, bounded misuse, DE at `l = r`, a parameter name, handoffs), all fixed; full passed on g++ and g++-14.
-- 2026-11-03: `/finish` audit fixed 8 defects (non-monic cubic range, spread-root deflation, Romberg rounding floor, two assertions, source labels, wrong figures, duplicate keeps) and 6 from its diff review (near-double vertex fallback, finite step, documented limits) and recorded 5 user decisions; full passed on g++ and g++-14.
-- 2026-11-03: the maintainer's review in `/merge-pr 3` found 4 defects, all fixed, three with regressions that fail on the old header: `simpsonFixed` overflowed `int` at `n = INT_MAX`, `brentRoot` overflowed `c - b` on brackets wider than `DBL_MAX`, `hornerDerivative` did not compile for nested `DualNumber` (now `T{}`), and `finiteDifference` was unbounded under `NDEBUG` for huge `d` (now clamped, checked by inspection since tests keep `NDEBUG` inputs in the domain). The user confirmed the decisions recorded as theirs; full passed on g++ and g++-14.
+- 2026-11-03: MA09 implementation; the tester found 2 defects and the review 8, all fixed; the tests caught a naive discriminant, naive summation, and a dropped Neumaier correction planted in scratch copies (no recorded command); full passed on g++ and g++-14.
+- 2026-11-03: `/finish` audit fixed 8 defects and 6 findings of its diff review and recorded 5 user decisions; full passed on g++ and g++-14.
+- 2026-11-03: the maintainer's review in `/merge-pr 3` found 4 defects, all fixed, 3 of them with regressions that fail on the old header and the `finiteDifference` clamp by inspection; the user confirmed the decisions recorded as theirs; full passed on g++ and g++-14.
 - 2026-11-06: SUP22 `/finish` (user decision 2026-11-06) wrote the inventory's `DualNumber` operations `add, sub, neg, mul, div` as the operators `+, - (binary, unary), *, /`, so `05-extraction.py ops` resolves them; no code change.
 - 2026-11-07: SUP24 added Chinese search aliases (OI Wiki page titles and common names, Simplified plus Taiwan or Hong Kong terms where they differ); no code or test change.
 - 2026-11-10: SUP25 moved the builds to the shared contest runner with `-Werror` and the 10 s quick bound; full and stress inputs unchanged; every library-wide run passed. The header gained `[[maybe_unused]]` on names only an `assert` uses, no logic change.
+- 2026-12-25: C01, library-wide quick run passed on g++.

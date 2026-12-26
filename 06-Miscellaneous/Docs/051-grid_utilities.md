@@ -1,6 +1,6 @@
 # 051-grid_utilities.hpp — Evidence
 
-`051-grid_utilities.hpp` (batch MI32, package MI32) provides grid direction tables and transforms, a dice value type with fixed orientation conventions, and the closed-form knight distance. The row's `missing:` operation `Dice::orientationGraph` is not implemented. Prerequisite: the C01 template (C01); independent contest-profile code.
+`051-grid_utilities.hpp` (batch MI32, package MI32) provides grid direction tables and transforms, a dice value type with fixed orientation conventions, and the closed-form knight distance. Prerequisite: the C01 template (C01); independent contest-profile code.
 
 ## Contracts
 
@@ -12,7 +12,7 @@ Transforms take a rectangular grid `G` whose rows support `size()`, `operator[]`
 
 ### Dice
 
-`Dice` holds `f = {top, front, right, left, back, bottom}` (indices `TOP..BOTTOM`), the AOJ input order, default `{1,2,3,4,5,6}`, where opposite faces are `i` and `5 - i`. The viewer stands south looking north: `front` faces the viewer, `back` faces north, `right` faces east. `roll(c)` tips the die one cell toward `N`, `S`, `E` or `W`: rolling north brings the front face to the top and the top face to the back; rolling east brings the left face to the top and the top face to the right. `rotate(k = 1)` spins the die in place by `k` clockwise quarter turns seen from above (the back face moves to the right, the right face to the front), for any `int k`. Both return `*this` for chaining; `roll` asserts on any other letter. The accessors return labels; `f` is public. `orientations()` lists the 24 orientations reachable by rotation, starting with the die itself, grouped as six faces on top times four spins; with repeated labels some entries coincide. `canonical()` is the lexicographically smallest `f` among them, so two dice are the same die up to rotation exactly when their canonical forms are equal; the mirror image (left and right swapped) of a die with distinct labels is a different die. `operator==` compares the exact orientation.
+`Dice` holds the `int` labels `f = {top, front, right, left, back, bottom}` (indices `TOP..BOTTOM`), the AOJ input order, default `{1,2,3,4,5,6}`, where opposite faces are `i` and `5 - i`. The viewer stands south looking north: `front` faces the viewer, `back` faces north, `right` faces east. `roll(c)` tips the die one cell toward `N`, `S`, `E` or `W`: rolling north brings the front face to the top and the top face to the back; rolling east brings the left face to the top and the top face to the right. `rotate(k = 1)` spins the die in place by `k` clockwise quarter turns seen from above (the back face moves to the right, the right face to the front), for any `int k`. Both return `*this` for chaining; `roll` asserts on any other letter. The accessors return labels; `f` is public. `orientations()` lists the 24 orientations reachable by rotation, starting with the die itself, grouped as six faces on top times four spins; with repeated labels some entries coincide. `canonical()` is the lexicographically smallest `f` among them, so two dice are the same die up to rotation exactly when their canonical forms are equal; the mirror image (left and right swapped) of a die with distinct labels is a different die. `operator==` compares the exact orientation.
 
 ### knightDistance
 
@@ -36,11 +36,10 @@ Conditions: Intel Core i9-11900H, Linux x86-64, GNU++20, CPython 3.14, GCC 16.2.
 
 | Date | Command | Result |
 |---|---|---|
+| 2026-12-25 | `python3 '96-Local Testing/06-Miscellaneous/051-grid_utilities_tester.py' --mode quick --seed 1` (library-wide, C01) | PASS, 2 configurations, 195,415 checks, 5 assertion probes; MEMORY peak 62 MB (2 of the 2 main runs taken from the result cache) |
 | 2026-11-10 (SUP25) | `python3 '96-Local Testing/01-run.py' --mode full` | PASS; quick preflight peak 844 MB; optimized 0.2 s compile + 0.8 s run, checked 17.2 s + 1.2 s, ASan-UBSan 17.9 s + 18.3 s; peak 1073 MB |
 | 2026-11-10 (SUP25) | `CXX=g++-14 python3 '96-Local Testing/01-run.py' --mode full` | PASS; quick preflight peak 901 MB; optimized 0.3 s + 1.4 s, checked 30.0 s + 1.7 s, ASan-UBSan 33.6 s + 24.2 s; peak 1073 MB |
-| 2026-11-10 (SUP25) | `python3 '96-Local Testing/01-run.py' --mode quick` | PASS; optimized 35.2 s + 0.1 s, checked 24.9 s + 1.6 s; peak 835 MB |
 | 2026-11-10 (SUP25) | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | PASS; quick preflight peak 850 MB; optimized 0.1 s + 3.4 s, checked 7.4 s + 5.6 s, ASan-UBSan 9.0 s + 66.9 s; peak 806 MB |
-| 2026-10-08 (MI32) | `python3 '96-Local Testing/06-Miscellaneous/051-grid_utilities_tester.py' --mode quick --seed 1` | PASS, 2 configurations, 195,415 checks |
 | 2026-10-08 (MI32) | `python3 '96-Local Testing/06-Miscellaneous/051-grid_utilities_tester.py' --mode full --seed 1` | PASS, 3 configurations, 3,673,126 checks, 5 assertion probes |
 | 2026-10-08 (MI32) | `CXX=g++-14 python3 '96-Local Testing/06-Miscellaneous/051-grid_utilities_tester.py' --mode full --seed 2` | PASS, 3 configurations, 3,639,867 checks |
 | 2026-10-08 (MI32) | `python3 '96-Local Testing/06-Miscellaneous/051-grid_utilities_tester.py' --mode stress --seed 3` | PASS, 3 configurations, 38,748,887 checks |
@@ -62,9 +61,7 @@ Catalog sweep by `@researcher` on 2026-10-08 (ledger in [00-sources.md](00-sourc
 
 ## Limits and Handoffs
 
-- Not adopted (reasons in [00-notes.md](00-notes.md)): multidimensional index, Manhattan walk, grid BFS and parsing (Graphs `43`), Chebyshev and Manhattan conversions and king distance (Geometry `21`), bounded-board knight distance (BFS).
-- Face labels are `int`; `index` assumes `n * m` fits an `int`.
-- Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
+- The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
 
 ## Aliases
 
@@ -75,3 +72,4 @@ Search aliases (SUP24, grab --find): 方向数组, 网格, 矩阵旋转, 矩阵�
 - 2026-10-08: created and verified (MI32).
 - 2026-11-07: SUP24 added common Chinese names of the row's operations to the search aliases (Simplified plus Taiwan or Hong Kong terms where they differ); no code or test change.
 - 2026-11-10: SUP25 moved the builds to the shared runner `_00_contest_runner.py` and its ccache `Builder`, with warnings `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; inputs and checks unchanged; the library-wide runs above passed.
+- 2026-12-25: C01, library-wide quick run passed on g++.

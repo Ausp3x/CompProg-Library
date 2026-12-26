@@ -1,6 +1,6 @@
 # 063-offline_deletion.hpp — Evidence
 
-Package DS51. New header; no legacy source. A generic add/remove-over-time engine (segment tree on time) the queue-undo adapter and the planned priority-undo adapter (`PriorityUndo`, missing), all driving any undo-only structure through callbacks. Each call asserts its preconditions once.
+Package DS51. New header; no legacy source. A generic add/remove-over-time engine (segment tree on time) and the queue-undo adapter, both driving any undo-only structure through callbacks. Each call asserts its preconditions once.
 
 ## Contracts
 
@@ -74,13 +74,13 @@ Library-wide runs of 2026-11-10 (SUP25) on an Intel Core i9-11900H, GNU++20, see
 |---|---|
 | `01-run.py --mode full` (GCC 16.2.1) | Pre-flight quick peak 932 MB; optimized 0.1 + 1.3 s, checked 18.9 + 48.3 s, ASan-UBSan 24.4 + 17.8 s; MEMORY peak 1129 MB |
 | `CXX=g++-14 01-run.py --mode full` (GCC 14.4.1) | Pre-flight quick peak 945 MB; optimized 0.2 + 2.7 s, checked 36.6 + 184.1 s, ASan-UBSan 40.5 + 35.4 s; MEMORY peak 1114 MB |
-| `01-run.py --mode quick` | Optimized 34.2 + 0.1 s, checked 26.8 + 6.9 s; MEMORY peak 908 MB |
 | `01-run.py --mode stress --rounds 1` | Pre-flight quick peak 939 MB; optimized 0.1 + 2.2 s, checked 10.1 + 78.9 s, ASan-UBSan 11.3 + 20.9 s; MEMORY peak 781 MB |
 
 Latest per-header run 2026-10-17 on the same machine with CPython 3.14.8, in the optimized, checked and ASan/UBSan builds. MEMORY peaks are dominated by compilation.
 
-| Command (2026-10-17) | Result |
+| Command (2026-10-17 unless dated) | Result |
 |---|---|
+| 2026-12-25: `063-offline_deletion_tester.py --mode quick --seed 1` (library-wide, C01) | PASS, 2 configurations, 59,100 checks, 9 assertion probes; MEMORY peak 64 MB (2 of the 2 main runs taken from the result cache) |
 | `063-offline_deletion_tester.py --mode full --seed 20261017` (GCC 16.2.1) | PASS, 3,659,275 checks per configuration, 9 assertion probes, MEMORY peak 555 MB; worst QueueUndo ratio `calls / (ops (1 + log2(peak + 1)))` 1.136 |
 | `CXX=g++-14 063-offline_deletion_tester.py --mode full --seed 20261017` (GCC 14.4.1) | PASS, 3,659,275 checks per configuration, 9 assertion probes, MEMORY peak 610 MB |
 | `063-offline_deletion_tester.py --mode stress --seed 7` | PASS, 3 configurations, 8,360,815 checks per configuration, MEMORY peak 768 MB; worst QueueUndo ratio 1.128 |
@@ -88,13 +88,13 @@ Latest per-header run 2026-10-17 on the same machine with CPython 3.14.8, in the
 | `03-consistency.py` | No errors |
 
 ```bash
+python3 '96-Local Testing/02-Data Structures/063-offline_deletion_tester.py' --mode quick --seed 1
 python3 '96-Local Testing/02-Data Structures/063-offline_deletion_tester.py' --mode full --seed 20261017
 CXX=g++-14 python3 '96-Local Testing/02-Data Structures/063-offline_deletion_tester.py' --mode full --seed 20261017
 python3 '96-Local Testing/02-Data Structures/063-offline_deletion_tester.py' --mode stress --seed 7
 python3 '96-Local Testing/02-integration.py' --sanitizers
 python3 '96-Local Testing/03-consistency.py'
 ```
-
 
 ## Sources
 
@@ -109,8 +109,8 @@ Fetched 2026-10-17 by the completeness sweep ([00-sources.md](00-sources.md#fetc
 
 ## Limits and Handoffs
 
-- `PriorityUndo` (priority-queue undo, Codeforces blog 111117) is missing; DS51 adds it (user decision 2026-11-22). Deque undo stays out, with its reason in [00-notes.md](00-notes.md#ds30-ds31-ds03-and-ds51-2026-10-17).
-- Graphs `026-dynamic_connectivity.hpp` owns edge-interval connectivity orchestration and may build on `OfflineDeletion` with row 09; Miscellaneous row 42 owns generic undo logs.
+- Row 63 is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
+- `PriorityUndo` follows Codeforces blog 111117 (user decision 2026-11-22).
 
 ## Aliases
 
@@ -118,7 +118,8 @@ Search aliases (SUP24, grab --find): deleting from a data structure, segment tre
 
 ## History
 
-- 2026-10-17: DS51 first implementation and verification; after the review, `n <= 2^29` is asserted before allocation, `popFront` works in place and recovers after an empty call, `QueueUndo` `size`/`empty` joined the row, `insert`/`erase` were recorded as kept, the amortized bound was stated with its evidence, and an unordered-key test was added; full (seed 20261017) on g++ and g++-14 and stress (seed 7) passed.
+- 2026-10-17: DS51 first implementation and verification; the review's findings fixed; full (seed 20261017) on g++ and g++-14 and stress (seed 7) passed.
 - 2026-11-07: SUP24 added the search aliases (`grab --find`); no code or test change.
 - 2026-11-07: SUP24 follow-up added the Chinese search aliases (`grab --find`); no code or test change.
-- 2026-11-10: SUP25 test speed (SUP25): builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-11-10: SUP25 test speed: builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-12-25: C01, library-wide quick run passed on g++.

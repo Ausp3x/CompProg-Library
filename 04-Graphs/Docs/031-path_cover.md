@@ -4,7 +4,7 @@ Owned by package GR28; omissions are in [00-notes.md](00-notes.md#gr69-gr12-and-
 
 ## Contracts
 
-All three functions take a directed `Graph` or `CsrGraph`. They assert that it is acyclic with a Kahn pass, O(n + m); under `NDEBUG` a cyclic input gives a meaningless but bounded result. Parallel arcs are allowed; loops make the graph cyclic.
+All three functions take a directed `Graph` or `CsrGraph`. They assert that it is acyclic with a Kahn pass, O(n + m); under `NDEBUG` a cyclic input gives a meaningless but bounded result. Parallel arcs are allowed; loops make the graph cyclic. For a digraph with cycles, condense with row 08 first until the row's `minimumChainCover` exists.
 
 ### dagMinimumPathCover
 
@@ -14,13 +14,15 @@ Returns a minimum set of vertex-disjoint paths along the original arcs that cove
 
 `chains` partition the vertices, and consecutive vertices of a chain are related by reachability (each is reachable from the one before). `antichain` (ascending) is pairwise unreachable, and `|antichain| = chains.size()` equals the width (Dilworth), so the pair certifies optimality. This field is the row's `maximumAntichain`.
 
+`maximumWeightedAntichain` with unit weights gives the width on larger sparse DAGs without chains.
+
 `dagMinimumChainCover(g)` first computes strict reachability rows in reverse topological order, O(m·n/w). It then runs Hopcroft–Karp on `u → v` for every `v` reachable from `u`, entirely on bitsets:
 
 - **BFS phase.** Layers grow from the free left vertices, scanning each row against the unvisited right vertices, and stop after the first layer that reaches a free right vertex.
 - **Masks.** Each layer `d` gets a mask of its unused right vertices; only the last layer keeps free ones.
 - **Augmentation.** Augmenting DFSs use a monotone word pointer per left vertex and clear each right vertex from its mask when it is tried.
 
-A phase costs O(n²/w + L·n/w) for `L ≤ n` layers, and there are O(√n) phases, so the matching costs O(n²·√n/w). Memory is O(n²/w): the closure plus at most one mask per layer.
+A phase costs O(n²/w + L·n/w) for `L ≤ n` layers, and there are O(√n) phases, so the matching costs O(n²·√n/w). Memory is O(n²/w): the closure (about 12.5 MB at n = 10,000) plus at most one mask per layer.
 
 The final BFS, which finds no augmenting path, yields König's set `Z`. The antichain is `{v : left copy in Z, right copy not in Z}`: it has `n − |M|` vertices, and they are pairwise incomparable because `Z` is closed under every edge leaving a left vertex in `Z`. Chains follow matched successors from unmatched right copies.
 
@@ -66,24 +68,22 @@ Machine: Intel Core i9-11900H, GNU++20, CPython 3.14.8, GCC 16.2.1 and GCC 14.4.
 
 | Date | Command | Result |
 |---|---|---|
+| 2026-12-25 | `031-path_cover_tester.py --mode quick --seed 1` (library-wide, C01) | PASS, 2 configurations, 30,907 checks, 6 assertion probes; MEMORY peak 63 MB |
 | 2026-11-10 | `01-run.py --mode full` (SUP25, library-wide) | PASS (counts not recorded): pre-flight quick peak 900 MB; optimized 0.2 s compile + 1.7 s run, checked 25.4 + 6.1 s, ASan-UBSan 27.2 + 14.7 s; MEMORY peak 1084 MB |
 | 2026-11-10 | `CXX=g++-14 01-run.py --mode full` (SUP25) | PASS (counts not recorded): pre-flight quick peak 918 MB; optimized 0.3 + 2.8 s, checked 33.1 + 7.0 s, ASan-UBSan 36.5 + 17.5 s; MEMORY peak 1073 MB |
-| 2026-11-10 | `01-run.py --mode quick` (SUP25) | PASS (counts not recorded): optimized 27.9 + 0.1 s, checked 25.4 + 1.4 s; MEMORY peak 876 MB |
 | 2026-11-10 | `01-run.py --mode stress --rounds 1` (SUP25) | PASS (counts not recorded): pre-flight quick peak 898 MB; optimized 0.1 + 2.6 s, checked 10.1 + 9.8 s, ASan-UBSan 10.8 + 16.2 s; MEMORY peak 1266 MB |
-| 2026-11-06 | SUP22: `01-run.py --filter 04-Graphs` quick, full and `CXX=g++-14` full; `02-integration.py` | PASS (counts not recorded) |
-| 2026-10-18 | `031-path_cover_tester.py --mode quick` | PASS 2 configurations, 330 cases, 30,712 checks per configuration, 6 probes |
+| 2026-11-06 | SUP22: `02-integration.py` | PASS (counts not recorded) |
 | 2026-10-18 | `031-path_cover_tester.py --mode full --seed 1` | PASS 3 configurations, 3,573 cases, 584,347 checks per configuration, 6 probes; MEMORY peak 535 MB |
 | 2026-10-18 | `CXX=g++-14 031-path_cover_tester.py --mode full --seed 2` | PASS 3 configurations, 3,573 cases, 588,334 checks per configuration, 6 probes; MEMORY peak 565 MB |
 | 2026-10-18 | `031-path_cover_tester.py --mode stress --seed 3` | PASS 3 configurations, 15,573 cases, 1,664,913 checks per configuration, 6 probes; MEMORY peak 1,070 MB |
-| 2026-10-18 | `02-integration.py --sanitizers` | PASS: 159 standalone and aggregate headers (header alone, `999-all`), multi-TU, workspace, sanitizer self-tests; MEMORY peak 1,829 MB |
 | 2026-10-18 | `03-consistency.py` | No errors |
 
 ```bash
-python3 '96-Local Testing/04-Graphs/031-path_cover_tester.py' --mode quick
+python3 '96-Local Testing/04-Graphs/031-path_cover_tester.py' --mode quick --seed 1
 python3 '96-Local Testing/04-Graphs/031-path_cover_tester.py' --mode full --seed 1
 CXX=g++-14 python3 '96-Local Testing/04-Graphs/031-path_cover_tester.py' --mode full --seed 2
 python3 '96-Local Testing/04-Graphs/031-path_cover_tester.py' --mode stress --seed 3
-python3 '96-Local Testing/02-integration.py' --sanitizers
+python3 '96-Local Testing/02-integration.py'
 python3 '96-Local Testing/03-consistency.py'
 ```
 
@@ -107,15 +107,13 @@ The bitset Hopcroft–Karp layering and the split-DAG cut argument are this pack
 
 ## Limits and Handoffs
 
-- The chain cover needs O(n²/w) memory (about 12.5 MB at n = 10,000). `maximumWeightedAntichain` with unit weights gives the width on larger sparse DAGs without chains.
-- The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left; until it lands, condense with row 08 first ([00-notes.md](00-notes.md#gr69-gr12-and-gr28-2026-10-18)).
-- Bipartite matching and flows are rows 21 and 19.
-- Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
+- The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
 
 ## History
 
-- 2026-10-18: verified (GR28); new row; `maximumAntichain` returned as the chain cover's certificate; independent review: no correctness findings, arc checks added to the 200,000-vertex path cover; quick, full and stress passed on g++, full on g++-14.
+- 2026-10-18: verified (GR28); new row; `maximumAntichain` returned as the chain cover's certificate; independent review: no correctness findings, 1 test finding fixed; quick, full and stress passed on g++, full on g++-14.
 - 2026-11-06: SUP22 /finish (user decision 2026-11-06, `03-cpp.md`, Headers): template parameters taking a library type default to it (`template<class G = Graph>`), so `grab` of a function brings that type; quick, full, `CXX=g++-14` full and integration passed.
 - 2026-11-07: SUP24 follow-up added Chinese names to the search aliases (`grab --find`): OI Wiki page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-11-10: SUP25 test speed: builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
 - 2026-12-22: SUP24 added English names to the search aliases (`grab --find`); no code or test change.
+- 2026-12-25: C01, library-wide quick run passed on g++.

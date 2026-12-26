@@ -73,13 +73,13 @@ Library-wide runs of 2026-11-10 (SUP25; seed 42, beside the other suites, build 
 |---|---|---|---|---|---|
 | `python3 '96-Local Testing/01-run.py' --mode full` (GCC 16.2.1) | 791 MB | 0.1 + 5.5 | 21.2 + 5.9 | 37.5 + 52.6 | 986 MB |
 | `CXX=g++-14 python3 '96-Local Testing/01-run.py' --mode full` (GCC 14.4.1) | 803 MB | 0.3 + 6.1 | 27.4 + 8.9 | 43.1 + 46.5 | 1005 MB |
-| `python3 '96-Local Testing/01-run.py' --mode quick` | | 39.4 + 1.6 | 20.2 + 3.2 | | 793 MB |
 | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | 797 MB | 0.1 + 11.8 | 8.8 + 13.0 | 16.9 + 111.4 | 687 MB |
 
 Package runs; the 2026-11-03 rows are maintainer runs under `merge_pr.py run 1` (DS11/DS27/DS28/DS50 `/merge-pr 1`; bwrap, memory cap, each suite in its own capped scope):
 
 | Date | Command | Result |
 |---|---|---|
+| 2026-12-25 | `python3 '96-Local Testing/02-Data Structures/017-waveletmatrix_tester.py' --mode quick --seed 1` (library-wide, C01) | PASS, 2 configurations, 1,025,062 checks, 25 assertion probes; MEMORY peak 59 MB (2 of the 2 main runs taken from the result cache) |
 | 2026-11-03 | `python3 '96-Local Testing/02-Data Structures/017-waveletmatrix_tester.py' --mode full --seed 20261017` (GCC 16.2.1) | PASS, 3 configurations, 6,461,125 checks per configuration, 25 assertion probes, MEMORY peak 585 MB |
 | 2026-11-03 | `CXX=g++-14 python3 '96-Local Testing/02-Data Structures/017-waveletmatrix_tester.py' --mode full --seed 20261017` (GCC 14.4.1, floor) | PASS, 6,461,125 checks per configuration, MEMORY peak 589 MB |
 | 2026-11-03 | `python3 '96-Local Testing/02-Data Structures/017-waveletmatrix_tester.py' --mode stress --seed 7` | PASS, 36,562,191 checks per configuration, MEMORY peak 659 MB |
@@ -99,9 +99,6 @@ Fetched 2026-10-13 by the completeness sweep ([00-sources.md](00-sources.md#fetc
 ## Limits and Handoffs
 
 - Row 17 is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
-- Left out, with reasons in [00-notes.md](00-notes.md#ds09-ds10-and-ds48-2026-10-13): wavelet xor queries (row 26 answers them), tree-path wavelets and Fenwick nodes in `WaveletMatrixMonoid`.
-- `WaveletMatrixMonoid` keeps `prod` beside row 15's `SegmentTree2DSparse::prod` as a different algorithm, and `WaveletMatrix::rank` stays beside `countEqual` (both recorded keeps, decided 2026-10-13). It needs a commutative monoid; noncommutative rectangle folds have no order to follow. Its memory is `2n` values of `S` per level.
-- Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 
 ## Aliases
 
@@ -115,4 +112,5 @@ Search aliases (SUP24, grab --find): partition tree (划分树), range k-th smal
 - 2026-11-03: DS11/DS27/DS28/DS50 `/merge-pr 1` (review findings; user decision 2026-11-03 to fix every problem the pull request raised): `lowerRank` and `descend` listed in the row and tested directly in `wholeArray` and `window`; `descend` asserts its range and rank, with 3 new probes; full (seed 20261017) on g++ and g++-14 and stress (seed 7) passed.
 - 2026-11-07: SUP24 added the search aliases above (`grab --find`); no code or test change; `partition tree` names a related structure answering the same range k-th queries, kept as a search synonym (user decision 2026-11-07).
 - 2026-11-07: SUP24 follow-up added common Chinese names of the row's operations to the search aliases (`grab --find`; Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change; `小波树` names a related structure answering the same queries, kept as a search synonym (user decision 2026-11-07).
-- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-11-10: SUP25 test speed: builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-12-25: C01, library-wide quick run passed on g++.

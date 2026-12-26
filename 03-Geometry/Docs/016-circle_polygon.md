@@ -1,6 +1,6 @@
 # 016-circle_polygon.hpp — Evidence
 
-Owned by package GE24; the package's other headers are listed in [010-halfplaneintersection.md](010-halfplaneintersection.md). Every operation in the row has a test.
+Owned by package GE24. Every operation in the row has a test.
 
 ## Contracts
 

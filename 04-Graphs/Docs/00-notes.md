@@ -220,6 +220,7 @@ The sweeps of rows 16 and 17 ([sources](00-sources.md#fetched-2026-10-16-gr06)).
 - **Rerooted (all-roots) Monte Carlo hash (maspypy, hitonanode, OI Wiki):** `allRootsClassification` is exact and linear within one tree; across trees, `unrootedTreeIsomorphism` maps the orbits.
 - **Forest isomorphism and vertex-coloured trees:** no catalog API; join each forest's roots to a new vertex, and encode colours as leaf gadgets or compare ids per colour.
 - **Path rolling hash on trees (maspypy `Rolling_Hash_on_Tree`) and unlabeled-tree enumeration and counts (maspypy):** Strings and Mathematics work, not tree isomorphism.
+- **Weighted contours and contours on edges:** no catalog offers them.
 - **The legacy recursive `par`/`sz` build:** it left row 16 ([016-centroiddecomposition.md](016-centroiddecomposition.md#legacy-mapping)).
 
 ### GR69, GR12, and GR28 (2026-10-18)
@@ -234,7 +235,7 @@ The sweeps of this day ([sources](00-sources.md#fetched-2026-10-18-gr69gr12gr28)
 
 **Left Out:**
 
-- **Gabow–Galil–Spencer–Tarjan O(m + n log n):** Fibonacci heaps, no catalog implementation, no contest gain over O(m log m).
+- **Gabow–Galil–Spencer–Tarjan O(m + n log n):** Fibonacci heaps, no catalog implementation, no contest gain over O(m log m); unmeasured, follow-up on GR69.
 - **Component counts per time of offline dynamic connectivity:** a `run` callback over `count()`.
 - **Offline 2-edge-connectivity over time:** in no catalog.
 - **OGDF `insertNode`, `repVertex` and an incremental `blockOf`:** SPQR maintenance internals; incremental block ids change under merges, so `sameBlock` is the stable query.

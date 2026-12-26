@@ -59,13 +59,13 @@ Library-wide runs of 2026-11-10 (SUP25) on an Intel Core i9-11900H, GNU++20, see
 |---|---|
 | `01-run.py --mode full` (GCC 16.2.1) | Pre-flight quick peak 834 MB; optimized 0.1 + 3.7 s, checked 22.9 + 4.5 s, ASan-UBSan 22.8 + 41.9 s; MEMORY peak 1039 MB |
 | `CXX=g++-14 01-run.py --mode full` (GCC 14.4.1) | Pre-flight quick peak 893 MB; optimized 0.3 + 4.9 s, checked 34.7 + 5.6 s, ASan-UBSan 40.0 + 33.5 s; MEMORY peak 1044 MB |
-| `01-run.py --mode quick` | Optimized 26.8 + 0.5 s, checked 24.7 + 1.9 s; MEMORY peak 831 MB |
 | `01-run.py --mode stress --rounds 1` | Pre-flight quick peak 838 MB; optimized 0.1 + 8.8 s, checked 9.7 + 10.7 s, ASan-UBSan 9.4 + 82.5 s; MEMORY peak 1273 MB |
 
 Latest per-header run 2026-10-17 (DS04/DS05/DS06/DS47 monoid pass) on the same machine with CPython 3.14.7, in the optimized, checked and ASan/UBSan builds:
 
-| Command (2026-10-17) | Result |
+| Command (2026-10-17 unless dated) | Result |
 |---|---|
+| 2026-12-25: `028-disjointsparsetable_tester.py --mode quick --seed 1` (library-wide, C01) | PASS, 2 configurations, 149,514 checks, 6 assertion probes; MEMORY peak 60 MB (2 of the 2 main runs taken from the result cache) |
 | `028-disjointsparsetable_tester.py --mode full --seed 20261017` (GCC 16.2.1) | PASS, 3 configurations, 1,657,545 checks per configuration, 6 assertion probes, MEMORY peak 693 MB |
 | `CXX=g++-14 028-disjointsparsetable_tester.py --mode full --seed 20261017` (GCC 14.4.1, floor) | PASS, 1,657,545 checks per configuration, MEMORY peak 653 MB |
 | `028-disjointsparsetable_tester.py --mode stress --seed 7` | PASS, 9,017,706 checks per configuration, MEMORY peak 1250 MB |
@@ -73,6 +73,7 @@ Latest per-header run 2026-10-17 (DS04/DS05/DS06/DS47 monoid pass) on the same m
 | `03-consistency.py` | No errors |
 
 ```bash
+python3 '96-Local Testing/02-Data Structures/028-disjointsparsetable_tester.py' --mode quick --seed 1
 python3 '96-Local Testing/02-Data Structures/028-disjointsparsetable_tester.py' --mode full --seed 20261017
 CXX=g++-14 python3 '96-Local Testing/02-Data Structures/028-disjointsparsetable_tester.py' --mode full --seed 20261017
 python3 '96-Local Testing/02-Data Structures/028-disjointsparsetable_tester.py' --mode stress --seed 7
@@ -93,9 +94,7 @@ Fetched 2026-10-14 by the completeness sweep ([00-sources.md](00-sources.md#fetc
 
 ## Limits and Handoffs
 
-- Row 28 is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left. The xor-indexed table is planned Esoteric row 72 (`XorDisjointSparseTable`).
-- Left out with reasons in [00-notes.md](00-notes.md#ds13-and-ds29-2026-10-14): the blocked variant with naive in-block queries, the 2D associative product on a segment tree, Alon–Schieber.
-- Row 04 owns the idempotent sparse table, row 34 the sqrt tree, row 54 linear RMQ, row 30 sliding-window aggregation.
+- Row 28 is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
 
 ## Aliases
 
@@ -103,8 +102,9 @@ Search aliases (SUP24, grab --find): cat tree (猫树); ST 表, 猫树分治, �
 
 ## History
 
-- 2026-10-14: DS13 first implementation and verification; after the review the table no longer calls `e()`, so semigroups work, and the empty-query note was corrected.
+- 2026-10-14: DS13 first implementation and verification; the review's 2 findings fixed.
 - 2026-10-17: DS04/DS05/DS06/DS47 monoid pass (stored-object monoid contract, `query` and `fold` merged into `prod`, stateful-monoid tests); full (seed 20261017) on g++ and g++-14 and stress (seed 7) passed.
 - 2026-11-07: SUP24 added the search aliases (`grab --find`); `cat tree`, OI Wiki's name for this structure in heap layout, is kept as a synonym (user decision 2026-11-07); no code or test change.
 - 2026-11-07: SUP24 follow-up added the Chinese search aliases (`grab --find`); no code or test change.
-- 2026-11-10: SUP25 test speed (SUP25): builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-11-10: SUP25 test speed: builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-12-25: C01, library-wide quick run passed on g++.

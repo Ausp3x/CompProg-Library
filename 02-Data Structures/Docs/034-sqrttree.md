@@ -55,13 +55,13 @@ Library-wide runs of 2026-11-10 (SUP25) on an Intel Core i9-11900H, GNU++20, see
 |---|---|
 | `01-run.py --mode full` (GCC 16.2.1) | Pre-flight quick peak 850 MB; optimized 0.3 + 3.1 s, checked 22.4 + 4.2 s, ASan-UBSan 27.0 + 38.2 s; MEMORY peak 1020 MB |
 | `CXX=g++-14 01-run.py --mode full` (GCC 14.4.1) | Pre-flight quick peak 918 MB; optimized 0.3 + 5.0 s, checked 34.7 + 5.0 s, ASan-UBSan 43.5 + 28.9 s; MEMORY peak 1042 MB |
-| `01-run.py --mode quick` | Optimized 31.2 + 0.3 s, checked 30.2 + 0.9 s; MEMORY peak 879 MB |
 | `01-run.py --mode stress --rounds 1` | Pre-flight quick peak 858 MB; optimized 0.1 + 12.6 s, checked 10.1 + 19.9 s, ASan-UBSan 10.8 + 138.6 s; MEMORY peak 1446 MB |
 
 Latest per-header run 2026-10-17 (DS04/DS05/DS06/DS47 monoid pass) on the same machine with CPython 3.14.7, in the optimized, checked and ASan/UBSan builds:
 
-| Command (2026-10-17) | Result |
+| Command (2026-10-17 unless dated) | Result |
 |---|---|
+| 2026-12-25: `034-sqrttree_tester.py --mode quick --seed 1` (library-wide, C01) | PASS, 2 configurations, 119,715 checks, 5 assertion probes; MEMORY peak 62 MB (2 of the 2 main runs taken from the result cache) |
 | `034-sqrttree_tester.py --mode full --seed 20261017` (GCC 16.2.1) | PASS, 3 configurations, 1,517,687 checks per configuration, 5 assertion probes, MEMORY peak 724 MB |
 | `CXX=g++-14 034-sqrttree_tester.py --mode full --seed 20261017` (GCC 14.4.1, floor) | PASS, 1,517,687 checks per configuration, MEMORY peak 684 MB |
 | `034-sqrttree_tester.py --mode stress --seed 7` | PASS, 11,185,398 checks per configuration, MEMORY peak 1479 MB |
@@ -69,6 +69,7 @@ Latest per-header run 2026-10-17 (DS04/DS05/DS06/DS47 monoid pass) on the same m
 | `03-consistency.py` | No errors |
 
 ```bash
+python3 '96-Local Testing/02-Data Structures/034-sqrttree_tester.py' --mode quick --seed 1
 python3 '96-Local Testing/02-Data Structures/034-sqrttree_tester.py' --mode full --seed 20261017
 CXX=g++-14 python3 '96-Local Testing/02-Data Structures/034-sqrttree_tester.py' --mode full --seed 20261017
 python3 '96-Local Testing/02-Data Structures/034-sqrttree_tester.py' --mode stress --seed 7
@@ -111,8 +112,6 @@ Fetched 2026-10-17 by the completeness sweep ([00-sources.md](00-sources.md#fetc
 ## Limits and Handoffs
 
 - Row 34 is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
-- Left out with reasons in [00-notes.md](00-notes.md#ds30-ds31-ds03-and-ds51-2026-10-17): the O(sqrt(n))-update range assignment algorithm (another algorithm for `assign`), the generator build and the fixed three-layer layout.
-- Row 28 owns static O(1) products with n log(n) memory and the offline `staticRangeProducts`; row 12 owns range actions.
 
 ## Aliases
 
@@ -120,7 +119,8 @@ Search aliases (SUP24, grab --find): Sqrt Tree; 根号树.
 
 ## History
 
-- 2026-10-17: DS30 first implementation and verification; the review found no valid-input defect; the four-layer stress configuration and the threshold benchmark driver were added and test-size statements corrected.
+- 2026-10-17: DS30 first implementation and verification; the review found no valid-input defect; a four-layer stress configuration and the threshold benchmark were added.
 - 2026-10-17: DS04/DS05/DS06/DS47 monoid pass (stored-object monoid contract, `query` renamed `prod`, block-count field `nb`, stateful-monoid test); full (seed 20261017) on g++ and g++-14 and stress (seed 7) passed.
 - 2026-11-07: SUP24 follow-up added the Chinese search aliases (`grab --find`); no code or test change.
-- 2026-11-10: SUP25 test speed (SUP25): builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-11-10: SUP25 test speed: builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-12-25: C01, library-wide quick run passed on g++.

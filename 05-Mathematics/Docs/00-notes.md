@@ -228,7 +228,7 @@ What the research of the package decided, one reason each.
 - **Stern–Brocot Pell search (maspypy `pell_equation`):** the same continued-fraction path, found by comparisons.
 - **Brute-force and PQa generalized Pell (SymPy `diop_bf_DN`, OI Wiki):** Lagrange–Matthews–Mollin is polynomial in the period and the root count, with no Nagell-bound scan.
 - **Indefinite forms (cycle reduction, NUCOMP):** the principal indefinite form is the Pell family; general real quadratic class groups are research-level.
-- **Row 57 `gaussianPrimeFactor` and `fourSquaresFromHurwitz`:** they overlap `twoSquares` and `fourSquares`; the row 57 package settles them (handoff in [034-quadratic_congruence.md](034-quadratic_congruence.md)).
+- **Row 57 `gaussianPrimeFactor` and `fourSquaresFromHurwitz`:** they overlap `twoSquares` and `fourSquares`; the row 57 package settles them (follow-up on MA42).
 
 ### MA10 (2026-10-18)
 

@@ -1,6 +1,6 @@
 # 012-combinatorics_advanced.hpp — Evidence
 
-`012-combinatorics_advanced.hpp` holds the combinatorics beyond factorial tables modulo a large prime: binomials for large indices and composite moduli, binomial prefix sums, valuations, Stirling, Bell, Eulerian, Entringer and Lah numbers, partitions, q-analogues, the binomial and Stirling transforms, pruned inclusion–exclusion, subset sums, Pisano periods, Zeckendorf representations and indecomposable permutations. It depends on `005-combinatorics.hpp` (`PrimeCombinatorics`), `007-primality_factorization.hpp` (`factorize`, `isPrime`), `009-modinverse.hpp` (`inverseTable`, `powerTable`), `013-convolution.hpp`, `014-polynomial_algorithms.hpp` (`fpsInverse`, `fpsLog`, `fpsExp`, `fpsPow`, `taylorShift`, `productTree`) and Core `19-poly.hpp` (`evalMulti`, for `inverseStirlingTransform`). The Stirling rows, the Eulerian row and `partitionCount` are intended duplicates of Core Poly series (user decision 2026-10-19; inventory scope note).
+`012-combinatorics_advanced.hpp` holds the combinatorics beyond factorial tables modulo a large prime: binomials for large indices and composite moduli, binomial prefix sums, valuations, Stirling, Bell, Eulerian, Entringer and Lah numbers, partitions, q-analogues, the binomial and Stirling transforms, pruned inclusion–exclusion, subset sums, Pisano periods, Zeckendorf representations and indecomposable permutations. It depends on `001-mod_arithmetic.hpp` (`modMul64`), `005-combinatorics.hpp` (`PrimeCombinatorics`), `007-primality_factorization.hpp` (`factorize`, `isPrime`), `009-modinverse.hpp` (`inverseTable`, `powerTable`), `013-convolution.hpp`, `014-polynomial_algorithms.hpp` (`fpsInverse`, `fpsLog`, `fpsExp`, `fpsPow`, `taylorShift`, `productTree`) and Core `19-poly.hpp` (`evalMulti`, for `inverseStirlingTransform`). The Stirling rows, the Eulerian row and `partitionCount` are intended duplicates of Core Poly series (user decision 2026-10-19; inventory scope note).
 
 ## Contracts
 
@@ -43,7 +43,7 @@ Q: O(log_p(n) + log(q)). With e = 1 this is a different algorithm from Lucas wit
 
 ### risingFactorial, fallingFactorial
 
-x (x + 1) ... (x + n - 1) and x (x - 1) ... (x - n + 1) in any commutative ring T, 1 for n = 0, O(n) multiplications. This is optimal for a general ring; the O(sqrt(n) log(n)) sample-point shift over prime fields is row 37 `productOfLinearShifts`.
+x (x + 1) ... (x + n - 1) and x (x - 1) ... (x - n + 1) in any commutative ring T, 1 for n = 0, O(n) multiplications. This is optimal for a general ring; the O(sqrt(n) log(n)) sample-point shift over prime fields is `productOfLinearShifts`, in the backlog under row 37.
 
 ### stirling1Row, stirling2Row, stirling1Column, stirling2Column
 
@@ -71,7 +71,7 @@ A(n, k) counts permutations of n with k descents, A(0, 0) = 1, A(n, k) = 0 for k
 
 ### entringerTable, lahNumber
 
-- `entringerTable<T>(n)`: E(i, j) for j <= i <= n, the down-up permutations of [i + 1] starting with j + 1, by E(i, j) = E(i, j - 1) + E(i - 1, i - j) (seidel–Entringer boustrophedon), any ring, O(n^2); E(n, n) are the zigzag (Euler up/down) numbers.
+- `entringerTable<T>(n)`: E(i, j) for j <= i <= n, the down-up permutations of [i + 1] starting with j + 1, by E(i, j) = E(i, j - 1) + E(i - 1, i - j) (Seidel–Entringer boustrophedon), any ring, O(n^2); E(n, n) are the zigzag (Euler up/down) numbers.
 - `lahNumber(n, k, pc)`: unsigned L(n, k) = C(n - 1, k - 1) n! / k!, L(0, 0) = 1, 0 outside 1 <= k <= n.
 
 ### partitionTable, partitionCount, partitionsBoundedParts, partitionsDistinct, enumeratePartitions
@@ -160,7 +160,7 @@ Entry: [`012-combinatorics_advanced_tester.py`](<../../96-Local Testing/05-Mathe
 
 ## Commands and Results
 
-Conditions: GCC 16.2.1 and GCC 14.4.1 (`CXX=g++-14`), GNU++20, CPython 3.14, Linux x86-64, Intel Core i9-11900H. The shared runner builds optimized `-O2 -DNDEBUG`, checked `-O0 -g -D_GLIBCXX_DEBUG` and (full, stress) ASan/UBSan configurations. The header compiles without warnings under `-Wall -Wextra -Wconversion` on both compilers. The 2026-10-19 rows are the latest with recorded counts.
+Conditions: GCC 16.2.1 and GCC 14.4.1 (`CXX=g++-14`), GNU++20, CPython 3.14, Linux x86-64, Intel Core i9-11900H. The shared runner builds optimized `-O2 -DNDEBUG`, checked `-O0 -g -D_GLIBCXX_DEBUG` and (full, stress) ASan/UBSan configurations. The header compiles without warnings under `-Wall -Wextra -Wconversion` on both compilers. The 2026-10-19 rows are the latest full and stress runs with recorded counts.
 
 | Date, package | Command | Result |
 |---|---|---|
@@ -172,8 +172,8 @@ Conditions: GCC 16.2.1 and GCC 14.4.1 (`CXX=g++-14`), GNU++20, CPython 3.14, Lin
 | 2026-10-19 MA26 | `03-consistency.py` | PASS, no errors |
 | 2026-11-10 SUP25 (seed 42, beside the other suites, build cache emptied before each cold run) | `01-run.py --mode full` (GCC 16.2.1) | PASS; pre-flight quick peak 1815 MB; optimized 0.3 s compile + 19.7 s run, checked 78.8 s + 21.1 s, ASan-UBSan 98.4 s + 64.4 s; MEMORY peak 2511 MB |
 | 2026-11-10 SUP25 | `CXX=g++-14 01-run.py --mode full` (GCC 14.4.1) | PASS; pre-flight quick peak 1749 MB; optimized 0.2 s + 17.6 s, checked 85.9 s + 23.1 s, ASan-UBSan 97.6 s + 45.0 s; MEMORY peak 2513 MB |
-| 2026-11-10 SUP25 | `01-run.py --mode quick` | PASS; optimized 76.3 s + 7.0 s, checked 60.6 s + 34.9 s; MEMORY peak 1802 MB |
 | 2026-11-10 SUP25 | `01-run.py --mode stress --rounds 1` | PASS; pre-flight quick peak 997 MB; optimized 0.1 s + 26.9 s, checked 38.4 s + 35.4 s, ASan-UBSan 42.0 s + 78.2 s; MEMORY peak 1469 MB; check counts not recorded |
+| 2026-12-25 C01 | `012-combinatorics_advanced_tester.py --mode quick --seed 1` (library-wide, C01) | PASS, 2 configurations, 534,495 checks, 21 assertion probes; MEMORY peak 194 MB (2 of the 2 main runs taken from the result cache) |
 
 ## Benchmarks
 
@@ -207,17 +207,16 @@ Fetched 2026-10-19 by `@researcher` and the package session ([00-sources.md](00-
 - maspypy `q_analogue`, `prefix_sum_of_binom`, `stirling_number_query`, `bell_number_large`; suisen `binomial_coefficitnt_enumeration`, `binomial_coefficient_sum`; Nyaan `fps-famous-series`, `stirling-matrix`.
 - Zoghbi and Stojmenović, Fast algorithms for generating integer partitions (ZS1).
 
+Rejected candidates are in [00-notes.md](00-notes.md).
+
 ## Limits and Handoffs
 
-- n! mod p and C(n, k) mod p for n beyond any table (sample-point shift) are row 37; the factorial-basis conversion is row 22.
-- Scope decisions (left-out catalog candidates, each with its reason) are in [00-notes.md](00-notes.md), MA26, MA41, and MA52 (2026-10-19).
-- No `97-Legacy` excerpt existed for this row.
-- `BinomialMod2p64`, `factorialValuationComposite`, `stirling1Table`, `stirling2Table`, `bellTriangle`, `eulerianTable`, `partitionsKPartsTable`, `partitionsDistinctKPartsTable` and `standardTableauTotal` are in the row under `missing:`, so the row is `partial`.
-- Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
+- The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
 
 ## History
 
-- 2026-10-19: MA26 initial implementation; `@reviewer` found 1 bug in this header (`stirling2` start index wrapping near n = 2^64), unbounded `-DNDEBUG` loops for p <= 1 and Pisano beyond its domain, two cost statements and a memory figure, all fixed with regressions; full suite passed on g++ and g++-14, stress seed 7 passed.
+- 2026-10-19: MA26 initial implementation; `@reviewer`'s findings, 1 of them a bug in this header, fixed with regressions; full suite passed on g++ and g++-14, stress seed 7 passed.
 - 2026-10-19: MA26 follow-up capped prime powers at 2^27, widened `BinomialCompositeMod`, `binomialRowCompositeMod` and `pisanoPeriod` to every 64-bit modulus, added r = -1 to Mo's queries, a weighted block table and a product-tree `stirling1Row` for other moduli, replaced the private remainder tree by Core Poly `evalMulti`, and took 64-bit moduli through row 13's generalized convolution; full and stress passed on g++, full on g++-14.
 - 2026-11-07: SUP24 added Chinese names to the search aliases: OI Wiki's page titles and common names of the row's operations (Simplified, plus Taiwan or Hong Kong terms where they differ); no code or test change.
 - 2026-11-10: SUP25 moved the builds to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; library-wide full (g++ and g++-14), quick and stress runs passed.
+- 2026-12-25: C01, library-wide quick run passed on g++.

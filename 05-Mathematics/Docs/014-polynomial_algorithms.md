@@ -99,6 +99,7 @@ Each returns exactly `n` coefficients, with `n >= 0` asserted.
   - Up to `cut(SQRT)` (and `n <= mod`) it uses the sparse recurrence with `k = 1/2`.
   - Above it, Newton keeps `g` and `h = 1 / g` together, with two cyclic products for `g` and two for `h` per doubling. This path needs no `n <= mod`.
 - For `n = 0` the result is empty. The sqrt and rational-power "no answer" result is empty too, so callers with `n = 0` know the answer is empty anyway.
+- The dense Newton paths take three transforms per `cyclicConvolution` product and reuse none between products: per doubling, 6 length-`2m` transforms for the inverse and about 21 length-`m`-equivalent transforms for exp, where hand-tuned versions need about 5 and 17 (the gap was not measured). Core Poly owns the accelerated engine.
 
 ### fpsInverseSparse, fpsLogSparse, fpsExpSparse, fpsPowSparse, fpsSqrtSparse
 
@@ -198,15 +199,16 @@ Moduli: 998244353, 1e9+7, dynamic 1000003, the 64-bit NTT prime `29 * 2^57 + 1`,
 | prefixSumOfPolynomial | `miscSuite` and `p = 7`: `g(x)` equals the running sum of `f(i)` for `x <= deg f + 2` |
 | assertion probes | 28 checked-build probes: zero constants, non-unit `q`, long lengths over `p = 7`, even modulus, zero divisor or modulus, degree preconditions, negative sizes |
 
-Modes: quick runs every suite at small sizes. Full adds the schoolbook identity checks to `n = 2049`, every cutoff neighbour (the large-modulus ones, the `cut(GCD)` brute and the `n = 4000` composites in the optimized build only), the resultant above `cut(GCD)`, transform-checked FPS identities at `2^18` (optimized) or `2^14` (checked builds), and cyclotomic polynomials for every `n <= 3000`. Stress adds `2^20` FPS sizes and `Phi_255255`. The checked builds use the smaller sizes so that each run stays below the runner's former 180 s limit; it takes about 100 s unloaded.
+Modes: quick runs every suite at small sizes. Full adds the schoolbook identity checks to `n = 2049`, every cutoff neighbour (the large-modulus ones, the `cut(GCD)` brute and the `n = 4000` composites in the optimized build only), the resultant above `cut(GCD)`, transform-checked FPS identities at `2^18` (optimized) or `2^14` (checked builds), and cyclotomic polynomials for every `n <= 3000`. Stress adds `2^20` FPS sizes and `Phi_255255`. The checked builds use the smaller sizes.
 
-The 10 s quick bound (SUP25) moved these cases from quick to full and stress: the `1e9+7` instances of `powSuite`, `sqrtSuite`, `gcdSuite`, `modSuite`, `compositionSuite` and `miscSuite`; `n = 1700` (and `n = 4000` in the optimized build) in `compositeSuite`; and, in SUP25's `/finish` (checked quick took 10.0 s alone), `n = 500` of `fpsSuite` and `n = 90090` of `cyclotomicSuite`. Every suite keeps its 998244353 instance in quick.
+For the 10 s quick bound (SUP25), these cases run only in full and stress: the `1e9+7` instances of `powSuite`, `sqrtSuite`, `gcdSuite`, `modSuite`, `compositionSuite` and `miscSuite`; `n = 1700` (and `n = 4000` in the optimized build) in `compositeSuite`; and `n = 500` of `fpsSuite` and `n = 90090` of `cyclotomicSuite`. Every suite keeps its 998244353 instance in quick.
 
 ## Commands and Results
 
 Machine: Intel Core i9-11900H, GNU++20, GCC 16.2.1 (`g++`) and GCC 14.4.1 (`CXX=g++-14`). Every command passed. Since SUP25 the builds are the shared contest runner's optimized, checked and ASan-UBSan builds; times are compile + run.
 
-- 2026-11-10, SUP27 rename: the tester's full mode on g++ and g++-14, stress mode and extraction passed (counts not recorded).
+- 2026-12-25, `014-polynomial_algorithms_tester.py --mode quick --seed 1` (library-wide, C01): PASS, 2 configurations, 86,743 / 86,574 checks, 28 assertion probes; MEMORY peak 168 MB (2 of the 2 main runs taken from the result cache).
+- 2026-11-10, SUP27 rename: extraction passed (counts not recorded).
 - 2026-11-10, SUP25, alone after `/finish` cut the quick inputs, seed 42:
 
   ```bash
@@ -223,12 +225,9 @@ Machine: Intel Core i9-11900H, GNU++20, GCC 16.2.1 (`g++`) and GCC 14.4.1 (`CXX=
 
   | Command | Optimized | Checked | ASan-UBSan | MEMORY peak | Pre-flight quick peak |
   |---|---|---|---|---|---|
-  | `python3 '96-Local Testing/01-run.py' --mode full` | 0.1 + 62.3 s | 65.3 + 13.5 s | 78.2 + 28.1 s | 2864 MB | 1818 MB |
-  | `CXX=g++-14 python3 '96-Local Testing/01-run.py' --mode full` | 0.2 + 176.7 s | 149.0 + 24.4 s | 183.4 + 88.5 s | 2730 MB | 1730 MB |
-  | `python3 '96-Local Testing/01-run.py' --mode quick` | 106.1 + 4.4 s | 59.6 + 41.3 s | — | 1811 MB | — |
   | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | 0.1 + 55.8 s | 45.7 + 13.7 s | 51.5 + 27.9 s | 1754 MB | 99 MB |
 
-- 2026-10-13, MA07 prune, the latest run with check counts (optimized `-O2 -DNDEBUG`, checked `-O0 -g -D_GLIBCXX_DEBUG`, ASan+UBSan `-O1`). The peaks are mostly the compiler on the checked build; the test programs peak below 100 MB. Row 15, which includes this header, passed its full suite in the same run ([015-linear_recurrence.md](015-linear_recurrence.md#commands-and-results)).
+- 2026-10-13, MA07 prune, the latest full runs with check counts (optimized `-O2 -DNDEBUG`, checked `-O0 -g -D_GLIBCXX_DEBUG`, ASan+UBSan `-O1`). The peaks are mostly the compiler on the checked build; the test programs peak below 100 MB. Row 15, which includes this header, passed its full suite in the same run ([015-linear_recurrence.md](015-linear_recurrence.md#commands-and-results)).
 
   ```bash
   python3 '96-Local Testing/05-Mathematics/014-polynomial_algorithms_tester.py' --mode full --seed 20261013             # PASS, 3 configurations, 28 probes: 2,810,627 / 2,809,236 / 2,809,236 checks; MEMORY peak=1084MB
@@ -282,18 +281,12 @@ From [00-sources.md](00-sources.md), MA07 sweep:
 - OI Wiki polynomial pages: Newton sqrt, power with valuation, composition.
 - Nyaan `fps/` and maspypy `poly/` (sparse recurrences, Taylor shift, prefix sum of a polynomial, composition and inverse), Library Checker `polynomial` problems, FLINT `nmod_poly` (power sums to polynomial, `compose_mod_brent_kung`).
 
-The MA07 sweep adopted `fpsDiv`, `polyDivLinear`, `polyFromPowerSums`, `polyComposeMod` (Brent–Kung block Horner sharing the `fpsComposition` kernel) and `prefixSumOfPolynomial`. The code was written independently.
+The MA07 sweep adopted `fpsDiv`, `polyDivLinear`, `polyFromPowerSums`, `polyComposeMod` (Brent–Kung block Horner sharing the `fpsComposition` kernel) and `prefixSumOfPolynomial`. The code was written independently. Rejected candidates are in [00-notes.md](00-notes.md).
 
 ## Limits and Handoffs
 
-- The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left. SUP38 (restructure R3, 2026-12-15) moved `mobiusSubstitution` to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>): no contest source asks for exactly it. The 2026-12-20 omission sweep returned it to the row on maspypy `composition_f_a_plus_bx_div_c_plus_dx` and TKO `FPS/mobius.hpp`.
-- The dense Newton paths use row 13's `cyclicConvolution`, which takes three transforms per product and reuses none between products: per doubling, 6 length-`2m` transforms for the inverse and about 21 length-`m`-equivalent transforms for exp, where hand-tuned versions need about 5 and 17. The gap was not measured; Core Poly owns the accelerated engine.
-- `fpsComposition` and `fpsCompositionalInverse` are the forms without power projection. The `O(n log^2 n)` Kinoshita–Li composition, its inverse and power projection belong to row 52.
-- `fpsPow` with a rational exponent requires lowest coefficient 1; a general constant needs a `q`-th root from row 11.
-- `cyclotomicPolynomial` does not detect `lng` overflow.
-- The other-moduli cutoffs were measured before row 13's 2026-10-19 change (prime count chosen from the coefficient bound, aliased squares); the next MA07 run re-measures them.
-- Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
-- Rejected candidates are in [00-notes.md](00-notes.md), MA07 (2026-10-10).
+- The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
+- The other-moduli cutoffs were measured before row 13's 2026-10-19 change (prime count chosen from the coefficient bound, aliased squares) (follow-up on MA07).
 
 ## Aliases
 
@@ -310,3 +303,4 @@ Search aliases (SUP24, grab --find): 多项式牛顿迭代, 多项式初等函�
 - 2026-11-07: SUP24 added Chinese search aliases (OI Wiki page titles and common names, Simplified plus Taiwan or Hong Kong terms where they differ); no code or test change.
 - 2026-11-10: SUP25 moved the builds to the shared contest runner with `-Werror` and the 10 s quick bound, cut quick inputs only; every run passed.
 - 2026-11-10: SUP27 rename (`fpsSparse…` → `fps…Sparse`); full on g++ and g++-14, stress and extraction passed.
+- 2026-12-25: C01, library-wide quick run passed on g++.

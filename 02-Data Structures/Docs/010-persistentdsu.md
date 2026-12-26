@@ -17,7 +17,7 @@ Vertices are `[0, n)` with `0 <= n <= INT_MAX`. Time `t` is the state after the 
 
 ### PersistentDSU
 
-Vertices are `[0, n)` with `0 <= n <= INT_MAX`. A `PersistentArray<int>` (row 35, default `k = 8`) holds `-size` at roots and the parent elsewhere, and `ver[t]` maps DSU version `t` to an array version. Version 0 has no edges, and every `uniteSets` call creates one version. Copies are independent snapshots.
+Vertices are `[0, n)` with `0 <= n <= INT_MAX`. A `PersistentArray<int>` (row 35, default `B = 3`, so `k = 2^B = 8`) holds `-size` at roots and the parent elsewhere, and `ver[t]` maps DSU version `t` to an array version. Version 0 has no edges, and every `uniteSets` call creates one version. Copies are independent snapshots.
 
 - `uniteSets(t, u, v)` runs union by size on version `t` (any version) and returns the new version id. A merge makes two array sets (size, then parent); a redundant call reuses the array version, so it costs no memory beyond the id.
 - `findSet(t, u)`, `isSameSet(t, u, v)` and `size(t, u)` take O(log(n)) parent steps of one O(log_k(n)) `get` each; `uniteSets` adds two O(k log_k(n)) sets; `count(t)` is O(1). `findSet` asserts the version and the vertex. Its climb stops after 31 steps; union by size keeps depths at or below 30, so the cap only matters for a violated precondition.
@@ -33,8 +33,6 @@ Under `NDEBUG`:
 ### Legacy Mapping
 
 There is no legacy code. Catalog forms: ei1333 `find(t, x)`, `size(t, x)`, `unite(t, ...)` (explicit nondecreasing times) are `findSet`, `size` and `uniteSets` with the implicit call counter; noshi91 `now()` is the public `now`; hitonanode's fully persistent `count(t, x)` is `size`; suisen `merge` returning a new structure and maspypy `merge(np, x, y)` returning a root are `uniteSets` returning a version id.
-
-- SUP27 rename, 2026-11-10: `getSize` → `size`.
 
 ## Feature-to-Test Map
 
@@ -60,14 +58,14 @@ Library-wide runs of 2026-11-10 (SUP25; seed 42, beside the other suites, build 
 |---|---|---|---|---|---|
 | `python3 '96-Local Testing/01-run.py' --mode full` (GCC 16.2.1) | 755 MB | 0.3 + 0.9 | 14.1 + 23.3 | 15.1 + 8.8 | 891 MB |
 | `CXX=g++-14 python3 '96-Local Testing/01-run.py' --mode full` (GCC 14.4.1) | 800 MB | 0.2 + 0.8 | 22.6 + 35.0 | 23.0 + 10.9 | 963 MB |
-| `python3 '96-Local Testing/01-run.py' --mode quick` | | 22.6 + 0.0 | 19.7 + 0.2 | | 750 MB |
 | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | 756 MB | 0.1 + 0.7 | 5.9 + 34.7 | 6.2 + 13.6 | 935 MB |
 
 Package runs:
 
 | Date | Command | Result |
 |---|---|---|
-| 2026-11-10 (SUP27) | full on g++ and g++-14, stress, and `python3 '96-Local Testing/05-extraction.py'` on this header | passed (counts not recorded) |
+| 2026-12-25 | `python3 '96-Local Testing/02-Data Structures/010-persistentdsu_tester.py' --mode quick --seed 1` (library-wide, C01) | PASS, 2 configurations, 41,942 checks, 10 assertion probes; MEMORY peak 57 MB (2 of the 2 main runs taken from the result cache) |
+| 2026-11-10 (SUP27) | `python3 '96-Local Testing/05-extraction.py'` on this header | passed |
 | 2026-10-17 (DS03) | `python3 '96-Local Testing/02-Data Structures/010-persistentdsu_tester.py' --mode full --seed 20261017` (GCC 16.2.1) | PASS, 628,346 checks per configuration, 10 assertion probes, MEMORY peak 466 MB |
 | 2026-10-17 (DS03) | `CXX=g++-14 python3 '96-Local Testing/02-Data Structures/010-persistentdsu_tester.py' --mode full --seed 20261017` (GCC 14.4.1) | PASS, 628,346 checks per configuration, 10 assertion probes, MEMORY peak 466 MB |
 | 2026-10-17 (DS03) | `python3 '96-Local Testing/02-Data Structures/010-persistentdsu_tester.py' --mode stress --seed 7` (one round) | PASS, all three configurations, 4,205,789 checks per configuration, MEMORY peak 927 MB |
@@ -86,10 +84,7 @@ Fetched 2026-10-17 by the completeness sweep ([00-sources.md](00-sources.md#fetc
 
 ## Limits and Handoffs
 
-- Row 10 is partial: `PersistentDSUOffline` is listed under `missing:` in the inventory row. SUP38 (restructure R3, 2026-12-15) moved `PersistentDSU::groups` to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>): no contest source asks for exactly it.
-- `uniteTime` is kept beside row 65 `MergeHistoryForest::earliestConnectTime` as a different algorithm (`duplicates.md`, Kept by the Sweep).
-- `dump` stays out, with the reason in [00-notes.md](00-notes.md#ds30-ds31-ds03-and-ds51-2026-10-17).
-- Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
+- Row 10 is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
 
 ## Aliases
 
@@ -99,7 +94,8 @@ Search aliases (SUP24, grab --find): 可持久化并查集, 部分可持久化�
 
 ## History
 
-- 2026-10-17: DS03 first implementation and verification; `PartiallyPersistentDSU::findSet` bounded at roots for any time under `NDEBUG`; the independent review's findings fixed: `PersistentDSU::findSet` asserts the vertex and caps its climb (a union through an out-of-range vertex could loop under `NDEBUG`), `getSize` evaluates `findSet` first, direct template include, depth-10 tree test; full (seed 20261017) on g++ and g++-14, stress (seed 7), integration and consistency passed.
+- 2026-10-17: DS03 first implementation and verification; the independent review's findings fixed; full (seed 20261017) on g++ and g++-14, stress (seed 7), integration, and consistency passed.
 - 2026-11-07: SUP24 added common Chinese names of the row's operations to the search aliases (`grab --find`; Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-11-10: SUP25 test speed: builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
 - 2026-11-10: SUP27 rename (`getSize` → `size`); full on g++ and g++-14, stress and extraction passed.
+- 2026-12-25: C01, library-wide quick run passed on g++.

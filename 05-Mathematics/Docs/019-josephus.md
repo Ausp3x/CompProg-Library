@@ -61,16 +61,16 @@ Entry: [`019-josephus_tester.py`](<../../96-Local Testing/05-Mathematics/019-jos
 
 Conditions as in [018-floorsum.md](018-floorsum.md#commands-and-results). Every command passed; times are compile + run.
 
+- 2026-12-25, `019-josephus_tester.py --mode quick --seed 1` (library-wide, C01): PASS, 2 configurations, 183,590 checks, 7 assertion probes; MEMORY peak 55 MB (2 of the 2 main runs taken from the result cache).
 - 2026-11-10, SUP25 library-wide runs on the shared contest runner's optimized, checked and ASan-UBSan builds, seed 42, beside the other suites, build cache emptied before each cold run:
 
   | Command | Optimized | Checked | ASan-UBSan | MEMORY peak | Pre-flight quick peak |
   |---|---|---|---|---|---|
   | `python3 '96-Local Testing/01-run.py' --mode full` | 0.1 + 3.7 s | 8.6 + 3.9 s | 9.1 + 4.3 s | 740 MB | 682 MB |
   | `CXX=g++-14 python3 '96-Local Testing/01-run.py' --mode full` | 0.2 + 4.5 s | 15.4 + 5.0 s | 13.2 + 6.1 s | 761 MB | 704 MB |
-  | `python3 '96-Local Testing/01-run.py' --mode quick` | 16.1 + 1.5 s | 18.1 + 2.3 s | — | 654 MB | — |
   | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | 0.1 + 10.6 s | 3.5 + 12.2 s | 4.0 + 12.9 s | 394 MB | 681 MB |
 
-- 2026-10-18, MA10, the latest run with check counts:
+- 2026-10-18, MA10, the latest full and stress runs with check counts:
 
   | Command | Result |
   |---|---|
@@ -105,9 +105,7 @@ Fetched 2026-10-18 by `@researcher` ([00-sources.md](00-sources.md), MA10 sweep)
 
 ## Limits and Handoffs
 
-- Variable steps per round, `k = 3` closed forms and the Halbeisen–Hungerbühler matrix method stay out ([00-notes.md](00-notes.md), MA10 (2026-10-18)).
-- `OLD/5-Mathematics/14-miscellaneous.hpp` stays in `OLD`; there was no `97-Legacy` excerpt.
-- Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
+- The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
 
 ## Aliases
 
@@ -121,3 +119,4 @@ Search aliases (SUP24, grab --find): 约瑟夫环, 约瑟夫斯问题.
 - 2026-10-18: MA10 implementation; `@reviewer` found 8 issues, all fixed, and `josephusLarge` was merged into `josephus` by user decision; full passed on g++ and g++-14, stress seed 7 passed.
 - 2026-11-07: SUP24 added common Chinese names of the row's operations to the search aliases (Simplified plus Taiwan or Hong Kong terms where they differ); no code or test change.
 - 2026-11-10: SUP25 moved the builds to the shared contest runner with `-Werror` and the 10 s quick bound; full and stress inputs unchanged; every library-wide run passed.
+- 2026-12-25: C01, library-wide quick run passed on g++.

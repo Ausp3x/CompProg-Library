@@ -73,7 +73,7 @@ These answer Library Checker `stern_brocot_tree`: `ENCODE_PATH`, `DECODE_PATH`, 
 
 Algorithm: let `L(v)` count the pairs `(r, s)` with `1 <= s <= v`, `r >= 0` and `r/s < x/y` (or `<=`). It is `floorSum(v, y, x, x + y - 1)` (or `floorSum(v, y, x, x + y)`). Grouping pairs by `gcd(r, s)` gives `L(n) = sum over g of R(floor(n / g))`, so the reduced count is `sum over g of mu(g) L(floor(n / g))`. That is `O(sqrt(n))` quotient blocks, each with a Mertens difference and one floor sum.
 
-`continued_fraction_detail::Mertens` sieves `mu` with `LinearSieve` up to `n^(2/3)`. It gets the larger quotient values from `M(v) = 1 - sum over g >= 2 of M(floor(v / g))`, in increasing order, in `O(n^(2/3))` time and memory. `fareyKth` builds it once and runs `fractionBinarySearch` with the predicate `#{terms <= p/q} > k`, using `O(log(n))` counts.
+`continued_fraction_detail::Mertens` sieves `mu` with `LinearSieve` up to `n^(2/3)`. It gets the larger quotient values from `M(v) = 1 - sum over g >= 2 of M(floor(v / g))`, in increasing order, in `O(n^(2/3))` time and memory: about 9 n^(2/3) bytes (the sieve's smallest-prime-factor and `mu` tables plus the Mertens prefix), 9 MB for `n = 10^9` and 4 GB for `n = 10^13`. `fareyKth` builds it once and runs `fractionBinarySearch` with the predicate `#{terms <= p/q} > k`, using `O(log(n))` counts.
 
 ### Legacy Mapping
 
@@ -99,14 +99,14 @@ Entry: [`020-continued_fraction_tester.py`](<../../96-Local Testing/05-Mathemati
 
 Conditions as in [018-floorsum.md](018-floorsum.md#commands-and-results). Every command passed; times are compile + run.
 
-- 2026-11-10, SUP27 call-site rename of `mobiusTable`: the tester's full mode on g++ and g++-14, stress mode and extraction passed (counts not recorded).
+- 2026-12-25, `020-continued_fraction_tester.py --mode quick --seed 1` (library-wide, C01): PASS, 2 configurations, 335,715 checks, 17 assertion probes; MEMORY peak 61 MB (2 of the 2 main runs taken from the result cache).
+- 2026-11-10, SUP27 call-site rename of `mobiusTable`: extraction passed (counts not recorded).
 - 2026-11-10, SUP25 library-wide runs on the shared contest runner's optimized, checked and ASan-UBSan builds, seed 42, beside the other suites, build cache emptied before each cold run:
 
   | Command | Optimized | Checked | ASan-UBSan | MEMORY peak | Pre-flight quick peak |
   |---|---|---|---|---|---|
   | `python3 '96-Local Testing/01-run.py' --mode full` | 0.1 + 51.0 s | 19.0 + 79.6 s | 24.2 + 87.1 s | 1030 MB | 823 MB |
   | `CXX=g++-14 python3 '96-Local Testing/01-run.py' --mode full` | 0.2 + 64.6 s | 22.6 + 109.9 s | 28.1 + 128.4 s | 1070 MB | 896 MB |
-  | `python3 '96-Local Testing/01-run.py' --mode quick` | 25.5 + 5.1 s | 17.9 + 22.2 s | — | 821 MB | — |
   | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | 0.0 + 87.9 s | 7.5 + 93.8 s | 9.8 + 112.3 s | 1021 MB | 51 MB |
 
 - The latest runs with check counts: full on 2026-10-19 (GE05/GE27/GE44 round 3, after the row 18 change), stress on 2026-10-18 (MA10).
@@ -137,13 +137,9 @@ Fetched 2026-10-18 by `@researcher` ([00-sources.md](00-sources.md), MA10 sweep)
 
 ## Limits and Handoffs
 
-- The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left. SUP38 (restructure R3, 2026-12-15) moved `PeriodicContinuedFraction::convergent`, `sternBrocotDistance`, `sternBrocotIsAncestor`, `sternBrocotComparePreOrder` and `sternBrocotComparePostOrder` to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>): no contest source asks for exactly them.
-- Memory for the Farey count is about 9 n^(2/3) bytes (the sieve's smallest-prime-factor and `mu` tables plus the Mertens prefix), so `n = 10^9` uses about 9 MB and `n = 10^13` about 4 GB.
-- `continued_fraction_detail::Mertens` is local. Row 31 `mobiusSum` (planned) would own Mertens values on quotient blocks; once it is verified, `fareyKth` and `countRationalsInRange` can call it.
+- The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
+- `continued_fraction_detail::Mertens` is local. Once row 31 `mobiusSum`, which owns Mertens values on quotient blocks, stands, `fareyKth` and `countRationalsInRange` call it (follow-up on MA15).
 - `continued_fraction_detail::isqrt` (128-bit floor square root) duplicates row 21 `isqrt128`; migrating to it is this package's follow-up ([021-integer_roots.md](021-integer_roots.md#limits-and-handoffs)).
-- Period lengths of quadratic irrationals grow like `sqrt(D Q^2)`. The output size is the caller's bound, as in row 34 `pellFundamental`.
-- Pell equations (row 34), rational reconstruction (row 43) and convex lattice hulls (row 55) stay in their rows.
-- Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 
 ## Aliases
 
@@ -154,8 +150,9 @@ Search aliases (SUP24, grab --find): 连分数, Stern–Brocot 树与 Farey 序�
 
 ## History
 
-- 2026-10-18: MA10 implementation; `@reviewer` found 8 issues, all fixed (precondition checks, `-DNDEBUG` termination, complexity statements, the `n <= 10^13` bound); full passed on g++ and g++-14, stress seed 7 passed.
+- 2026-10-18: MA10 implementation; `@reviewer` found 8 issues, all fixed; full passed on g++ and g++-14, stress seed 7 passed.
 - 2026-10-19: GE05/GE27/GE44 round-3 rerun after `018-floorsum.hpp` changed, header unchanged; full passed on g++ and g++-14.
 - 2026-11-07: SUP24 added Chinese search aliases (OI Wiki page titles and common names, Simplified plus Taiwan or Hong Kong terms where they differ); no code or test change.
 - 2026-11-10: SUP25 moved the builds to the shared contest runner with `-Werror` and the 10 s quick bound; full and stress inputs unchanged; every library-wide run passed.
 - 2026-11-10: SUP27 rename (call site of `mobiusTable`); full on g++ and g++-14, stress and extraction passed.
+- 2026-12-25: C01, library-wide quick run passed on g++.

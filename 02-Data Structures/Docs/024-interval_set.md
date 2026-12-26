@@ -19,6 +19,7 @@ A piecewise-constant function on `[lo, hi)` stored as `start -> value`. The cons
 - `count()` is the number of pieces and `get(x)` the piece `{l, r, value}` containing `x`. `enumerate(l, r, visit)` visits the pieces of `[l, r)` clipped to it (const, no splitting), and `fold(l, r, init, step)` accumulates `step(acc, l', r', value)` over the same pieces.
 - `split(x)` ensures a boundary at `x` and returns the map iterator of the piece starting there (`end()` for `x == hi`). `assign(l, r, v[, onRemoved])` replaces `[l, r)` by one piece, calls `onRemoved(l', r', old)` for each removed piece clipped to `[l, r)`, and merges with equal neighbours. `apply(l, r, f)` splits at `l` and `r` and calls `f(l', r', V &)` on every piece inside. `merge(l, r)` coalesces equal adjacent pieces whose boundary lies in `[l, r]`.
 - Costs: `get` and `split` are `O(log n)`. `assign` is `O((k + 1) log n)` for `k` removed pieces, amortised `O(log n)` because each assignment creates at most three pieces. `apply`, `enumerate`, `fold` and `merge` are `O((k + 1) log n)` for the `k` pieces met, without amortisation: without assignments the piece count never shrinks, so alternating `apply` on `[lo, hi)` over `n` distinct pieces costs `O(n)` per call. The classical ODT bound (expected `O(n log n)` pieces touched overall) holds only for uniformly random assignment ranges, as on CF 896C, and is no worst-case guarantee.
+- With a monoid-weighted segment tree over the pieces, `assign` gives range assign with range composite in amortised `O(log n)`, the alternative to row 00's `RangeAssignRangeComposite`.
 
 ### Legacy Mapping
 
@@ -50,13 +51,13 @@ Library-wide runs of 2026-11-10 (SUP25) on an Intel Core i9-11900H, GNU++20, see
 |---|---|
 | `01-run.py --mode full` (GCC 16.2.1) | Pre-flight quick peak 809 MB; optimized 0.3 + 3.8 s, checked 18.6 + 6.5 s, ASan-UBSan 22.7 + 46.0 s; MEMORY peak 1000 MB |
 | `CXX=g++-14 01-run.py --mode full` (GCC 14.4.1) | Pre-flight quick peak 853 MB; optimized 0.1 + 3.8 s, checked 19.4 + 4.8 s, ASan-UBSan 22.1 + 21.7 s; MEMORY peak 1047 MB |
-| `01-run.py --mode quick` | Optimized 23.4 + 0.7 s, checked 21.4 + 3.7 s; MEMORY peak 809 MB |
 | `01-run.py --mode stress --rounds 1` | Pre-flight quick peak 809 MB; optimized 0.1 + 6.8 s, checked 7.5 + 10.4 s, ASan-UBSan 9.2 + 93.9 s; MEMORY peak 622 MB |
 
 Latest per-header run 2026-10-17 (DS47 monoid pass) on the same machine with CPython 3.14.7, in the optimized, checked and ASan/UBSan builds:
 
-| Command (2026-10-17) | Result |
+| Command (2026-10-17 unless dated) | Result |
 |---|---|
+| 2026-12-25: `024-interval_set_tester.py --mode quick --seed 1` (library-wide, C01) | PASS, 2 configurations, 413,492 checks, 11 assertion probes; MEMORY peak 60 MB (2 of the 2 main runs taken from the result cache) |
 | `024-interval_set_tester.py --mode full --seed 20261017` (GCC 16.2.1) | PASS, 3 configurations, 4,070,377 checks per configuration, 11 assertion probes, MEMORY peak 515 MB |
 | `CXX=g++-14 024-interval_set_tester.py --mode full --seed 20261017` (GCC 14.4.1, floor) | PASS, 4,070,377 checks per configuration, MEMORY peak 521 MB |
 | `024-interval_set_tester.py --mode stress --seed 7` | PASS, 24,382,531 checks per configuration, MEMORY peak 558 MB |
@@ -64,6 +65,7 @@ Latest per-header run 2026-10-17 (DS47 monoid pass) on the same machine with CPy
 | `03-consistency.py` | No errors |
 
 ```bash
+python3 '96-Local Testing/02-Data Structures/024-interval_set_tester.py' --mode quick --seed 1
 python3 '96-Local Testing/02-Data Structures/024-interval_set_tester.py' --mode full --seed 20261017
 CXX=g++-14 python3 '96-Local Testing/02-Data Structures/024-interval_set_tester.py' --mode full --seed 20261017
 python3 '96-Local Testing/02-Data Structures/024-interval_set_tester.py' --mode stress --seed 7
@@ -85,10 +87,7 @@ References inspected 2026-10-08 by the completeness sweep ([00-sources.md](00-so
 
 ## Limits and Handoffs
 
-- Row 24 is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left. The splay-backed sliding piecewise-constant function is planned Esoteric row 71 (`PiecewiseConstantSlide`).
-- Left out with reasons in [00-notes.md](00-notes.md#ds04-ds05-ds06-and-ds47-2026-10-08): `sameInterval`, `maxExcluded`, iterator-returning `lowerBound`, and `IntervalsFast` over a fastset (row 36 owns the fastset).
-- Dynamic mex over a set of values (the `DynamicMex` legacy note) is `IntervalSet::find(0).second` with `insert(x, x + 1)`.
-- `IntervalMap` with a monoid-weighted segment tree gives amortised `O(log n)` range assign with range composite, the alternative to row 00's `RangeAssignRangeComposite`.
+- Row 24 is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
 
 ## Aliases
 
@@ -104,4 +103,5 @@ Search aliases (SUP24, grab --find): ODT (old driver tree), Chtholly tree (ÁèÇÊú
 - 2026-10-17: DS47 monoid pass (header and tests unchanged; rerun for the memory peaks); full (seed 20261017) on g++ and g++-14 and stress (seed 7) passed.
 - 2026-11-07: SUP24 added the search aliases (`grab --find`); no code or test change.
 - 2026-11-07: SUP24 follow-up added the Chinese search aliases (`grab --find`); no code or test change.
-- 2026-11-10: SUP25 test speed (SUP25): builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-11-10: SUP25 test speed: builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-12-25: C01, library-wide quick run passed on g++.

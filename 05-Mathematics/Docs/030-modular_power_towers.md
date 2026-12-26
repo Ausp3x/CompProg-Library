@@ -57,16 +57,16 @@ Entry: [`030-modular_power_towers_tester.py`](<../../96-Local Testing/05-Mathema
 
 Machine: Intel Core i9-11900H, Linux x86-64, GNU++20, GCC 16.2.1 (`g++`) and GCC 14.4.1 (`CXX=g++-14`), CPython 3.14. Every command passed; times are compile + run.
 
+- 2026-12-25, `030-modular_power_towers_tester.py --mode quick --seed 1` (library-wide, C01): PASS, 2 configurations, 12,190 checks, 6 assertion probes; MEMORY peak 56 MB (2 of the 2 main runs taken from the result cache).
 - 2026-11-10, SUP25 library-wide runs on the shared contest runner's optimized, checked and ASan-UBSan builds, seed 42, beside the other suites, build cache emptied before each cold run:
 
   | Command | Optimized | Checked | ASan-UBSan | MEMORY peak | Pre-flight quick peak |
   |---|---|---|---|---|---|
   | `python3 '96-Local Testing/01-run.py' --mode full` | 0.3 + 1.7 s | 12.4 + 2.1 s | 12.5 + 4.2 s | 883 MB | 748 MB |
   | `CXX=g++-14 python3 '96-Local Testing/01-run.py' --mode full` | 0.2 + 2.0 s | 16.9 + 3.6 s | 17.9 + 5.6 s | 935 MB | 797 MB |
-  | `python3 '96-Local Testing/01-run.py' --mode quick` | 22.6 + 0.3 s | 18.1 + 1.7 s | — | 740 MB | — |
   | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | 0.1 + 2.1 s | 4.9 + 3.5 s | 5.3 + 6.3 s | 541 MB | 751 MB |
 
-- 2026-10-19, MA41, the latest run with check counts. The runner built optimized `-O2 -DNDEBUG`, checked `-O0 -g -D_GLIBCXX_DEBUG` and, in full and stress, ASan/UBSan configurations. The header compiled without warnings under `-Wall -Wextra -Wconversion` on both compilers.
+- 2026-10-19, MA41, the latest full and stress runs with check counts. The runner built optimized `-O2 -DNDEBUG`, checked `-O0 -g -D_GLIBCXX_DEBUG` and, in full and stress, ASan/UBSan configurations. The header compiled without warnings under `-Wall -Wextra -Wconversion` on both compilers.
 
   | Command | Result |
   |---|---|
@@ -88,13 +88,11 @@ Fetched 2026-10-19 by `@researcher` ([00-sources.md](00-sources.md), MA41 sweep)
 - OI Wiki 欧拉定理 and cp-algorithms Euler's totient: the extended Euler theorem a^e = a^(e mod phi(m) + phi(m)) for e >= log2(m), and the warning that lambda can lie below the threshold (lambda(8) = 2 < 3), handled here by exponents of at least 64.
 - Nyaan, maspypy, ei1333 and suisen tetration code: edge cases (m = 1, a = 0, a = 1, b = 0, b = 1) and the capped-pow idea; maspypy asserts positive bases, a narrowing not copied.
 
+Rejected candidates are in [00-notes.md](00-notes.md).
+
 ## Limits and Handoffs
 
-- Multiplicative orders are row 11; reducing exponents by orders or by suisen's exact preperiods gives the same values by another route and is not a separate operation.
-- The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left; SUP38 (restructure R3, 2026-12-15) narrowed infinite towers to base 2, the case a contest source asks, and moved the general `infiniteTetrationMod` to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>).
-- Pentation and exact comparison of two towers stay out ([00-notes.md](00-notes.md), MA26, MA41, and MA52 (2026-10-19)).
-- No `97-Legacy` excerpt existed for this row.
-- Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
+- The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
 
 ## Aliases
 
@@ -105,7 +103,8 @@ Search aliases (SUP24, grab --find): 费马小定理 & 欧拉定理, 欧拉降�
 
 ## History
 
-- 2026-10-19: MA41 implementation; `@reviewer` found 1 bug in this header (exponent overflow at m = 2^64 - 59) and a cost statement for `powerTowerCapped`, both fixed with a regression; full passed on g++ and g++-14, stress seed 7 passed.
+- 2026-10-19: MA41 implementation; `@reviewer` found 2 issues, 1 of them a bug in this header, both fixed with a regression; full passed on g++ and g++-14, stress seed 7 passed.
 - 2026-10-19: MA41 follow-up moved the shared Pollard rho into the folder runner and reduced the limits to handoffs; full and stress passed on g++, full on g++-14.
 - 2026-11-07: SUP24 added Chinese search aliases (OI Wiki page titles and common names, Simplified plus Taiwan or Hong Kong terms where they differ); no code or test change.
 - 2026-11-10: SUP25 moved the builds to the shared contest runner with `-Werror` and the 10 s quick bound; full and stress inputs unchanged; every library-wide run passed.
+- 2026-12-25: C01, library-wide quick run passed on g++.

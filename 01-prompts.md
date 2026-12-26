@@ -36,7 +36,7 @@ What to run next and how to run it (other agents follow `AGENTS.md`). The block 
 
 ### Support
 
-38 of 52 verified, 17 with work left; the first 8 in order (`plan.py status support` lists all):
+38 of 52 verified, 16 with work left; the first 8 in order (`plan.py status support` lists all):
 
 - [ ] **SUP43** (opus, M): Python debug and __repr__; waits for PY49.
 - [!] **SUP20** (opus, M): Mutation testing of the testers; 2 follow-up(s).

@@ -36,6 +36,12 @@ Inputs are vectors of size `n + 1`, indexed 1..n; index 0 is ignored and returne
 
 The fields are public query data; changing `fac` or `divs` other than through `build` breaks the indexing.
 
+### Planned-Name Mapping
+
+| Planned | Implemented |
+|---|---|
+| `divisorCountFn`, `divisorSumFn` | `divisorCountTable`, `divisorSumTable`; the point values already exist as `07` `divisorCount` and `divisorSum` |
+
 ## Feature-to-Test Map
 
 Entry: [`008-multiplicative_functions_tester.py`](<../../96-Local Testing/05-Mathematics/008-multiplicative_functions_tester.py>). The oracles are the tester's own trial factorization, gcd counting, brute multiplicative orders, divisor enumeration, `O(n^2)` divisor sums, and Python closed forms on `n` built from known primes. Counts given as a / b / c are for quick / full / stress mode.
@@ -54,7 +60,7 @@ Entry: [`008-multiplicative_functions_tester.py`](<../../96-Local Testing/05-Mat
 
 ## Commands and Results
 
-Conditions as in [007-primality_factorization.md](007-primality_factorization.md). The 2026-10-13 rows are the latest with recorded counts; that rerun changed only the included `007-primality_factorization.hpp`, and this header was unchanged.
+Conditions as in [007-primality_factorization.md](007-primality_factorization.md). The 2026-10-13 rows are the latest full runs with recorded counts.
 
 | Date, package | Command | Result |
 |---|---|---|
@@ -62,10 +68,11 @@ Conditions as in [007-primality_factorization.md](007-primality_factorization.md
 | 2026-10-13 MA04 prune | same with `CXX=g++-14` | PASS, same counts; MEMORY peak 487 MB |
 | 2026-11-10 SUP25 (seed 42, beside the other suites, build cache emptied before each cold run) | `01-run.py --mode full` (GCC 16.2.1) | PASS; pre-flight quick peak 780 MB; optimized 0.2 s compile + 7.4 s run, checked 16.6 s + 9.0 s, ASan-UBSan 19.1 s + 12.9 s; MEMORY peak 948 MB |
 | 2026-11-10 SUP25 | `CXX=g++-14 01-run.py --mode full` (GCC 14.4.1) | PASS; pre-flight quick peak 840 MB; optimized 0.2 s + 7.4 s, checked 20.9 s + 16.7 s, ASan-UBSan 24.6 s + 20.4 s; MEMORY peak 1003 MB |
-| 2026-11-10 SUP25 | `01-run.py --mode quick` | PASS; optimized 24.1 s + 2.1 s, checked 19.1 s + 8.8 s; MEMORY peak 770 MB |
 | 2026-11-10 SUP25 | `01-run.py --mode stress --rounds 1` | PASS; pre-flight quick peak 775 MB; optimized 0.1 s + 13.1 s, checked 6.0 s + 16.1 s, ASan-UBSan 7.6 s + 21.1 s; MEMORY peak 546 MB; check counts not recorded |
+| 2026-12-25 C01 | `008-multiplicative_functions_tester.py --mode quick --seed 1` (library-wide, C01) | PASS, 2 configurations, 159,683 checks, 10 assertion probes; MEMORY peak 64 MB (2 of the 2 main runs taken from the result cache) |
 
 ```bash
+python3 '96-Local Testing/05-Mathematics/008-multiplicative_functions_tester.py' --mode quick --seed 1
 python3 '96-Local Testing/05-Mathematics/008-multiplicative_functions_tester.py' --mode full --seed 1
 CXX=g++-14 python3 '96-Local Testing/05-Mathematics/008-multiplicative_functions_tester.py' --mode full --seed 1
 ```
@@ -80,13 +87,11 @@ None required. No Barrett, Montgomery or ISA-specific code is used directly; Mon
 
 [00-sources.md](00-sources.md), MA04 sweep: maspypy `array_on_divisors`, hitonanode `sieve` (divisor-array multiplicative fill and multiple-direction transforms), OI Wiki number-theory basics (`omega`, `bigOmega`), OI Wiki sieve (linear-sieve recurrences). Written independently. Legacy: `OLD/5-Mathematics/06-phiandinverse.hpp` (`getPhi` becomes `phi`).
 
-Adopted by the MA04 sweep: `omega`, `bigOmega`, and `DivisorArray` `setMultiplicative`, `multipleZeta`, `multipleMobius`, `size`, `operator[]`.
+Adopted by the MA04 sweep: `omega`, `bigOmega`, and `DivisorArray` `setMultiplicative`, `multipleZeta`, `multipleMobius`, `size`, `operator[]`. Rejected candidates are in [00-notes.md](00-notes.md).
 
 ## Limits and Handoffs
 
-- The row's original `divisorCountFn` and `divisorSumFn` were replaced by `divisorCountTable` and `divisorSumTable`, because the point values already exist as `07` `divisorCount` and `divisorSum`.
-- Rejected candidates are in [00-notes.md](00-notes.md).
-- Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
+- The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
 
 ## Aliases
 
@@ -98,3 +103,4 @@ Search aliases (SUP24, grab --find): Euler's totient function (phi), multiplicat
 - 2026-10-13: MA03 prune rerun (included `007-primality_factorization.hpp` changed), header unchanged; full passed on g++ and g++-14.
 - 2026-11-07: SUP24 added the search aliases, then Chinese names from OI Wiki's page titles and common names of the row's operations (Simplified, plus Taiwan or Hong Kong terms where they differ); no code or test change.
 - 2026-11-10: SUP25 moved the builds to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; library-wide full (g++ and g++-14), quick and stress runs passed.
+- 2026-12-25: C01, library-wide quick run passed on g++.

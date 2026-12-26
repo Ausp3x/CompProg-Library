@@ -6,7 +6,7 @@
 
 ### permutationWithInversions
 
-`permutationWithInversions(n, k)` returns the lexicographically largest permutation of `[0,n)` with exactly `k` inversions, for `n >= 0` and `0 <= k <= n(n-1)/2` (asserted; the bound is computed in `lng`, so it holds for every `int` n). O(n) time, O(n) memory for the result. CSES 2214 (Inverse Inversions) accepts any permutation with `k` inversions, on values `1..n`.
+`permutationWithInversions(n, k)` returns the lexicographically largest permutation of `[0,n)` with exactly `k` inversions, for `n >= 0` and `0 <= k <= n(n-1)/2` (asserted; the bound is computed in `lng`, so it holds for every `int` n). O(n) time, O(n) memory for the result. CSES 2214 (Inverse Inversions) accepts any permutation with `k` inversions, on values `1..n`. The lexicographically smallest such permutation is the answer for `n(n-1)/2 - k` with each value `v` replaced by `n-1-v`.
 
 Correctness: the first value `x` among `m` remaining values contributes `x` inversions, and the other `m-1` values at most `(m-1)(m-2)/2`. The greedy places the largest remaining value while `k >= m-1`; the rest can still absorb what is left because `k <= m(m-1)/2`. When `k < m-1`, it places the value with exactly `k` smaller ones left and then the rest ascending, with no further inversion. Each placed value is the largest that keeps `k` reachable, so the result is the lexicographically largest. Equivalently, its Lehmer code is the greedy code `d_i = min(rest, n-1-i)`, the largest code with digit sum `k`, and permutations order as their Lehmer codes do.
 
@@ -25,6 +25,7 @@ Conditions (2026-11-17, MI02 `/finish`, experiment: none): Intel Core i9-11900H,
 
 | Date | Command | Result |
 |---|---|---|
+| 2026-12-25 | `python3 '96-Local Testing/06-Miscellaneous/060-permutation_problems_tester.py' --mode quick --seed 1` (library-wide, C01) | PASS, 2 configurations, 4 assertion probes; MEMORY peak 56 MB (2 of the 2 main runs taken from the result cache) |
 | 2026-11-17 | `python3 '96-Local Testing/06-Miscellaneous/060-permutation_problems_tester.py' --mode quick` | PASS, 2 configurations, 300 Python cases; run optimized 0.06 s, checked 1.33 s; `MEMORY peak=700MB` |
 | 2026-11-17 | `python3 '96-Local Testing/06-Miscellaneous/060-permutation_problems_tester.py' --mode full --seed 1` | PASS, 3 configurations, 3000 Python cases, 4 probes; run optimized 0.28 s, checked 1.53 s, ASan-UBSan 0.86 s; `MEMORY peak=813MB` |
 | 2026-11-17 | the same with `CXX=g++-14` | PASS, the same counts; run optimized 0.25 s, checked 1.28 s, ASan-UBSan 0.88 s; `MEMORY peak=868MB` |
@@ -41,9 +42,7 @@ Read 2026-11-17 and implemented locally; no code copied.
 
 ## Limits and Handoffs
 
-- The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left. SUP38 (restructure R3, 2026-12-15) moved `sortingBySignedReversals`, `sortingByReversalsApprox`, `sortingByTranspositionsApprox`, `reversalDistanceApproximation` and `signedReversalDistance` from its missing list to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>): no contest source asks for them exactly (`09-sources.md`, Scope Matching; user decision 2026-12-15).
-- Only the lexicographically largest answer is returned. The smallest is the largest answer for k' = n(n-1)/2 - k, reversed with values complemented, a one-line caller composition.
-- Counting permutations with k inversions (the Mahonian numbers, CSES 2229) is handed to MA26/MA41/MA52.
+- The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
 
 ## Aliases
 
@@ -52,3 +51,4 @@ Search aliases (grab --find): Inverse Inversions, permutation with k inversions,
 ## History
 
 - 2026-11-17: MI02 `/finish` moved `permutationWithInversions` here from row 07 (user decision: a standalone one-problem algorithm is Esoteric) and moved and strengthened its tests (maximality at every size, the n = 65537 wide-k cases, the `inversions-large-wide` probe); full passed on g++ and g++-14, stress on g++.
+- 2026-12-25: C01, library-wide quick run passed on g++.

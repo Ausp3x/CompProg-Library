@@ -6,7 +6,7 @@ Owned by package GR04 (all-pairs and advanced shortest paths, with `013-shortest
 
 ### Domain and Sentinels
 
-Every function takes `Graph` or `CsrGraph`, directed or undirected, with loops and parallel edges; an undirected edge is two opposite arcs, so a negative undirected edge is a negative 2-arc cycle. Weights span the full `lng` range. Matrices hold `lll` and use `PATH_INF = 2^120` (from `013-shortest_path_advanced.hpp`). Every finite entry of `AllPairsResult` and `minimaxFloydWarshall` has magnitude below n * 2^63 < 2^95, and every `fixedLengthShortestPath` entry stays below 2^100 by its asserted bound, so the sentinels never collide with a value. Results are n × n and need O(n^2) memory: 20 bytes per pair for `AllPairsResult`, 16 for the bare matrices.
+Every function takes `Graph` or `CsrGraph`, directed or undirected, with loops and parallel edges; an undirected edge is two opposite arcs, so a negative undirected edge is a negative 2-arc cycle. Weights span the full `lng` range. Matrices hold `lll` and use `PATH_INF = 2^120` (from `013-shortest_path_advanced.hpp`). Every finite entry of `AllPairsResult` and `minimaxFloydWarshall` has magnitude below n * 2^63 < 2^95, and every `fixedLengthShortestPath` entry stays below 2^100 by its asserted bound, so the sentinels never collide with a value. Results are n × n and need O(n^2) memory: 20 bytes per pair for `AllPairsResult` (500 MB at n = 5000), 16 for the bare matrices.
 
 ### AllPairsResult
 
@@ -72,24 +72,23 @@ Tester: [`012-all_pairs_shortest_path_tester.cpp`](../../96-Local%20Testing/04-G
 
 ## Commands and Results
 
-Each run builds optimized (`-O2 -DNDEBUG`), checked (`-O0 -g -D_GLIBCXX_DEBUG`, plus the 11 assertion probes) and, in full and stress, ASan+UBSan, all with `-Wall -Wextra -Wconversion -Werror`. The 2026-11-10 rows are library-wide runs (SUP25; Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, build cache emptied before each cold run) with this tester's stage times. The 2026-11-05 and 2026-11-03 rows ran on GCC 16.0.1 20260322 (`g++`) and GCC 14.3.0 (`g++-14`); the 2026-11-05 rows follow the `/finish GR70` tests.
+Each run builds optimized (`-O2 -DNDEBUG`), checked (`-g -D_GLIBCXX_DEBUG`, `-O0` in quick and, since 2026-11-10, `-O1` in full and stress, plus the 11 assertion probes) and, in full and stress, ASan+UBSan, all with `-Wall -Wextra -Wconversion -Werror`. The 2026-11-10 rows are library-wide runs (SUP25; Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, build cache emptied before each cold run) with this tester's stage times. The 2026-11-05 and 2026-11-03 rows ran on GCC 16.0.1 20260322 (`g++`) and GCC 14.3.0 (`g++-14`); the 2026-11-05 rows follow the `/finish GR70` tests.
 
 | Date | Command | Result |
 |---|---|---|
+| 2026-12-25 | `012-all_pairs_shortest_path_tester.py --mode quick --seed 1` (library-wide, C01) | PASS, 2 configurations, 5,331,662 checks, 11 assertion probes; MEMORY peak 59 MB |
 | 2026-11-10 | `01-run.py --mode full` (GCC 16.2.1) | PASS, counts not recorded: optimized 0.1 s compile + 7.5 s run, checked 22.9 s + 34.2 s, ASan-UBSan 24.9 s + 62.0 s; peak 1212 MB |
 | 2026-11-10 | `CXX=g++-14 01-run.py --mode full` (GCC 14.4.1) | PASS, counts not recorded: 0.3 s + 11.4 s, 37.1 s + 53.2 s, 43.0 s + 91.8 s; peak 1174 MB |
-| 2026-11-10 | `01-run.py --mode quick` | PASS: optimized 41.4 s + 0.2 s, checked 29.8 s + 12.7 s; peak 928 MB |
 | 2026-11-10 | `01-run.py --mode stress --rounds 1` | PASS, counts not recorded: 0.1 s + 10.8 s, 14.1 s + 72.7 s, 15.8 s + 152.8 s; peak 917 MB |
 | 2026-11-09 | `05-extraction.py ops --filter 04-Graphs/012-all_pairs_shortest_path.hpp` | PASS, 8 operations, 0 failures on `g++` and `g++-14` |
 | 2026-11-09 | `05-extraction.py testers --filter 012-all_pairs_shortest_path` | PASS, 1 quick run on an extracted build, 0 failures |
-| 2026-11-05 | `012-all_pairs_shortest_path_tester.py --mode quick` | PASS, 517 cases, 5.45·10^6 checks; peak 537 MB |
-| 2026-11-05 | `… --mode full --seed 1` | PASS, 30303 cases, 1.18·10^8 checks, 3 configurations; peak 1085 MB |
+| 2026-11-05 | `012-all_pairs_shortest_path_tester.py --mode full --seed 1` | PASS, 30303 cases, 1.18·10^8 checks, 3 configurations; peak 1085 MB |
 | 2026-11-05 | `CXX=g++-14 … --mode full --seed 1` | PASS, same counts; peak 1089 MB |
 | 2026-11-03 | `… --mode stress --seed 7` | PASS, 280958 cases, 3.01·10^8 checks; peak 984 MB, 237 s wall. The checked build alone took about 130 s against the runner's former 180 s limit, which is why stress runs two boundary rounds |
 | 2026-11-03 | `02-integration.py` | PASS: 186 standalone and aggregate headers, multi-TU scalar and AVX2, workspace; peak 2744 MB |
 
 ```bash
-python3 '96-Local Testing/04-Graphs/012-all_pairs_shortest_path_tester.py' --mode quick
+python3 '96-Local Testing/04-Graphs/012-all_pairs_shortest_path_tester.py' --mode quick --seed 1
 python3 '96-Local Testing/04-Graphs/012-all_pairs_shortest_path_tester.py' --mode full --seed 1
 CXX=g++-14 python3 '96-Local Testing/04-Graphs/012-all_pairs_shortest_path_tester.py' --mode full --seed 1
 python3 '96-Local Testing/04-Graphs/012-all_pairs_shortest_path_tester.py' --mode stress --seed 7
@@ -107,9 +106,7 @@ See [the 2026-11-03 ledger](00-sources.md#fetched-2026-11-03-gr04): cp-algorithm
 
 ## Limits and Handoffs
 
-- Every result is Θ(n^2) memory; n ≈ 5000 already needs 500 MB for `AllPairsResult`.
-- The min-plus product stays here, beside Core Matrix `mulSemiring` (`02-structure.md`, Tiers and Core Order).
-- Bitset transitive closure and the minimum-weight cycle belong to rows 40 and 68.
+- The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
 
 ## Aliases
 
@@ -123,5 +120,6 @@ Search aliases (SUP24, grab --find): all-pairs shortest paths, APSP, Floyd–War
 - 2026-11-08: `/merge-pr 4` review fixes: `G = Graph` defaults, a fixture added.
 - 2026-11-09: /merge-pr 4 second review round: extraction ops and testers passed.
 - 2026-11-09: tests added: the Johnson exponential ladder, four range probes, `minimaxScaleFixture`.
-- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; library-wide quick, full (g++ and g++-14) and stress runs passed.
+- 2026-11-10: SUP25 test speed: builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; library-wide quick, full (g++ and g++-14) and stress runs passed.
 - 2026-12-22: SUP24 added the search aliases (`grab --find`); no code or test change.
+- 2026-12-25: C01, library-wide quick run passed on g++.

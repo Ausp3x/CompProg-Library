@@ -1,6 +1,6 @@
 # 049-timer.hpp — Evidence
 
-`049-timer.hpp` (batch MI32, package MI32) provides a `steady_clock` stopwatch for time-limited loops and a scope-exit reporter. The row's `missing:` operation `Timer::measure` is not implemented. Prerequisite: the C01 template (C01); independent contest-profile code.
+`049-timer.hpp` (batch MI32, package MI32) provides a `steady_clock` stopwatch for time-limited loops and a scope-exit reporter. Prerequisite: the C01 template (C01); independent contest-profile code.
 
 ## Contracts
 
@@ -29,11 +29,10 @@ Conditions: Intel Core i9-11900H, Linux x86-64, GNU++20, CPython 3.14, GCC 16.2.
 
 | Date | Command | Result |
 |---|---|---|
+| 2026-12-25 | `python3 '96-Local Testing/06-Miscellaneous/049-timer_tester.py' --mode quick --seed 1` (library-wide, C01) | PASS, 2 configurations, 100,989 checks, 2 assertion probes; MEMORY peak 54 MB |
 | 2026-11-10 (SUP25) | `python3 '96-Local Testing/01-run.py' --mode full` | PASS; quick preflight peak 659 MB; optimized 0.1 s compile + 0.6 s run, checked 10.3 s + 0.6 s, ASan-UBSan 14.4 s + 0.9 s; peak 735 MB |
 | 2026-11-10 (SUP25) | `CXX=g++-14 python3 '96-Local Testing/01-run.py' --mode full` | PASS; quick preflight peak 708 MB; optimized 0.2 s + 0.6 s, checked 14.0 s + 0.6 s, ASan-UBSan 13.7 s + 0.8 s; peak 800 MB |
-| 2026-11-10 (SUP25) | `python3 '96-Local Testing/01-run.py' --mode quick` | PASS; optimized 11.4 s + 0.1 s, checked 13.3 s + 0.1 s; peak 643 MB |
 | 2026-11-10 (SUP25) | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | PASS; quick preflight peak 675 MB; optimized 0.1 s + 6.9 s, checked 3.5 s + 6.9 s, ASan-UBSan 4.1 s + 6.9 s; peak 389 MB |
-| 2026-10-08 (MI32) | `python3 '96-Local Testing/06-Miscellaneous/049-timer_tester.py' --mode quick --seed 1` | PASS, 2 configurations, 100,989 checks |
 | 2026-10-08 (MI32) | `python3 '96-Local Testing/06-Miscellaneous/049-timer_tester.py' --mode full --seed 1` | PASS, 3 configurations, 105,709 checks, 2 assertion probes |
 | 2026-10-08 (MI32) | `CXX=g++-14 python3 '96-Local Testing/06-Miscellaneous/049-timer_tester.py' --mode full --seed 2` | PASS, 3 configurations, 105,639 checks |
 | 2026-10-08 (MI32) | `python3 '96-Local Testing/06-Miscellaneous/049-timer_tester.py' --mode stress --seed 3` | PASS, 3 configurations, 127,924 checks |
@@ -53,9 +52,7 @@ Catalog sweep by `@researcher` on 2026-10-08 (ledger in [00-sources.md](00-sourc
 
 ## Limits and Handoffs
 
-- Not adopted (reasons in [00-notes.md](00-notes.md)): a throttled cached expiry check, `elapsed<Unit>()`, `operator()`, iteration-count budgets, laps.
-- `elapsedUs` truncates; `elapsedMs` and `elapsedSec` are exact to the clock's resolution. `expired` uses `>=`, so `expired(0)` is always true.
-- Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
+- The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
 
 ## Aliases
 
@@ -66,3 +63,4 @@ Search aliases (SUP24, grab --find): 卡时, 计时器, 计时, 运行时间.
 - 2026-10-08: created and verified (MI32).
 - 2026-11-07: SUP24 added common Chinese names of the row's operations to the search aliases (Simplified plus Taiwan or Hong Kong terms where they differ); no code or test change.
 - 2026-11-10: SUP25 moved the builds to the shared runner `_00_contest_runner.py` and its ccache `Builder`, with warnings `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; inputs and checks unchanged; the library-wide runs above passed.
+- 2026-12-25: C01, library-wide quick run passed on g++.

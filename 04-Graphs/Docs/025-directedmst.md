@@ -6,7 +6,7 @@ Owned by package GR69; omissions are in [00-notes.md](00-notes.md#gr69-gr12-and-
 
 ### DirectedMstResult
 
-`ok`, `weight` (exact `lll` total of the chosen arcs) and `parentEdge[v]`, the ID of the arc entering `v` (−1 at roots). When `ok` is false, `weight` is 0 and `parentEdge` is empty.
+`ok`, `weight` (exact `lll` total of the chosen arcs) and `parentEdge[v]`, the ID of the arc entering `v` (−1 at roots). When `ok` is false, `weight` is 0 and `parentEdge` is empty: a root that does not reach every vertex gives no partial witness, and `bfs` from the root finds the unreachable vertices.
 
 ### DirectedMst
 
@@ -52,24 +52,22 @@ Machine: Intel Core i9-11900H, GNU++20, CPython 3.14.8, GCC 16.2.1 and GCC 14.4.
 
 | Date | Command | Result |
 |---|---|---|
+| 2026-12-25 | `025-directedmst_tester.py --mode quick --seed 1` (library-wide, C01) | PASS, 2 configurations, 81,557 checks, 7 assertion probes; MEMORY peak 58 MB |
 | 2026-11-10 | `01-run.py --mode full` (SUP25, library-wide) | PASS (counts not recorded): pre-flight quick peak 781 MB; optimized 0.2 s compile + 5.5 s run, checked 18.1 + 11.7 s, ASan-UBSan 19.6 + 31.5 s; MEMORY peak 937 MB |
 | 2026-11-10 | `CXX=g++-14 01-run.py --mode full` (SUP25) | PASS (counts not recorded): pre-flight quick peak 811 MB; optimized 0.2 + 8.1 s, checked 24.4 + 13.4 s, ASan-UBSan 26.2 + 35.0 s; MEMORY peak 1000 MB |
-| 2026-11-10 | `01-run.py --mode quick` (SUP25) | PASS (counts not recorded): optimized 23.9 + 0.1 s, checked 17.3 + 2.1 s; MEMORY peak 776 MB |
 | 2026-11-10 | `01-run.py --mode stress --rounds 1` (SUP25) | PASS (counts not recorded): pre-flight quick peak 784 MB; optimized 0.1 + 13.2 s, checked 6.8 + 21.2 s, ASan-UBSan 7.3 + 45.8 s; MEMORY peak 1104 MB |
-| 2026-11-06 | SUP22: `01-run.py --filter 04-Graphs` quick, full and `CXX=g++-14` full; `02-integration.py` | PASS (counts not recorded) |
-| 2026-10-18 | `025-directedmst_tester.py --mode quick` | PASS 2 configurations, 970 cases, 57,688 checks per configuration, 7 probes |
+| 2026-11-06 | SUP22: `02-integration.py` | PASS (counts not recorded) |
 | 2026-10-18 | `025-directedmst_tester.py --mode full --seed 1` | PASS 3 configurations, 14,166 cases, 1,249,345 checks per configuration, 7 probes; MEMORY peak 601 MB |
 | 2026-10-18 | `CXX=g++-14 025-directedmst_tester.py --mode full --seed 2` | PASS 3 configurations, 14,166 cases, 1,814,630 checks per configuration, 7 probes; MEMORY peak 620 MB |
 | 2026-10-18 | `025-directedmst_tester.py --mode stress --seed 3` | PASS 3 configurations, 54,166 cases, 5,418,102 checks per configuration, 7 probes; MEMORY peak 858 MB |
-| 2026-10-18 | `02-integration.py --sanitizers` | PASS: 159 standalone and aggregate headers (header alone, `999-all`), multi-TU, workspace, sanitizer self-tests; MEMORY peak 1,829 MB |
 | 2026-10-18 | `03-consistency.py` | No errors |
 
 ```bash
-python3 '96-Local Testing/04-Graphs/025-directedmst_tester.py' --mode quick
+python3 '96-Local Testing/04-Graphs/025-directedmst_tester.py' --mode quick --seed 1
 python3 '96-Local Testing/04-Graphs/025-directedmst_tester.py' --mode full --seed 1
 CXX=g++-14 python3 '96-Local Testing/04-Graphs/025-directedmst_tester.py' --mode full --seed 2
 python3 '96-Local Testing/04-Graphs/025-directedmst_tester.py' --mode stress --seed 3
-python3 '96-Local Testing/02-integration.py' --sanitizers
+python3 '96-Local Testing/02-integration.py'
 python3 '96-Local Testing/03-consistency.py'
 ```
 
@@ -99,16 +97,15 @@ Read on 2026-11-22 ([00-sources.md](00-sources.md#fetched-2026-11-22-source-chec
 
 ## Limits and Handoffs
 
-- Weights are `lng` through `Graph`; `DirectedMst(n, arcs)` accepts `lll` weights below `2^64` in magnitude for derived instances; negated `lng` weights fit.
-- An unreachable root gives no partial witness; `bfs` from the root finds the unreachable vertices.
-- The row is `partial`: `chuLiuEdmonds`, `directedMstDense`, `DirectedMst::arborescenceAnyRoot` and `arcDisjointArborescences` (added by SUP38) are missing. SUP38 (restructure R3, 2026-12-15) moved `kBestArborescences` and `maximumArborescence` to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>): no contest source asks for exactly them.
-- The Gabow–Galil–Spencer–Tarjan bound stays out ([00-notes.md](00-notes.md#gr69-gr12-and-gr28-2026-10-18)).
-- Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
+- The row is `partial`: `chuLiuEdmonds`, `directedMstDense`, `DirectedMst::arborescenceAnyRoot`, and `arcDisjointArborescences` are missing.
+- The Gabow–Galil–Spencer–Tarjan bound is open ([00-notes.md](00-notes.md#gr69-gr12-and-gr28-2026-10-18)): the follow-up on GR69 measures it against `DirectedMst` or asks the user to confirm its omission.
 
 ## History
 
-- 2026-10-18: verified (GR69); new row; all-roots contraction tree from the completeness sweep; independent review: 1 correctness finding fixed (the builder now asserts `|w| < 2^64`, where the `INF` ring is sound; builder tests with `lll` extremes and custom IDs added) and the meld-count wording corrected; quick, full and stress passed on g++, full on g++-14.
+- 2026-10-18: verified (GR69); new row; all-roots contraction tree from the completeness sweep; independent review: 2 findings fixed, 1 of them in correctness (the builder now asserts `|w| < 2^64`); quick, full and stress passed on g++, full on g++-14.
 - 2026-11-06: SUP22 /finish (user decision 2026-11-06, `03-cpp.md`, Headers): template parameters taking a library type default to it (`template<class G = Graph>`), so `grab` of a function brings that type; quick, full, `CXX=g++-14` full and integration passed.
 - 2026-11-07: SUP24 added the search aliases (`grab --find`); no code or test change.
 - 2026-11-07: SUP24 follow-up added common Chinese names of the row's operations to the search aliases (`grab --find`; Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-11-10: SUP25 test speed: builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-12-15: SUP38 (restructure R3) moved `kBestArborescences` and `maximumArborescence` to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>): no contest source asks for exactly them.
+- 2026-12-25: C01, library-wide quick run passed on g++.

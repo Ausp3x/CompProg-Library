@@ -63,13 +63,13 @@ Library-wide runs of 2026-11-10 (SUP25) on an Intel Core i9-11900H, GNU++20, see
 |---|---|
 | `01-run.py --mode full` (GCC 16.2.1) | Pre-flight quick peak 943 MB; optimized 0.1 + 5.5 s, checked 31.7 + 40.7 s, ASan-UBSan 40.6 + 61.1 s; MEMORY peak 1203 MB |
 | `CXX=g++-14 01-run.py --mode full` (GCC 14.4.1) | Pre-flight quick peak 940 MB; optimized 0.3 + 5.1 s, checked 32.6 + 42.2 s, ASan-UBSan 41.6 + 52.9 s; MEMORY peak 1244 MB |
-| `01-run.py --mode quick` | Optimized 37.6 + 1.4 s, checked 23.3 + 28.8 s; MEMORY peak 925 MB |
 | `01-run.py --mode stress --rounds 1` | Pre-flight quick peak 56 MB; optimized 0.1 + 4.1 s, checked 13.8 + 29.9 s, ASan-UBSan 18.1 + 32.2 s; MEMORY peak 827 MB |
 
-Latest per-header run 2026-10-14, after the review fixes, on the same machine with CPython 3.14, in the optimized, checked and ASan/UBSan builds. MEMORY peaks are dominated by compilation. The slowest binary (checked build) takes about 46 s in full and 76 s in stress, against the runner's 180 s timeout.
+Latest per-header run 2026-10-14 on the same machine with CPython 3.14, in the optimized, checked and ASan/UBSan builds. MEMORY peaks are dominated by compilation. The slowest binary (checked build) takes about 46 s in full and 76 s in stress.
 
-| Command (2026-10-14) | Result |
+| Command (2026-10-14 unless dated) | Result |
 |---|---|
+| 2026-12-25: `026-trie_tester.py --mode quick --seed 1` (library-wide, C01) | PASS, 2 configurations, 5,191,979 checks, 28 assertion probes; MEMORY peak 66 MB (2 of the 2 main runs taken from the result cache) |
 | `026-trie_tester.py --mode full --seed 20261014` (GCC 16.2.1) | PASS, 11,852,623 checks per configuration, 28 assertion probes, MEMORY peak 664 MB |
 | `CXX=g++-14 026-trie_tester.py --mode full --seed 20261014` (GCC 14.4.1) | PASS, 11,852,623 checks per configuration, 28 assertion probes, MEMORY peak 679 MB |
 | `01-run.py --mode stress --seed 7 --rounds 1` | PASS, 3 configurations, 15,456,616 checks per configuration, MEMORY peak 776 MB |
@@ -77,13 +77,13 @@ Latest per-header run 2026-10-14, after the review fixes, on the same machine wi
 | `03-consistency.py` | No errors |
 
 ```bash
+python3 '96-Local Testing/02-Data Structures/026-trie_tester.py' --mode quick --seed 1
 python3 '96-Local Testing/02-Data Structures/026-trie_tester.py' --mode full --seed 20261014
 CXX=g++-14 python3 '96-Local Testing/02-Data Structures/026-trie_tester.py' --mode full --seed 20261014
-python3 '96-Local Testing/01-run.py' --mode stress --seed 7 --rounds 1 --filter '02-Data Structures/26' --no-integration
+python3 '96-Local Testing/01-run.py' --mode stress --seed 7 --rounds 1 --filter '02-Data Structures/026-' --no-integration
 python3 '96-Local Testing/02-integration.py' --sanitizers
 python3 '96-Local Testing/03-consistency.py'
 ```
-
 
 ## Sources
 
@@ -97,9 +97,7 @@ Fetched 2026-10-14 by the completeness sweep ([00-sources.md](00-sources.md#fetc
 
 ## Limits and Handoffs
 
-- Row 26 is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left. The LSB-first trie with a global +1 (`LsbBinaryTrie`) and the k-th xor pair (`kthXorPair`) are planned Esoteric row 72, and range xored mex (`RangeXoredMex`) row 73.
-- Left out with reasons in [00-notes.md](00-notes.md#ds13-and-ds29-2026-10-14): trie meld, counting pairs with xor below t, index payloads.
-- Literal-prefix and radix tries are Strings `004-trie.hpp` and `025-radixtrie.hpp`; xor bases are row 62; row 17 (`WaveletMatrix`) defers range xor queries to `PersistentBinaryTrie`.
+- Row 26 is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
 
 ## Aliases
 
@@ -109,4 +107,5 @@ Search aliases (SUP24, grab --find): 字典树 (Trie), 可持久化字典树, 01
 
 - 2026-10-14: DS13 first implementation and verification; the review found no header defects and 11 missing assertion probes, which were added; full (seed 20261014) on g++ and g++-14 and stress (seed 7) passed.
 - 2026-11-07: SUP24 follow-up added the Chinese search aliases (`grab --find`); no code or test change.
-- 2026-11-10: SUP25 test speed (SUP25): builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-11-10: SUP25 test speed: builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-12-25: C01, library-wide quick run passed on g++.

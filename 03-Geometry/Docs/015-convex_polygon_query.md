@@ -1,6 +1,6 @@
 # 015-convex_polygon_query.hpp — Evidence
 
-Owned by package GE05, with [013-segment_union.md](013-segment_union.md) and [014-minimumenclosingcircle.md](014-minimumenclosingcircle.md). Every implemented operation has a test; the row is partial: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
+Owned by package GE05, with [013-segment_union.md](013-segment_union.md) and [014-minimumenclosingcircle.md](014-minimumenclosingcircle.md). Every implemented operation has a test.
 
 ## Contracts
 
@@ -10,16 +10,16 @@ Polygons and query points are integral with `|coordinate| <= 10^9`, asserted. Ed
 
 ### ConvexPolygonQuery
 
-The constructor takes a strictly convex counterclockwise ring with `n >= 3` and any starting vertex, which is what `convexHull(..., false)` returns. It asserts `polygonConvex(p, true)` and a positive area in `O(n)`. It stores the ring as given, so every index refers to the input, together with the prefix sums of `cross(p[i], p[i + 1])` and the index `s0` of the edge with the smallest direction angle. `O(n)` time and memory. `at`, `edge`, `leftChain` and `crossing` are helpers.
+The constructor takes a strictly convex counterclockwise ring with `n >= 3` and any starting vertex, which is what `convexHull(..., false)` returns; for a hull with `n <= 2` use `002-line_segment.hpp`. It asserts `polygonConvex(p, true)` and a positive area in `O(n)`. It stores the ring as given, so every index refers to the input, together with the prefix sums of `cross(p[i], p[i + 1])` and the index `s0` of the edge with the smallest direction angle. `O(n)` time and memory. `at`, `edge`, `leftChain` and `crossing` are helpers.
 
 - `contains(q)`: `PolygonLocation` (closed boundary), by binary search over the fan of triangles `(p[0], p[i], p[i + 1])`. `O(log(n))`.
-- `batchedLocate(qs)`: locations, in query order, for queries sorted by `polarLess(q − p[0])`, the library's angle order (asserted in `O(q)`). Queries equal to `p[0]` are on the boundary. The rest, rotated to start at the direction of `p[1] − p[0]`, cross the wedge at `p[0]` counterclockwise, so one pointer walks the fan forward. It gallops (steps 1, 2, 4, … then halves), so a query that skips `g` wedges costs `O(log(g + 2))` and the batch `O(q * log(2 + n / q))` by concavity, never worse than `O(n + q)` or `q` calls of `contains`. `O(q)` memory. Kept by decision (2026-10-18) as a different algorithm and domain from `q` calls of `contains`.
+- `batchedLocate(qs)`: locations, in query order, for queries sorted by `polarLess(q − p[0])`, the library's angle order (asserted in `O(q)`). Queries equal to `p[0]` are on the boundary. The rest, rotated to start at the direction of `p[1] − p[0]`, cross the wedge at `p[0]` counterclockwise, so one pointer walks the fan forward. It gallops (steps 1, 2, 4, … then halves), so a query that skips `g` wedges costs `O(log(g + 2))` and the batch `O(q * log(2 + n / q))` by concavity, never worse than `O(n + q)` or `q` calls of `contains`. `O(q)` memory. Kept by user decision (2026-10-18) as a different algorithm and domain from `q` calls of `contains`.
 - `extreme(d)`: the vertex maximizing `dot(d, p[i])`, for `d != 0` with `|d| <= 10^18`; of two tied vertices, the first counterclockwise. The edge directions, rotated to start at `s0`, increase in angle, so this is a lower bound for `perp(d)`. `O(log(n))`.
 - `tangents(q)`: for `q` strictly outside (asserted), `{a, b}`. The boundary visible from `q` runs counterclockwise from `p[a]` to `p[b]`; the polygon lies left of `q → p[b]` and right of `q → p[a]`. An edge on a line through `q` is not visible, so ties take the vertex nearer `q`. The search first finds one visible edge (from the fan at `p[0]` or its two edges) and one invisible edge (an edge at `p[0]`, or the exit edge of the ray from `q` through `p[0]`); two monotone binary searches then find the ends of the visible chain. `O(log(n))`.
 - `pointDistanceApprox(q)`: 0 inside or on the boundary; otherwise the distance to the visible chain. Along that chain, "the edge points toward `q`" is true and then false, so a binary search finds the nearest edge. `O(log(n))`.
 - `pointDistance2(q)`: the exact squared distance as a reduced fraction `{num, den}`, `{0, 1}` inside or on the boundary. The nearest point lies on the last edge that points toward `q`, past its start: its projection (`cross^2 / |edge|^2`, numerator below `6.4 * 10^37`, denominator below `8 * 10^18`) or its end. No two candidates are compared. `O(log(n))`.
 - `lineIntersection(s)`: the intersection of the closed polygon with a segment, ray or line `s` (`s.a == s.b` is a point), as `ConvexLineIntersection` with `count` 0, 1 or 2 and exact points ordered along `s.a → s.b`. The two extreme vertices for the normal of `s` split the boundary into two monotone chains; one binary search on each finds the exit and entry crossings, and the parameter interval is clipped to `s`. Touching at a vertex or along an edge gives one point or a segment. `O(log(n))`.
-- `cut(a, b)`: the closed left side of `a → b`, `a != b`, as exact vertices: a counterclockwise ring starting at the crossing where the boundary enters the left side, or the whole polygon from index 0; one or two points when the line only touches; empty when disjoint. `O(log(n) + out)`. Kept by decision (2026-10-18) for this bound beside `clipConvex` and `polygonCutApprox`.
+- `cut(a, b)`: the closed left side of `a → b`, `a != b`, as exact vertices: a counterclockwise ring starting at the crossing where the boundary enters the left side, or the whole polygon from index 0; one or two points when the line only touches; empty when disjoint. `O(log(n) + out)`. Kept by user decision (2026-10-18) for this bound beside `clipConvex` and `polygonCutApprox`.
 - `areaLeftOfLineApprox(a, b)`: the area, not doubled, of the same region. The chain part is exact (`prefixArea2`) and the two crossings are rounded. `O(log(n))`.
 - `areaLeftOfLine2(a, b)`: twice that area, exactly, as `ExactArea2` (`whole + num / den`). With the origin at `a`, both crossings lie on `a + t (b − a)`, so their mutual term vanishes and each adds `n_i / d_i`: its edge parameter times the cross product of its edge's ends, with `|n_i| < 6.4 * 10^37` and `0 < d_i = |cross(b − a, edge)| <= 8 * 10^18`. The parts are reduced to `floor` quotients and remainders, so `num < den = d_1 d_2 < 2^126` (before reduction) and every intermediate fits `lll`; a single fraction would need about 190 bits. `O(log(n))`.
 - `prefixArea2(i, j)`: twice the area of the polygon `p[i], p[i + 1], ..., p[j]`, cyclic, closed by the chord from `p[j]` to `p[i]`; `i == j` gives 0. Exact, `O(1)`.
@@ -34,7 +34,7 @@ A result record for an exact doubled area, `whole + num / den` with `0 <= num < 
 
 ### convexIntersection
 
-Input: two convex CCW polygons, collinear vertices allowed, positive area, `|coordinate| <= 10^9`, as in `clipConvex`. The edges of each polygon, rotated into angular order by `halfplane_detail::edges` (factored out of `clipConvex` in this package), are merged in `O(n + m)` and passed to the halfplane deque sweep. The result is an exact `HalfplaneResult`: Empty, Point, Segment or Polygon. `O(n + m)` time and memory. Kept by decision (2026-10-18) beside `clipConvex`, which sorts its second list and costs `O(n + m * log(m))`.
+Input: two convex CCW polygons, collinear vertices allowed, positive area, `|coordinate| <= 10^9`, as in `clipConvex`. The edges of each polygon, rotated into angular order by `halfplane_detail::edges` (shared with `clipConvex`), are merged in `O(n + m)` and passed to the halfplane deque sweep. The result is an exact `HalfplaneResult`: Empty, Point, Segment or Polygon. `O(n + m)` time and memory. Kept by user decision (2026-10-18) beside `clipConvex`, which sorts its second list and costs `O(n + m * log(m))`.
 
 ### InscribedKgon, maxAreaInscribedKgon, maxPerimeterInscribedKgonApprox, maxAreaInscribedKgonSmawk, maxPerimeterInscribedKgonSmawkApprox, maxAreaInscribedTriangle, maxAreaInscribedQuadrilateral
 
@@ -88,7 +88,8 @@ The four general versions maximize a cyclic `k`-link path through increasing ind
 - All four: memory `O(n + k * log(n))`.
 - Triangle and quadrilateral: time and memory `O(n)`.
 - The plain versions are faster than the `Smawk` versions at the measured sizes (Benchmarks); both pairs are kept by decision (2026-10-19).
-- The perimeter versions use rounded weights, so monotonicity holds only up to rounding, and near ties may return a near-optimal k-gon.
+- For `k` well above `log(n)`, k-link path methods (Aggarwal–Schieber–Tokuyama, Schieber) are faster in theory; they are planned as `059-kgon_klink.hpp` (GE49).
+- The perimeter versions use rounded weights, so monotonicity holds only up to rounding, and near ties may return a near-optimal k-gon. An exact maximum-perimeter k-gon would compare sums of square roots, an open problem.
 
 ### Renames and Legacy Mapping
 
@@ -130,7 +131,7 @@ No legacy code exists for this header.
 
 ## Commands and Results
 
-Package runs 2026-10-19: Linux x86-64, Intel Core i9-11900H, GCC 16.2.1 and 14.4.1, Python 3.14.8, GNU++20. The library-wide rows are the latest results of those commands (2026-11-10, SUP25; seed 42, beside the other suites, build cache emptied before each cold run).
+Package runs 2026-10-19: Linux x86-64, Intel Core i9-11900H, GCC 16.2.1 and 14.4.1, Python 3.14.8, GNU++20. The SUP25 rows are library-wide runs (2026-11-10; seed 42, beside the other suites, build cache emptied before each cold run).
 
 | Command | Result |
 |---|---|
@@ -138,15 +139,15 @@ Package runs 2026-10-19: Linux x86-64, Intel Core i9-11900H, GCC 16.2.1 and 14.4
 | 2026-10-19: same with `CXX=g++-14` | PASS, 1,504,912 checks per configuration, 12 probes, `MEMORY peak=1229MB` |
 | 2026-10-19: `015-convex_polygon_query_tester.py --mode stress --seed 42 --configuration optimized` | PASS, 9,133,475 checks, `MEMORY peak=452MB` |
 | 2026-10-19: `-Wall -Wextra -Wconversion` build of the tester and benchmark with `g++` and `g++-14`, and the header with `-DNDEBUG` | No warnings |
-| 2026-10-19: `02-integration.py` (every header alone, aggregates, two translation units including `999-all.hpp`) | PASS, 168 headers, `MEMORY peak=652MB` |
 | 2026-10-19: `02-integration.py --sanitizers` | PASS, 168 headers, sanitizer self-tests, `MEMORY peak=1833MB` |
 | 2026-10-19: `03-consistency.py` | No errors |
 | 2026-11-10 SUP25: `01-run.py --mode full` (GCC 16.2.1) | PASS (counts not recorded); pre-flight quick peak 950 MB; optimized 0.1 s compile + 3.2 s run, checked 31.5 s + 12.2 s, ASan/UBSan 40.2 s + 45.9 s; MEMORY peak 1241 MB |
 | 2026-11-10 SUP25: `CXX=g++-14 01-run.py --mode full` (GCC 14.4.1) | PASS (counts not recorded); pre-flight quick peak 981 MB; optimized 0.1 s compile + 3.1 s run, checked 33.8 s + 12.3 s, ASan/UBSan 42.1 s + 37.0 s; MEMORY peak 1215 MB |
-| 2026-11-10 SUP25: `01-run.py --mode quick` | PASS (counts not recorded); optimized 52.7 s compile + 0.4 s run, checked 29.0 s + 3.4 s; MEMORY peak 931 MB |
+| 2026-12-25: `015-convex_polygon_query_tester.py --mode quick --seed 1` (library-wide, C01) | PASS, 2 configurations, 93,787 checks, 12 assertion probes; MEMORY peak 64 MB (2 of the 2 main runs taken from the result cache) |
 | 2026-11-10 SUP25: `01-run.py --mode stress --rounds 1` | PASS (counts not recorded); pre-flight quick peak 946 MB; optimized 0.1 s compile + 4.5 s run, checked 14.1 s + 14.4 s, ASan/UBSan 17.6 s + 47.9 s; MEMORY peak 1270 MB |
 
 ```bash
+python3 '96-Local Testing/03-Geometry/015-convex_polygon_query_tester.py' --mode quick --seed 1
 python3 '96-Local Testing/03-Geometry/015-convex_polygon_query_tester.py' --mode full --seed 20260927
 CXX=g++-14 python3 '96-Local Testing/03-Geometry/015-convex_polygon_query_tester.py' --mode full --seed 20260927
 python3 '96-Local Testing/03-Geometry/015-convex_polygon_query_tester.py' --mode stress --seed 42 --configuration optimized
@@ -201,12 +202,7 @@ The implementation was written independently. Sources of the completeness sweep 
 
 ## Limits and Handoffs
 
-- `maxAreaInscribedTriangleQuadratic` (two monotone pointers per root vertex, `O(n^2)`) is planned in the row. The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left; GE05 implements them.
-- The `Smawk` k-gons reach the standard bound `O(k * n + n * log(n))`. For `k` well above `log(n)`, k-link path methods (Aggarwal–Schieber–Tokuyama, Schieber) are faster in theory and are planned as `059-kgon_klink.hpp` (GE49). `k = 3` and `k = 4` are linear.
-- An exact maximum-perimeter k-gon would compare sums of square roots, an open problem; distances and perimeters stay rounded, while their squares and doubled areas are exact.
-- Degenerate hulls with `n <= 2` are rejected; use `002-line_segment.hpp`.
-- Common tangents of two convex polygons belong to row 17 (`commonTangents`); the minimum enclosing triangle and parallelogram are planned as `057-enclosing_shapes.hpp` (GE47); circumscribing k-gons beyond row 59, inscribed homothets and axis rectangles are not adopted ([00-notes.md](00-notes.md)).
-- Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
+- The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
 
 ## Aliases
 
@@ -214,8 +210,9 @@ Search aliases (SUP24, grab --find): 点在凸多边形内, 凸包切线, 直线
 
 ## History
 
-- 2026-10-18: first implementation (GE05). Independent review: the false inverse-Monge argument for areas replaced by a monotonicity proof and the tie break removed; `k < 3` under `NDEBUG` raised to 3; `extreme` asserts its direction bound; the constructor rejects pentagrams; `10^9` line, cut and prefix tests added; comment share reduced. Full suite passed on g++ and g++-14, stress passed.
-- 2026-10-19: GE05 re-audit added the `Smawk` k-gons, the interleaving proof and Keikha et al.'s counterexamples. Independent review: a `k`-sized array was allocated before the `k >= n` return (moved after it, with a `k = 2^31 − 1` regression). Full suite passed on g++ and g++-14, stress passed.
-- 2026-10-19 (round 3): the cited interleaving lemmas replaced by a proof (vertex and exchange lemmas, checked by an independent reviewer and an exact-integer probe), with Boyce et al.'s Fig. 10 and Fig. 12 as regressions; k-gon memory `O(n + k * log(n))` through a Hirschberg pass beyond a `2^23`-entry table; SMAWK with cached values and one workspace per layer; linear `maxAreaInscribedTriangle` (Jin–Zhu–Luo) and `maxAreaInscribedQuadrilateral` (Rote); galloping `batchedLocate`; exact `pointDistance2` and `areaLeftOfLine2`; a tie corpus and a cubic-scan stress phase. A stress run found that the first transcription of Jin et al.'s Algorithm 4 could stop at an unstable triangle (fixed; 19-gon regression). Independent review: quadrilateral loop bounded under `NDEBUG`, Hirschberg buffers freed before recursing, SMAWK's per-level allocations removed, exchange-lemma wording and stabilising-pass bound corrected, ledgers updated. Full suite passed on g++ and g++-14, stress passed.
+- 2026-10-18: first implementation (GE05); independent review, its findings fixed, among them a false inverse-Monge argument for areas, replaced by a monotonicity proof; full suite passed on g++ and g++-14, stress passed.
+- 2026-10-19: GE05 re-audit added the `Smawk` k-gons, the interleaving proof, and Keikha et al.'s counterexamples; independent review, 1 finding fixed; full suite passed on g++ and g++-14, stress passed.
+- 2026-10-19 (round 3): the vertex and exchange lemmas replaced the cited interleaving lemmas; k-gon memory `O(n + k * log(n))`; linear `maxAreaInscribedTriangle` and `maxAreaInscribedQuadrilateral`; galloping `batchedLocate`; exact `pointDistance2` and `areaLeftOfLine2`; a stopping fault of the triangle's Algorithm 4 found by stress (19-gon regression) and the independent review's findings fixed; full suite passed on g++ and g++-14, stress passed.
 - 2026-11-07: SUP24 follow-up added common Chinese names of the row's operations to the search aliases (`grab --find`; Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; inputs and checks unchanged; library-wide runs passed. `[[maybe_unused]]` added on names only an `assert` uses, no logic changed.
+- 2026-11-10: SUP25 test speed: builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; inputs and checks unchanged; library-wide runs passed. `[[maybe_unused]]` added on names only an `assert` uses, no logic changed.
+- 2026-12-25: C01, library-wide quick run passed on g++.

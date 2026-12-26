@@ -1,6 +1,6 @@
 # 022-lexicographic_queries.hpp — Evidence
 
-`022-lexicographic_queries.hpp` (batch ST09, package ST09) holds lexicographic queries over the substrings of one text or a string collection. Most are free functions on a caller-built `SuffixArray<T>` (`007-suffixarray.hpp`); four structs own extra precomputation:
+`022-lexicographic_queries.hpp` (package ST09) holds lexicographic queries over the substrings of one text or a string collection. Most are free functions on a caller-built `SuffixArray<T>` (`007-suffixarray.hpp`); four structs own extra precomputation:
 
 - `BidirectionalSuffixArray`: forward and reversed suffix arrays.
 - `StringCollection`: one joined index.
@@ -53,7 +53,7 @@ Karp–Miller–Rosenberg naming: `names[k][i]` is the dense rank of `s[i, i + 2
 Owns `index` (a `SuffixArray<T>` with RMQ), a sparse table `leftmost` over `sa` for leftmost starts, prefix sums `distinct` and `total` over ranks, and `later[x]`, the sum of `lce(sa[x], sa[y])` over `y > x`. Setup and memory O(n log n). All `k` are 0-based. The kth queries return `{start, length}` with the leftmost start among the occurrences, or `{-1, 0}` when `k < 0` or `k` is at least the count, as in `010-suffixautomaton.hpp`.
 
 - `kthDistinctSubstring(k)`: over the distinct nonempty substrings, O(log n). Rank `r` introduces the prefixes of suffix `sa[r]` longer than `lcp[r - 1]`.
-- `kthSubstring(k)`: over all `n(n+1)/2` occurrences, equal strings adjacent, O(log^2 n). For `X` with occurrence ranks `[p, q)`, the number of occurrences at most `X` is `total[p] + (q - p)|X| + later[q - 1]`: ranks below `p` count every prefix, ranks in `[p, q)` count `|X|` prefixes, and ranks from `q` count their common prefix with rank `q - 1`. The search finds the rank whose suffix first exceeds `k`, then binary searches the length.
+- `kthSubstring(k)`: over all `n(n+1)/2` occurrences, equal strings adjacent, O(log^2 n). For `X` with occurrence ranks `[p, q)`, the number of occurrences at most `X` is `total[p] + (q - p)|X| + later[q - 1]`: ranks below `p` count every prefix, ranks in `[p, q)` count `|X|` prefixes, and ranks from `q` count their common prefix with rank `q - 1`. The search finds the rank whose suffix first exceeds `k`, then binary searches the length. For byte strings, `kthSubstring` of `10` takes O(L * A) for an answer of length `L` over an alphabet of `A` symbols.
 - `distinctSubstringRank(l, r)` and `substringRank(l, r)`: the numbers of distinct, or of all, nonempty substrings smaller than `s[l, r)`, both O(log n) and 0 for the empty range; each inverts its kth query.
 
 ### frequencyStatistics(sa)
@@ -71,7 +71,7 @@ Symbols must lie in `[0, sigma)` (asserted). A minimal absent word does not occu
 - An absent symbol `c` is `{c, 0, 0}`.
 - Every longer one is `b P a` for a suffix-tree node `P` (an LCP interval, suffixes that are prefixes of others included), a child edge starting with `a`, and a left extension `b` of `P` that is not a left extension of that child. `start` is the leftmost occurrence of `P a` and `length = |P| + 1`.
 
-The tree is traversed bottom-up over the LCP array. Each node's left-extension set (the symbols before its occurrences, plus `s[n-1]` before the empty suffix at the root) is the deduplicated union of its children's sets. These sets' sizes sum to the transition count of the suffix automaton of the reversed text, at most `3n`, so `T` and `M` are O(n + sigma + out), with mark arrays of size `sigma`. Output is in traversal order, deterministic, not sorted.
+The tree is traversed bottom-up over the LCP array. Each node's left-extension set (the symbols before its occurrences, plus `s[n-1]` before the empty suffix at the root) is the deduplicated union of its children's sets. These sets' sizes sum to the transition count of the suffix automaton of the reversed text, at most `3n`, so `T` and `M` are O(n + sigma + out), with mark arrays of size `sigma`; compress large alphabets first. Output is in traversal order, deterministic, not sorted.
 
 ### minimalUniqueSubstrings(sa), shortestUniqueSubstrings(sa)
 
@@ -83,7 +83,7 @@ A minimal unique substring (MUS) occurs exactly once while its proper substrings
 
 Any random-access sequence (`string`, `string_view`, `vector<T>`; chars as unsigned bytes). Both return `n + 1` entries with `res[0] = 0`: `res[i]` is the start of the smallest (respectively largest) nonempty suffix of `s[0, i)`, proper prefixes being smaller.
 
-`lexMinSuffixPerPrefix` is `i - IncrementalLyndon::minSuffix(i)` (Duval online; kept as the batch form by the user's decision).
+`lexMinSuffixPerPrefix` is `i - IncrementalLyndon::minSuffix(i)` (Duval online; kept as the batch form by the user's decision, recorded on 2026-10-16).
 
 `lexMaxSuffixPerPrefix` keeps the maximal suffix `x` of the current prefix and its prefix function. Two facts, both proved by comparing suffixes of `x` with `x`, drive it:
 
@@ -141,20 +141,19 @@ Inputs: exhaustive binary texts through 7/9/12 and ternary through 4/6/7 symbols
 
 Configurations: optimized, checked (`-D_GLIBCXX_DEBUG`) and ASan-UBSan, as built by [`_00_contest_runner.py`](<../../96-Local Testing/_00_contest_runner.py>), on an Intel Core i9-11900H (Linux x86-64) with GNU++20 and CPython 3.14.7.
 
-Library-wide runs 2026-11-10 (SUP25; seed 42, beside the other suites, build cache emptied before each cold run), this suite's results:
+Library-wide runs, of 2026-11-10 unless a row names another date (SUP25; seed 42, beside the other suites, build cache emptied before each cold run), this suite's results:
 
 | Command | Result |
 |---|---|
 | `python3 '96-Local Testing/01-run.py' --mode full` (GCC 16.2.1) | PASS. Compile + run: optimized 0.1 + 3.3 s, checked 31.1 + 28.1 s, ASan-UBSan 45.4 + 52.4 s. Peak 1441 MB, pre-flight quick 1072 MB. |
 | `CXX=g++-14 python3 '96-Local Testing/01-run.py' --mode full` (GCC 14.4.1) | PASS. Optimized 0.4 + 3.9 s, checked 50.7 + 39.8 s, ASan-UBSan 67.1 + 80.3 s. Peak 1461 MB, pre-flight quick 1116 MB. |
-| `python3 '96-Local Testing/01-run.py' --mode quick` | PASS. Optimized 37.4 + 0.9 s, checked 31.0 + 29.3 s. Peak 1067 MB. |
+| 2026-12-25: `python3 '96-Local Testing/07-Strings/022-lexicographic_queries_tester.py' --mode quick --seed 1` (library-wide, C01) | PASS, 2 configurations, 2,402,449 checks, 11 assertion probes; MEMORY peak 1083 MB |
 | `python3 '96-Local Testing/07-Strings/022-lexicographic_queries_tester.py' --mode stress --seed 42` (three suites at a time) | PASS. Optimized 0.1 + 13.2 s, checked 16.2 + 10.2 s, ASan-UBSan 18.5 + 18.5 s. Peak 868 MB, pre-flight quick 59 MB. |
 
-Tester runs 2026-10-19 (ST09, `distinctSubstringsByLength`), the latest with check counts:
+Tester runs 2026-10-19 (ST09, `distinctSubstringsByLength`), the latest full and stress runs with check counts:
 
 | Command | Result |
 |---|---|
-| `022-lexicographic_queries_tester.py --mode quick --seed 1` | PASS, 2,402,449 checks per configuration, MEMORY peak 603 MB |
 | `022-lexicographic_queries_tester.py --mode full --seed 20261019` (GCC 16.2.1) | PASS, 3 configurations, 17,235,139 checks per configuration, 11 assertion probes, MEMORY peak 734 MB |
 | `CXX=g++-14 022-lexicographic_queries_tester.py --mode full --seed 20261019` (GCC 14.4.1, floor) | PASS, 3 configurations, 17,235,139 checks per configuration, 11 assertion probes, MEMORY peak 740 MB |
 | `022-lexicographic_queries_tester.py --mode stress --seed 7` | PASS, 141,870,400 checks (optimized, stress sizes) and 17,266,356 per checked/ASan configuration (full sizes), MEMORY peak 734 MB |
@@ -181,17 +180,14 @@ No dispatch threshold and no Barrett/Montgomery: every operation is one algorith
 Code is independently implemented from the cited descriptions; catalog sweep in [00-sources.md](00-sources.md#fetched-2026-10-16-st21st09-sweeps).
 
 - [cp-algorithms, Suffix array](https://cp-algorithms.com/string/suffix-array.html) and [OI Wiki, SA](https://oi-wiki.org/string/sa/) (fetched 2026-10-16): substring comparison, prefix doubling names, the sum of LCPs over all pairs.
-- maspypy `string/{all_pairs_lcp, many_string_compare, sort_substrings, lex_max_suffix_for_all_prefix, lex_min_suffix_for_all_prefix, suffix_lcp_change}.hpp` and suisen `compare_substring`, `substring_set` (fetched 2026-10-16 by the researcher): conventions (half-open ranges, -1/0/1, per-prefix arrays of `n + 1`, 0-based `k`).
+- maspypy `string/{all_pairs_lcp, many_string_compare, sort_substrings, lex_max_suffix_for_all_prefix, lex_min_suffix_for_all_prefix, suffix_lcp_change}.hpp` and suisen `compare_substring`, `substring_set` (fetched 2026-10-16): conventions (half-open ranges, -1/0/1, per-prefix arrays of `n + 1`, 0-based `k`).
 - [arXiv 1312.2738](https://arxiv.org/abs/1312.2738) and [Mieno et al., CPM 2017](https://drops.dagstuhl.de/entities/document/10.4230/LIPIcs.CPM.2017.24) (fetched 2026-10-16): minimal unique substrings and point SUS queries. Barton et al. 2014 and Crochemore–Mignosi–Restivo 1998 on minimal absent words were seen in search results only. The node/left-extension formulation and its O(n + sigma + out) bound are argued above.
 - [CSES 2110, Substring Distribution](https://cses.fi/problemset/task/2110) (fetched 2026-10-19): `distinctSubstringsByLength`, the only catalog source with counts by length (re-sweep in [00-sources.md](00-sources.md#fetched-2026-10-19-st21st09-re-sweep)).
 - The online maximal-suffix-per-prefix scan is derived here; no fetched source gives an online version (maspypy's is offline over the suffix array).
 
 ## Limits and Handoffs
 
-- Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
-- Not adopted (reason in [00-notes.md](00-notes.md)): the two-string LCP table.
-- `minimalAbsentWords` allocates O(sigma); compress large alphabets first.
-- `kthSubstring` is O(log^2 n) per query; the automaton in `10` answers in O(answer length) for byte strings.
+- The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
 
 ## History
 
@@ -201,4 +197,5 @@ Code is independently implemented from the cited descriptions; catalog sweep in 
 - 2026-10-19: ST03 dependent rerun after `07` moved to SA-IS (no change here): full on g++ before the final code-range cutoff and quick on the final code passed (recorded in [007-suffixarray.md](007-suffixarray.md#commands-and-results)).
 - 2026-11-06: SUP22 `/finish` (user decision 2026-11-06, fix here): inventory `DictionaryOfBasicFactors` `build` renamed `ctor` (its constructor), so the extraction harness (`96-Local Testing/05-extraction.py ops`) resolves it; no code changed.
 - 2026-11-07: SUP24 added common Chinese names of the row's operations to the search aliases (`grab --find`; Simplified, plus Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; every library-wide run above passed.
+- 2026-11-10: SUP25 test speed: builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; every library-wide run above passed.
+- 2026-12-25: C01, library-wide quick run passed on g++.

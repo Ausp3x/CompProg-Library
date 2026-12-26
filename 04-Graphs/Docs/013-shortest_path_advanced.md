@@ -6,7 +6,7 @@ Owned by package GR04 (all-pairs and advanced shortest paths, with `012-all_pair
 
 ### Common Domain
 
-Every function takes `Graph` or `CsrGraph`, directed or undirected, with loops and parallel edges, `lng` weights and `lll` totals. Sources are a vector: duplicates are ignored, and an empty vector reaches nothing. A function documented for nonnegative weights asserts that for every arc at entry; under `NDEBUG` a violation returns an empty or sources-only result at once, so it never loops or overruns. The same holds for the weight bounds of `dialDijkstra` and `radixHeapDijkstra`. `PATH_INF = 2^120` lies above every exact total and bottleneck of this header and of row 12. Engines returning `ShortestPathResult` give exact `dist` where `finite(v)`, parents forming a shortest-path forest, and, for the signed engines, the `negative` marks of `bellmanFord`.
+Every function takes `Graph` or `CsrGraph`, directed or undirected, with loops and parallel edges, `lng` weights and `lll` totals. Sources are a vector: duplicates are ignored, and an empty vector reaches nothing. A function documented for nonnegative weights asserts that for every arc at entry; under `NDEBUG` a violation returns an empty or sources-only result at once, so it never loops or overruns. Each engine checks its weights once at entry and returns before its main loop; optimized builds receive only in-domain inputs, so no test exercises these returns (`05-testing.md`, Memory Safety). The same holds for the weight bounds of `dialDijkstra` and `radixHeapDijkstra`. `PATH_INF = 2^120` lies above every exact total and bottleneck of this header and of row 12. Engines returning `ShortestPathResult` give exact `dist` where `finite(v)`, parents forming a shortest-path forest, and, for the signed engines, the `negative` marks of `bellmanFord`.
 
 ### StPath and TopTwoPaths
 
@@ -24,7 +24,7 @@ The D'Esopo–Pape deque rule, signed weights, O(n·m + n + k). A vertex never q
 
 ### dialDijkstra
 
-A bucket queue of C + 1 circular buckets, where C is the maximum weight, which must lie in [0, 2^31 − 1). Time O(k + m + n·C), memory O(n + m + C). Every finite distance is at most (n − 1)·C. A bucket can be refilled through a zero-weight arc while it is drained, so it is drained until empty.
+A bucket queue of C + 1 circular buckets, where C is the maximum weight, which must lie in [0, 2^31 − 1). Time O(k + m + n·C), memory O(n + m + C). Every finite distance is at most (n − 1)·C. A bucket can be refilled through a zero-weight arc while it is drained, so it is drained until empty. It allocates C + 1 bucket vectors of 24 bytes each, so C near 2^31 needs about 48 GiB and Θ(n·C) bucket steps: it pays off only for small C.
 
 ### radixHeapDijkstra
 
@@ -32,11 +32,11 @@ Data Structures 31 `RadixHeapArray<ulng>` with `decreaseKey`, O(k + m + n·b) wi
 
 ### aStar
 
-Nonnegative weights and a heuristic `h(v)` (any integer type convertible to `lll`) with h(v) ≤ dist(v, t) for every v that reaches t; other values, negative ones included, are allowed elsewhere, with |h(v)| < 2^126 so that dist + h fits `lll`. `h` is evaluated once per reached vertex other than t, and h(t) is taken as 0. Vertices are reopened when their label improves, so an admissible but inconsistent heuristic stays correct: while t's label exceeds dist(s, t), the first vertex u of a shortest path whose label is not yet optimal has been relaxed to it and sits in the heap with key dist(s, u) + h(u) ≤ dist(s, t), below t's key, so t's label is optimal when t is first popped. A negative h(t) would break this, which is why it is not used. A consistent heuristic gives O((n + m)·log(n + m + 1)); an inconsistent one can take exponential time. Unreachable t returns an absent path.
+Nonnegative weights and a heuristic `h(v)` (any integer type convertible to `lll`) with h(v) ≤ dist(v, t) for every v that reaches t; other values, negative ones included, are allowed elsewhere, with |h(v)| < 2^126 so that dist + h fits `lll`. `h` is evaluated once per reached vertex other than t, and h(t) is taken as 0. Vertices are reopened when their label improves, so an admissible but inconsistent heuristic stays correct: while t's label exceeds dist(s, t), the first vertex u of a shortest path whose label is not yet optimal has been relaxed to it and sits in the heap with key dist(s, u) + h(u) ≤ dist(s, t), below t's key, so t's label is optimal when t is first popped. A negative h(t) would break this, which is why it is not used. A consistent heuristic gives O((n + m)·log(n + m + 1)); an inconsistent one can take exponential time. Unreachable t returns an absent path. Each call allocates O(n + m); a reusable query structure with time-stamped labels is outside this row.
 
 ### bidirectionalDijkstra
 
-Nonnegative weights. Two lazy Dijkstras run, from s over g and from t over the reversed arcs, whose in-lists cost O(n + m) per call. The side with the smaller top advances. `best` is the minimum of `df[v] + db[v]` over vertices labelled by both sides, rechecked whenever either label changes. The search stops when the two tops sum to at least `best`, or when one side is exhausted. If s == t the path has one vertex.
+Nonnegative weights. Two lazy Dijkstras run, from s over g and from t over the reversed arcs, whose in-lists cost O(n + m) per call. The side with the smaller top advances. `best` is the minimum of `df[v] + db[v]` over vertices labelled by both sides, rechecked whenever either label changes. The search stops when the two tops sum to at least `best`, or when one side is exhausted. If s == t the path has one vertex. Each call allocates O(n + m), as `aStar` does.
 
 ### secondShortestPath and top2Dijkstra
 
@@ -55,13 +55,13 @@ O(k + (n + m)·log(n + m + 1)) when every weight is ≥ 0 (Dijkstra), O(n·m + n
 
 ### minimaxPath and widestPath
 
-Bottleneck Dijkstra, signed weights, O(k + (n + m)·log(n + m + 1)). `dist` is the least maximum arc weight (`minimaxPath`), or the greatest minimum (`widestPath`, its mirror, ruling 3), over walks from any source. Sources hold the empty-walk value: `-PATH_INF` for `minimaxPath`, `PATH_INF` for `widestPath`. Combining a label with an arc weight by max or min is monotone, so labels pop in order, popped labels are final, and the parents form a forest of witness paths. `negative` stays false.
+Bottleneck Dijkstra, signed weights, O(k + (n + m)·log(n + m + 1)). `dist` is the least maximum arc weight (`minimaxPath`), or the greatest minimum (`widestPath`, its mirror; `duplicates.md`, Rulings), over walks from any source. Sources hold the empty-walk value: `-PATH_INF` for `minimaxPath`, `PATH_INF` for `widestPath`. Combining a label with an arc weight by max or min is monotone, so labels pop in order, popped labels are final, and the parents form a forest of witness paths. `negative` stays false.
 
 ### negativeSsspScaling
 
-Goldberg-style bit scaling for integer weights. It costs O(sqrt(n)·(n + m)·log(N) + (n + m)·log(n + m + 1) + k), plus O(n·m) for the `bellmanFord` rerun when a negative cycle is reachable, with N = 2 + the largest |w| of a reachable negative arc. It works only on the part reachable from the sources. Let B be the bit length of that largest |w|: there is no phase when no reachable arc is negative, and one phase when the most negative weight is −1.
+Goldberg-style bit scaling for integer weights. It costs O(sqrt(n)·(n + m)·log(N) + (n + m)·log(n + m + 1) + k), plus O(n·m) for the `bellmanFord` rerun when a negative cycle is reachable, with N = 2 + the largest |w| of a reachable negative arc. It works only on the part reachable from the sources. Let B be the bit length of that largest |w|: there is no phase when no reachable arc is negative, and one phase when the most negative weight is −1. It pays off only on inputs adversarial to label correcting ([Benchmarks](#benchmarks)): each of up to 64 phases costs a full O(n + m) round per refine step.
 
-**Scaling.** For t = B − 1 down to 0, the potential p doubles and the phase weight of every arc is c_t = ceil(w / 2^t), so c_0 = w. Rounding up gives c_t ≥ w / 2^t, so a cycle of weight ≥ 0 keeps a scaled weight ≥ 0 and `refine` never reports a false negative cycle. Since c_{t−1} ≥ 2·c_t − 1 and the previous phase ended with reduced weights ≥ 0, every phase starts with reduced weights ≥ −1; at t = B − 1 they start at ≥ −1 because N < 2^B. `refine` then makes all reduced weights ≥ 0. A final Dijkstra over w + p[from] − p[to] ≥ 0 with start keys −p[s] gives exact distances and parents. `p` stays below about n^1.5 · 2^64 < 2^112, so every reduced weight fits `lll`.
+**Scaling.** For t = B − 1 down to 0, the potential p doubles and the phase weight of every arc is c_t = ceil(w / 2^t), so c_0 = w. Rounding up gives c_t ≥ w / 2^t, so a cycle of weight ≥ 0 keeps a scaled weight ≥ 0 and `refine` never reports a false negative cycle. Since c_{t−1} ≥ 2·c_t − 1 and the previous phase ended with reduced weights ≥ 0, every phase starts with reduced weights ≥ −1; at t = B − 1 they start at ≥ −1 because |w| < 2^B. `refine` then makes all reduced weights ≥ 0. A final Dijkstra over w + p[from] − p[to] ≥ 0 with start keys −p[s] gives exact distances and parents. `p` stays below about n^1.5 · 2^64 < 2^112, so every reduced weight fits `lll`.
 
 **Refine.** Let A be the live arcs with reduced weight ≤ 0 (0 or −1). A −1 arc inside a strongly connected component of A proves a negative cycle. A vertex is improvable if a −1 arc enters it; let k be their number. Over the condensation, d(x) is the least A-weight of a walk ending in component x, in [−n, 0]. Each round does one of two steps:
 
@@ -106,7 +106,7 @@ Every `ShortestPathResult` gets its parent chain checked (bounded, ends at a sou
 | `minimaxPath`, `widestPath` | Bottleneck oracle, `negative` all false, sources at ∓`PATH_INF`, witness max/min equals `dist` |
 | Detail engines (`detailFixtures`) | `dijkstraPotential` with a random blocked set against the distance oracle on the graph without arcs into it; `refine` with weights in {−1, …, 2} returns ok exactly when the live part has no negative cycle, and then leaves every live reduced weight nonnegative; 300 / 3000 / 15000 graphs each |
 | Stale queue entries (`staleEntryFixtures`, optimized builds) | k = 300000 arcs into one vertex, each improving it, then k arcs out: closed-form results for `minimaxPath`, `widestPath`, `negativeSsspScaling`, `aStar` and `bidirectionalDijkstra`, which time out if they rescan stale entries (k² work) |
-| Fallback ties (`fallbackTieFixtures`), `aStarCallFixture`, `scalingScaleFixtures` | White-box checks added 2026-11-08: tie parents of the `bellmanFord` fallback (outside the contract), heuristic call counts, and scaling-phase timeouts |
+| Fallback ties (`fallbackTieFixtures`), `aStarCallFixture`, `scalingScaleFixtures` | White-box checks: tie parents of the `bellmanFord` fallback (outside the contract), heuristic call counts, and scaling-phase timeouts |
 
 Common cases are `Graph` and `CsrGraph`, directed and undirected, loops, parallel arcs, n = 0 and 1, and repeated and copied calls. Exhaustive graphs come in three tiers:
 
@@ -120,24 +120,23 @@ Results reveal the `bellmanFord` fallback only through parents on ties. The fixt
 
 ## Commands and Results
 
-Each run builds optimized (`-O2 -DNDEBUG`), checked (`-O0 -g -D_GLIBCXX_DEBUG`, plus the 21 assertion probes) and, in full and stress, ASan+UBSan, all with `-Wall -Wextra -Wconversion -Werror`. The 2026-11-10 rows are library-wide runs (SUP25; Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, build cache emptied before each cold run) with this tester's stage times. The 2026-11-05 and 2026-11-03 rows ran on GCC 16.0.1 20260322 (`g++`) and GCC 14.3.0 (`g++-14`); the 2026-11-05 rows follow the `/finish GR70` tests.
+Each run builds optimized (`-O2 -DNDEBUG`), checked (`-g -D_GLIBCXX_DEBUG`, `-O0` in quick and, since 2026-11-10, `-O1` in full and stress, plus the 21 assertion probes) and, in full and stress, ASan+UBSan, all with `-Wall -Wextra -Wconversion -Werror`. The 2026-11-10 rows are library-wide runs (SUP25; Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, build cache emptied before each cold run) with this tester's stage times. The 2026-11-05 and 2026-11-03 rows ran on GCC 16.0.1 20260322 (`g++`) and GCC 14.3.0 (`g++-14`); the 2026-11-05 rows follow the `/finish GR70` tests.
 
 | Date | Command | Result |
 |---|---|---|
+| 2026-12-25 | `013-shortest_path_advanced_tester.py --mode quick --seed 1` (library-wide, C01) | PASS, 2 configurations, 2,390,425 / 2,390,417 checks, 21 assertion probes; MEMORY peak 530 MB |
 | 2026-11-10 | `01-run.py --mode full` (GCC 16.2.1) | PASS, counts not recorded: optimized 0.1 s compile + 6.6 s run, checked 36.6 s + 17.3 s, ASan-UBSan 51.9 s + 72.5 s; peak 1519 MB |
 | 2026-11-10 | `CXX=g++-14 01-run.py --mode full` (GCC 14.4.1) | PASS, counts not recorded: 0.4 s + 11.1 s, 58.7 s + 32.7 s, 82.8 s + 74.7 s; peak 1547 MB |
-| 2026-11-10 | `01-run.py --mode quick` | PASS: optimized 50.7 s + 4.3 s, checked 28.7 s + 22.2 s; peak 1049 MB |
 | 2026-11-10 | `01-run.py --mode stress --rounds 1` | PASS, counts not recorded: 0.1 s + 7.0 s, 20.5 s + 55.3 s, 27.2 s + 125.9 s; peak 877 MB |
 | 2026-11-09 | `05-extraction.py ops --filter 04-Graphs/013-shortest_path_advanced.hpp` | PASS, 19 operations, 0 failures on `g++` and `g++-14` |
 | 2026-11-09 | `05-extraction.py testers --filter 013-shortest_path_advanced` | PASS, 1 quick run on an extracted build, 0 failures |
-| 2026-11-05 | `013-shortest_path_advanced_tester.py --mode quick` | PASS, 1214 cases, 2.38·10^6 checks; peak 598 MB |
-| 2026-11-05 | `… --mode full --seed 1` | PASS, 21114 cases, 1.03·10^7 checks, 3 configurations; peak 768 MB |
+| 2026-11-05 | `013-shortest_path_advanced_tester.py --mode full --seed 1` | PASS, 21114 cases, 1.03·10^7 checks, 3 configurations; peak 768 MB |
 | 2026-11-05 | `CXX=g++-14 … --mode full --seed 1` | PASS, same counts; peak 768 MB |
 | 2026-11-03 | `… --mode stress --seed 7` | PASS, 62897 cases, 3.58·10^7 checks; peak 796 MB |
 | 2026-11-03 | `02-integration.py` | PASS: 186 standalone and aggregate headers, multi-TU scalar and AVX2, workspace; peak 2744 MB |
 
 ```bash
-python3 '96-Local Testing/04-Graphs/013-shortest_path_advanced_tester.py' --mode quick
+python3 '96-Local Testing/04-Graphs/013-shortest_path_advanced_tester.py' --mode quick --seed 1
 python3 '96-Local Testing/04-Graphs/013-shortest_path_advanced_tester.py' --mode full --seed 1
 CXX=g++-14 python3 '96-Local Testing/04-Graphs/013-shortest_path_advanced_tester.py' --mode full --seed 1
 python3 '96-Local Testing/04-Graphs/013-shortest_path_advanced_tester.py' --mode stress --seed 7
@@ -183,13 +182,9 @@ See [the 2026-11-03 ledger](00-sources.md#fetched-2026-11-03-gr04): cp-algorithm
 
 ## Limits and Handoffs
 
-- `negativeSsspScaling` pays off only on inputs adversarial to label correcting (see Benchmarks). It costs a full O(n + m) round per refine step for each of up to 63 phases.
-- `bidirectionalDijkstra` and `aStar` allocate O(n + m) per call; a reusable query structure with time-stamped labels is outside this row.
-- k-th shortest walks and paths for k > 2 belong to rows 32 and 59.
+- The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
 - `secondShortestPath` is checked only where its oracle fits: n ≤ 5 by walk enumeration, or (2n − 1)·C·(n + m) ≤ 4·10^6 by the capped walk-count DP. The large graphs (n = 50 to 300) and full-range weights above n = 5 do not reach it.
 - The `k > need` exit of `refine` is never taken in the tests: a counting copy of the header recorded 0 hits in 27160 full-mode rounds. The exit is only a safeguard; a `false` result always reruns `bellmanFord`, and `true` requires k = 0.
-- The `NDEBUG` bounded returns follow from the code: each nonnegative or bounded-weight engine checks its weights once at entry and returns before its main loop. Optimized builds receive only in-domain inputs (`05-testing.md`, Memory Safety), so no test exercises these returns.
-- `dialDijkstra` allocates C + 1 bucket vectors (24 bytes each), so C near 2^31 needs about 48 GiB and Θ(n·C) bucket steps; it pays off only for small C. The tester covers C up to the largest value that fits its memory cap, and the domain bound by the INT_MAX probe.
 
 ## Aliases
 
@@ -197,10 +192,11 @@ Search aliases (SUP24, grab --find): SPFA (shortest path faster), D'Esopo–Pape
 
 ## History
 
-- 2026-11-03: GR04 rewrite from the pinned legacy excerpt; `top2Dijkstra` added; tester found `aStar` with negative h(t) and the scaling's false negative cycles, both fixed; review: 11 findings fixed (NDEBUG bounded returns, complexity lines, refine reuses its round graph); full suite passed on g++ and g++-14, stress seed 7.
-- 2026-11-05: `/finish GR70`: detail-engine and stale-entry fixtures, four probes and the review's `refine` star case added.
+- 2026-11-03: GR04 rewrite from the pinned legacy excerpt; `top2Dijkstra` added; testing found 2 defects, both fixed; review: 11 findings fixed; full suite passed on g++ and g++-14, stress seed 7.
+- 2026-11-05: `/finish GR70`: detail-engine and stale-entry fixtures, a `refine` star case, and four probes added.
 - 2026-11-08: `/merge-pr 4` rebase on master: row set to `partial`, since the SUP23 omission sweep of 2026-11-08 added operations after this work (`missing:` in the inventory row); no code or test change.
-- 2026-11-08: `/merge-pr 4` review fixes: `G = Graph` defaults, correctly sized `NDEBUG` results for `secondShortestPath` and `top2Dijkstra`; `fallbackTieFixtures`, `aStarCallFixture` and `scalingScaleFixtures` added.
-- 2026-11-09: `/merge-pr 4` second review round: comments of `noTopTwo` and `topTwo` only in the header, tie fixture labelled white-box; extraction ops and testers passed; `/merge-pr` gates passed on d4c47fc.
-- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; library-wide quick, full (g++ and g++-14) and stress runs passed.
+- 2026-11-08: `/merge-pr 4` review fixes: `G = Graph` defaults, `NDEBUG` result sizes, and three fixtures added.
+- 2026-11-09: `/merge-pr 4` second review round: comments only; extraction ops and testers and the `/merge-pr` gates passed.
+- 2026-11-10: SUP25 test speed: builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; library-wide quick, full (g++ and g++-14) and stress runs passed.
 - 2026-12-22: SUP24 added the search aliases (`grab --find`); no code or test change.
+- 2026-12-25: C01, library-wide quick run passed on g++.

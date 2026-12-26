@@ -1,6 +1,6 @@
 # 008-sequence_algorithms.hpp — Evidence
 
-`008-sequence_algorithms.hpp` (batch MI03, package MI03) covers maximum subarray with its bounded, circular, rectangle and average variants, increasing-subsequence lengths, counts and weights, inversions and adjacent-swap distance, `mex`, monotone windows, sorted pair sums, and majority and heavy hitters. It uses the DS02 Fenwick tree, `SegmentTree` and `CoordinateCompression`, and includes no prefix-sum or monotone-stack header. Every implemented operation of the row has an independent-oracle test (map below); the row's `missing:` operations are not implemented. Prerequisites C01/C15, DS02 and MI01/MI02 are verified.
+`008-sequence_algorithms.hpp` (batch MI03, package MI03) covers maximum subarray with its bounded, circular, rectangle and average variants, increasing-subsequence lengths, counts and weights, inversions and adjacent-swap distance, `mex`, monotone windows, sorted pair sums, and majority and heavy hitters. It uses the DS02 Fenwick tree, `SegmentTree` and `CoordinateCompression`, and includes no prefix-sum or monotone-stack header. Every implemented operation of the row has an independent-oracle test (map below). Prerequisites C01/C15, DS02 and MI01/MI02 are verified.
 
 ## Contracts
 
@@ -96,25 +96,25 @@ Correctness: Boyer–Moore cancels pairs of different classes and Misra–Gries 
 | `sortedPairSum` | Pairwise oracle for targets `-1..10`; full-width unsigned pair; unsorted assert |
 | `majorityElement`, `heavyHitters` | Exact frequency maps for every `k` in `1..n+2` and `INT_MAX`; equivalence comparators, strings; `k = 0` assert |
 
+The size assertions (`n < INT_MAX`) were checked by reading, not by a run. The checked build caps the large fixtures at 2000, because its `lower_bound` calls check the whole range.
+
 ## Commands and Results
 
 Intel Core i9-11900H, Linux x86-64, GCC 16.2.1 and GCC 14.4.1 (floor, `CXX=g++-14`), GNU++20, CPython 3.14.7, the runner's optimized, checked and ASan-UBSan builds. The 2026-11-10 library-wide runs (SUP25) used seed 42, beside the other suites, with the build cache emptied before each cold run; the times are this tester's.
 
 | Date | Command | Result |
 |---|---|---|
+| 2026-12-25 | `python3 '96-Local Testing/06-Miscellaneous/008-sequence_algorithms_tester.py' --mode quick --seed 1` (library-wide, C01) | PASS, 2 configurations, 9 assertion probes; MEMORY peak 1067 MB (2 of the 2 main runs taken from the result cache) |
 | 2026-11-10 (SUP25) | `python3 '96-Local Testing/01-run.py' --mode full` (GCC 16.2.1) | PASS; preflight quick peak 1055 MB; optimized 0.1 s compile + 0.9 s run, checked 40.0 s + 3.2 s, ASan-UBSan 41.6 s + 16.3 s; peak 1554 MB |
 | 2026-11-10 (SUP25) | `CXX=g++-14 python3 '96-Local Testing/01-run.py' --mode full` | PASS; preflight quick peak 1087 MB; optimized 0.2 s + 1.2 s, checked 57.0 s + 5.5 s, ASan-UBSan 64.1 s + 20.6 s; peak 1515 MB |
-| 2026-11-10 (SUP25) | `python3 '96-Local Testing/01-run.py' --mode quick` | PASS; optimized 52.2 s compile + 0.1 s run, checked 33.5 s + 2.8 s; peak 1028 MB |
 | 2026-11-10 (SUP25) | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | PASS; preflight quick peak 1057 MB; optimized 0.1 s + 1.8 s, checked 17.4 s + 3.8 s, ASan-UBSan 19.7 s + 28.2 s; peak 864 MB |
 | 2026-10-17 (DS04/DS05/DS06/DS47) | `python3 '96-Local Testing/06-Miscellaneous/008-sequence_algorithms_tester.py' --mode full --seed 20261017` | PASS, 3 configurations, 9 assertion probes, peak 709 MB |
-| 2026-10-17 (DS04/DS05/DS06/DS47) | same with `CXX=g++-14` | PASS, peak 742 MB |
-| 2026-10-17 (DS04/DS05/DS06/DS47) | `python3 '96-Local Testing/06-Miscellaneous/008-sequence_algorithms_tester.py' --mode stress --seed 7` | PASS, peak 710 MB |
 | 2026-10-17 (DS04/DS05/DS06/DS47) | `python3 '96-Local Testing/02-integration.py' --sanitizers` | PASS: 156 standalone and aggregate headers, scalar and available AVX2 multi-TU builds, workspace, sanitizer self-tests; peak 1834 MB |
 | 2026-10-17 (DS04/DS05/DS06/DS47) | `python3 '96-Local Testing/03-consistency.py'` | No errors |
 
 ## Benchmarks
 
-No benchmark: no tuned threshold or specialized backend. The MI14 sorting and selection benchmark is in [011-sorting_selection.md](011-sorting_selection.md).
+No benchmark: no tuned threshold or specialized backend.
 
 ## Sources
 
@@ -122,13 +122,8 @@ Code written independently from the recurrences and proofs here; no external cod
 
 ## Limits and Handoffs
 
-- Vector sizes beyond `INT_MAX` are reviewed, not allocated.
-- Comparator, callback and window-validity obligations are the caller's and are not asserted.
-- Checked builds cap the large sequence and interval fixtures at 2000, because debug-STL partition checks make repeated `lower_bound` calls linear.
-- No `long` or POSIX-only calls.
-- Legacy `OLD/Team Notebook/src/misc/old_kadane.cpp` is accounted for by `maximumSubarray(a).sum` (Legacy Mapping).
-- Value-distinct LIS counts, all-LIS enumeration and subcubic rectangle methods remain unowned research items; the other MI03 omissions and their reasons are in [00-notes.md](00-notes.md), MI03 and MI14 (2026-10-08).
-- Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
+- The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
+- Value-distinct longest increasing subsequence counts, the enumeration of all longest increasing subsequences, and subcubic maximum subrectangle methods are not implemented, and no contest source has been checked for them: follow-up on MI03.
 
 ## Aliases
 
@@ -145,3 +140,4 @@ Search aliases (SUP24, grab --find): LIS (longest increasing subsequence), two p
 - 2026-11-07: SUP24 added the search aliases, then Chinese names (OI Wiki page titles and common names, Simplified and Taiwan or Hong Kong terms); no code or test change.
 - 2026-11-10: SUP25 moved builds to the shared runner `_00_contest_runner.py` with warnings `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; `[[maybe_unused]]` on names only an `assert` uses, no logic change; the library-wide runs passed.
 - 2026-12-22: SUP24 added English names to the search aliases (`grab --find`); no code or test change.
+- 2026-12-25: C01, library-wide quick run passed on g++.

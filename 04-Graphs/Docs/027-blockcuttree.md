@@ -45,7 +45,7 @@ Chaining spends `c − 1` edges and removes `2(c − 1)` slots, so the total is 
 `IncrementalBlockCutTree(n)` maintains the extended block forest under online `addEdge(u, v)`; loops are ignored. Vertex `v`'s parent is a raw block ID resolved through the `merged` DSU, a representative block's parent is a vertex, and roots are vertices. At most `n − 1` blocks are created.
 
 - An edge between trees (the `comp` DSU) reroots the smaller tree at its endpoint and creates block `{u, v}` with `u` below it and the block below `v`.
-- An edge inside a tree walks both endpoints up alternately with stamps to the LCA. It merges every block on the path, and the LCA too if it is a block, into one block whose parent becomes the LCA's parent (block LCA) or the LCA itself (vertex LCA). Interior path vertices then hang below the merged block through their resolved parent IDs. These blocks form a cycle with the new edge and are exactly the ones that merge (Westbrook–Tarjan 1992, §3).
+- An edge inside a tree walks both endpoints up alternately with stamps to the LCA. It merges every block on the path, and the LCA too if it is a block, into one block whose parent becomes the LCA's parent (block LCA) or the LCA itself (vertex LCA). Interior path vertices then hang below the merged block through their resolved parent IDs, so block IDs change under merges. These blocks form a cycle with the new edge and are exactly the ones that merge (Westbrook–Tarjan 1992, §3).
 - `sameBlock(u, v)` uses the same parent test as the static structure.
 
 Rerooting the smaller tree costs O(n log n) in total. A within-tree insertion that passes `k` blocks costs O(k) and removes `k − 1` of them, and only cross-tree insertions create blocks. So `addEdge` is O(log n) amortized, `sameBlock` is O(α(n)) amortized, and memory is O(n). Both methods are non-const because the DSUs compress paths.
@@ -87,33 +87,31 @@ Search aliases (SUP24, grab --find): BCC (biconnected components), round-square 
 
 ## Commands and Results
 
-Call sites (SUP35, 2026-12-22): the conversion of `007-lca.hpp` moved its helpers under `protected:`, so the queries call `LCA::isAncestor` instead of `LCA::covers`; no contract and no result changed. `07-checks.py` (logs `~/.cache/cp-checks/headers-f7b72b55`) passed its full stages on g++ and g++-14 (3 configurations, 3,760,807 checks per configuration), stress, coverage and extraction `ops` and `testers`, all with seed 1. Its `migration` and `lite` stages fail: the row is partial, and its package converts the header and writes its Lite forms.
+The 2026-12-22 rows are stages of a `07-checks.py` run (SUP35; logs `~/.cache/cp-checks/headers-f7b72b55`), all with seed 1. Its `migration` and `lite` stages fail, since the header is not converted yet and has no Lite forms.
 
 Coverage run (2026-12-22, header blob `3f85ec8ea9dd`; `05-testing.md`, Coverage), the stage `027-blockcuttree coverage` of that run: `python3 '96-Local Testing/07-checks.py' --coverage 04-Graphs/027-blockcuttree.hpp`. 115 lines with a counter in 2 builds, none never executed; 83 branches, 10 with an outcome never taken: the failure paths of the assertions on lines 19, 28, 34, 38, 83, 89, 93, 140 and 143; and the condition of the loop at line 156 false, which always ends by its `break`.
 
-Machine: Intel Core i9-11900H, GNU++20, CPython 3.14.8, GCC 16.2.1 and GCC 14.4.1 (`CXX=g++-14`, floor), the runner's optimized, checked and ASan/UBSan builds with `-Wall -Wextra -Wconversion -Werror`. The 2026-11-10 library-wide runs used seed 42, beside the other suites, with the build cache emptied before each cold run.
+Machine: Intel Core i9-11900H, GNU++20, CPython 3.14.8, GCC 16.2.1 and GCC 14.4.1 (`CXX=g++-14`, floor), the runner's optimized, checked and ASan/UBSan builds with `-Wall -Wextra -Wconversion -Werror`.
 
 | Date | Command | Result |
 |---|---|---|
-| 2026-11-10 | `01-run.py --mode full` (SUP25, library-wide) | PASS (counts not recorded): pre-flight quick peak 887 MB; optimized 0.1 s compile + 2.7 s run, checked 22.4 + 9.3 s, ASan-UBSan 24.4 + 44.7 s; MEMORY peak 1092 MB |
-| 2026-11-10 | `CXX=g++-14 01-run.py --mode full` (SUP25) | PASS (counts not recorded): pre-flight quick peak 951 MB; optimized 0.4 + 4.3 s, checked 36.5 + 15.1 s, ASan-UBSan 40.6 + 61.1 s; MEMORY peak 1072 MB |
-| 2026-11-10 | `01-run.py --mode quick` (SUP25) | PASS (counts not recorded): optimized 30.7 + 0.3 s, checked 24.7 + 4.5 s; MEMORY peak 877 MB |
-| 2026-11-10 | `01-run.py --mode stress --rounds 1` (SUP25) | PASS (counts not recorded): pre-flight quick peak 890 MB; optimized 0.1 + 4.7 s, checked 10.9 + 16.6 s, ASan-UBSan 11.2 + 62.2 s; MEMORY peak 974 MB |
-| 2026-11-10 | SUP27 rename: tester full on g++ and g++-14, stress, `05-extraction.py` | PASS (counts not recorded) |
-| 2026-11-06 | SUP22: `01-run.py --filter 04-Graphs` quick, full and `CXX=g++-14` full; `02-integration.py` | PASS (counts not recorded) |
-| 2026-10-18 | `027-blockcuttree_tester.py --mode quick` | PASS 2 configurations, 376 cases, 420,413 checks per configuration, 7 probes |
-| 2026-10-18 | `027-blockcuttree_tester.py --mode full --seed 1` | PASS 3 configurations, 4,100 cases, 3,760,807 checks per configuration, 7 probes; MEMORY peak 793 MB |
-| 2026-10-18 | `CXX=g++-14 027-blockcuttree_tester.py --mode full --seed 2` | PASS 3 configurations, 4,100 cases, 3,743,480 checks per configuration, 7 probes; MEMORY peak 810 MB |
-| 2026-10-18 | `027-blockcuttree_tester.py --mode stress --seed 3` | PASS 3 configurations, 16,100 cases, 12,653,109 checks per configuration, 7 probes; MEMORY peak 953 MB |
-| 2026-10-18 | `02-integration.py --sanitizers` | PASS: 159 standalone and aggregate headers (header alone, `999-all`), multi-TU, workspace, sanitizer self-tests; MEMORY peak 1,829 MB |
+| 2026-12-25 | `027-blockcuttree_tester.py --mode quick --seed 1` (library-wide, C01) | PASS, 2 configurations, 413,824 checks, 7 assertion probes; MEMORY peak 63 MB (2 of the 2 main runs taken from the result cache) |
+| 2026-12-22 | `027-blockcuttree_tester.py --mode full --seed 1` | PASS, 3 configurations, 4,100 cases, 3,760,807 checks per configuration, 7 probes; MEMORY peak 1114 MB |
+| 2026-12-22 | `CXX=g++-14 027-blockcuttree_tester.py --mode full --seed 1` | PASS, same counts; MEMORY peak 1115 MB |
+| 2026-12-22 | `027-blockcuttree_tester.py --mode stress --seed 1` | PASS, 3 configurations, 16,100 cases, 12,570,895 checks per configuration, 7 probes; MEMORY peak 954 MB |
+| 2026-12-22 | `05-extraction.py ops --filter 04-Graphs/027-blockcuttree.hpp` | PASS, 14 operations, 0 failures on `g++` and `g++-14` |
+| 2026-12-22 | `05-extraction.py testers --filter 027-blockcuttree` | PASS, 1 quick run on an extracted build, 0 failures |
+| 2026-11-06 | SUP22: `02-integration.py` | PASS (counts not recorded) |
 | 2026-10-18 | `03-consistency.py` | No errors |
 
 ```bash
-python3 '96-Local Testing/04-Graphs/027-blockcuttree_tester.py' --mode quick
+python3 '96-Local Testing/04-Graphs/027-blockcuttree_tester.py' --mode quick --seed 1
 python3 '96-Local Testing/04-Graphs/027-blockcuttree_tester.py' --mode full --seed 1
-CXX=g++-14 python3 '96-Local Testing/04-Graphs/027-blockcuttree_tester.py' --mode full --seed 2
-python3 '96-Local Testing/04-Graphs/027-blockcuttree_tester.py' --mode stress --seed 3
-python3 '96-Local Testing/02-integration.py' --sanitizers
+CXX=g++-14 python3 '96-Local Testing/04-Graphs/027-blockcuttree_tester.py' --mode full --seed 1
+python3 '96-Local Testing/04-Graphs/027-blockcuttree_tester.py' --mode stress --seed 1
+python3 '96-Local Testing/05-extraction.py' ops --filter 04-Graphs/027-blockcuttree.hpp
+python3 '96-Local Testing/05-extraction.py' testers --filter 027-blockcuttree
+python3 '96-Local Testing/02-integration.py'
 python3 '96-Local Testing/03-consistency.py'
 ```
 
@@ -144,17 +142,14 @@ Read on 2026-11-22 ([00-sources.md](00-sources.md#fetched-2026-11-22-source-chec
 ## Limits and Handoffs
 
 - The row is `partial`: `BlockCutTree::mandatoryVertexCount` for a vertex set is missing.
-- The incremental structure answers only `sameBlock`; its block IDs change under merges.
-- Other set-of-terminals queries are row 14 virtual trees over `tree`; three-edge-connectivity is row 74; cactus structure is row 41.
-- Vertex-biconnectivity augmentation belongs to row 45 `vertexConnectivityAugmentation` ([00-notes.md](00-notes.md#gr69-gr12-and-gr28-2026-10-18); omission sweep 2026-11-28).
-- Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 
 ## History
 
-- 2026-10-18: verified (GR12); Team Notebook reference replaced; user decisions applied (`bridgeTree` kept, `biconnectedQuery` removed, pair removal queries); size, mandatory, simple-path and augmentation queries from the completeness sweep; independent review: missing vertex checks in `connectedAfterRemovingVertex` added, singleton-block wording corrected, CSR tests added; quick, full and stress passed on g++, full on g++-14.
+- 2026-10-18: verified (GR12); Team Notebook reference replaced; user decisions applied (`bridgeTree` kept, `biconnectedQuery` removed, pair removal queries); size, mandatory, simple-path and augmentation queries from the completeness sweep; independent review: 3 findings fixed; quick, full and stress passed on g++, full on g++-14.
 - 2026-11-06: SUP22 /finish (user decision 2026-11-06, `03-cpp.md`, Headers): template parameters taking a library type default to it (`template<class G = Graph>`), so `grab` of a function brings that type; quick, full, `CXX=g++-14` full and integration passed.
 - 2026-11-07: SUP24 added the search aliases (`grab --find`); no code or test change.
 - 2026-11-07: SUP24 follow-up added Chinese names to the search aliases (`grab --find`): OI Wiki page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-11-10: SUP25 test speed: builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
 - 2026-11-10: SUP27 rename (call sites of `lca`, `distanceWeighted`, `size`); full on g++ and g++-14, stress and extraction passed.
-- 2026-12-22: SUP35, call sites of the `007-lca.hpp` helpers; full suite passed on g++ and g++-14, stress passed, with a coverage run.
+- 2026-12-22: SUP35, call sites of the `007-lca.hpp` helpers: the queries call `LCA::isAncestor` instead of `LCA::covers`, no contract or result changed; full suite passed on g++ and g++-14, stress passed, with a coverage run.
+- 2026-12-25: C01, library-wide quick run passed on g++.

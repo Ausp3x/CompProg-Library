@@ -4,7 +4,7 @@ Package DS10. New header; the legacy `OLD/Team Notebook/src/ds/impltreap.cpp` in
 
 ## Contracts
 
-Both structures keep every node in one pool `t`. Node 0 is the empty tree (size 0), and a tree is the id of its root. Operations that can change a root take `int &v`; `split`, `merge`, `unite` and `build` take and return roots, and the trees passed in stop existing separately. Nodes are never reused, so memory is O(nodes created), and copying the struct copies the pool as an independent snapshot. Priorities are the high 32 bits of `CustomHash::splitMix64(seed++)`. `seed` defaults to `CustomHash::rnd` (clock ticks mixed with an address, the library's seeding policy); the same seed with the same operations reproduces the pool exactly. Randomization is Las Vegas: results never depend on the seed, expected depth is O(log n) for every input order, and equal priorities only perturb balance. Recursion depth is the tree height.
+Both structures keep every node in one pool `t`. Node 0 is the empty tree (size 0), and a tree is the id of its root. Operations that can change a root take `int &v`; `split`, `merge`, `unite` and `build` take and return roots, and the trees passed in stop existing separately. Nodes are never reused, so memory is O(nodes created), and copying the struct copies the pool as an independent snapshot. Priorities are the high 32 bits of `CustomHash::splitMix64(seed++)`. `seed` defaults to `CustomHash::rnd` (clock ticks mixed with an address, the library's seeding policy); the same seed with the same operations reproduces the pool exactly. Randomization is Las Vegas: results never depend on the seed, expected depth is O(log n) for every input order, and equal priorities only perturb balance. Recursion depth is the tree height. The bounds are expected: a caller who fixes the seed and lets an adversary see it loses the depth guarantee.
 
 ### Treap<T>
 
@@ -56,13 +56,13 @@ Library-wide runs of 2026-11-10 (SUP25) on an Intel Core i9-11900H, GNU++20, see
 |---|---|
 | `01-run.py --mode full` (GCC 16.2.1) | Pre-flight quick peak 1089 MB; optimized 0.1 + 5.8 s, checked 40.7 + 8.4 s, ASan-UBSan 53.2 + 59.9 s; MEMORY peak 1538 MB |
 | `CXX=g++-14 01-run.py --mode full` (GCC 14.4.1) | Pre-flight quick peak 1108 MB; optimized 0.3 + 11.3 s, checked 54.5 + 12.2 s, ASan-UBSan 64.5 + 53.2 s; MEMORY peak 1559 MB |
-| `01-run.py --mode quick` | Optimized 49.4 + 0.4 s, checked 41.2 + 2.8 s; MEMORY peak 1096 MB |
 | `01-run.py --mode stress --rounds 1` | Pre-flight quick peak 1086 MB; optimized 0.1 + 18.2 s, checked 18.1 + 23.3 s, ASan-UBSan 25.5 + 167.2 s; MEMORY peak 849 MB |
 
 Latest per-header run 2026-10-17 (DS04/DS05/DS06/DS47 monoid pass) on the same machine with CPython 3.14.7, in the optimized, checked and ASan/UBSan builds:
 
-| Command (2026-10-17) | Result |
+| Command (2026-10-17 unless dated) | Result |
 |---|---|
+| 2026-12-25: `019-treap_tester.py --mode quick --seed 1` (library-wide, C01) | PASS, 2 configurations, 32,500 checks, 18 assertion probes; MEMORY peak 64 MB |
 | `019-treap_tester.py --mode full --seed 20261017` (GCC 16.2.1) | PASS, 3 configurations, 1,085,373 checks per configuration, 18 assertion probes, MEMORY peak 740 MB |
 | `CXX=g++-14 019-treap_tester.py --mode full --seed 20261017` (GCC 14.4.1, floor) | PASS, 1,085,373 checks per configuration, MEMORY peak 749 MB |
 | `019-treap_tester.py --mode stress --seed 7` | PASS, 6,511,808 checks per configuration, MEMORY peak 781 MB |
@@ -70,6 +70,7 @@ Latest per-header run 2026-10-17 (DS04/DS05/DS06/DS47 monoid pass) on the same m
 | `03-consistency.py` | No errors |
 
 ```bash
+python3 '96-Local Testing/02-Data Structures/019-treap_tester.py' --mode quick --seed 1
 python3 '96-Local Testing/02-Data Structures/019-treap_tester.py' --mode full --seed 20261017
 CXX=g++-14 python3 '96-Local Testing/02-Data Structures/019-treap_tester.py' --mode full --seed 20261017
 python3 '96-Local Testing/02-Data Structures/019-treap_tester.py' --mode stress --seed 7
@@ -89,9 +90,7 @@ Fetched 2026-10-13 by the completeness sweep ([00-sources.md](00-sources.md#fetc
 
 ## Limits and Handoffs
 
-- Row 19 is partial; its `missing:` list names the operations SUP26 returned. Left out with reasons in [00-notes.md](00-notes.md#ds09-ds10-and-ds48-2026-10-13): Treap `next` and difference. Key-range monoid products are row 20 `OrderedMonoidMap`.
-- Persistent treaps belong to row 58, splay trees and RBSTs to row 20; ordered maps with order statistics without split/merge are row 07.
-- Bounds are expected: a caller who fixes the seed and lets an adversary see it loses the expected-depth guarantee.
+- Row 19 is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
 
 ## Aliases
 
@@ -99,8 +98,9 @@ Search aliases (SUP24, grab --find): implicit treap, Cartesian tree with implici
 
 ## History
 
-- 2026-10-13: DS10 first verification. The independent review led to three fixes, each with a regression test: `insert` with a key referencing the growing pool, `kth`/`at` loops unbounded under `NDEBUG`, and the missing `ImplicitTreap` seed test.
+- 2026-10-13: DS10 first verification; the independent review's 3 findings fixed, each with a regression test.
 - 2026-10-17: DS04/DS05/DS06/DS47 monoid pass (stored-object monoid contract, `prod`/`allProd` names, stateful-monoid tests); full (seed 20261017) on g++ and g++-14 and stress (seed 7) passed.
 - 2026-11-07: SUP24 added the search aliases (`grab --find`); no code or test change.
 - 2026-11-07: SUP24 follow-up added the Chinese aliases (OI Wiki page titles and common names, Simplified with Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: SUP25 test speed (SUP25): builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-11-10: SUP25 test speed: builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-12-25: C01, library-wide quick run passed on g++.

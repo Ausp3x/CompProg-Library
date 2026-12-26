@@ -26,7 +26,7 @@ Package DS07. The header replaces the unchanged extraction `SegTreeBeats` (`OLD/
 - `0 <= n <= 2^29`; values, historic values and `time * sum` fit `lng`. `time` starts at 0.
 - `addUpdate(l, r, x)`; `tick()` adds every current value to its historic sum, in O(1); `sumQuery`, `maxQuery`, `minQuery`; `historicMaxQuery` and `historicMinQuery` return the largest and smallest value each element has held, including its initial value and every state after an `addUpdate`; `historicSumQuery` is the sum over ticks of the value held at that tick.
 - Representation: the pending tags are the net `add`, the largest prefix `up >= 0` and smallest prefix `down <= 0` of the pending adds, and `cadd`. `csum` stores `sum(H_i - time * a_i)`, so an add of `x` at time `T` adds `-T * x` to each `C_i` and a tick changes nothing in the tree. All operations are O(log n) worst case.
-- Range assignment and chmin are not supported (see Limits and Handoffs).
+- Range assignment and chmin are not supported: row 00's `RangeAddAssignRangeMaxHistoricMax` covers assignment on row 12, and chmin is the row's missing `RangeChminAddRangeSumMaxHistoricMax`.
 
 ### LazySegmentTreeBeats<A> and the BeatsMonoid Contract
 
@@ -68,13 +68,13 @@ Library-wide runs of 2026-11-10 (SUP25; seed 42, beside the other suites, build 
 |---|---|---|---|---|---|
 | `python3 '96-Local Testing/01-run.py' --mode full` (GCC 16.2.1) | 894 MB | 0.1 + 1.9 | 23.1 + 3.0 | 24.2 + 17.3 | 1096 MB |
 | `CXX=g++-14 python3 '96-Local Testing/01-run.py' --mode full` (GCC 14.4.1) | 940 MB | 0.3 + 2.4 | 27.9 + 3.5 | 31.7 + 15.6 | 1046 MB |
-| `python3 '96-Local Testing/01-run.py' --mode quick` | | 27.0 + 0.1 | 28.9 + 0.7 | | 904 MB |
 | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | 910 MB | 0.1 + 4.2 | 10.5 + 7.2 | 10.4 + 35.3 | 577 MB |
 
-Package runs of 2026-10-17 (DS04/DS05/DS06/DS47 monoid pass):
+Package runs of 2026-10-17 (DS04/DS05/DS06/DS47 monoid pass), unless a row gives another date:
 
 | Command | Result |
 |---|---|
+| 2026-12-25: `python3 '96-Local Testing/02-Data Structures/014-segtreebeats_tester.py' --mode quick --seed 1` (library-wide, C01) | PASS, 2 configurations, 88,503 checks, 24 assertion probes; MEMORY peak 63 MB (2 of the 2 main runs taken from the result cache) |
 | `python3 '96-Local Testing/02-Data Structures/014-segtreebeats_tester.py' --mode full --seed 20261017` (GCC 16.2.1) | PASS, 3 configurations, 1,947,073 checks per configuration, 24 assertion probes, MEMORY peak 542 MB |
 | `CXX=g++-14 python3 '96-Local Testing/02-Data Structures/014-segtreebeats_tester.py' --mode full --seed 20261017` (GCC 14.4.1, floor) | PASS, 1,947,073 checks per configuration, MEMORY peak 566 MB |
 | `python3 '96-Local Testing/02-Data Structures/014-segtreebeats_tester.py' --mode stress --seed 7` | PASS, 9,632,205 checks per configuration, MEMORY peak 541 MB |
@@ -83,7 +83,7 @@ Package runs of 2026-10-17 (DS04/DS05/DS06/DS47 monoid pass):
 
 ## Benchmarks
 
-Driver `014-segtreebeats_benchmark.py` with `014-segtreebeats_benchmark.cpp`: n = q = 200000, seed 20261010, median of 5 runs without a separate warm-up, GNU++20 `-O2 -DNDEBUG`, GCC 16.2, Intel Core i9-11900H. Each workload checksums its answers, and the checksum must repeat across runs. These are the final runs after the review fixes; other worktree sessions were running and no CPU was pinned, so the medians carry noise.
+Driver `014-segtreebeats_benchmark.py` with `014-segtreebeats_benchmark.cpp`: n = q = 200000, seed 20261010, median of 5 runs without a separate warm-up, GNU++20 `-O2 -DNDEBUG`, GCC 16.2, Intel Core i9-11900H. Each workload checksums its answers, and the checksum must repeat across runs. Other worktree sessions were running and no CPU was pinned, so the medians carry noise.
 
 | Workload | Median ms |
 |---|---|
@@ -109,10 +109,7 @@ Fetched 2026-10-10 by the completeness sweep ([00-sources.md](00-sources.md)). J
 
 ## Limits and Handoffs
 
-- Row 14 is partial: `RangeChminChmaxAddAssignRangeSumMinMax`, `RangeChminAddRangeSumMaxHistoricMax`, `RangeGcdAssignRangeMaxSum`, `RangeConvergingMapRangeSumMax`, `RangeChminChmaxAddRangeChangeCount`, `TwoArrayChminAddRangeMaxSum`, `LazySegmentTreeBeats::maxRight` and `LazySegmentTreeBeats::minLeft` are listed under `missing:` in the inventory row. SUP38 (restructure R3, 2026-12-15) moved `DynamicLazySegmentTreeBeats` to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>): no contest source asks for exactly it.
-- Left out, with reasons in [00-notes.md](00-notes.md#ds07-ds08-and-ds26-2026-10-10): historic values under chmax (UOJ 169), the historic-max sum, historic sums of squares, and `LazySegmentTreeBeats::values`.
-- Kinetic segment trees belong to row 45, which may build on `LazySegmentTreeBeats`.
-- Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
+- Row 14 is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
 
 ## Aliases
 
@@ -121,7 +118,8 @@ Search aliases (SUP24, grab --find): 区间最值操作 & 区间历史最值, �
 ## History
 
 - 2026-10-10: DS07 first verification; legacy `SegTreeBeats` replaced (half-open ranges, shared max/min sides, no assignment tag, value-domain updates, historic and generic trees added).
-- 2026-10-10: independent review (DS07): no wrong answers in the domain; fixed a walk that never ended for chmin/chmax with the `lng min` sentinel (entry assert plus leaf guard), the skipped range assert for `q = 1`, and the node size in this document.
+- 2026-10-10: independent review (DS07), 3 findings fixed, no wrong answers in the domain.
 - 2026-10-17: DS04/DS05/DS06/DS47 monoid pass (stored-object monoid contract, `prod`/`allProd` names, stateful-monoid tests); full (seed 20261017) on g++ and g++-14 and stress (seed 7) passed, MEMORY peak 542/566/541 MB.
 - 2026-11-07: SUP24 added Chinese names to the search aliases (`grab --find`): OI Wiki's page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-11-10: SUP25 test speed: builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-12-25: C01, library-wide quick run passed on g++.

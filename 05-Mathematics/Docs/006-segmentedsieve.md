@@ -1,6 +1,6 @@
 # 006-segmentedsieve.hpp — Evidence
 
-`006-segmentedsieve.hpp` completes the segmented-sieve inventory row: signed half-open prime intervals, reusable base primes, plain, odd and wheel block modes, streamed and materialized results, interval factorization and the four legacy multiplicative tables. The ordinary and linear sieves stay in `004-sieve_algorithms.hpp`.
+`006-segmentedsieve.hpp` covers the segmented sieve: signed half-open prime intervals, reusable base primes, plain, odd and wheel block modes, streamed and materialized results, interval factorization and the four legacy multiplicative tables. The ordinary and linear sieves stay in `004-sieve_algorithms.hpp`.
 
 ## Contracts
 
@@ -47,7 +47,7 @@ These operations concern **positive integers**, not absolute values of signed in
 
 `num_div` and `phi` use `lng`, `mu` uses `vector<int8_t>`, and `sum_div` is deliberately widened from `vector<lng>` to **`vector<lll>`**, since a positive signed-64-bit integer can have a divisor sum above `INT64_MAX`. The recurrence `1 + p + ... + p^e` and its products use signed 128-bit arithmetic throughout. For `x <= INT64_MAX`, `sigma(x) <= x*(x+1)/2 < 2^125`, so all positive partial products fit; `tau(x) <= x` and `phi(x) <= x` fit `lng`.
 
-Correctness: the interval factor engine initializes residuals once, divides the multiples of each base prime (found with `firstMultiple`, checking the distance to the end before adding `p`) by its full prime power, and reports each remaining factor greater than one as prime. A composite residual would have had a factor at most its square root, hence at most `sqrt(r-1)`, already removed; this includes prime squares at interval boundaries. Individual and combined table traversals have the conservative bound `O((r-l)*log(max(2,r)) + pi(sqrt(max(2,r))))`, with `O(r-l)` residual and table storage; returned factor lists add output-sized storage. Single-value factorization stops once its shrinking residual is smaller than `p*p`. These details remove the archive's `L + p - 1`, `R + 1`, signed iteration and divisor-sum overflows.
+Correctness: the interval factor engine initializes residuals once, divides the multiples of each base prime (found with `firstMultiple`, checking the distance to the end before adding `p`) by its full prime power, and reports each remaining factor greater than one as prime. A composite residual would have had a factor at most its square root, hence at most `sqrt(r-1)`, already removed; this includes prime squares at interval boundaries. Individual and combined table traversals have the conservative bound `O((r-l)*log(max(2,r)) + pi(sqrt(max(2,r))))`, with `O(r-l)` residual and table storage; returned factor lists add output-sized storage. Single-value factorization stops once its shrinking residual is smaller than `p*p`.
 
 ### Legacy Mapping
 
@@ -86,9 +86,9 @@ Conditions: Intel Core i9-11900H, Linux x86-64, GNU++20; GCC 16.2.1 and GCC 14.4
 | 2026-10-12 MA02 prune | `02-integration.py`, `03-consistency.py` | PASS |
 | 2026-11-10 SUP25 (seed 42, beside the other suites, build cache emptied before each cold run) | `01-run.py --mode full` (GCC 16.2.1) | PASS; pre-flight quick peak 763 MB; optimized 0.2 s compile + 1.3 s run, checked 16.6 s + 2.7 s, ASan-UBSan 18.6 s + 15.2 s; MEMORY peak 940 MB |
 | 2026-11-10 SUP25 | `CXX=g++-14 01-run.py --mode full` (GCC 14.4.1) | PASS; pre-flight quick peak 832 MB; optimized 0.4 s + 1.3 s, checked 21.8 s + 3.8 s, ASan-UBSan 27.3 s + 12.8 s; MEMORY peak 958 MB |
-| 2026-11-10 SUP25 | `01-run.py --mode quick` | PASS; optimized 24.9 s + 0.6 s, checked 16.4 s + 7.3 s; MEMORY peak 760 MB |
 | 2026-11-10 SUP25 | `01-run.py --mode stress --rounds 1` | PASS; pre-flight quick peak 767 MB; optimized 0.1 s + 1.5 s, checked 6.2 s + 3.2 s, ASan-UBSan 7.6 s + 16.2 s; MEMORY peak 524 MB |
-| 2026-11-10 SUP27 | full on g++ and g++-14, stress and extraction | passed (counts not recorded) |
+| 2026-11-10 SUP27 | extraction | passed (counts not recorded) |
+| 2026-12-25 C01 | `006-segmentedsieve_tester.py --mode quick --seed 1` (library-wide, C01) | PASS, 2 configurations, 142,998 checks, 13 assertion probes; MEMORY peak 58 MB (2 of the 2 main runs taken from the result cache) |
 
 ## Benchmarks
 
@@ -114,13 +114,11 @@ Inspected 2026-09-27:
 | [OI Wiki, 筛法](https://oi-wiki.org/math/number-theory/sieve/) | Odd and segmented sieves and multiplicative formulas for phi, mu, divisor count and divisor sum; domains and formulas compared with the independent divisor and factorization oracles. |
 | [primesieve, EratSmall.cpp](https://github.com/kimwalisch/primesieve/blob/master/src/EratSmall.cpp), Kim Walisch, 2026 BSD source | The modulo-30 small-prime kernel and its explanation of cache blocks, initialization overhead and skipping multiples of 2, 3 and 5. The compact cofactor-wheel traversal here is independent; none of the unrolled or packed implementation was copied. |
 
+Completeness sweep of 2026-10-07: cp-algorithms' range sieve, KACTL `FastEratosthenes`, maspypy `factor_interval` and `prime_table`, and Library Checker `enumerate_primes` are covered by `prms`, `forEachPrime`, and `forEachFactor`.
+
 ## Limits and Handoffs
 
-- The constructor always means half-open `[L, R)`; old closed intervals map as in Legacy Mapping. Divisor sums use `lll`. There were no active dependent call sites to migrate.
-- Enormous segmented queries still need square-root base-prime storage; the contracts above state that cost and the tested high-endpoint limits.
-- The `SegmentedSieve` excerpt in `OLD/5-Mathematics/04-sieves.hpp` and the mechanical-split statement in `00-Guidelines/History/2026-09-27-migration.md` were reviewed. Prime flags and lists, exposed base primes, residual workspace and all four table methods are accounted for; the archive is preserved.
-- The 2026-10-07 completeness sweep found no missing operation: cp-algorithms range sieve, KACTL FastEratosthenes, maspypy `factor_interval`/`prime_table` and Library Checker `enumerate_primes` are covered by `prms`, `forEachPrime` and `forEachFactor`.
-- Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
+- The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left (follow-up on MA02).
 
 ## Aliases
 
@@ -137,3 +135,4 @@ Search aliases (SUP24, grab --find): 筛法, 区间筛, 分段筛, 区间素数.
 - 2026-11-07: SUP24 added Chinese names to the search aliases: OI Wiki's page titles and common names of the row's operations (Simplified, plus Taiwan or Hong Kong terms where they differ); no code or test change.
 - 2026-11-10: SUP25 moved the builds to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; library-wide runs passed. For `-Werror` without demotions the header gained `[[maybe_unused]]` on names only an `assert` uses and split a chained assignment in `tables` in two, which removed its `-Wconversion` warning; no logic change.
 - 2026-11-10: SUP27 renamed `get…` to `factorize`, `…Table` and `tables`; full on g++ and g++-14, stress and extraction passed.
+- 2026-12-25: C01, library-wide quick run passed on g++.

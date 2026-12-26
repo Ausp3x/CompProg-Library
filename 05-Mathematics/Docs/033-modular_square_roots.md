@@ -82,7 +82,7 @@ This replaces Hensel lifting, which fails when `p | k`, and the OI Wiki BSGS dig
 
 `rootCount` is the product over the prime powers.
 
-Cost: `O(m^(1/4) * log(m) + w * (p^(1/4) * log(p) + log(k) * log(m)^2))` expected for the roots, where `p^(1/4)` comes from row 11's BSGS. `rootCount` costs `O(m^(1/4) * log(m) + log(k) * log(m))`.
+Cost: `O(m^(1/4) * log(m) + w * (p^(1/4) * log(p) + log(k) * log(m)^2))` expected for the roots, where `p^(1/4)` bounds row 11's BSGS (`kthRootModPrime`): it runs in a subgroup whose order `q` satisfies `q^2 | p - 1`, so it costs `O(q^(1/2)) = O(p^(1/4))`. `rootCount` costs `O(m^(1/4) * log(m) + log(k) * log(m))`.
 
 ### polynomialCongruenceRoots
 
@@ -97,7 +97,7 @@ For each `p^e || m`, `liftRoots(g, p, K)` returns balls `(r, j)` (every `x = r m
 3. A simple root (`g'(r)` a unit) lifts to one residue modulo `p^K` by Newton's iteration with doubling precision.
 4. A multiple root recurses on the Taylor shift `g(r + p t)`, whose coefficients all vanish modulo `p`. The precision drops by at least 1 per level, so the depth is at most `e`. The reduced degree at a child is at most the root's multiplicity, so there are at most `|f|` clusters per prime and `O(|f| e)` nodes.
 
-Randomness is Las Vegas: the seed changes only the running time, never the result (`std::mt19937_64(seed)`). Cost: `O(m^(1/4) * log(m) + w * n^3 * e * log(p) + out * w * log(m))` expected, with `n = |f|`. The `log(p)` factor becomes `O(p n)` root scans when `p <= 64 n`.
+Randomness is Las Vegas: the seed changes only the running time, never the result (`std::mt19937_64(seed)`). Cost: `O(m^(1/4) * log(m) + w * n^3 * e * log(p) + out * w * log(m))` expected, with `n = |f|`, intended for small degrees. The `log(p)` factor becomes `O(p n)` root scans when `p <= 64 n`.
 
 ### quadraticCongruenceMod
 
@@ -155,16 +155,16 @@ Every returned class is checked exactly (`f(r) = 0` and `f^(j)(r) M^j / j! = 0 m
 
 Machine: Intel Core i9-11900H, Arch Linux, GNU++20, GCC 16.2 (`g++`) and GCC 14.4.1 (`CXX=g++-14`), CPython 3.14. Every command passed; times are compile + run.
 
+- 2026-12-25, `033-modular_square_roots_tester.py --mode quick --seed 1` (library-wide, C01): PASS, 2 configurations, 257,547 checks, 15 assertion probes; MEMORY peak 61 MB (2 of the 2 main runs taken from the result cache).
 - 2026-11-10, SUP25 library-wide runs on the shared contest runner's optimized, checked and ASan-UBSan builds, seed 42, beside the other suites, build cache emptied before each cold run:
 
   | Command | Optimized | Checked | ASan-UBSan | MEMORY peak | Pre-flight quick peak |
   |---|---|---|---|---|---|
   | `python3 '96-Local Testing/01-run.py' --mode full` | 0.1 + 5.7 s | 18.3 + 14.2 s | 21.1 + 42.0 s | 1025 MB | 826 MB |
   | `CXX=g++-14 python3 '96-Local Testing/01-run.py' --mode full` | 0.2 + 9.9 s | 37.1 + 21.5 s | 37.1 + 49.7 s | 1095 MB | 900 MB |
-  | `python3 '96-Local Testing/01-run.py' --mode quick` | 33.5 + 1.3 s | 25.0 + 6.4 s | — | 823 MB | — |
   | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | 0.1 + 8.7 s | 7.8 + 16.0 s | 8.3 + 38.1 s | 650 MB | 837 MB |
 
-- 2026-10-17, MA17, the latest run with check counts. Configurations: optimized `-O2 -DNDEBUG`, checked `-O0 -g -D_GLIBCXX_DEBUG` with probes, and ASan/UBSan (full and stress); counts are per configuration and equal on both compilers.
+- 2026-10-17, MA17, the latest full and stress runs with check counts. Configurations: optimized `-O2 -DNDEBUG`, checked `-O0 -g -D_GLIBCXX_DEBUG` with probes, and ASan/UBSan (full and stress); counts are per configuration and equal on both compilers.
 
   ```bash
   python3 '96-Local Testing/05-Mathematics/033-modular_square_roots_tester.py' --mode full --seed 1
@@ -174,12 +174,11 @@ Machine: Intel Core i9-11900H, Arch Linux, GNU++20, GCC 16.2 (`g++`) and GCC 14.
 
   | Command | Result |
   |---|---|
-  | `033-modular_square_roots_tester.py --mode quick --seed 1` | PASS 2 configurations, 257,547 C++ checks and 420 Python cases, 15 probes; MEMORY peak 454 MB |
   | `033-modular_square_roots_tester.py --mode full --seed 1` | PASS 3 configurations, 1,950,562 C++ checks and 2,800 Python cases, 15 probes; MEMORY peak 551 MB |
   | same with `CXX=g++-14` | PASS, same counts; MEMORY peak 549 MB |
   | `033-modular_square_roots_tester.py --mode stress --seed 2` | PASS 3 configurations, 4,538,120 C++ checks and 10,500 Python cases, 15 probes; MEMORY peak 665 MB |
 
-The header and tester build with no warnings under `-Wall -Wextra -Wconversion -Werror` on both compilers. With `999-all.hpp` included, the only warning comes from `006-segmentedsieve.hpp:151`, outside this package.
+The header and tester build with no warnings under `-Wall -Wextra -Wconversion -Werror` on both compilers.
 
 ## Benchmarks
 
@@ -206,12 +205,7 @@ The cluster lifting follows Berthomieu, Lecerf and Quintin, "Polynomial root fin
 ## Limits and Handoffs
 
 - The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
-- `sqrtModComposite` and the k-th root functions return a deterministic root, not the least. The least square root is `sqrtModAll(a, m)[0].first`.
-- k-th roots of a unit modulo `p^e` call row 11 `kthRootModPrime`, so a large prime power `q^s || p - 1` with `q^2 | p - 1` costs `O(q^(1/2))`.
-- `rootsModP` here is a private Cantor–Zassenhaus over `F_p` for 64-bit `p`. When row 46 `rootsModPrime` (prime-field polynomial roots) is implemented, that package makes this header call it rather than keep two equivalent kernels.
-- `modroot_detail::mul` repeats row 11's `discrete_log_detail::mul` (one line, private to each family; neither is public API).
-- Polynomial degree enters cubically (`O(n^3 e log(p))`). The intended use is small-degree congruences, not row 46-scale factorization.
-- Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
+- `rootsModP` here is a private Cantor–Zassenhaus over `F_p` for 64-bit `p`. Once row 46 `rootsModPrime` (prime-field polynomial roots) stands, this header calls it instead of keeping an equivalent kernel (follow-up on MA30).
 
 ## History
 
@@ -219,3 +213,4 @@ The cluster lifting follows Berthomieu, Lecerf and Quintin, "Polynomial root fin
 - 2026-11-07: SUP24 added the search aliases; no code or test change.
 - 2026-11-07: SUP24 follow-up added Chinese search aliases (OI Wiki page titles and common names, Simplified plus Taiwan or Hong Kong terms where they differ); no code or test change.
 - 2026-11-10: SUP25 moved the builds to the shared contest runner with `-Werror` and the 10 s quick bound; full and stress inputs unchanged; every library-wide run passed.
+- 2026-12-25: C01, library-wide quick run passed on g++.

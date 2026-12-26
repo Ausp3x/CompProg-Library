@@ -1,10 +1,10 @@
 # 054-kbest_enumeration.hpp — Evidence
 
-`054-kbest_enumeration.hpp` (batch MI34, package MI34) enumerates the `k` best pair sums, subarray sums, subset sums, fixed-size subset sums and one-per-list sums with priority-queue frontiers, and the `k` best solutions of a 0/1 problem by Lawler partitioning over a caller oracle. Prerequisites: the C01 template (C01) and the verified Data Structures `000-monoids.hpp` `Monoid` and `004-sparsetable.hpp` `SparseTable`. Contest profile; independent implementation, no legacy source. The row's `missing:` operations are not implemented.
+`054-kbest_enumeration.hpp` (batch MI34, package MI34) enumerates the `k` best pair sums, subarray sums, subset sums, fixed-size subset sums and one-per-list sums with priority-queue frontiers, and the `k` best solutions of a 0/1 problem by Lawler partitioning over a caller oracle. Prerequisites: the C01 template (C01) and the verified Data Structures `000-monoids.hpp` `Monoid` and `004-sparsetable.hpp` `SparseTable`. Contest profile; independent implementation, no legacy source.
 
 ## Contracts
 
-Common rules. Values live in an ordered group `T` under the strict weak order `cmp` (default `std::less<>`): `+`, `-` and `T(0)` exist, and `cmp(x, y)` implies `cmp(x + z, y + z)`. Every operation uses the given comparator object, so it may carry state. Passing `std::greater<>()` enumerates the `k` largest instead; that is the row's `kLargest`, not a separate function (user decision 2026-10-23). `k >= 0`; fewer outputs appear when fewer candidates exist, and cost is charged by `k`. Sums must not overflow `T`. Outputs are nondecreasing under `cmp`. Pair and subarray sums break ties by index tuple, the others by discovery order, which is deterministic for a given input.
+Common rules. Values live in an ordered group `T` under the strict weak order `cmp` (default `std::less<>`): `+`, `-` and `T(0)` exist, and `cmp(x, y)` implies `cmp(x + z, y + z)`. Every operation uses the given comparator object, so it may carry state. Passing `std::greater<>()` enumerates the `k` largest instead; that is the row's `kLargest`, not a separate function (user decision 2026-10-23). `k >= 0`; fewer outputs appear when fewer candidates exist, and cost is charged by `k`. Sums must not overflow `T`. Outputs are nondecreasing under `cmp`. Pair and subarray sums break ties by index tuple, the others by discovery order, which is deterministic for a given input. Under `NDEBUG`, a violated precondition may read or write out of bounds, but the call still ends (`03-cpp.md`, Toolchain and Judges; user decisions 2026-10-23 and 2026-10-24).
 
 ### kSmallestPairSums
 
@@ -30,7 +30,7 @@ The parent of `(p, t)` is `(p, t - 1)` for `t > 1`. For `t = 1` it is the next c
 
 ### lawlerKBest
 
-The `k` best solutions of a 0/1 problem with `n` variables, in order. `oracle(fixed)` gets `fixed[i]` in `{-1 free, 0, 1}` and returns `std::optional{value, x}` with `x` minimal under `cmp`, or `nullopt` when infeasible. For an output with constraints `f`, solution `x` and free variables `i_1 < ... < i_r`, child `c` fixes `i_1..i_{c-1}` to `x` and flips `i_c`. With `{x}`, these `r` subproblems partition the solutions of `f`, so every solution appears once and the heap always pops the best remaining one.
+The `k` best solutions of a 0/1 problem with `n` variables, in order. `oracle(fixed)` gets `fixed[i]` in `{-1 free, 0, 1}` and returns `std::optional{value, x}` with `x` minimal under `cmp`, or `nullopt` when infeasible. For an output with constraints `f`, solution `x` and free variables `i_1 < ... < i_r`, child `c` fixes `i_1..i_{c-1}` to `x` and flips `i_c`. With `{x}`, these `r` subproblems partition the solutions of `f`, so every solution appears once and the heap always pops the best remaining one. An approximate oracle breaks the order.
 
 A child is pushed with its optimum value and solved again when popped, so memory stays `O(k * n)` instead of a stored solution per child. The re-solve is the same subproblem, so its optimum equals the pushed value; any optimal `x` is accepted, and the re-solve is asserted feasible with a value equal to the pushed one under `cmp`. Ties are broken by discovery. `O((k * (n + 1) + 1) * oracle + k * n * log(k * n + 2))` time, `O(k * n)` memory besides the oracle's.
 
@@ -59,17 +59,15 @@ Exhaustive cases use the alphabet `{-2, 0, 1, 1, 3}` (duplicates and zero includ
 
 ## Commands and Results
 
-Conditions: Intel Core i9-11900H, Linux x86-64, GNU++20, GCC 16.2.1 and GCC 14.4.1 (`CXX=g++-14`), CPython 3.14; optimized (`-O2 -DNDEBUG`), checked (`-O0 -g -D_GLIBCXX_DEBUG`) and ASan/UBSan builds by [`_00_contest_runner.py`](<../../96-Local Testing/_00_contest_runner.py>); memory peaks include the compiler. The 2026-11-10 runs are library-wide (seed 42, beside the other suites, build cache emptied before each cold run); their figures are this tester's.
+Conditions: Intel Core i9-11900H, Linux x86-64, GNU++20, GCC 16.2.1 and GCC 14.4.1 (`CXX=g++-14`), CPython 3.14; optimized (`-O2 -DNDEBUG`), checked (`-g -D_GLIBCXX_DEBUG`, `-O0` in quick and `-O1` in full and stress; `-O0` in every mode before 2026-11-10) and ASan/UBSan builds by [`_00_contest_runner.py`](<../../96-Local Testing/_00_contest_runner.py>); memory peaks include the compiler. The 2026-11-10 runs are library-wide (seed 42, beside the other suites, build cache emptied before each cold run); their figures are this tester's.
 
 | Date | Command | Result |
 |---|---|---|
+| 2026-12-25 | `python3 '96-Local Testing/06-Miscellaneous/054-kbest_enumeration_tester.py' --mode quick --seed 1` (library-wide, C01) | PASS, 2 configurations, 696,066 / 690,066 checks, 16 assertion probes; MEMORY peak 72 MB (2 of the 2 main runs taken from the result cache) |
 | 2026-11-10 (SUP25) | `python3 '96-Local Testing/01-run.py' --mode full` (GCC 16.2.1) | PASS; quick preflight peak 1100 MB; optimized 0.1 s compile + 2.8 s run, checked 45.3 s + 35.8 s, ASan-UBSan 44.8 s + 36.8 s; peak 1693 MB |
 | 2026-11-10 (SUP25) | `CXX=g++-14 python3 '96-Local Testing/01-run.py' --mode full` | PASS; quick preflight peak 1177 MB; optimized 0.2 s + 4.1 s, checked 79.3 s + 63.7 s, ASan-UBSan 82.7 s + 82.1 s; peak 1687 MB |
-| 2026-11-10 (SUP25) | `python3 '96-Local Testing/01-run.py' --mode quick` | PASS; optimized 45.9 s + 0.4 s, checked 33.8 s + 26.1 s; peak 1140 MB |
 | 2026-11-10 (SUP25) | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | PASS; quick preflight peak 56 MB; optimized 0.1 s + 7.2 s, checked 22.4 s + 18.1 s, ASan-UBSan 25.3 s + 19.4 s; peak 977 MB |
-| 2026-10-24 | `python3 '96-Local Testing/06-Miscellaneous/054-kbest_enumeration_tester.py' --mode quick --seed 1` | PASS, 2 builds, 16 probes, peak 643 MB |
 | 2026-10-24 | `python3 '96-Local Testing/06-Miscellaneous/054-kbest_enumeration_tester.py' --mode full --seed 1` | PASS, 3 builds, peak 753 MB; per build 638,930 cases and 11.4 million checks (checked build 10.8 million) |
-| 2026-10-24 | `CXX=g++-14 python3 '96-Local Testing/06-Miscellaneous/054-kbest_enumeration_tester.py' --mode full --seed 2` | PASS, 3 builds, peak 748 MB |
 | 2026-10-24 | `python3 '96-Local Testing/06-Miscellaneous/054-kbest_enumeration_tester.py' --mode stress --seed 3` | PASS, 3 builds, peak 755 MB; optimized 3,145,180 cases and 63.8 million checks; the debug-container and ASan builds run stress as full (ASan stress alone took 93 s, 172 s under parallel load, of the runner's former 180 s per-binary limit; ASan full about 34 s) |
 | 2026-10-24 | `python3 '96-Local Testing/02-integration.py'` | PASS, 174 standalone and aggregate headers, multi-TU, workspace, peak 704 MB |
 | 2026-10-24 | `python3 '96-Local Testing/03-consistency.py'` | no errors |
@@ -88,10 +86,8 @@ Fetched 2026-10-23 by `@researcher` ([00-sources.md](00-sources.md), MI34 sweep)
 
 ## Limits and Handoffs
 
-- k-th value selection by threshold DFS without enumeration is Mathematics `02` `binSearch` over a monotone count, and persistent-heap k-best paths are Graphs `32` ([00-notes.md](00-notes.md), MI18 and MI34 (2026-10-23)).
-- Lawler's oracle must be exact; an approximate oracle breaks the order guarantee.
-- Under `NDEBUG`, any violated asserted precondition may read or write out of bounds; `03-cpp.md` requires only termination without a hang or unbounded allocation (user decisions 2026-10-23 and 2026-10-24).
-- Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
+- The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
+- The ASan build runs stress as full, because the runner's limit was 180 s when the tester was written (720 s today): follow-up on MI34.
 
 ## Aliases
 
@@ -99,7 +95,8 @@ Search aliases (SUP24, grab --find): 前k小和, 第k小子集和, 前k小子段
 
 ## History
 
-- 2026-10-23: implemented, independent review (complexity comments, probes; 2 findings fixed) and verified (MI34).
-- 2026-10-24: `/finish` audit, five review rounds (`min_len`/`max_len`, Lawler equal-value assert and bound, per-name seeds, 1 probe, `NDEBUG` limit, `kLargest` kept by user decision); ASan stress runs as full; full suite passed on g++ and g++-14.
+- 2026-10-23: implemented and verified (MI34); the independent review's 2 findings fixed.
+- 2026-10-24: `/finish` audit: a Lawler equal-value assertion, 1 probe, and `kLargest` kept as the comparator (user decision); full suite passed on g++ and g++-14, stress on g++.
 - 2026-11-07: SUP24 added Chinese search aliases (`grab --find`); no code or test change.
 - 2026-11-10: SUP25 moved builds to the shared runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; inputs and checks unchanged; every library-wide run passed.
+- 2026-12-25: C01, library-wide quick run passed on g++.

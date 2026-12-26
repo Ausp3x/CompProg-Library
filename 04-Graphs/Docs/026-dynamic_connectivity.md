@@ -21,6 +21,8 @@ Each interval covers O(log T) segment-tree nodes. A run is a DFS that applies a 
 
 Both calls can be repeated, and intervals added between calls accumulate.
 
+Potential-valued components (XOR paths, parity with values) are the row's missing `OfflineDynamicConnectivityPotential` (user decision 2026-12-25). Until it exists, they, like a non-commutative monoid, go through a weighted rollback DSU (Data Structures 29) in a custom `OfflineDeletion` run.
+
 ### IncrementalBridgeConnectivity
 
 `IncrementalBridgeConnectivity(n)` covers vertices `[0, n)`. `addEdge(u, v)` inserts online; loops are ignored and a parallel copy of a bridge turns it into a non-bridge.
@@ -76,25 +78,22 @@ Machine: Intel Core i9-11900H, GNU++20, CPython 3.14.8, GCC 16.2.1 and GCC 14.4.
 
 | Date | Command | Result |
 |---|---|---|
+| 2026-12-25 | `026-dynamic_connectivity_tester.py --mode quick --seed 1` (library-wide, C01) | PASS, 2 configurations, 257,021 checks, 8 assertion probes; MEMORY peak 63 MB (2 of the 2 main runs taken from the result cache) |
 | 2026-11-10 | `01-run.py --mode full` (SUP25, library-wide) | PASS (counts not recorded): pre-flight quick peak 919 MB; optimized 0.2 s compile + 4.0 s run, checked 26.0 + 14.7 s, ASan-UBSan 32.1 + 47.0 s; MEMORY peak 1110 MB |
 | 2026-11-10 | `CXX=g++-14 01-run.py --mode full` (SUP25) | PASS (counts not recorded): pre-flight quick peak 953 MB; optimized 0.3 + 4.3 s, checked 27.5 + 17.6 s, ASan-UBSan 34.2 + 51.5 s; MEMORY peak 1093 MB |
-| 2026-11-10 | `01-run.py --mode quick` (SUP25) | PASS (counts not recorded): optimized 39.5 + 0.1 s, checked 29.7 + 3.6 s; MEMORY peak 910 MB |
 | 2026-11-10 | `01-run.py --mode stress --rounds 1` (SUP25) | PASS (counts not recorded): pre-flight quick peak 919 MB; optimized 0.1 + 5.7 s, checked 10.3 + 21.1 s, ASan-UBSan 14.9 + 60.4 s; MEMORY peak 1609 MB |
-| 2026-11-10 | SUP27 rename: tester full, `CXX=g++-14` full, stress | PASS (counts not recorded) |
-| 2026-11-06 | SUP22: `01-run.py --filter 04-Graphs` quick, full and `CXX=g++-14` full; `02-integration.py` | PASS (counts not recorded) |
-| 2026-10-18 | `026-dynamic_connectivity_tester.py --mode quick` | PASS 2 configurations, 900 cases, 253,645 checks per configuration, 8 probes |
+| 2026-11-06 | SUP22: `02-integration.py` | PASS (counts not recorded) |
 | 2026-10-18 | `026-dynamic_connectivity_tester.py --mode full --seed 1` | PASS 3 configurations, 11,000 cases, 2,716,597 checks per configuration, 8 probes; MEMORY peak 979 MB |
 | 2026-10-18 | `CXX=g++-14 026-dynamic_connectivity_tester.py --mode full --seed 2` | PASS 3 configurations, 11,000 cases, 2,614,197 checks per configuration, 8 probes; MEMORY peak 970 MB |
 | 2026-10-18 | `026-dynamic_connectivity_tester.py --mode stress --seed 3` | PASS 3 configurations, 70,000 cases, 16,251,916 checks per configuration, 8 probes; MEMORY peak 1,569 MB |
-| 2026-10-18 | `02-integration.py --sanitizers` | PASS: 159 standalone and aggregate headers (header alone, `999-all`), multi-TU, workspace, sanitizer self-tests; MEMORY peak 1,829 MB |
 | 2026-10-18 | `03-consistency.py` | No errors |
 
 ```bash
-python3 '96-Local Testing/04-Graphs/026-dynamic_connectivity_tester.py' --mode quick
+python3 '96-Local Testing/04-Graphs/026-dynamic_connectivity_tester.py' --mode quick --seed 1
 python3 '96-Local Testing/04-Graphs/026-dynamic_connectivity_tester.py' --mode full --seed 1
 CXX=g++-14 python3 '96-Local Testing/04-Graphs/026-dynamic_connectivity_tester.py' --mode full --seed 2
 python3 '96-Local Testing/04-Graphs/026-dynamic_connectivity_tester.py' --mode stress --seed 3
-python3 '96-Local Testing/02-integration.py' --sanitizers
+python3 '96-Local Testing/02-integration.py'
 python3 '96-Local Testing/03-consistency.py'
 ```
 
@@ -102,7 +101,7 @@ Machine code (2026-12-25, header blob `9f564316cf7c`, base blob `3d0546e1f040`):
 
 ## Benchmarks
 
-None required: Contest profile, no threshold. One design measurement chose the union-find inside `compress`. The `compress` calls of a level touch O(m) entries but number O(m), so allocating a Data Structures 01 `DSU` per call and remapping vertex IDs dominates; the header instead restarts a union-find on vertex IDs by a per-call stamp (union by size, path halving).
+None required: Contest profile, no threshold. One design measurement chose the union-find inside `compress`. The `compress` calls of a level touch O(m) entries but number O(m), so allocating a Data Structures 01 `DSU` per call and remapping vertex IDs dominates; the header instead restarts a union-find on vertex IDs by a per-call stamp (union by size, path halving), which measured 28% (random) and 37% (path) faster than the per-call `DSU`.
 
 The measurement was a one-off scratch driver run through `_00_memory_cap.py`, not kept: Intel Core i9-11900H, GCC 16.2.1 `-O2`, `rangeEdgeComponentCount` wall time, median of 5 runs, machine not idle (the review agent was running). Inputs: n = 200,000 with m = 400,000 random edges, and a path of 200,000 vertices with 400,000 edges; both use the same q = 200,000 uniform random ranges (seed 1), and the answer hashes matched across variants.
 
@@ -129,15 +128,12 @@ The bottleneck-forest compression is this package's derivation from Kruskal's in
 ## Limits and Handoffs
 
 - The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
-- Online fully dynamic connectivity is row 63; incremental SCC is row 70; offline dynamic MST is row 71.
-- `OfflineDynamicConnectivity` needs a commutative monoid; non-commutative or potential-valued components (XOR paths, parity with values) go through a weighted rollback DSU (Data Structures 29) in a custom `OfflineDeletion` run.
-- Grid decremental connectivity and offline 2-edge-connectivity over time stay out ([00-notes.md](00-notes.md#gr69-gr12-and-gr28-2026-10-18)).
-- Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 
 ## History
 
-- 2026-10-18: verified (GR12); pinned `OnlineBridges` excerpt replaced and removed from the row (recorded prune); `find` from the completeness sweep; LCT-free `rangeEdgeComponentCount` with a stamped union-find (measured 28% faster than a per-call `DSU`); independent review: monolith ledger entry completed, setup bound and `NDEBUG` vertex clamp corrected, CSR and empty-input tests added; quick, full and stress passed on g++, full on g++-14.
+- 2026-10-18: verified (GR12); pinned `OnlineBridges` excerpt replaced and removed from the row (recorded prune); `find` from the completeness sweep; LCT-free `rangeEdgeComponentCount` with a stamped union-find; independent review: 4 findings fixed; quick, full and stress passed on g++, full on g++-14.
 - 2026-11-06: SUP22 /finish (user decision 2026-11-06, `03-cpp.md`, Headers): template parameters taking a library type default to it (`template<class G = Graph>`), so `grab` of a function brings that type; quick, full, `CXX=g++-14` full and integration passed.
 - 2026-11-07: SUP24 follow-up added common Chinese names of the row's operations to the search aliases (`grab --find`; Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-11-10: SUP25 test speed: builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
 - 2026-11-10: SUP27 rename: the returned `RollbackDSUAggregate` offers `size` (formerly `getSize`); full, g++-14 full and stress passed.
+- 2026-12-25: C01, library-wide quick run passed on g++.

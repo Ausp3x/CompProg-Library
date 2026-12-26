@@ -59,7 +59,6 @@ Under `NDEBUG`, out-of-range vertices or nodes read outside the arrays, and a ne
 ### Legacy Mapping
 
 No legacy source. Catalog names: Nyaan `union-find-enumerate` and suisen `linked_union_find` `enumerate`/`connected_component`, noshi91 `union_enumerate::enumerate` → `LinkedDSU::members`; Nyaan `unite(x, y, f)` merge callbacks → `unionEnumerate` for the newly connected pairs, or `members` before `uniteSets`; suisen `union_find_component_sum` `sum` → `ComponentSumDSU::componentValue`; maspypy `dual_unionfind` `apply`/`get` → `DualDSU`; Nyaan `dynamic-union-find` → `SparseDSU`; suisen `merge_history_forest` and maspypy `tree_of_unionfind` → `MergeHistoryForest`, whose `same(u, v, t)` is `earliestConnectTime(u, v) <= t` (connected: not `-1`) and `group(i, t)` is `leafRange(componentAt(i, t))`.
-- SUP27 rename, 2026-11-10: `getSize` → `size`.
 
 ## Feature-to-Test Map
 
@@ -85,14 +84,14 @@ Library-wide runs of 2026-11-10 (SUP25) on an Intel Core i9-11900H, GNU++20, see
 |---|---|
 | `01-run.py --mode full` (GCC 16.2.1) | Pre-flight quick peak 950 MB; optimized 0.3 + 4.2 s, checked 27.3 + 10.4 s, ASan-UBSan 35.7 + 29.6 s; MEMORY peak 1212 MB |
 | `CXX=g++-14 01-run.py --mode full` (GCC 14.4.1) | Pre-flight quick peak 946 MB; optimized 0.3 + 5.3 s, checked 49.7 + 14.7 s, ASan-UBSan 53.0 + 40.8 s; MEMORY peak 1201 MB |
-| `01-run.py --mode quick` | Optimized 41.3 + 0.2 s, checked 31.0 + 3.4 s; MEMORY peak 939 MB |
 | `01-run.py --mode stress --rounds 1` | Pre-flight quick peak 945 MB; optimized 0.1 + 7.1 s, checked 12.8 + 27.4 s, ASan-UBSan 14.6 + 64.6 s; MEMORY peak 909 MB |
 
-Latest per-header runs on the same machine, in the optimized, checked and ASan/UBSan builds: SUP27 on 2026-11-10 did not record counts, so the counted rows are those of 2026-10-23 (CPython 3.14.7).
+Latest per-header runs on the same machine, in the optimized, checked, and ASan/UBSan builds (CPython 3.14.7 for those of 2026-10-23):
 
 | Command | Result |
 |---|---|
-| 2026-11-10 SUP27: `065-dsu_extensions_tester.py --mode full` on g++ and g++-14, `--mode stress`, extraction | PASS (counts not recorded) |
+| 2026-12-25: `065-dsu_extensions_tester.py --mode quick --seed 1` (library-wide, C01) | PASS, 2 configurations, 474,024 checks, 14 assertion probes; MEMORY peak 66 MB |
+| 2026-11-10 SUP27: `05-extraction.py` on this header | PASS |
 | 2026-10-23: `065-dsu_extensions_tester.py --mode full --seed 20261023` (GCC 16.2.1) | PASS, 3 configurations, 6,009,416 checks per configuration, 14 assertion probes, MEMORY peak 717 MB |
 | 2026-10-23: `CXX=g++-14 065-dsu_extensions_tester.py --mode full --seed 20261023` (GCC 14.4.1, floor) | PASS, 6,009,416 checks per configuration, MEMORY peak 720 MB |
 | 2026-10-23: `065-dsu_extensions_tester.py --mode stress --seed 7` | PASS, 35,318,293 checks per configuration, MEMORY peak 799 MB |
@@ -100,6 +99,7 @@ Latest per-header runs on the same machine, in the optimized, checked and ASan/U
 | 2026-10-23: `03-consistency.py`, `plan.py check` | No errors |
 
 ```bash
+python3 '96-Local Testing/02-Data Structures/065-dsu_extensions_tester.py' --mode quick --seed 1
 python3 '96-Local Testing/02-Data Structures/065-dsu_extensions_tester.py' --mode full --seed 20261023
 CXX=g++-14 python3 '96-Local Testing/02-Data Structures/065-dsu_extensions_tester.py' --mode full --seed 20261023
 python3 '96-Local Testing/02-Data Structures/065-dsu_extensions_tester.py' --mode stress --seed 7
@@ -112,15 +112,13 @@ python3 '00-Guidelines/13-Plan/plan.py' check
 
 | Source | Actual reading and use |
 |---|---|
-| Nyaan `union-find-enumerate.hpp`, `dynamic-union-find.hpp`; suisen `linked_union_find.hpp`, `union_find_component_sum.hpp`, `union_find_lazy.hpp`, `merge_history_forest.hpp`; noshi91 `union_enumerate.cpp`; maspypy `dual_unionfind.hpp`, `tree_of_unionfind.hpp`; hitonanode `grid_unionfind.hpp`; OI Wiki *并查集* | Cycle-swap member lists, component sums, hash-keyed vertices, component actions with point reads, the merge-history forest and its time queries; the lazy and deletable variants (the row's missing `LazyDSU`, and `MovableDSU`, in the backlog since SUP38) and the grid variant (left out). |
+| Nyaan `union-find-enumerate.hpp`, `dynamic-union-find.hpp`; suisen `linked_union_find.hpp`, `union_find_component_sum.hpp`, `union_find_lazy.hpp`, `merge_history_forest.hpp`; noshi91 `union_enumerate.cpp`; maspypy `dual_unionfind.hpp`, `tree_of_unionfind.hpp`; hitonanode `grid_unionfind.hpp`; OI Wiki *并查集* | Cycle-swap member lists, component sums, hash-keyed vertices, component actions with point reads, the merge-history forest and its time queries; the lazy and deletable variants (the row's missing `LazyDSU` and `MovableDSU`) and the grid variant (left out). |
 
 Fetched 2026-10-23 by the completeness sweep ([00-sources.md](00-sources.md#fetched-2026-10-23-ds25ds32ds52-sweep)); the implementation was written from the contract.
 
 ## Limits and Handoffs
 
-- Row 65 is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left. SUP38 (restructure R3, 2026-12-15) moved `MovableDSU` to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>): no contest source asks for exactly it.
-- Left out with reasons in [00-notes.md](00-notes.md#ds25-ds32-and-ds52-2026-10-23): monoid-only component actions. `GridDSU` stays out as an argument form, a grid vertex being `r * w + c` ([00-notes.md](00-notes.md#sup26-re-review-2026-11-10)).
-- Kept beside other rows by the user's decisions of 2026-10-23 (`duplicates.md`, Keeps): `SparseDSU` beside `HashMap` plus `DSU::makeSet`; `MergeHistoryForest` beside Graphs `006-mst.hpp` `KruskalReconstruction` and row 10 `PartiallyPersistentDSU::uniteTime`.
+- Row 65 is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
 
 ## Aliases
 
@@ -130,8 +128,9 @@ Search aliases (SUP24, grab --find): 哈希并查集, 连通块和, 连通块枚
 
 ## History
 
-- 2026-10-23: DS52 first implementation (user decisions on `SparseDSU` and `MergeHistoryForest`); `DualDSU` added after the completeness sweep; the review's 7 findings fixed across the package (here the direct `CustomHash` include, complexity symbols, three probes, `MergeHistoryForest` rebuilt on heavy paths with O(n) memory instead of binary lifting, deep and shallow forest shapes); full (seed 20261023) on g++ and g++-14 and stress (seed 7) passed.
+- 2026-10-23: DS52 first implementation (user decisions on `SparseDSU` and `MergeHistoryForest`); `DualDSU` added after the completeness sweep; the review's 7 findings fixed across the package; full (seed 20261023) on g++ and g++-14 and stress (seed 7) passed.
 - 2026-11-06: SUP22 `/finish` (user decision 2026-11-06): the inventory's `MergeHistoryForest` `build` became `ctor`, so `96-Local Testing/05-extraction.py ops` resolves its constructor; no code changed.
 - 2026-11-07: SUP24 follow-up added the Chinese search aliases (`grab --find`); no code or test change.
-- 2026-11-10: SUP25 test speed (SUP25): builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-11-10: SUP25 test speed: builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
 - 2026-11-10: SUP27 rename (`getSize` → `size`); full on g++ and g++-14, stress and extraction passed.
+- 2026-12-25: C01, library-wide quick run passed on g++.

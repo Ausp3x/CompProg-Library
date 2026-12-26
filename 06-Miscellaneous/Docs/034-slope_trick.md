@@ -1,6 +1,6 @@
 # 034-slope_trick.hpp — Evidence
 
-`034-slope_trick.hpp` (batch MI23, package MI23) maintains convex piecewise-linear functions under the slope-trick operations with three structures: `SlopeTrick` keeps unit breakpoints in two binary heaps; `WeightedSlopeTrick` keeps weighted breakpoints in a treap with an exact `+INF` domain and adds domain restriction, slope clamping and infimal convolution; `DualSlopeTrick` keeps the convex conjugate of a finite-domain integer function. Dependencies: the C01 template (C01) and `001-random.hpp` (treap priorities). The code is an independent implementation that adapts no external code.
+`034-slope_trick.hpp` (batch MI23, package MI23) maintains convex piecewise-linear functions under the slope-trick operations with three structures: `SlopeTrick` keeps unit breakpoints in two binary heaps; `WeightedSlopeTrick` keeps weighted breakpoints in a treap with an exact `+INF` domain and adds domain restriction, slope clamping and infimal convolution; `DualSlopeTrick` keeps the convex conjugate of a finite-domain integer function. Dependencies: the C01 template (C01) and `001-random.hpp` (treap priorities). The code is an independent implementation that adapts no external code; the legacy index and `OLD` hold none.
 
 ## Contracts
 
@@ -52,7 +52,7 @@ The structure keeps an anchor `c = clamp(0, domain())` and a `SlopeTrick<T> g` e
 - `addConst(b)` is `g -= b`; `addLinear(a)` is `g(p) <- g(p - a) - a * c`, in `O(1)`.
 - `shift(d)` moves the domain by `d`, re-anchors at `c' = clamp(0, new domain)` and adds `-e * p` to `g` with `e = c' - d - c`; the precondition of `g.addLinear` follows from `c, c' - d in domain`. Cost `O(min(|d|, n) log n)`.
 - `addXMinusA(a, w)` adds `w * (x - a)^+`. It is linear when `a <= min domain` and a no-op when `a >= max domain`; otherwise it convolves `g` with the conjugate `a' * p` on `[0, w]` (`a' = a - c`) by `addLinear(-a')`, `slide(0, w)`, `addLinear(a')`, in `O(min(|a|, n) log n)` independent of `w`. `addAMinusX(a, w)` adds `w * (a - x)^+ = w * (x - a)^+ - w * x + w * a` at the same cost.
-- `slide(a, b)` is `shift(a)`, then `b - a` unit relus at `p = 0` in `g` (the support function of `[0, b - a]`), then a re-anchor. Cost `O((min(|a|, n) + b - a) log n)`; the domain widens by `b - a`.
+- `slide(a, b)` is `shift(a)`, then `b - a` unit relus at `p = 0` in `g` (the support function of `[0, b - a]`), then a re-anchor. Cost `O((min(|a|, n) + b - a) log n)`; the domain widens by `b - a`. Use `WeightedSlopeTrick` for wide windows.
 
 `WeightedSlopeTrick` offers every operation here in expected `O(log n)`; the dual heaps are the deterministic heap-only choice for small arguments and slopes up to `INF/2`, and are 14x faster on the choose-half benchmark below. hitonanode documents its `shift` as `O(log n)`, but its loop runs `|d|` times. This header keeps an exact finite domain instead of hitonanode's `INF/2` sentinel slopes.
 
@@ -78,11 +78,10 @@ Conditions: Linux x86-64, Intel Core i9-11900H, GCC 16.2.1 and GCC 14.4.1 (`CXX=
 
 | Date | Command | Result |
 |---|---|---|
+| 2026-12-25 | `python3 '96-Local Testing/06-Miscellaneous/034-slope_trick_tester.py' --mode quick --seed 1` (library-wide, C01) | PASS, 2 configurations, 156,345 checks, 20 assertion probes; MEMORY peak 63 MB |
 | 2026-11-10 (SUP25) | `python3 '96-Local Testing/01-run.py' --mode full` (GCC 16.2.1) | PASS; quick preflight peak 888 MB; optimized 0.1 s compile + 3.3 s run, checked 25.6 s + 29.1 s, ASan-UBSan 35.6 s + 30.0 s; peak 1115 MB |
 | 2026-11-10 (SUP25) | `CXX=g++-14 python3 '96-Local Testing/01-run.py' --mode full` (GCC 14.4.1) | PASS; quick preflight peak 952 MB; optimized 0.3 s + 4.2 s, checked 37.4 s + 36.4 s, ASan-UBSan 50.6 s + 35.1 s; peak 1038 MB |
-| 2026-11-10 (SUP25) | `python3 '96-Local Testing/01-run.py' --mode quick` | PASS; optimized 41.6 s + 0.3 s, checked 25.4 s + 4.2 s; peak 881 MB |
 | 2026-11-10 (SUP25) | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | PASS; quick preflight peak 896 MB; optimized 0.1 s + 3.1 s, checked 10.9 s + 112.6 s, ASan-UBSan 14.3 s + 23.4 s; peak 704 MB |
-| 2026-10-13 | `python3 '96-Local Testing/06-Miscellaneous/034-slope_trick_tester.py' --mode quick --seed 1` | PASS, 2 configurations, 20 probes, 156,345 checks, peak 489 MB |
 | 2026-10-13 | `python3 '96-Local Testing/06-Miscellaneous/034-slope_trick_tester.py' --mode full --seed 1` | PASS, 3 configurations, 20 probes, 3,293,364 checks (121,049 operations, no early stops), peak 605 MB |
 | 2026-10-13 | `CXX=g++-14 python3 '96-Local Testing/06-Miscellaneous/034-slope_trick_tester.py' --mode full --seed 2` | PASS, 3 configurations, 20 probes, 3,313,146 checks, peak 641 MB |
 | 2026-10-13 | `python3 '96-Local Testing/06-Miscellaneous/034-slope_trick_tester.py' --mode stress --seed 3` | PASS, 3 configurations, 7,548,614 checks (3760 random sequences, 241,577 operations, 15 sequences stopped early at the window bound), peak 708 MB |
@@ -139,14 +138,7 @@ Names in the fetched libraries:
 
 ## Limits and Handoffs
 
-- Row 34 is partial: `WeightedSlopeTrick::fromPoints`, `WeightedSlopeTrick::minPlusConvolutionSegment`, `WeightedSlopeTrick::merge (batch)` and `DualSlopeTrick::addAbs` are planned and not implemented.
-- Not adopted (reasons in [00-notes.md](00-notes.md), MI23 (2026-10-13)): meldable-heap merge; domain, clamp and convolution operations on the unit heaps; breakpoint iteration; `slopeAt`; `clear`; a floating-point weighted variant; `DualSlopeTrick::evaluate`.
-- `WeightedSlopeTrick` needs a signed integral `T`; `SlopeTrick<double>` covers real positions.
-- `DualSlopeTrick::slide` costs `b - a` heap insertions; use `WeightedSlopeTrick` for wide windows.
-- 08-Python `030-dp_optimization.py` plans a SlopeTrick reduction named `addLeft`/`addRight`; its owner should adopt `addAMinusX`/`addXMinusA`.
-- Mathematics `27` owns Monge/Knuth/Aliens and does not re-implement slope trick; array min-plus convolution stays with Mathematics `53`.
-- No legacy excerpt or `OLD` implementation exists for this row.
-- Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
+- The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
 
 ## Aliases
 
@@ -157,3 +149,4 @@ Search aliases (SUP24, grab --find): Slope Trick 优化, 凸函数优化, 分段
 - 2026-10-13: MI23 implemented and verified; `@reviewer` found 5 defects, fixed before the recorded runs.
 - 2026-11-07: SUP24 added Chinese search aliases (`grab --find`); no code or test change.
 - 2026-11-10: SUP25 moved builds to the shared runner `_00_contest_runner.py` with its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; inputs and checks unchanged; the library-wide runs passed.
+- 2026-12-25: C01, library-wide quick run passed on g++.

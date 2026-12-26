@@ -21,6 +21,7 @@ Package DS50. New header: an incremental GF(2) basis of 64-bit words kept in ful
   - Otherwise the pair joins the table.
   - Each kept tag is y plus earlier vectors of `o`, so the kept tags are independent.
   - Exactly dim a + dim o − dim(a + o) vectors reduce to 0, which is the dimension of the intersection (Zassenhaus counting).
+  - The result's masks refer to inserts into the result object and say nothing about `a` or `o`; the tester checks only their shape.
 
 ### XorBasisCompanion::rangeXorBasisQuery
 
@@ -40,6 +41,7 @@ Range minimum, k-th and rank are composed by inserting `e` into an `XorBasis`, a
 - `push(x)`: appends `x` as position `n()` by copying the last prefix table and running the sweep's timestamped insertion, O(B) amortized. `n()` is the number of values pushed.
 - `rangeMax(l, r, x = 0)`: the maximum of `x ^ span(a[l, r))`; the start value `x` may use any bit. Asserts `0 <= l <= r <= n()`.
 - `rangeContains(l, r, x)`: whether `x` lies in span(a[l, r)); a word with a bit at or above B is never spanned. Asserts the range.
+- `PrefixXorBasis<64>` memory: built from a vector (reserved), n = 3 · 10^5 needs about 231 MB; built by `push` alone, vector doubling peaked at 334 MB at n = 262,145 (review measurement), so reserve `v` and `p` first or pass the vector. Beyond that, use a smaller B or the offline sweep.
 
 ### Violated Preconditions
 
@@ -49,6 +51,7 @@ Under `NDEBUG`:
 - A bad range in `PrefixXorBasis` reads outside its tables; in `rangeXorBasisQuery`, an `r` above n writes outside the counting array, as with any unchecked index.
 - A value at or above 2^B in `PrefixXorBasis` may be stored with its high bits (pivots below B only), so later results are meaningless.
 - Every loop is bounded by r, B or 64, so each operation terminates within its normal bound.
+- These claims rest on the loop bounds; no tester group runs violating inputs in optimized builds.
 
 ### Aliases and Catalog Names
 
@@ -124,18 +127,17 @@ Library-wide runs of 2026-11-10 (SUP25) on an Intel Core i9-11900H, GNU++20, see
 |---|---|
 | `01-run.py --mode full` (GCC 16.2.1) | Pre-flight quick peak 941 MB; optimized 0.2 + 49.0 s, checked 32.7 + 4.4 s, ASan-UBSan 44.6 + 34.6 s; MEMORY peak 1299 MB |
 | `CXX=g++-14 01-run.py --mode full` (GCC 14.4.1) | Pre-flight quick peak 971 MB; optimized 0.3 + 57.8 s, checked 41.4 + 5.6 s, ASan-UBSan 55.2 + 40.6 s; MEMORY peak 1349 MB |
-| `01-run.py --mode quick` | Optimized 44.0 + 2.2 s, checked 20.1 + 21.1 s; MEMORY peak 930 MB |
 | `01-run.py --mode stress --rounds 1` | Pre-flight quick peak 54 MB; optimized 0.1 + 60.9 s, checked 13.3 + 6.0 s, ASan-UBSan 17.5 + 44.0 s; MEMORY peak 978 MB |
 
-Latest per-header run 2026-11-03 by the maintainer under `merge_pr.py run 1` (bwrap, memory cap): Intel Core i9-11900H, `g++` 16.2.1, `g++-14` 14.4.1, CPython 3.14.8. The quick and full rows are the maintainer gate's (`merge_pr.py gates 1`). The `02-integration.py` row is the contributor's run before the `MASK` change (Linux x86-64 WSL2, `g++` 16.0.1); the maintainer gate reran it with `--sanitizers`.
+Latest per-header run 2026-11-03 by the maintainer under `merge_pr.py run 1` (bwrap, memory cap): Intel Core i9-11900H, `g++` 16.2.1, `g++-14` 14.4.1, CPython 3.14.8. The full rows and the `02-integration.py` row are the maintainer gate's (`merge_pr.py gates 1`).
 
 | Command | Result | Memory peak |
 |---|---|---|
-| `062-xorbasis_tester.py --mode quick --seed 1` | PASS, 2 configurations, 4,162,101 checks (optimized), 17 probes | 529 MB |
+| 2026-12-25: `062-xorbasis_tester.py --mode quick --seed 1` (library-wide, C01) | PASS, 2 configurations, 4,162,101 checks, 17 assertion probes (2 of the 2 main runs taken from the result cache) | 63 MB |
 | `062-xorbasis_tester.py --mode full --seed 1` | PASS, 3 configurations; 132,235,975 / 6,833,623 / 33,177,191 checks (optimized / checked / ASan) | 829 MB |
 | `CXX=g++-14 062-xorbasis_tester.py --mode full --seed 1` | PASS, the same check counts | 824 MB |
 | `062-xorbasis_tester.py --mode stress --seed 7` | PASS; 418,059,624 / 21,179,793 / 103,834,078 checks (optimized / checked / ASan) | 839 MB |
-| `02-integration.py` | PASS, 186 standalone and aggregate headers, scalar and AVX2 multi-TU, workspace | 1898 MB |
+| `02-integration.py --sanitizers` | PASS (maintainer gate; counts not recorded) | |
 | `04-Graphs/028-cycle_basis_tester.py` quick, full (seed 1) on g++ and g++-14, stress (seed 7), with `XorBasis<false>` | PASS ([028-cycle_basis.md](../../04-Graphs/Docs/028-cycle_basis.md#commands-and-results)) | 881 MB |
 
 ```bash
@@ -144,7 +146,7 @@ python3 '96-Local Testing/02-Data Structures/062-xorbasis_tester.py' --mode full
 CXX=g++-14 python3 '96-Local Testing/02-Data Structures/062-xorbasis_tester.py' --mode full --seed 1
 python3 '96-Local Testing/02-Data Structures/062-xorbasis_tester.py' --mode stress --seed 7
 python3 '96-Local Testing/04-Graphs/028-cycle_basis_tester.py' --mode full --seed 1
-python3 '96-Local Testing/02-integration.py'
+python3 '96-Local Testing/02-integration.py' --sanitizers
 python3 '96-Local Testing/03-consistency.py'
 ```
 
@@ -162,18 +164,15 @@ The completeness sweep fetched these on 2026-11-02 ([00-sources.md](00-sources.m
 
 ## Limits and Handoffs
 
-- Row 62 is partial: `XorBasis::orthogonalComplement` (read off the reduced basis) is missing, returned by SUP26. The online maximum-weight basis is planned Esoteric row 72 (`MaxWeightXorBasis`). DS50 finds the online deletion that Codeforces blog 149993 links (about O(B^2) per operation) and adopts it or records why it stays out (user decision 2026-11-22).
-- Left out with reasons in [00-notes.md](00-notes.md#ds50-2026-11-02) (user decision 2026-11-02): `countRepresentable`, `reducedEchelon`, `min`, `undo` and a segment tree of bases.
-- `intersection`'s result masks refer to inserts into the result object, so they say nothing about `a` or `o`; the tester checks only their shape.
-- `PrefixXorBasis<64>` memory: built from a vector (reserved), n = 3 · 10^5 needs about 231 MB; built by `push` alone, vector doubling peaked at 334 MB at n = 262,145 (review measurement), so reserve `v` and `p` first or pass the vector. Beyond that, use a smaller B or the offline sweep.
-- The `NDEBUG` claims (Violated Preconditions) rest on the loop bounds; no tester group runs violating inputs in optimized builds (`05-testing.md`, Memory Safety).
-- Python `022-bitset.py` keeps its own `XorBasis` (`02-Data Structures/Docs/00-notes.md`, Ownership Boundaries); its `witness` corresponds to `represent`.
+- Row 62 is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
+- DS50 finds the online deletion that Codeforces blog 149993 links (about O(B^2) per operation) and adopts it or records why it stays out (user decision 2026-11-22).
 
 ## History
 
-- 2026-11-03: DS50 first implementation; the duplicates question and the sweep candidates decided by the user (2026-11-02); Graphs row 28 migrated onto `XorBasis`; the review's 6 findings and 6 nits fixed (sweep correctness argument, `NDEBUG` wide values, `push` memory, `rangeContains` O(B), copy-free `merge`, integration result); quick, full (seed 1) on g++ and g++-14, stress (seed 7) and `02-integration.py` passed.
-- 2026-11-03: `/finish` audit, 6 defects fixed (branchless `insert` and `represent` with benchmarks, row 63 wording, decision and fetch dates, Library Checker target, nits); quick, full (seed 1) on g++ and g++-14, stress (seed 7), the `028-cycle_basis` suites and `02-integration.py` passed.
-- 2026-11-03: maintainer fixes in `/merge-pr 1` (user decision 2026-11-03): `XorBasis<MASK>` with `XorBasis<false>` for Graphs row 28, `rangeXorBasisQuery` moved to `XorBasisCompanion`, `m` renamed `masks`, shared `reduceMasked`, `intersection(a, o)`, `B` defined, `merge`, prefix-query and `MASK` kept; the tester covers `XorBasis<false>` and the callback order; benchmark driver committed; quick, full (seed 1) on g++ and g++-14 and stress (seed 7) passed.
+- 2026-11-03: DS50 first implementation; the duplicates question and the sweep candidates decided by the user (2026-11-02); Graphs row 28 migrated onto `XorBasis`; the review's 6 findings and 6 nits fixed; quick, full (seed 1) on g++ and g++-14, stress (seed 7), and `02-integration.py` passed.
+- 2026-11-03: `/finish` audit, 6 defects fixed; quick, full (seed 1) on g++ and g++-14, stress (seed 7), the `028-cycle_basis` suites, and `02-integration.py` passed.
+- 2026-11-03: maintainer fixes in `/merge-pr 1` (user decision 2026-11-03): `XorBasis<MASK>` with `XorBasis<false>` for Graphs row 28, `rangeXorBasisQuery` moved to `XorBasisCompanion`, benchmark driver committed; quick, full (seed 1) on g++ and g++-14 and stress (seed 7) passed.
 - 2026-11-06: SUP22 `/finish` (user decision 2026-11-06): the inventory's `PrefixXorBasis` `build` became `ctor`, so `96-Local Testing/05-extraction.py ops` resolves its constructor; no code changed.
 - 2026-11-07: SUP24 follow-up added the Chinese search aliases (`grab --find`); no code or test change.
-- 2026-11-10: SUP25 test speed (SUP25): builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-11-10: SUP25 test speed: builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-12-25: C01, library-wide quick run passed on g++.

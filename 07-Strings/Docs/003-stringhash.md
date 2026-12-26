@@ -1,6 +1,6 @@
 # 003-stringhash.hpp — Evidence
 
-`003-stringhash.hpp` (batch ST02, package ST02) provides static polynomial fingerprints in three fields — two primes, the word ring modulo `2^64` and the Mersenne field modulo `2^61 - 1` — with length- and base-tagged digests, forward and reversed interval extraction, digests of outside sequences, concatenation, Monte Carlo substring LCP/LCS, and a Monte Carlo longest common substring of two hashed sequences. Contest profile, GNU C++20, no ISA code; Mersenne folding is a fixed-modulus reduction, not Barrett or Montgomery.
+`003-stringhash.hpp` (package ST02) provides static polynomial fingerprints in three fields — two primes, the word ring modulo `2^64`, and the Mersenne field modulo `2^61 - 1` — with length- and base-tagged digests, forward and reversed interval extraction, digests of outside sequences, concatenation, Monte Carlo substring LCP/LCS, and a Monte Carlo longest common substring of two hashed sequences. Contest profile, GNU C++20, no ISA code; Mersenne folding is a fixed-modulus reduction, not Barrett or Montgomery.
 
 ## Contracts
 
@@ -57,18 +57,10 @@ Checked builds run 23 assertion probes: base bounds and parity for all three fie
 
 Configurations: optimized, checked (`-D_GLIBCXX_DEBUG`) and ASan-UBSan, as built by [`_00_contest_runner.py`](<../../96-Local Testing/_00_contest_runner.py>), on an Intel Core i9-11900H with GNU++20.
 
-Library-wide runs 2026-11-10 (SUP25; seed 42, beside the other suites, build cache emptied before each cold run), this suite's results:
-
-| Command | Result |
-|---|---|
-| `python3 '96-Local Testing/01-run.py' --mode full` (GCC 16.2.1) | PASS. Compile + run: optimized 0.3 + 1.6 s, checked 23.4 + 3.6 s, ASan-UBSan 31.5 + 9.3 s. Peak 1037 MB, pre-flight quick 860 MB. |
-| `CXX=g++-14 python3 '96-Local Testing/01-run.py' --mode full` (GCC 14.4.1) | PASS. Optimized 0.2 + 1.5 s, checked 32.4 + 3.0 s, ASan-UBSan 35.1 + 16.5 s. Peak 1058 MB, pre-flight quick 943 MB. |
-| `python3 '96-Local Testing/01-run.py' --mode quick` | PASS. Optimized 31.1 + 0.4 s, checked 24.5 + 2.6 s. Peak 875 MB. |
-| `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | PASS. Optimized 0.1 + 1.2 s, checked 9.3 + 4.7 s, ASan-UBSan 11.4 + 18.5 s. Peak 602 MB, pre-flight quick 875 MB. |
-
-Latest package run 2026-11-14 (ST02; experiment `none`); every line passed:
+Package run 2026-11-14 (ST02; experiment `none`), and the library-wide quick run of 2026-12-25 (C01); every line passed:
 
 ```bash
+python3 '96-Local Testing/07-Strings/003-stringhash_tester.py' --mode quick --seed 1  # 2026-12-25 (library-wide, C01): PASS, 2 configurations, 476,786 checks, 23 assertion probes; MEMORY peak 66 MB (2 of the 2 main runs taken from the result cache)
 python3 '96-Local Testing/07-Strings/003-stringhash_tester.py' --mode full --seed 1  # PASS, 3 configurations, 2,028,867 checks plus 7,053 Python exact intervals each, 23 assertion probes, KIND domain check; pre-flight quick peak 952 MB, optimized 0.22 s and checked 2.83 s quick runs; MEMORY peak 1356 MB
 CXX=g++-14 python3 '96-Local Testing/07-Strings/003-stringhash_tester.py' --mode full --seed 2  # PASS, 3 configurations, 2,056,105 checks plus 6,155 Python intervals each, 23 probes, KIND domain check; pre-flight quick peak 980 MB; MEMORY peak 1413 MB
 python3 '96-Local Testing/07-Strings/003-stringhash_tester.py' --mode stress --seed 3  # PASS, 3 configurations, 11,218,753 checks plus 7,189 Python intervals each, 23 probes, KIND domain check; runs 12.4 s / 31.5 s / 58.5 s; MEMORY peak 974 MB
@@ -97,7 +89,7 @@ Median setup / query / pipeline milliseconds, 262,144 bytes and 256 queries:
 | Period 11 | 6.066 / 0.210 / 6.259 | 3.414 / 0.157 / 3.530 | 5.096 / 0.193 / 5.265 | 0 / 11.607 / 11.607 |
 | Unary | 6.014 / 0.221 / 6.236 | 3.437 / 0.155 / 3.592 | 5.088 / 0.212 / 5.286 | 0 / 17.242 / 17.242 |
 
-At 4096 bytes and 1024 queries the pipelines took 0.33, 0.12–0.13, 0.24–0.25 and 0.31–1.23 ms respectively. The Mersenne field is about 15–20% faster than the double-prime default with a single 61-bit field; the word ring is fastest but has the structured collision above. Auxiliary storage is `24 * (n + 1)` bytes plus the object for every field. No dispatch threshold or universal winner is claimed.
+At 4096 bytes and 1024 queries the pipelines took 0.33, 0.12–0.13, 0.24–0.25 and 0.31–1.23 ms respectively. The Mersenne field is about 15–20% faster than the double-prime default with a single 61-bit field; the word ring is fastest but has the structured collision above. Auxiliary storage is `24 * (n + 1)` bytes plus the object for every field. No dispatch threshold or universal winner is claimed. `longestCommonSubstringHash` has no benchmark, and no crossover against the exact suffix-array version of row `07` is claimed.
 
 ## Sources
 
@@ -113,9 +105,7 @@ Code is independently implemented.
 
 ## Limits and Handoffs
 
-- Not adopted (reasons in [00-notes.md](00-notes.md)): a field-generic `StringHashField<F>`, several Mersenne bases, `std::hash` for digests. Owned elsewhere: appending to a built hash (`push_back`; reversed prefixes cannot extend in O(1), and row `23` owns appendable and deque hashes), lexicographic substring comparison (row `22`), Rabin–Karp windows (row `16`).
-- `longestCommonSubstringHash` takes two sequences. The k-string hash form is the row `28` operation `longestCommonSubstringHash (k strings)` (user decision 2026-11-14), scheduled in batch ST11, which waits on ST02. No benchmark is recorded for it: the Contest profile requires none, and no dispatch or crossover against row `07`'s exact suffix-array version is claimed.
-- Hash answers stay Monte Carlo. `008-palindrome_queries.hpp` `maybePalindrome` takes `StringHash<KIND>` (its template parameter changed from `bool`, which cannot be deduced from an `int` parameter) and is tested on all three fields.
+- The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left (follow-up on ST02).
 
 ## Aliases
 
@@ -127,8 +117,9 @@ Search aliases (SUP24, grab --find): 字符串哈希, 滚动哈希, 多项式哈
 - 2026-10-08: re-audit baseline, full suite seed 1 passed in 3 configurations before any change.
 - 2026-10-08: re-audit, template parameter `bool WRAP64` became `int KIND`, `StringHash61`, `hashOf` and Digest ordering added, 5 findings fixed, contracts moved out of the header; quick, full and stress passed on g++, full on g++-14, integration with sanitizers passed.
 - 2026-11-07: SUP24 added Chinese search aliases (`grab --find`): OI Wiki page titles and common names of the row's operations, Simplified plus Taiwan or Hong Kong terms where they differ; no code or test change.
-- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; every library-wide run above passed.
+- 2026-11-10: SUP25 test speed: builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; every library-wide run passed.
 - 2026-11-14: ST02, `longestCommonSubstringHash` (two strings; user decision 2026-11-14: k strings go to row `28`) implemented; 5 tests added; full passed on g++ and g++-14, stress passed, extraction, integration and the dependent row `08` passed.
-- 2026-11-14: ST02 review (2 medium, 8 low findings fixed): `KIND` `static_assert` with a compile-time check, moved-from inputs asserted and bounded, the collision bound at length `min(n, m)`, the `naiveCommon` oracle validated, an `mmap` byte-view probe, the sweep record in `00-sources.md` and `00-notes.md`; full passed on g++ and g++-14, stress, extraction, integration and the dependent row `08` passed.
+- 2026-11-14: ST02 review, 2 medium and 8 low findings fixed; full passed on g++ and g++-14, stress, extraction, integration, and the dependent row `08` passed.
 - 2026-11-14: ST02: a distinct-symbol fixture added (user decision); full passed on g++ and g++-14, stress and the tester extraction passed.
-- 2026-11-14: ST02 `/finish` (review: 2 medium, 9 low findings and limits): row `07` suffix-array lengths cross-checked under the double-prime field (each `s`/`t` pair, planted, unary-cut and distinct-disjoint fixtures); complexity line gains the `O(n)` table term; moved-from, `max(n, 1)` and probe-count arguments corrected; the table size unspecified (user decision 2026-11-14); full passed on g++ and g++-14, stress, extraction, integration and the dependent row `08` passed.
+- 2026-11-14: ST02 `/finish`, 2 medium and 9 low findings fixed: row `07` suffix-array lengths cross-checked, the table size left unspecified (user decision 2026-11-14); full passed on g++ and g++-14, stress, extraction, integration, and the dependent row `08` passed.
+- 2026-12-25: C01, library-wide quick run passed on g++.

@@ -59,13 +59,13 @@ Library-wide runs of 2026-11-10 (SUP25) on an Intel Core i9-11900H, GNU++20, see
 |---|---|
 | `01-run.py --mode full` (GCC 16.2.1) | Pre-flight quick peak 1001 MB; optimized 0.3 + 2.5 s, checked 32.5 + 3.7 s, ASan-UBSan 40.4 + 26.0 s; MEMORY peak 1277 MB |
 | `CXX=g++-14 01-run.py --mode full` (GCC 14.4.1) | Pre-flight quick peak 1034 MB; optimized 0.2 + 2.9 s, checked 42.0 + 4.1 s, ASan-UBSan 58.9 + 20.5 s; MEMORY peak 1207 MB |
-| `01-run.py --mode quick` | Optimized 43.5 + 0.3 s, checked 38.3 + 1.2 s; MEMORY peak 999 MB |
 | `01-run.py --mode stress --rounds 1` | Pre-flight quick peak 1016 MB; optimized 0.1 + 3.5 s, checked 12.5 + 5.0 s, ASan-UBSan 17.3 + 45.0 s; MEMORY peak 832 MB |
 
 Latest per-header run 2026-10-09 on the same machine with CPython 3.14, in the optimized, checked and ASan/UBSan builds; MEMORY peaks are dominated by the compiler.
 
-| Command (2026-10-09) | Result |
+| Command (2026-10-09 unless dated) | Result |
 |---|---|
+| 2026-12-25: `061-hashmap_tester.py --mode quick --seed 1` (library-wide, C01) | PASS, 2 configurations, 258,904 checks, 8 assertion probes; MEMORY peak 68 MB |
 | `061-hashmap_tester.py --mode full --seed 20261009` (GCC 16.2.1) | PASS, 3,695,536 checks per configuration, 8 assertion probes, MEMORY peak 646 MB |
 | `CXX=g++-14 061-hashmap_tester.py --mode full --seed 20261009` (GCC 14.4.1, floor) | PASS, 3,695,536 checks per configuration, 8 assertion probes, MEMORY peak 665 MB |
 | `01-run.py --mode stress --seed 7 --rounds 1` | PASS, 3 configurations, 16,915,676 checks per configuration, MEMORY peak at most 835 MB |
@@ -73,19 +73,19 @@ Latest per-header run 2026-10-09 on the same machine with CPython 3.14, in the o
 | `03-consistency.py` | No errors; the closing-brace rule and comment cap hold on this header, its tester and its benchmark |
 
 ```bash
+python3 '96-Local Testing/02-Data Structures/061-hashmap_tester.py' --mode quick --seed 1
 python3 '96-Local Testing/02-Data Structures/061-hashmap_tester.py' --mode full --seed 20261009
 CXX=g++-14 python3 '96-Local Testing/02-Data Structures/061-hashmap_tester.py' --mode full --seed 20261009
-python3 '96-Local Testing/01-run.py' --mode stress --seed 7 --rounds 1 --filter '02-Data Structures/61-' --no-integration
+python3 '96-Local Testing/01-run.py' --mode stress --seed 7 --rounds 1 --filter '02-Data Structures/061-' --no-integration
 python3 '96-Local Testing/02-Data Structures/061-hashmap_benchmark.py' --runs 5
 python3 '96-Local Testing/02-integration.py'
 CXX=g++-14 python3 '96-Local Testing/02-integration.py'
 python3 '96-Local Testing/03-consistency.py'
 ```
 
-
 ## Benchmarks
 
-`061-hashmap_benchmark.py --runs 5` after the review fixes (2026-10-09): seed 20261009, GCC 16.2.1 `-O2 -DNDEBUG`, i9-11900H. Each row builds a pool of n keys, then runs q = 4e6 operations (40% `operator[] +=`, 40% `find`, 20% `erase`) on keys drawn uniformly from the pool, timing construction and destruction. All three containers use `CustomHash` with the default process seed, and checksums agree across variants and runs. Medians of 5 runs in seconds; MEMORY peak 313 MB.
+`061-hashmap_benchmark.py --runs 5` (2026-10-09): seed 20261009, GCC 16.2.1 `-O2 -DNDEBUG`, i9-11900H. Each row builds a pool of n keys, then runs q = 4e6 operations (40% `operator[] +=`, 40% `find`, 20% `erase`) on keys drawn uniformly from the pool, timing construction and destruction. All three containers use `CustomHash` with the default process seed, and checksums agree across variants and runs. Medians of 5 runs in seconds; MEMORY peak 313 MB.
 
 | Keys | n | HashMap | gp_hash_table | unordered_map |
 |---|---|---|---|---|
@@ -113,8 +113,7 @@ References inspected 2026-10-09 by the completeness sweep ([00-sources.md](00-so
 
 ## Limits and Handoffs
 
-- Left out with reasons in [00-notes.md](00-notes.md#ds49-2026-10-09): `count`, `forEach`, erase by iterator, `emplace`, shrinking.
-- Iteration is O(cap), so iterating a large table that was cleared or mostly erased pays for its peak capacity.
+- Row 61 is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
 
 ## Aliases
 
@@ -124,5 +123,6 @@ Search aliases (SUP24, grab --find): 哈希表, 无序关联式容器, 手写哈
 
 - 2026-10-09: DS49 first verification; the review's 5 findings were fixed; the floor check fixed `06-Miscellaneous/002-customhash.hpp` on GCC 14 with the user's approval; full (seed 20261009) on g++ and g++-14 and stress (seed 7) passed.
 - 2026-11-07: SUP24 follow-up added the Chinese search aliases (`grab --find`); no code or test change.
-- 2026-11-10: SUP25 test speed (SUP25): builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-11-10: SUP25 test speed: builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
 - 2026-12-22: SUP24 added English names to the search aliases (`grab --find`); no code or test change.
+- 2026-12-25: C01, library-wide quick run passed on g++.

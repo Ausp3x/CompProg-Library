@@ -48,7 +48,8 @@ Under `NDEBUG`:
 - A key below `last` is stored in some bucket, and later pulls stay bounded (see Keys and `last`), but the pop order is meaningless.
 - An out-of-range id reads or writes outside the id vectors.
 - A negative `n` builds an empty id range.
-- `push` of a present id and `decreaseKey` of an absent id are no-ops, so each id has at most one bucket entry, the element count equals the bucket total, and every pull terminates. Without the `push` guard a second entry would land back in the bucket being pulled (review finding 2026-11-02).
+- `push` of a present id and `decreaseKey` of an absent id are no-ops, so each id has at most one bucket entry, the element count equals the bucket total, and every pull terminates. Without the `push` guard a second entry would land back in the bucket being pulled.
+- A `push` below `last` allocates, so no tester group may run it (`05-testing.md`, Memory Safety); the `/finish` review checked these claims on 2026-11-02 with an `-DNDEBUG` ASan/UBSan fuzz of 12,000 violating histories on all four key types: all stayed bounded, and the element count always matched the bucket totals.
 
 ### Legacy Mapping
 
@@ -122,27 +123,24 @@ Library-wide runs of 2026-11-10 (SUP25) on an Intel Core i9-11900H, GNU++20, see
 |---|---|
 | `01-run.py --mode full` (GCC 16.2.1) | Pre-flight quick peak 1072 MB; optimized 0.1 + 18.3 s, checked 30.8 + 23.7 s, ASan-UBSan 36.6 + 131.3 s; MEMORY peak 1515 MB |
 | `CXX=g++-14 01-run.py --mode full` (GCC 14.4.1) | Pre-flight quick peak 1121 MB; optimized 0.2 + 27.7 s, checked 40.1 + 32.7 s, ASan-UBSan 50.0 + 180.0 s; MEMORY peak 1512 MB |
-| `01-run.py --mode quick` | Optimized 37.4 + 1.5 s, checked 30.7 + 28.9 s; MEMORY peak 1086 MB |
 | `01-run.py --mode stress --rounds 1` | Pre-flight quick peak 58 MB; optimized 0.1 + 74.2 s, checked 17.9 + 29.7 s, ASan-UBSan 20.7 + 243.7 s; MEMORY peak 848 MB |
 
-Latest per-header runs, in the optimized, checked and ASan/UBSan builds. The maintainer gate of 2026-11-03 did not record counts; the counted rows are the contributor's run of 2026-11-02 on Linux x86-64 (AMD Ryzen AI 9 HX 370, WSL2), GNU++20, CPython 3.14.4. MEMORY peaks cover the whole runner scope, compiles included.
+Latest per-header runs, in the optimized, checked and ASan/UBSan builds. The maintainer gate of 2026-11-03 did not record counts; the counted rows of 2026-11-02 are the contributor's run on Linux x86-64 (AMD Ryzen AI 9 HX 370, WSL2), GNU++20, CPython 3.14.4. MEMORY peaks cover the whole runner scope, compiles included.
 
 | Command | Result |
 |---|---|
-| 2026-11-03 maintainer gate `merge_pr.py gates 1`: quick, full on g++ and g++-14, `02-integration.py --sanitizers` | PASS (counts not recorded) |
+| 2026-12-25: `031-radixheap_tester.py --mode quick --seed 1` (library-wide, C01) | PASS, 2 configurations, 1,619,537 checks, 22 assertion probes; MEMORY peak 71 MB (2 of the 2 main runs taken from the result cache) |
+| 2026-11-03 maintainer gate `merge_pr.py gates 1`: `02-integration.py --sanitizers` | PASS (counts not recorded) |
 | 2026-11-03: `03-consistency.py`, `plan.py check` (same gate) | No errors |
-| 2026-11-02: `031-radixheap_tester.py --mode quick` | PASS, 2 configurations, 1,624,169 checks, 22 assertion probes, MEMORY peak 638 MB |
 | 2026-11-02: `031-radixheap_tester.py --mode full --seed 20261102` (`g++` 16.0.1) | PASS, 3 configurations; 38,252,847 checks (optimized and ASan), 38,200,056 (checked); MEMORY peak 751 MB |
 | 2026-11-02: `CXX=g++-14 031-radixheap_tester.py --mode full --seed 20261102` (g++-14 14.3.0, floor) | PASS, the same check counts, MEMORY peak 750 MB |
 | 2026-11-02: `031-radixheap_tester.py --mode stress --seed 7` | PASS, 3 configurations, 352,865,096 checks (optimized), 113,408,184 (checked), 113,437,110 (ASan); MEMORY peak 752 MB |
-| 2026-11-02: `02-integration.py` | PASS, 184 standalone and aggregate headers, scalar and AVX2 multi-TU, workspace; MEMORY peak 1447 MB |
 
 ```bash
-python3 '96-Local Testing/02-Data Structures/031-radixheap_tester.py' --mode quick
+python3 '96-Local Testing/02-Data Structures/031-radixheap_tester.py' --mode quick --seed 1
 python3 '96-Local Testing/02-Data Structures/031-radixheap_tester.py' --mode full --seed 20261102
 CXX=g++-14 python3 '96-Local Testing/02-Data Structures/031-radixheap_tester.py' --mode full --seed 20261102
 python3 '96-Local Testing/02-Data Structures/031-radixheap_tester.py' --mode stress --seed 7
-python3 '96-Local Testing/02-integration.py'
 python3 '96-Local Testing/02-integration.py' --sanitizers
 python3 '96-Local Testing/03-consistency.py'
 python3 '00-Guidelines/13-Plan/plan.py' check
@@ -159,11 +157,9 @@ The completeness sweep fetched these on 2026-11-02 ([00-sources.md](00-sources.m
 
 ## Limits and Handoffs
 
-- Row 31 is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left. SUP38 (restructure R3, 2026-12-15) moved `RadixMaxHeap` to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>): no contest source asks for exactly it.
-- Left out with reasons in [00-notes.md](00-notes.md#ds27-2026-11-02) (user decision 2026-11-02): `clear`, `swap`, bounded-gap heaps, the Rust crate's extras. DS27 benchmarks the two-level and Fibonacci-heap forms of Ahuja et al. (§3–4) against this row and adopts the faster or records the measured reason (user decision 2026-11-22).
-- The `NDEBUG` boundedness claims (Violated Preconditions) have no tester group, because optimized builds receive only in-domain inputs (`05-testing.md`, Memory Safety). The `/finish` review checked them on 2026-11-02 with an `-DNDEBUG` ASan/UBSan fuzz of 12,000 violating histories on all four key types: all stayed bounded, and the element count always matched the bucket totals. `top()` on an empty heap under `NDEBUG` stays undefined, as for `std::priority_queue`.
-- suisen (its heap folder lists only binary and interval heaps), tko919 and ACL have no radix heap (index pages checked 2026-11-02). The bounded-gap omission cites Ahuja et al. §2, read on 2026-11-22 ([00-sources.md](00-sources.md#fetched-2026-11-22-source-check)). The statements of AOJ GRL_1_A and yukicoder 1288 and 1320 were read the same day; no `97-Online Testing` solution uses these structs yet.
-- Graphs row 13 `radixHeapDijkstra` (planned) consumes `RadixHeap`.
+- Row 31 is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
+- DS27 benchmarks the two-level and Fibonacci-heap forms of Ahuja et al. (§3–4) against this row and adopts the faster or records the measured reason (user decision 2026-11-22).
+- No `97-Online Testing` solution uses these structs yet.
 
 ## Aliases
 
@@ -171,8 +167,9 @@ Search aliases (SUP24, grab --find): 基数堆.
 
 ## History
 
-- 2026-11-02: DS27 first implementation; the review's 6 findings and 2 nits were fixed (`push` guard for a present id under `NDEBUG`, amortized bounds charged to push, `pop` after an intervening `decreaseKey`, payload taken by value, any 32/64-bit integer key, row status); quick, full (seed 20261102) on g++ and g++-14, stress (seed 7) and `02-integration.py` passed.
-- 2026-11-02: `/finish` audit, 3 findings and 4 limits; user decisions on the 4096-slot bucket release, the six integer key types, the omissions, `top` moving `last` and `decreaseKey` asserting a decrease; the diff review's 4 findings fixed; `memoryBound` and key-domain checks added; quick, full (seed 20261102) on g++ and g++-14, stress (seed 7) and `02-integration.py` passed.
-- 2026-11-03: maintainer `/merge-pr 1`: `03-consistency.py` and `plan.py check` results recorded, the clone-specific limit dropped (SUP17/SUP18/SUP19's note keeps the follow-up); the gate passed quick, full on g++ and g++-14 and `02-integration.py --sanitizers`.
+- 2026-11-02: DS27 first implementation; the review's 6 findings and 2 nits fixed; quick, full (seed 20261102) on g++ and g++-14, stress (seed 7), and `02-integration.py` passed.
+- 2026-11-02: `/finish` audit, 3 findings and 4 limits, and the diff review's 4 findings fixed; user decisions on the 4096-slot bucket release, the six integer key types, the omissions, `top` moving `last`, and `decreaseKey` asserting a decrease; quick, full (seed 20261102) on g++ and g++-14, stress (seed 7), and `02-integration.py` passed.
+- 2026-11-03: maintainer `/merge-pr 1`; the gate passed quick, full on g++ and g++-14, `02-integration.py --sanitizers`, `03-consistency.py`, and `plan.py check`.
 - 2026-11-07: SUP24 follow-up added the Chinese search aliases (`grab --find`); no code or test change.
-- 2026-11-10: SUP25 test speed (SUP25): builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-11-10: SUP25 test speed: builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-12-25: C01, library-wide quick run passed on g++.

@@ -72,7 +72,7 @@ Fetched by `@researcher` for rows `01`–`07`; per-header use is recorded in the
 
 ## Fetched 2026-10-08 (MI03/MI14 Re-audit Sweep)
 
-Fetched by `@researcher` for rows `08`–`11`. Adoption decisions are in the Limits and Handoffs sections of [008-sequence_algorithms.md](008-sequence_algorithms.md), [009-interval_algorithms.md](009-interval_algorithms.md), [010-offline_queries.md](010-offline_queries.md) and [011-sorting_selection.md](011-sorting_selection.md), with reasons in [00-notes.md](00-notes.md).
+Fetched by `@researcher` for rows `08`–`11`. Adoption decisions are in [00-notes.md](00-notes.md).
 
 | Source | URL | Used For |
 |---|---|---|
@@ -85,7 +85,7 @@ Fetched by `@researcher` for rows `08`–`11`. Adoption decisions are in the Lim
 
 ## Fetched 2026-10-08 (MI15/MI16/MI17 Re-audit Sweep)
 
-Fetched by `@researcher` for rows `12`–`14`. Adoption decisions are in [00-notes.md](00-notes.md) and the Limits and Handoffs sections of [012-enumeration.md](012-enumeration.md), [013-knapsack.md](013-knapsack.md) and [014-cyclefinding.md](014-cyclefinding.md). OI Wiki combinatorics and cycle-detection pages failed (403/404).
+Fetched by `@researcher` for rows `12`–`14`. Adoption decisions are in [00-notes.md](00-notes.md). OI Wiki combinatorics and cycle-detection pages failed (403/404).
 
 | Source | URL | Used For |
 |---|---|---|

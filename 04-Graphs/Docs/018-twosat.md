@@ -53,20 +53,18 @@ Machine: Intel Core i9-11900H, GNU++20, GCC 16.2.1 and GCC 14.4.1 (`CXX=g++-14`)
 
 | Date | Command | Result |
 |---|---|---|
+| 2026-12-25 | `018-twosat_tester.py --mode quick --seed 1` (library-wide, C01) | PASS, 2 configurations, 42,331 checks, 5 assertion probes; MEMORY peak 58 MB (2 of the 2 main runs taken from the result cache) |
 | 2026-11-10 | `01-run.py --mode full` (SUP25, library-wide) | PASS (counts not recorded): pre-flight quick peak 760 MB; optimized 0.1 s compile + 0.6 s run, checked 11.3 + 5.1 s, ASan-UBSan 10.9 + 9.6 s; MEMORY peak 924 MB |
 | 2026-11-10 | `CXX=g++-14 01-run.py --mode full` (SUP25) | PASS (counts not recorded): pre-flight quick peak 793 MB; optimized 0.2 + 0.8 s, checked 20.1 + 7.2 s, ASan-UBSan 19.9 + 12.8 s; MEMORY peak 1009 MB |
-| 2026-11-10 | `01-run.py --mode quick` (SUP25) | PASS (counts not recorded): optimized 20.3 + 0.1 s, checked 18.7 + 3.0 s; MEMORY peak 764 MB |
 | 2026-11-10 | `01-run.py --mode stress --rounds 1` (SUP25) | PASS (counts not recorded): pre-flight quick peak 765 MB; optimized 0.1 + 8.8 s, checked 6.2 + 48.9 s, ASan-UBSan 6.5 + 148.4 s; MEMORY peak 1060 MB |
-| 2026-10-13 | `018-twosat_tester.py --mode quick` | PASS 2 configurations, 1,673 cases, 42,289 checks, 5 probes |
 | 2026-10-13 | `018-twosat_tester.py --mode full --seed 20261013` | PASS 3 configurations, 8,833 cases, 526,625 checks each, 5 probes; 33 s; MEMORY peak 447 MB |
 | 2026-10-13 | `CXX=g++-14 018-twosat_tester.py --mode full --seed 20261013` | PASS 3 configurations, 8,833 cases, 526,625 checks each, 5 probes; 34 s; MEMORY peak 461 MB |
 | 2026-10-13 | `018-twosat_tester.py --mode stress --seed 3` | PASS 3 configurations, 2,139,985 cases, 31,541,676 checks each, 5 probes; 291 s; MEMORY peak 921 MB |
 | 2026-10-13 | `02-integration.py` | PASS 135 standalone and aggregate headers, scalar and available AVX2 multi-TU, workspace; MEMORY peak 650 MB |
-| 2026-10-13 | `03-consistency.py` | No errors |
-| 2026-10-13 | `03-consistency.py --braces` on the three GR07 headers and testers | No closing-brace, comment-cap or free-function violations |
+| 2026-10-13 | `03-consistency.py`, with `--braces` on the three GR07 headers and testers | No errors |
 
 ```bash
-python3 '96-Local Testing/04-Graphs/018-twosat_tester.py' --mode quick
+python3 '96-Local Testing/04-Graphs/018-twosat_tester.py' --mode quick --seed 1
 python3 '96-Local Testing/04-Graphs/018-twosat_tester.py' --mode full --seed 20261013
 CXX=g++-14 python3 '96-Local Testing/04-Graphs/018-twosat_tester.py' --mode full --seed 20261013
 python3 '96-Local Testing/04-Graphs/018-twosat_tester.py' --mode stress --seed 3
@@ -94,9 +92,6 @@ Legacy: `OLD/algorithms.cpp:4641-4700` (recursive Kosaraju with `addClause(a, na
 ## Limits and Handoffs
 
 - The row is `partial`: `TwoSat::addNand` is missing.
-- Incremental 2-SAT, the lexicographically smallest assignment, solution counting (#P-hard) and Horn-SAT stay out of this row ([00-notes.md](00-notes.md#gr07-gr10-and-gr11-2026-10-09)).
-- The Python twin `08-Python/033-twosat.py` is a separate row.
-- Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 
 ## Aliases
 
@@ -107,4 +102,5 @@ Search aliases (SUP24, grab --find): 2-SAT; 二元可满足性.
 - 2026-10-09: verified (GR07); quick, full and stress passed on g++, full on g++-14; independent review: no wrong answers (own brute-force 2-SAT oracle, overflow probes at the stated domain bounds).
 - 2026-10-13: prune removed `addClause(a, na, b, nb)` and `solve()` (Legacy Mapping); the two call styles in the tests collapsed into the literal form and the legacy section became a re-solve and copy check; full passed on g++ and g++-14, stress on g++.
 - 2026-11-07: SUP24 follow-up added Chinese names to the search aliases (`grab --find`): OI Wiki page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-11-10: SUP25 test speed: builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-12-25: C01, library-wide quick run passed on g++.

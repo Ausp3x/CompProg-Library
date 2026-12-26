@@ -29,7 +29,7 @@ Violated `m >= 1` and `0 <= lb <= ub` are clamped after the assertion (`m = max(
 
 Reduction: while `x = add` is not a solution (`k != b`) and `g = gcd(a, m) > 1`, there is no solution when `g` does not divide `b`. Otherwise every later solution satisfies `k (a / g) a^(x - 1) = b / g (mod m / g)`, so set `m /= g`, `b /= g`, `k = k * (a / g) mod m` and increment `add`; at most `log2(m)` steps. When `a` becomes a unit, `bsgs` searches with `t = multiplicativeOrder(a, m) - 1`, because solutions repeat with period `ord(a)`. A non-unit `k` or `b` is fine, since `a` is invertible. `m = 1`, or a reduction down to 1, gives `add`.
 
-Cost: `O(sqrt(t) + m^(1/4) * log(m))` expected time and `O(sqrt(t))` memory, `t < m`. The least positive solution (KACTL, PyRival) is `discreteLogEx(a, b, m, k * a mod m) + 1` when that is not -1.
+Cost: `O(sqrt(t) + m^(1/4) * log(m))` expected time and `O(sqrt(t))` memory, `t < m`, so a prime modulus near `1e18` with a large-order base is out of reach (a table of about `1e9` entries). The least positive solution (KACTL, PyRival) is `discreteLogEx(a, b, m, k * a mod m) + 1` when that is not -1.
 
 ### discreteLogMonoid
 
@@ -130,21 +130,21 @@ Entry: [`011-discrete_log_root_tester.py`](<../../96-Local Testing/05-Mathematic
 
 ## Commands and Results
 
-Conditions: i9-11900H, Arch Linux, GCC 16.2 and GCC 14.4.1, CPython 3.14. Configurations: optimized `-O2 -DNDEBUG`, checked `-O0 -g -D_GLIBCXX_DEBUG` with probes, and ASan/UBSan (full and stress). Counts are per configuration and equal on both compilers. The 2026-10-16 rows are the latest with recorded counts.
+Conditions: i9-11900H, Arch Linux, GCC 16.2 and GCC 14.4.1, CPython 3.14. Configurations: optimized `-O2 -DNDEBUG`, checked `-O0 -g -D_GLIBCXX_DEBUG` with probes, and ASan/UBSan (full and stress). Counts are per configuration and equal on both compilers. The 2026-10-16 rows are the latest full and stress runs with recorded counts.
 
 | Date, package | Command | Result |
 |---|---|---|
-| 2026-10-16 MA05 | `011-discrete_log_root_tester.py --mode quick --seed 1` | PASS, 2 configurations, 377,089 C++ checks and 320 Python cases, 14 probes; 15 s; MEMORY peak 415 MB |
 | 2026-10-16 MA05 | `011-discrete_log_root_tester.py --mode full --seed 1` | PASS, 3 configurations, 1,543,801 C++ checks and 2,400 Python cases (71 constructed primes), 14 probes; 67 s; MEMORY peak 559 MB |
 | 2026-10-16 MA05 | same with `CXX=g++-14` | PASS, same counts; 77 s; MEMORY peak 576 MB |
 | 2026-10-16 MA05 | `011-discrete_log_root_tester.py --mode stress --seed 1` | PASS, 3 configurations, 5,005,397 C++ checks and 9,600 Python cases (161 constructed primes), 14 probes; 212 s; MEMORY peak 689 MB |
 | 2026-10-16 MA05 | `02-integration.py`, `03-consistency.py` and `--braces` | PASS: 145 standalone and aggregate headers, multi-TU and workspace in 397 s, MEMORY peak 651 MB; consistency no errors |
 | 2026-11-10 SUP25 (GNU++20, seed 42, beside the other suites, build cache emptied before each cold run) | `01-run.py --mode full` (GCC 16.2.1) | PASS; pre-flight quick peak 776 MB; optimized 0.1 s compile + 22.7 s run, checked 16.5 s + 23.4 s, ASan-UBSan 17.7 s + 49.0 s; MEMORY peak 951 MB |
 | 2026-11-10 SUP25 | `CXX=g++-14 01-run.py --mode full` (GCC 14.4.1) | PASS; pre-flight quick peak 826 MB; optimized 0.2 s + 26.5 s, checked 18.5 s + 29.2 s, ASan-UBSan 20.7 s + 56.0 s; MEMORY peak 985 MB |
-| 2026-11-10 SUP25 | `01-run.py --mode quick` | PASS; optimized 29.8 s + 8.4 s, checked 24.8 s + 15.1 s; MEMORY peak 765 MB |
 | 2026-11-10 SUP25 | `01-run.py --mode stress --rounds 1` | PASS; pre-flight quick peak 777 MB; optimized 0.1 s + 24.9 s, checked 6.5 s + 31.2 s, ASan-UBSan 6.7 s + 77.2 s; MEMORY peak 697 MB; check counts not recorded |
+| 2026-12-25 C01 | `011-discrete_log_root_tester.py --mode quick --seed 1` (library-wide, C01) | PASS, 2 configurations, 377,089 checks, 14 assertion probes; MEMORY peak 58 MB (2 of the 2 main runs taken from the result cache) |
 
 ```bash
+python3 '96-Local Testing/05-Mathematics/011-discrete_log_root_tester.py' --mode quick --seed 1
 python3 '96-Local Testing/05-Mathematics/011-discrete_log_root_tester.py' --mode full --seed 1
 CXX=g++-14 python3 '96-Local Testing/05-Mathematics/011-discrete_log_root_tester.py' --mode full --seed 1
 python3 '96-Local Testing/05-Mathematics/011-discrete_log_root_tester.py' --mode stress --seed 1
@@ -169,11 +169,7 @@ Adopted by the MA05 sweep: `discreteLogMonoid`. Rejected candidates are in [00-n
 
 ## Limits and Handoffs
 
-- BSGS memory is `O(sqrt(ord))`, so a prime modulus near `1e18` with a large-order base is out of reach: a table of about `1e9` entries. Pohlig–Hellman, Pollard rho and many-query fixed-modulus logs are row 54.
-- All roots modulo a prime are `kthRootModPrimeAll`, in this row under `missing:` (SUP26 re-review, 2026-11-10), so the row is `partial`. Roots modulo prime powers and composite moduli, their enumeration and root counts are row 33.
-- `kthRootModPrime` returns one root, deterministic but not the smallest.
-- `discreteLogMonoid` honours the range literally: its time and table are `O(sqrt(ub - lb))` even when the orbit is short, so pass the tightest `ub`.
-- Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
+- The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
 
 ## Aliases
 
@@ -186,3 +182,4 @@ Search aliases (SUP24, grab --find): baby-step giant-step, quadratic residue (Le
 - 2026-10-16: MA05 initial implementation; duplicates settled with the user (Legacy Mapping); `discreteLogMonoid` adopted from the sweep; review found 6 issues, all fixed; full passed on g++ and g++-14, stress on g++.
 - 2026-11-07: SUP24 added the search aliases, then Chinese names from OI Wiki's page titles and common names of the row's operations (Simplified, plus Taiwan or Hong Kong terms where they differ); no code or test change.
 - 2026-11-10: SUP25 moved the builds to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; library-wide full (g++ and g++-14), quick and stress runs passed.
+- 2026-12-25: C01, library-wide quick run passed on g++.

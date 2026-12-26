@@ -1,6 +1,6 @@
 # 030-flow_with_demands.hpp — Evidence
 
-Owned by package GR27; omissions are in [00-notes.md](00-notes.md#gr27-2026-10-28). Contest profile: lower/upper-bound and vertex-supply reductions to the row 19 `MaxFlow` (Dinic) and, for costed networks, to a pluggable min-cost-flow backend (row 20 `MinCostFlow` by default). No SIMD and no Barrett or Montgomery reduction, so no `Compact` twins. It replaces the legacy `FlowWithDemands` struct.
+Owned by package GR27; omissions are in [00-notes.md](00-notes.md#gr27-2026-10-28). Contest profile: lower/upper-bound and vertex-supply reductions to the row 19 `MaxFlow` (Dinic) and, for costed networks, to a pluggable min-cost-flow backend (row 20 `MinCostFlow` by default). No SIMD and no Barrett or Montgomery reduction. It replaces the legacy `FlowWithDemands` struct.
 
 ## Contracts
 
@@ -10,7 +10,7 @@ Owned by package GR27; omissions are in [00-notes.md](00-notes.md#gr27-2026-10-2
 - `b` is a `vector<Cap>` of the edges' `Cap` (another element type does not deduce), empty (all zero) or with `n` entries summing to 0 (asserted). `b[v]` is the required outflow minus inflow at `v`: positive is a supply, negative a demand.
 - Overflow bound (asserted with a 128-bit accumulator): `W = Σ_e (|lo_e| + |hi_e|) + Σ_v |b_v| <= numeric_limits<Cap>::max()`. Every internal capacity, excess, flow value and s–t value then lies in `[-W, W]`. An "infinite" bound must be a finite stand-in that never binds. For a single such non-loop edge, pick an endpoint `x` that is not `s` or `t` in the s–t functions; by conservation at `x`, `|b[x]|` plus the larger bound magnitude of each other non-loop edge at `x` suffices. When the edge joins `s` and `t`, conservation does not bound it, and the stand-in is the caller's bound on the value. Use `Cap = lll` when the sums exceed 2^63.
 - Asserted preconditions: vertices in `[0, n)`, `lo <= hi`, the size and zero sum of `b`, `W <= MAX`, `s != t` with both in range, and, for the costed adapter, a cost other than `numeric_limits<Cost>::min()` and `Σ_i |cost_i| · max(|lo_i|, |hi_i|) <= 2^127 − 1`. The last is checked up front with overflow builtins, so it does not depend on the edge order, and always holds when `Cap` and `Cost` have at most 64 bits. Out-of-range vertices are unchecked under `NDEBUG`, as in `MaxFlow` (user decision 2026-10-29). A valid input with no feasible flow is not a precondition failure: it returns `ok = false` with a certificate.
-- The functions are pure: they copy nothing back into the input and keep no state between calls.
+- The functions are pure: they copy nothing back into the input and keep no state between calls. There is no incremental re-solve: after a bound change, call again.
 
 ### FlowWithDemandsResult<Cap>
 
@@ -60,6 +60,17 @@ The value is carried by two arcs `t → s` and `s → t`, each of capacity `W`; 
 **Backend contract.** `Backend(int n)`; `int addEdge(int u, int v, Cap cap, Cost cost)` with sequential IDs from 0; `flow(s, t)` returning a pair whose `.first` is the value of a minimum-cost maximum s–t flow (costs given to it are `>= 0`); `edge(i).flow`; `edges()` with `from`, `to`, `cap`, `flow`; and `potentials()`, returning at least `n + 2` values with `cost + p[u] − p[v] ≥ 0` on every residual arc after `flow`. `MinCostFlow` (row 20) satisfies it, and so can the planned rows 65 and 66; the header does not depend on them, because they may use the bounded-flow model (ownership in [00-notes.md](00-notes.md#flows)).
 
 **Backend domain.** The backend's preconditions apply to the reduced network. For `MinCostFlow`, in input terms: `|cost_i| <= LIM = numeric_limits<Cost>::max() / 16`; over non-loop edges with `lo_i < hi_i`, `Σ_i (hi_i − lo_i) · |cost_i| < 2^126`, and either `Σ_i |cost_i| <= LIM` or `max_i |cost_i| <= LIM / (n + 1)`. That is its `bounded()` check, since supply arcs cost 0. Time O(n + m) plus one backend run on `n + 2` vertices and `m + n` arcs; with `MinCostFlow` that is O((K + 1) · (n + m) · log(n + m)) for K augmentations, and K never exceeds the total positive excess `need` after the reversal (no Bellman–Ford is needed, the costs being nonnegative). The bound is pseudo-polynomial in that excess, not in the supplies: `n = 2`, `b = 0`, edges `(0, 1, 0, 10^9, −1)` and `(1, 0, 0, 5, 0)` give `need = 10^9`, although each successive-shortest-paths augmentation moves a whole bottleneck at once. Polynomial cost scaling is row 65's job.
+
+### Design Calls
+
+Confirmed by the user (user decision 2026-10-29):
+
+- Free functions over edge lists rather than a builder struct.
+- Signed bounds, and supplies on every function.
+- The s–t value carried by a two-way pair of capacity-`W` arcs, so minima may be negative.
+- Negative-cost edges reversed, so `MinCostFlow` serves every sign of cost at a pseudo-polynomial bound.
+- `cost` and `value` in the result.
+- Dinic (`MaxFlow::flow`) as the only engine. For adversarial deep-phase inputs, build the reduction by hand on `MaxFlow` and call `pushRelabel`.
 
 ## Aliases
 
@@ -117,24 +128,20 @@ Machine: Intel Core i9-11900H, GCC 16.2 (`g++`) and GCC 14.4.1 (`g++-14`). The 2
 
 | Date | Command | Result |
 |---|---|---|
+| 2026-12-25 | `030-flow_with_demands_tester.py --mode quick --seed 1` (library-wide, C01) | PASS, 2 configurations, 324,696 / 132,260 checks, 21 assertion probes; MEMORY peak 87 MB (2 of the 2 main runs taken from the result cache) |
 | 2026-11-10 | `01-run.py --mode full` (SUP25, library-wide) | PASS (counts not recorded): pre-flight quick peak 1413 MB; optimized 0.1 s compile + 13.8 s run, checked 41.2 + 7.8 s, ASan-UBSan 47.1 + 114.0 s; MEMORY peak 1973 MB |
 | 2026-11-10 | `CXX=g++-14 01-run.py --mode full` (SUP25) | PASS (counts not recorded): pre-flight quick peak 1376 MB; optimized 0.3 + 20.1 s, checked 72.6 + 17.7 s, ASan-UBSan 99.2 + 198.2 s; MEMORY peak 1964 MB |
-| 2026-11-10 | `01-run.py --mode quick` (SUP25) | PASS (counts not recorded): optimized 76.0 + 1.2 s, checked 64.8 + 4.9 s; MEMORY peak 1367 MB |
 | 2026-11-10 | `01-run.py --mode stress --rounds 1` (SUP25) | PASS (counts not recorded): pre-flight quick peak 1389 MB; optimized 0.1 + 35.4 s, checked 27.3 + 19.1 s, ASan-UBSan 33.4 + 207.2 s; MEMORY peak 1240 MB |
-| 2026-11-10 | SUP27 rename: tester full on g++ and g++-14, stress, `05-extraction.py` | PASS (counts not recorded) |
-| 2026-10-29 | `030-flow_with_demands_tester.py --mode quick` | PASS, 2 configurations, 21 probes; memory peak 845 MB |
-| 2026-10-29 | `030-flow_with_demands_tester.py --mode full --seed 31` | PASS, 3 configurations; memory peak 976 MB |
-| 2026-10-29 | `CXX=g++-14 030-flow_with_demands_tester.py --mode full --seed 32` | PASS, 3 configurations; memory peak 945 MB |
-| 2026-10-29 | `030-flow_with_demands_tester.py --mode stress --seed 33` | PASS, 3 configurations; memory peak 1210 MB |
+| 2026-11-10 | SUP27 rename: `05-extraction.py` | PASS (counts not recorded) |
 | 2026-10-29 | `02-integration.py` | PASS, 182 standalone and aggregate headers, multi-TU, workspace |
 
-The 2026-10-29 peaks are dominated by compilation; the optimized binary alone takes 0.24 s in quick and about 20 s in stress.
-
 ```bash
-python3 '96-Local Testing/04-Graphs/030-flow_with_demands_tester.py' --mode quick
-python3 '96-Local Testing/04-Graphs/030-flow_with_demands_tester.py' --mode full --seed 31
-CXX=g++-14 python3 '96-Local Testing/04-Graphs/030-flow_with_demands_tester.py' --mode full --seed 32
-python3 '96-Local Testing/04-Graphs/030-flow_with_demands_tester.py' --mode stress --seed 33
+python3 '96-Local Testing/04-Graphs/030-flow_with_demands_tester.py' --mode quick --seed 1
+python3 '96-Local Testing/01-run.py' --mode full
+CXX=g++-14 python3 '96-Local Testing/01-run.py' --mode full
+python3 '96-Local Testing/01-run.py' --mode stress --rounds 1
+python3 '96-Local Testing/05-extraction.py' ops --filter 04-Graphs/030-flow_with_demands.hpp
+python3 '96-Local Testing/05-extraction.py' testers --filter 030-flow_with_demands
 python3 '96-Local Testing/02-integration.py'
 ```
 
@@ -146,20 +153,17 @@ None required (Contest profile, no Barrett or Montgomery reduction).
 
 ## Sources
 
-[00-sources.md](00-sources.md#fetched-2026-10-28-gr27): cp-algorithms flows with demands, OI Wiki 上下界网络流, ei1333 `maxflow-lower-bound`, maspypy `maxflow_with_lower_bound`, hitonanode `maxflow_lowerbound` and `B_Flow`. The code was written independently from the algorithm descriptions; no catalog code was copied. Read on 2026-11-22 ([00-sources.md](00-sources.md#fetched-2026-11-22-source-check)): Hoffman's circulation theorem (1960, §3) bounds each node's net inflow between `c_i` and `d_i`; with `c = d = −b` its second condition is `b(S) ≤ Σ_{u∈S, v∉S} hi − Σ_{u∉S, v∈S} lo`, which `infeasibleCut` violates. LEMON `Circulation`'s barrier is the same certificate. Its displayed sums also count the arcs inside the set, which only adds `hi − lo ≥ 0`, so a LEMON barrier violates the condition above too. Not fetched: the Nyaan and suisen indexes beyond their first 100k characters.
+[00-sources.md](00-sources.md#fetched-2026-10-28-gr27): cp-algorithms flows with demands, OI Wiki 上下界网络流, ei1333 `maxflow-lower-bound`, maspypy `maxflow_with_lower_bound`, hitonanode `maxflow_lowerbound` and `B_Flow`. The code was written independently from the algorithm descriptions; no catalog code was copied. Read on 2026-11-22 ([00-sources.md](00-sources.md#fetched-2026-11-22-source-check)): Hoffman's circulation theorem (1960, §3) bounds each node's net inflow between `c_i` and `d_i`; with `c = d = −b` its second condition is `b(S) ≤ Σ_{u∈S, v∉S} hi − Σ_{u∉S, v∈S} lo`, which `infeasibleCut` violates. LEMON `Circulation`'s barrier is the same certificate. Its displayed sums also count the arcs inside the set, which only adds `hi − lo ≥ 0`, so a LEMON barrier violates the condition above too. RE05 read the Nyaan and suisen indexes in full on 2026-12-22 ([00-index-reread.md](<../../00-Guidelines/23-Sweep Ledgers/Docs/00-index-reread.md>)).
 
 ## Limits and Handoffs
 
 - The row is `partial`: `mixedEulerCircuit` (mixed directed and undirected edges, by `feasibleFlow`) is missing.
-- Design calls confirmed by the user (user decision 2026-10-29): free functions over edge lists rather than a builder struct; signed bounds, and supplies on every function; the s–t value carried by a two-way pair of capacity-`W` arcs, so minima may be negative; negative-cost edges reversed, so `MinCostFlow` serves every sign of cost at a pseudo-polynomial bound; `cost` and `value` in the result; Dinic (`MaxFlow::flow`) as the only engine. For adversarial deep-phase inputs, build the reduction by hand on `MaxFlow` and call `pushRelabel`.
-- The costed adapter is pseudo-polynomial in the total positive excess after the reversal. Rows 65 and 66 own polynomial min-cost b-flow with dual certificates (Library Checker `min_cost_b_flow`).
-- No incremental re-solve after a bound change; rebuild instead.
-- Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 
 ## History
 
-- 2026-10-28: new row (GR27); review: 5 findings fixed (infinite-bound rule at s and t, out-of-range supply write under `NDEBUG`, infeasible-shape test, engine complexity comment, unread LEMON aliases); full suite passed on g++ and g++-14, stress passed.
-- 2026-10-29: `/finish` audit: 5 defects fixed (order-dependent cost assertion, cost-bound probe, excess wording, adapter memory term, split subsections) and test gaps closed (int/lng, large-capacity costed, large `lll`/`int`); user decisions: design calls confirmed, `feasibleFlow`, `stCut` and `potentials` added; full suite passed on g++ and g++-14, stress passed.
+- 2026-10-28: new row (GR27); review: 5 findings fixed; full suite passed on g++ and g++-14, stress passed.
+- 2026-10-29: `/finish` audit: 5 defects fixed and test gaps closed; user decisions: design calls confirmed, `feasibleFlow`, `stCut` and `potentials` added; full suite passed on g++ (seed 31) and g++-14 (seed 32), stress passed (seed 33).
 - 2026-11-07: SUP24 follow-up added Chinese names to the search aliases (`grab --find`): OI Wiki page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-11-10: SUP25 test speed: builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
 - 2026-11-10: SUP27 rename (call sites of `edge`); full on g++ and g++-14, stress and extraction passed.
+- 2026-12-25: C01, library-wide quick run passed on g++.

@@ -26,11 +26,11 @@ The legacy `getInvP` (prime modulus, asserted `p >= 2`), made iterative. It uses
 
 `inverseBatch(a)` inverts every entry in place for any modulus with one `tryInv` on the total product, in `O(n + log(mod))`. If some entry is a nonunit, so is the product: it returns false and leaves `a` unchanged. An empty vector returns true. Each entry is read before its slot is overwritten, and later steps read only lower indices.
 
-`inverseList(a)` asserts a prime modulus and returns a new vector in which zero entries map to 0 (never the inverse of a unit) and the others to their inverses. The product skips zeros, so the cost is `O(n + log(mod))`.
+`inverseList(a)` asserts a prime modulus and returns a new vector in which zero entries map to 0 (never the inverse of a unit) and the others to their inverses. The product skips zeros, so the cost is `O(n + log(mod))`. Per-element inverses over a composite modulus are a loop over `inverseXgcd`.
 
 ### powerTable
 
-`powerTable<M>(n, k)` asserts `0 <= n < INT_MAX` and returns `i^k` for `i` in `[0, n]` with `0^0 = 1`, for any modulus (including 1, where every entry is 0). A linear sieve exponentiates only primes and fills composites as `res[i] * res[p]`, since the map is completely multiplicative: `O(n + pi(n) * log(k))`.
+`powerTable<M>(n, k)` asserts `0 <= n < INT_MAX` and returns `i^k` for `i` in `[0, n]` with `0^0 = 1`, for any modulus (including 1, where every entry is 0). A linear sieve exponentiates only primes and fills composites as `res[i] * res[p]`, since the map is completely multiplicative: `O(n + pi(n) * log(k))`. Powers `a^i` of one base are a running product at the call site.
 
 ## Feature-to-Test Map
 
@@ -47,18 +47,17 @@ Entry: [`009-modinverse_tester.py`](<../../96-Local Testing/05-Mathematics/009-m
 
 ## Commands and Results
 
-Conditions as in [007-primality_factorization.md](007-primality_factorization.md). The 2026-10-09 rows are the latest with recorded counts; their memory peaks were not recorded.
+Conditions as in [007-primality_factorization.md](007-primality_factorization.md). The 2026-10-09 rows are the latest full and stress runs with recorded counts; their memory peaks were not recorded.
 
 | Date, package | Command | Result |
 |---|---|---|
-| 2026-10-09 MA04 | `009-modinverse_tester.py --mode quick --seed 1` | PASS, 2 configurations, 8 probes |
 | 2026-10-09 MA04 | `009-modinverse_tester.py --mode full --seed 1` | PASS, 3 configurations, 3,665,765 C++ checks and 20,000 Python cases each |
 | 2026-10-09 MA04 | same with `CXX=g++-14` | PASS, 3 configurations |
 | 2026-10-09 MA04 | `009-modinverse_tester.py --mode stress --seed 1` | PASS, 3 configurations, 18,065,765 C++ checks and 120,000 Python cases each |
 | 2026-11-10 SUP25 (seed 42, beside the other suites, build cache emptied before each cold run) | `01-run.py --mode full` (GCC 16.2.1) | PASS; pre-flight quick peak 745 MB; optimized 0.3 s compile + 2.6 s run, checked 16.2 s + 2.6 s, ASan-UBSan 14.9 s + 22.5 s; MEMORY peak 869 MB |
 | 2026-11-10 SUP25 | `CXX=g++-14 01-run.py --mode full` (GCC 14.4.1) | PASS; pre-flight quick peak 789 MB; optimized 0.3 s + 2.8 s, checked 19.4 s + 2.2 s, ASan-UBSan 22.2 s + 13.4 s; MEMORY peak 923 MB |
-| 2026-11-10 SUP25 | `01-run.py --mode quick` | PASS; optimized 18.1 s + 0.2 s, checked 18.6 s + 0.8 s; MEMORY peak 748 MB |
 | 2026-11-10 SUP25 | `01-run.py --mode stress --rounds 1` | PASS; pre-flight quick peak 747 MB; optimized 0.1 s + 3.2 s, checked 5.1 s + 4.1 s, ASan-UBSan 5.3 s + 34.2 s; MEMORY peak 660 MB; check counts not recorded |
+| 2026-12-25 C01 | `009-modinverse_tester.py --mode quick --seed 1` (library-wide, C01) | PASS, 2 configurations, 137,765 checks, 8 assertion probes; MEMORY peak 75 MB (2 of the 2 main runs taken from the result cache) |
 
 ```bash
 python3 '96-Local Testing/05-Mathematics/009-modinverse_tester.py' --mode quick --seed 1
@@ -75,15 +74,11 @@ None required: the scalar paths use `extendedGcd` and `modPow`, and the vector p
 
 ## Sources
 
-[00-sources.md](00-sources.md), MA04 sweep: cp-algorithms modular inverse (linear table, batch trick), ACL `inv_mod`, KACTL `ModInverse.h`, maspypy `power_table`. Erdős–Shallit (1991), read on 2026-11-22, for the `inversePierce` step bound ([00-sources.md](00-sources.md#fetched-2026-11-22-source-check)). Written independently. Legacy: `OLD/5-Mathematics/06-phiandinverse.hpp` (`getInvE` becomes `inverseXgcd`; `getInvP` becomes `inversePierce`).
+[00-sources.md](00-sources.md), MA04 sweep: cp-algorithms modular inverse (linear table, batch trick), ACL `inv_mod`, KACTL `ModInverse.h`, maspypy `power_table`. Erdős–Shallit (1991), read on 2026-11-22, for the `inversePierce` step bound ([00-sources.md](00-sources.md#fetched-2026-11-22-source-check)). Written independently. Legacy: `OLD/5-Mathematics/06-phiandinverse.hpp` (`getInvE` becomes `inverseXgcd`; `getInvP` becomes `inversePierce`). Rejected candidates are in [00-notes.md](00-notes.md).
 
 ## Limits and Handoffs
 
 - `inverseO1` (prime modulus, `p <= 2^30`) is in the row under `missing:`, so the row is `partial`.
-- The row's `inverseList (arbitrary values)` became a prime-modulus list that tolerates zeros. Per-element inverses over a composite modulus are a loop over `inverseXgcd`.
-- `powerTable` is the completely multiplicative `i^k` table. Powers `a^i` of one base are a running product at the call site.
-- The rejected Euler-theorem inverse is in [00-notes.md](00-notes.md).
-- Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 
 ## Aliases
 
@@ -94,3 +89,4 @@ Search aliases (SUP24, grab --find): modular inverse, modular multiplicative inv
 - 2026-10-09: MA04 initial implementation and verification, `@reviewer` found no defect; quick, full and stress passed on g++, full on g++-14.
 - 2026-11-07: SUP24 added the search aliases, then Chinese names from OI Wiki's page titles and common names of the row's operations (Simplified, plus Taiwan or Hong Kong terms where they differ); no code or test change.
 - 2026-11-10: SUP25 moved the builds to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; library-wide full (g++ and g++-14), quick and stress runs passed.
+- 2026-12-25: C01, library-wide quick run passed on g++.

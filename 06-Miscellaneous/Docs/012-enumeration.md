@@ -1,6 +1,6 @@
 # 012-enumeration.hpp — Evidence
 
-`012-enumeration.hpp` (batch MI15, package MI15) provides visitor-based traversals of combinations (lexicographic, revolving-door Gray and cool-lex), multicombinations, compositions (parts at least 1, or at least 0), subsets, mixed-radix products and Gray products; set bits, submasks, fixed-popcount submasks, supermasks, subset masks, mask-submask pairs, fixed-popcount masks (numerical or cool-lex order) and Gray masks; integer partitions (by largest part, or into exactly `m` parts), set partitions (all, or into exactly `k` blocks), pairings and labelled trees; combination rank and unrank in lexicographic and revolving-door order; and combination rank in cool-lex order. It reuses the verified MI02 `BitOps` and the C01 template (C01), and is independent contest-profile code.
+`012-enumeration.hpp` (batch MI15, package MI15) provides visitor-based traversals of combinations (lexicographic, revolving-door Gray and cool-lex), multicombinations, compositions (parts at least 1, or at least 0), subsets, mixed-radix products and Gray products; set bits, submasks, fixed-popcount submasks, supermasks, subset masks, mask-submask pairs, fixed-popcount masks (numerical or cool-lex order) and Gray masks; integer partitions (by largest part, or into exactly `m` parts), set partitions (all, or into exactly `k` blocks), pairings and labelled trees; combination rank and unrank in lexicographic and revolving-door order; and combination rank in cool-lex order. It reuses the verified MI02 `BitOps` and the C01 template (C01), and is independent contest-profile code. Neither the legacy index nor `OLD` holds an enumeration.
 
 ## Contracts
 
@@ -125,9 +125,9 @@ Conditions (2026-11-27, MI15, experiment: none): Intel Core i9-11900H, Linux x86
 
 | Date | Command | Result |
 |---|---|---|
+| 2026-12-25 | `python3 '96-Local Testing/06-Miscellaneous/012-enumeration_tester.py' --mode quick --seed 1` (library-wide, C01) | PASS, 2 configurations, 2,158,981 checks, 66 assertion probes; MEMORY peak 80 MB (2 of the 2 main runs taken from the result cache) |
 | 2026-11-27 | `python3 '96-Local Testing/06-Miscellaneous/012-enumeration_tester.py' --mode full --seed 20261127` | PASS, 72,376 cases, 25,220,747 checks per build, 66 probes; pre-flight quick (optimized 0.4 s, checked 7.8 s run); full optimized 2.8 s run, checked 11.8 s run, ASan-UBSan 30.3 s run; peak 2176 MB |
 | 2026-11-27 | `CXX=g++-14 python3 '96-Local Testing/06-Miscellaneous/012-enumeration_tester.py' --mode full --seed 20261127` | PASS, same counts, 66 probes; pre-flight quick checked 13.0 s run beside other work; full optimized 3.0 s run, checked 27.2 s, ASan-UBSan 42.9 s; peak 2172 MB |
-| 2026-11-27 | `python3 '96-Local Testing/06-Miscellaneous/012-enumeration_tester.py' --mode quick --seed 1`, then with `CXX=g++-14` | PASS on both, after quick mode's cool-lex sizes were reduced (whole full-width order up to 5,000 outputs, vectors at `n=60`); checked run 4.3 s (`g++`) and 6.9 s (`g++-14`, load average 4.2), under the 10 s quick bound |
 | 2026-11-27 | `python3 '96-Local Testing/06-Miscellaneous/012-enumeration_tester.py' --mode stress --seed 7` | PASS, 397,484 cases, 156,685,340 checks per build, 66 probes; optimized 13.8 s, checked 36.3 s, ASan-UBSan 185.0 s run; peak 1643 MB |
 | 2026-11-27 | `python3 '96-Local Testing/05-extraction.py' ops --filter 06-Miscellaneous/012-enumeration.hpp` | PASS, 29 operations in 28 extractions on `g++` and `g++-14` |
 | 2026-11-27 | `python3 '96-Local Testing/05-extraction.py' testers --mode full --filter 012-enumeration_tester` | PASS |
@@ -160,9 +160,9 @@ Conditions (2026-11-27): Intel Core i9-11900H, Linux x86-64, GCC 16.2.1, `-std=g
 | (100, 98) | 32.67 | loopless | 4.45 | 37.09 | 4.43 |
 | (200, 199) | 99.50 | loopless | 6.38 | 117.11 | 6.07 |
 
-The run has 27 rows; the others are in the git-ignored `012-enumeration_benchmark.json`. Below a ratio of 2, Algorithm R is faster by 1.1 to 2.8 times. Above 3.5, the loopless branch is faster, by up to 18 times at `(200, 199)`, while staying between 3.4 and 6.4 ns per output at every size. Between 2 and 3.5 the winner changed from run to run. In two earlier runs of the same driver, with thresholds of 2 and 2.5, Algorithm R led by 15–20% at `(30, 22)`, `(25, 18)` and `(35, 26)`. In this run the loopless branch leads by 15% at `(30, 23)`. Earlier scratch sweeps with a lighter visitor put the crossing near 2. So any threshold inside the band can lose up to about 20% on single rows. The threshold `k > 3(n-k+1)` minimized the worst loss in both driver runs that tested it; differences inside the band are noise on this machine. Within a branch, the public function and its forced copy differ by up to 20% from code placement alone.
+The run has 27 rows; the others are in the git-ignored `012-enumeration_benchmark.json`. Below a ratio of 2, Algorithm R is faster by 1.1 to 2.8 times. Above 3.5, the loopless branch is faster, by up to 18 times at `(200, 199)`, while staying between 3.4 and 6.4 ns per output at every size. Between 2 and 3.5 the winner changed from run to run. In two earlier runs of the same driver, with thresholds of 2 and 2.5, Algorithm R led by 15–20% at `(30, 22)`, `(25, 18)` and `(35, 26)`. In this run the loopless branch leads by 15% at `(30, 23)`. Earlier scratch sweeps with a lighter visitor put the crossing near 2. So any threshold inside the band can lose up to about 20% on single rows. The threshold `k > 3(n-k+1)` minimized the worst loss in both driver runs that tested it; differences inside the band are noise on this machine. Within a branch, the public function and its forced copy differ by up to 20% from code placement alone. The threshold was kept by user decision 2026-11-27.
 
-Before the dispatch was added, an interleaved A/B against the previous header, which ran Algorithm R alone, measured every row on R's side within ±8%: `(2000, 2)` 0.73 against 0.72 ns, `(26, 13)` 1.95 against 1.99, `(25, 17)` 2.78 against 2.56. A version that moved the visit to the end of the loop slowed R's easy case by a factor of three and was dropped.
+Visiting at the end of the loop instead slowed Algorithm R's easy case by a factor of three.
 
 ## Sources
 
@@ -184,9 +184,7 @@ The implementation was written independently from these algorithm and proof refe
 
 ## Limits and Handoffs
 
-- `forEachGrayCombination` has `O(1)` delay only in its loopless branch. Below the threshold Algorithm R is constant amortized, and a single step can climb up to `k` positions.
-- The threshold `k > 3(n-k+1)` was tuned on the i9-11900H only. Between ratios 2 and 3.5 the two branches are within this machine's run-to-run noise, so the exact cut inside that band is not resolved (Benchmarks). The threshold was kept by user decision 2026-11-27.
-- No enumeration implementation exists in the legacy index or `OLD`. Permutation ranking stays in MI02; constrained search keeps its own owner.
+- The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left (follow-up on MI15).
 
 ## Aliases
 
@@ -200,5 +198,6 @@ Search aliases (SUP24, grab --find): binary set operations (OI Wiki: 二进制�
 - 2026-10-12: MI01/MI02 prune migrated `forEachGrayMask` to `std::countr_zero`; full suite (seed 20260927, 28 probes) passed on g++ and g++-14.
 - 2026-11-07: SUP24 added the search aliases, then their Chinese names (`grab --find`); no code or test change.
 - 2026-11-10: SUP25 moved builds to the shared runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; inputs and checks unchanged; every library-wide run passed.
-- 2026-11-27: MI15 added `forEachSetBit`, `forEachCombinationSubmask`, `forEachSubmaskPair`, `forEachGrayCombination` (Algorithm R, with the loopless Bitner–Ehrlich–Reingold generator above `k > 3(n-k+1)`), `forEachPairing`, `forEachLabeledTree`, `forEachSetPartition` with exactly `k` blocks, and `grayCombinationRank`/`grayCombinationUnrank` (user decisions 2026-11-17 and 2026-11-26). Two reviews: their findings were fixed, including bounded `NDEBUG` behaviour for every violated precondition. Full suites passed on g++ and g++-14, and stress passed.
+- 2026-11-27: MI15 added `forEachSetBit`, `forEachCombinationSubmask`, `forEachSubmaskPair`, `forEachGrayCombination` (Algorithm R, with the loopless Bitner–Ehrlich–Reingold generator above `k > 3(n-k+1)`), `forEachPairing`, `forEachLabeledTree`, `forEachSetPartition` with exactly `k` blocks, and `grayCombinationRank`/`grayCombinationUnrank` (user decisions 2026-11-17 and 2026-11-26). The findings of two reviews were fixed. Full suites passed on g++ and g++-14, and stress passed.
 - 2026-11-27: `/finish` MI15 added `forEachComposition`, `forEachWeakComposition`, `forEachIntegerPartitionParts` (Knuth's Algorithm H), `forEachCombinationMaskCoolLex`, `forEachCombinationCoolLex` and `combinationRankCoolLex` (Ruskey–Williams) by user decisions 2026-11-27. Two reviews of the additions were fixed. Full suites passed on g++ and g++-14, stress, extraction and integration passed.
+- 2026-12-25: C01, library-wide quick run passed on g++.

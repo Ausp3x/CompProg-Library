@@ -18,7 +18,7 @@ Package DS06. The header replaces the legacy reference `DynSegTree` (`OLD/algori
 
 ### DynamicLazySegmentTree<A, D>
 
-`A` is an acted monoid, stored as `m` and passed last (`DynamicLazySegmentTree(lo, hi, fill, mon = {})`). `D` is a callable `S fill(lng l, lng r)` giving the product of an untouched range; it must be consistent with `op` (`fill(l, r) == op(fill(l, m), fill(m, r))`) so that nodes materialised later agree with their parents. There is one tree, created eagerly for `[lo, hi)` (an empty universe has no nodes). Operations: `set(i, x)`, `get(i)`, `apply(l, r, f)`, `prod(l, r)` (`e()` for an empty range), `allProd()`, `maxRight(l, pred)`, `minLeft(r, pred)`, `reserve`, `nodeCount`. Descents push pending actions and create both children of a node they pass through, so queries allocate too: memory is `O(q * log(n))` nodes for `q` operations of any kind.
+`A` is an acted monoid, stored as `m` and passed last (`DynamicLazySegmentTree(lo, hi, fill, mon = {})`). `D` is a callable `S fill(lng l, lng r)` giving the product of an untouched range; it must be consistent with `op` (`fill(l, r) == op(fill(l, m), fill(m, r))`) so that nodes materialised later agree with their parents. There is one tree, created eagerly for `[lo, hi)` (an empty universe has no nodes). Operations: `set(i, x)`, `get(i)`, `apply(l, r, f)`, `prod(l, r)` (`e()` for an empty range), `allProd()`, `maxRight(l, pred)`, `minLeft(r, pred)`, `reserve`, `nodeCount`. Descents push pending actions and create both children of a node they pass through, so queries allocate too: memory is `O(q * log(n))` nodes for `q` operations of any kind. A read-mostly workload on a huge universe should prefer the plain tree or offline compression.
 
 ### DynamicDualSegmentTree<A>
 
@@ -42,7 +42,7 @@ Tester `96-Local Testing/02-Data Structures/013-dynamicsegmenttree_tester.cpp`, 
 | Runtime monoid state in all three trees | `stateful` | Sums modulo a member modulus (`ModSum`), affine sums through a stateful acted struct with a `fill` functor, and range add through `MonoidAction{Monoid}` with a capturing lambda, on `[-40, 41)` for moduli 2, 97, 998244353 and 10^9+7 (4 rounds quick, 24 full, 80 stress): `prod`, `get`, `apply` against arrays |
 | Preconditions | `invalid` | 23 probes: reversed or too-wide universes (the width check uses unsigned arithmetic so a 2^63 span cannot overflow past it), keys and ranges outside `[lo, hi)`, reversed ranges, searches with a false identity predicate, a split key beyond `hi`, `meld(a, a)`, lazy and dual variants |
 
-Quick mode runs 3 universes and 120 steps; full runs 10 universes and 900 steps in three builds; stress runs 1400 steps, sized so the `-O0` debug-iterator build with per-root verification stays inside the runner's 180 s limit.
+Quick mode runs 3 universes and 120 steps; full runs 10 universes and 900 steps in three builds; stress runs 1400 steps, sized so the checked debug-iterator build with per-root verification stays inside the runner's time limit.
 
 ## Commands and Results
 
@@ -54,13 +54,13 @@ Library-wide runs of 2026-11-10 (SUP25; seed 42, beside the other suites, build 
 |---|---|---|---|---|---|
 | `python3 '96-Local Testing/01-run.py' --mode full` (GCC 16.2.1) | 940 MB | 0.1 + 12.4 | 20.7 + 37.8 | 31.2 + 160.0 | 1129 MB |
 | `CXX=g++-14 python3 '96-Local Testing/01-run.py' --mode full` (GCC 14.4.1) | 958 MB | 0.3 + 19.2 | 35.2 + 43.4 | 47.5 + 100.2 | 1116 MB |
-| `python3 '96-Local Testing/01-run.py' --mode quick` | | 34.1 + 0.2 | 28.9 + 2.1 | | 931 MB |
 | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | 949 MB | 0.1 + 8.2 | 10.2 + 31.9 | 14.6 + 97.3 | 616 MB |
 
-Package runs of 2026-10-17 (DS06 monoid pass):
+Package runs of 2026-10-17 (DS06 monoid pass), unless a row gives another date:
 
 | Command | Result |
 |---|---|
+| 2026-12-25: `python3 '96-Local Testing/02-Data Structures/013-dynamicsegmenttree_tester.py' --mode quick --seed 1` (library-wide, C01) | PASS, 2 configurations, 160,072 checks, 23 assertion probes; MEMORY peak 65 MB (2 of the 2 main runs taken from the result cache) |
 | `python3 '96-Local Testing/02-Data Structures/013-dynamicsegmenttree_tester.py' --mode full --seed 20261017` (GCC 16.2.1) | PASS, 3 configurations, 13,299,055 checks per configuration, 23 assertion probes, MEMORY peak 593 MB |
 | `CXX=g++-14 python3 '96-Local Testing/02-Data Structures/013-dynamicsegmenttree_tester.py' --mode full --seed 20261017` (GCC 14.4.1, floor) | PASS, 13,299,055 checks per configuration, MEMORY peak 609 MB |
 | `python3 '96-Local Testing/02-Data Structures/013-dynamicsegmenttree_tester.py' --mode stress --seed 7` | PASS, 21,058,112 checks per configuration, MEMORY peak 593 MB |
@@ -80,11 +80,7 @@ References inspected 2026-10-08 by the completeness sweep ([00-sources.md](00-so
 
 ## Limits and Handoffs
 
-- Row 13 is partial: `DynamicLazySegmentTree::enumerate` and `DynamicDualSegmentTree::values` are listed under `missing:` in the inventory row. SUP38 (restructure R3, 2026-12-15) moved `DynamicLazySegmentTree::meld` to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>): no contest source asks for exactly it.
-- Left out, with reasons in [00-notes.md](00-notes.md#ds04-ds05-ds06-and-ds47-2026-10-08): the one-node-per-key sparse variant, range `clear`, split by count, and the vector build (that is row 12).
-- Queries on the lazy tree allocate; a read-mostly workload on a huge universe should prefer the plain tree or offline compression.
-- Persistent split and meld and `copyRange` stay with row 18.
-- Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
+- Row 13 is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
 
 ## Aliases
 
@@ -97,4 +93,5 @@ Search aliases (SUP24, grab --find): segment tree merge and split (OI Wiki: çº¿æ
 - 2026-10-08: DS05 re-audit (second session), 1 finding fixed (in `000-monoids.hpp`, row 12) and the `M` comment corrected; full (seed 20261008) on g++ and g++-14 and stress (seed 7) passed.
 - 2026-10-17: DS06 monoid pass (stored-object monoid contract, `prod`/`allProd` names, stateful-monoid tests); full (seed 20261017) on g++ and g++-14 and stress (seed 7) passed, MEMORY peak 593/609/593 MB.
 - 2026-11-07: SUP24 added the search aliases, including OI Wiki's page titles and common Chinese names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-11-10: SUP25 test speed: builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-12-25: C01, library-wide quick run passed on g++.

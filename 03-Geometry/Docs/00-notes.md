@@ -140,6 +140,7 @@ What the sweeps of rows 10, 11, 16, and 17 added and left out.
 
 - **Halfplanes from coefficients `A x + B y + C <= 0` (row 10):** integral endpoints need not exist inside the coordinate domain.
 - **A bounding-box helper (row 10):** it is four `Halfplane` values, and unbounded results are exact here.
+- **The kernel of a polygon with holes (row 10):** `halfplaneIntersection` of the edge halfplanes of all rings.
 - **Exact sums of nonconvex polygons by convex decomposition (CGAL; row 11):** needs rows 18 and 30.
 - **Optimal convex decomposition (row 11):** row 18.
 - **Circle boundary length inside a polygon (row 16):** the sum of the returned arcs times `r`.
@@ -149,7 +150,7 @@ What the sweeps of rows 10, 11, 16, and 17 added and left out.
 
 **Kept:**
 
-- **`polygonsIntersect` and `polygonDistanceApprox` (row 17):** they stay `O(n * m)`, decided 2026-10-10 (no recorded decider). Rows 12, 45 and 46 own the optimal sweeps; the handoff is in [017-polygon_distance.md](017-polygon_distance.md#limits-and-handoffs).
+- **`polygonsIntersect` and `polygonDistanceApprox` (row 17):** they stay `O(n * m)`, decided 2026-10-10 (no recorded decider). Row 12 owns the optimal intersection sweep, and the structures for the optimal distance wait in the backlog; the handoff is in [017-polygon_distance.md](017-polygon_distance.md#limits-and-handoffs).
 
 ### GE05, GE27, and GE44 (2026-10-18)
 

@@ -67,20 +67,19 @@ Coverage per mode (the runner has no `--rounds`; stress uses fixed larger sizes 
 
 Every command passed; times are compile + run.
 
+- 2026-12-25, `021-integer_roots_tester.py --mode quick --seed 1` (library-wide, C01): PASS, 2 configurations, 1,511,656 checks, 6 assertion probes; MEMORY peak 57 MB (2 of the 2 main runs taken from the result cache).
 - 2026-11-10, SUP25 library-wide runs on the shared contest runner's optimized, checked and ASan-UBSan builds: Intel Core i9-11900H, GNU++20, GCC 16.2.1 (`g++`) and GCC 14.4.1 (`CXX=g++-14`), seed 42, beside the other suites, build cache emptied before each cold run.
 
   | Command | Optimized | Checked | ASan-UBSan | MEMORY peak | Pre-flight quick peak |
   |---|---|---|---|---|---|
   | `python3 '96-Local Testing/01-run.py' --mode full` | 0.1 + 33.7 s | 10.1 + 41.2 s | 11.8 + 115.7 s | 830 MB | 735 MB |
   | `CXX=g++-14 python3 '96-Local Testing/01-run.py' --mode full` | 0.3 + 48.0 s | 22.1 + 54.6 s | 21.2 + 221.7 s | 882 MB | 767 MB |
-  | `python3 '96-Local Testing/01-run.py' --mode quick` | 12.8 + 15.8 s | 11.5 + 20.1 s | — | 732 MB | — |
   | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | 0.1 + 33.0 s | 5.1 + 43.8 s | 4.8 + 134.5 s | 851 MB | 47 MB |
 
-- 2026-11-03, MA09, the latest run with check counts: GCC 16.0.1 (`g++`) and GCC 14.3.0 (`CXX=g++-14`), GNU++20, CPython 3.14.4, Linux x86-64 (WSL2), AMD Ryzen AI 9 HX 370. The runner built optimized `-O2 -DNDEBUG` and checked `-O0 -g -D_GLIBCXX_DEBUG` configurations, plus ASan/UBSan outside quick mode; counts are per configuration and equal on both compilers.
+- 2026-11-03, MA09, the latest full and stress runs with check counts: GCC 16.0.1 (`g++`) and GCC 14.3.0 (`CXX=g++-14`), GNU++20, CPython 3.14.4, Linux x86-64 (WSL2), AMD Ryzen AI 9 HX 370. The runner built optimized `-O2 -DNDEBUG` and checked `-O0 -g -D_GLIBCXX_DEBUG` configurations, plus ASan/UBSan outside quick mode; counts are per configuration and equal on both compilers.
 
   | Command | Result |
   |---|---|
-  | `021-integer_roots_tester.py --mode quick` | PASS, 2 configurations, `MEMORY peak=402MB` |
   | `021-integer_roots_tester.py --mode full --seed 1` | PASS, 3 configurations, 113,762,108 C++ checks, 3,000 Python oracle rows, 6 assertion probes, `MEMORY peak=816MB` |
   | same with `CXX=g++-14` | PASS, same counts, `MEMORY peak=817MB` |
   | `021-integer_roots_tester.py --mode stress --seed 2` | PASS, 240,355,320 C++ checks, 20,000 Python rows, `MEMORY peak=893MB` |
@@ -104,9 +103,7 @@ No timing benchmark: every operation is O(1), or bounded by a small constant tim
 ## Limits and Handoffs
 
 - The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
-- The `isqrt` helpers inside `020-continued_fraction.hpp`, `034-quadratic_congruence.hpp`, Geometry `019-lattice_geometry.hpp` and `005-closestpair.hpp`, and Data Structures `014-segtreebeats.hpp`, plus the floor k-th root `primality_detail::kthRoot` in `007-primality_factorization.hpp`, are detail copies owned by their packages. Migrating them to this header is a follow-up for those packages.
-- Roots of `InfInt` values belong to Core.
-- Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
+- Private root helpers elsewhere are to be replaced by this header: `primality_detail::kthRoot` in `007-primality_factorization.hpp` (follow-up on MA03), and the `isqrt` helpers in Geometry `019-lattice_geometry.hpp` (follow-up on GE27), Data Structures `014-segtreebeats.hpp` (follow-up on DS07), `020-continued_fraction.hpp`, and `034-quadratic_congruence.hpp` (the last two are open items of [020-continued_fraction.md](020-continued_fraction.md#limits-and-handoffs) and [034-quadratic_congruence.md](034-quadratic_congruence.md#limits-and-handoffs)).
 
 ## Aliases
 
@@ -120,3 +117,4 @@ Search aliases (SUP24, grab --find): integer sqrt, 开方, 整数平方根, 开�
 - 2026-11-07: SUP24 added common Chinese names of the row's operations to the search aliases (Simplified plus Taiwan or Hong Kong terms where they differ); no code or test change.
 - 2026-11-08: SUP24, at the user's request, added `integer sqrt` to the search aliases for a held-out corpus query the search missed (`00-search.md`, How Well the Search Finds Rows); no code or test change.
 - 2026-11-10: SUP25 moved the builds to the shared contest runner with `-Werror` and the 10 s quick bound; full and stress inputs unchanged; every library-wide run passed.
+- 2026-12-25: C01, library-wide quick run passed on g++.

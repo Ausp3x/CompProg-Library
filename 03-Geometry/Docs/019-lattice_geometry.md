@@ -15,12 +15,12 @@ Every count is exact and returned as `lll`.
   - The floor sums use `floor((c + dy * x) / dx) = floor((floor(c) + dy * x) / dx)` for `dx > 0`, so their modulus is `|dx|`. They call `floorSum` when the modulus fits `lng` and the coefficients stay within `2^126`, and Mathematics row 18 `floorSumWide` otherwise. The shifted constant stays below `9.6 * 10^37`.
   - Cross products of directions (orientation, cone tests) use exact 256-bit signs. The 256-bit products, signs and the word division of the line constant use Core `u256` (`01-Core/09-infint.hpp`) instead of private helpers; it measured +9% time at denominators up to `10^6` and +2% at `2 * 10^18` against those helpers (20,000 convex polygons, load average about 4), accepted to remove duplicated arithmetic.
   - The lattice points on an edge use a 128-bit modular multiplication.
-- For `latticeInHalfplanePolygon`, a bounded intersection must lie within `|coordinate| <= 10^18`, asserted; unbounded intersections need no arithmetic beyond `lll` products of input coordinates. Its edges lie on the integral lines of the halfplanes, with coefficients below `2 * 10^9` and constants below `4 * 10^18`, even though its vertices have denominators up to `8 * 10^18`.
+- For `latticeInHalfplanePolygon`, a bounded intersection must lie within `|coordinate| <= 10^18`, asserted (128-bit floor sums; the user declined widening on 2026-10-19); unbounded intersections need no arithmetic beyond `lll` products of input coordinates. Its edges lie on the integral lines of the halfplanes, with coefficients below `2 * 10^9` and constants below `4 * 10^18`, even though its vertices have denominators up to `8 * 10^18`.
 - Disk counts take `|a|, |b| <= 10^18`, `1 <= q <= 10^18` and `0 <= n <= 4 * 10^18`, asserted. Squares stay below `4 * 10^18` and the slope tests below `1.6 * 10^37`.
 
 ### latticeUnderLine
 
-For rational `p`, `q` with `p.x != q.x` (asserted), in either order: the sum of `floor(l(x))` over integers `x` in the closed range between `p.x` and `q.x`, where `l` is the line through `p` and `q`. This is the number of lattice points with `0 < y <= l(x)`, counted negatively where `l(x) < 0` (cp-algorithms' `count_lattices`). It is one floor sum on the primitive direction and floored constant: `O(log(C))`, with a larger constant when it needs `floorSumWide`. Kept by decision (2026-10-18) beside `floorSum`.
+For rational `p`, `q` with `p.x != q.x` (asserted), in either order: the sum of `floor(l(x))` over integers `x` in the closed range between `p.x` and `q.x`, where `l` is the line through `p` and `q`. This is the number of lattice points with `0 < y <= l(x)`, counted negatively where `l(x) < 0` (cp-algorithms' `count_lattices`). It is one floor sum on the primitive direction and floored constant: `O(log(C))`, with a larger constant when it needs `floorSumWide`. Kept by user decision (2026-10-18) beside `floorSum`.
 
 ### latticeInRationalPolygon
 
@@ -46,7 +46,7 @@ Input: halfplanes as in `halfplaneIntersection`. The result is `-1` when the set
   - Open, Unbounded with `C` spanned by one primitive direction `d` (a half-strip or a strip): write `L(X) = d.x X.y − d.y X.x`. The two irredundant planes parallel to `d` confine the set to `lo <= L(X) <= hi`, with integers `lo < hi` because each plane passes through a lattice point, and `L` takes every integer value on lattice points. If `hi − lo >= 2`, take a lattice `X0` with `L(X0) = lo + 1`. For every other input plane `cross(dir, d) > 0`, because `d` lies in the recession cone and is not parallel to it, so `X0 + t d` is strictly inside every plane for all large integers `t`. Result `-1`. If `hi − lo = 1`, the interior lies in `lo < L(X) < lo + 1`, which has no lattice point. Result 0.
   - This is the 2D case of Meyer's theorem (Thomas, *Integer Hulls of Rational Polyhedra*, Thm 8.2): a nonempty integer hull of a rational polyhedron has the polyhedron's recession cone.
 
-`O(m * log(m) + k * log(C))` for `m` halfplanes and `k` result edges; `O(m * log(m))` for unbounded sets. Kept by decision (2026-10-18) beside `latticeInRationalPolygon(halfplaneIntersection(h).vertices)`, which overflows on these denominators.
+`O(m * log(m) + k * log(C))` for `m` halfplanes and `k` result edges; `O(m * log(m))` for unbounded sets. Kept by user decision (2026-10-18) beside `latticeInRationalPolygon(halfplaneIntersection(h).vertices)`, which overflows on these denominators.
 
 ### latticeInDisk, latticeInDiskHull
 
@@ -63,7 +63,7 @@ Both count lattice points `(x, y)` of the closed disk `(q x − a)^2 + (q y − 
   - When the walk leaves a direction, the largest still-fitting `j` of the top run is found by galloping down from its top.
   - Both searches rely on a prefix property: within a run, the fitting directions form a prefix. Right of the current point `P`, the region under the arc is convex and closed downward. If `P + f + j g` fits, then `P + f` lies on or below the chord from `P` to it, because `g` is shallower than `f`, so `P + f` fits and so does every `P + f + j' g` with `j' < j`.
   - The stack holds the left endpoints of one Stern–Brocot path. Each pop leaves the interval `[E_i, E_(i+1)]`, reached by a right move. So the runs are the left-move blocks of that path, at most one per partial quotient: `O(log(r))` runs, because every stored direction has coordinates `O(r)`.
-  - The walk visits the same directions as a stack with one entry per direction, so the counts are identical. It makes fewer slope tests, because a run is pushed in `O(log(k))` tests instead of `k`.
+  - The walk visits the same directions as a stack with one entry per direction, so the counts are identical. It makes fewer slope tests, because a run is pushed in `O(log(k))` tests instead of `k`. It holds at most 8 runs where such a stack reached 44,721 entries.
 
 Complexity: the lattice hull of a disk has `O(r^(2/3))` vertices (Balog–Bárány), and each costs `O(log(r))` tests, so `O(r^(2/3) * log(r) + 1)` time and `O(log(r))` memory.
 
@@ -80,11 +80,11 @@ Measured on instrumented copies (2026-10-19, origin, `q = 1`; the stack peak is 
 
 Tests per edge stay flat, so the observed time grows like `r^(2/3)`. The proven bound keeps the logarithm: no published proof removes it for this walk (Sladkey proves `O(n^(1/3))` for the hyperbola with a different, tangent-based recursion). The centre `(12345, −6789) / 7` gives the same tests per edge (9.14–9.39) and at most 8 runs.
 
-Both disk counts are kept by decision (2026-10-18) beside `gaussCircleCount` (Mathematics row 34, origin) and the planned `gaussCircleCountHull` (Mathematics row 55): the rational centre and radius are a larger domain.
+Both disk counts are kept by user decision (2026-10-18) beside `gaussCircleCount` (Mathematics row 34, origin) and the planned `gaussCircleCountHull` (Mathematics row 55): the rational centre and radius are a larger domain.
 
 ### Legacy Mapping
 
-No legacy code exists for this header. The SUP27 rename of 2026-11-10 changed `latticeInDiskFast` to `latticeInDiskHull`.
+No legacy code exists for this header.
 
 ## Feature-to-Test Map
 
@@ -111,24 +111,23 @@ No legacy code exists for this header. The SUP27 rename of 2026-11-10 changed `l
 
 ## Commands and Results
 
-Package runs 2026-10-19 (the tester rows predate the 2026-11-10 SUP27 rename run, whose counts were not recorded): Linux x86-64, Intel Core i9-11900H, GCC 16.2.1 and GCC 14.4.1, Python 3.14.8, GNU++20.
+Package runs 2026-10-19: Linux x86-64, Intel Core i9-11900H, GCC 16.2.1 and GCC 14.4.1, Python 3.14.8, GNU++20.
 
 | Command | Result |
 |---|---|
-| 2026-11-10 SUP27 rename (`latticeInDiskFast` → `latticeInDiskHull`): full on g++ and g++-14, stress, extraction | PASS (counts not recorded) |
+| `05-extraction.py testers --filter 019-lattice_geometry`, 2026-11-10 (SUP27) | PASS (counts not recorded) |
 | `019-lattice_geometry_tester.py --mode full --seed 20260927` (optimized, checked, ASan/UBSan) | PASS, 138,906 checks and 600 Python `Fraction` rows per configuration, 6 probes, `MEMORY peak=606MB` |
 | same with `CXX=g++-14` | PASS, same counts, 6 probes, `MEMORY peak=601MB` |
 | `019-lattice_geometry_tester.py --mode stress --seed 42 --configuration optimized` | PASS, 550,936 checks and 6,000 Python `Fraction` rows, `MEMORY peak=455MB` |
 | `-Wall -Wextra -Wconversion` build of the tester with `g++` and `g++-14` | No warnings |
-| `02-integration.py` (every header alone, aggregates, two translation units including `999-all.hpp`) | PASS, 168 headers, `MEMORY peak=652MB` |
 | `02-integration.py --sanitizers` | PASS, 168 headers, sanitizer self-tests, `MEMORY peak=1833MB` |
 | `03-consistency.py`; `--braces` on the header, tester and benchmark | No errors; no violations |
-| Mathematics `020-continued_fraction_tester.py --mode full --seed 1` (includes `018-floorsum.hpp`), `g++` and `g++-14` | PASS, 3,805,206 checks and 3000 Python rows per configuration, 17 probes, `MEMORY peak=818MB` and `817MB` |
 | `01-run.py --mode full`, library-wide, 2026-11-10 (SUP25, seed 42, build cache emptied before each cold run) | PASS; GCC 16.2.1: optimized 0.1 s compile + 619.0 s run, checked 26.0 s + 637.4 s, ASan/UBSan 30.8 s + 636.7 s, peak 1257 MB (pre-flight quick 1024 MB); GCC 14.4.1: optimized 0.2 s + 732.4 s, checked 29.2 s + 809.1 s, ASan/UBSan 34.0 s + 822.5 s, peak 1264 MB (pre-flight quick 1080 MB) |
-| `01-run.py --mode quick`, library-wide, 2026-11-10 | PASS; optimized 27.7 s compile + 31.5 s run, checked 25.6 s + 33.5 s; peak 1024 MB |
+| `019-lattice_geometry_tester.py --mode quick --seed 1` (library-wide, C01), 2026-12-25 | PASS, 2 configurations, 8,048 checks, 6 assertion probes; MEMORY peak 63 MB (2 of the 2 main runs taken from the result cache) |
 | `01-run.py --mode stress --rounds 1`, library-wide, 2026-11-10 | PASS; optimized 0.1 s compile + 909.6 s run, checked 12.3 s + 877.5 s, ASan/UBSan 15.2 s + 945.6 s; peak 723 MB (pre-flight quick 54 MB) |
 
 ```bash
+python3 '96-Local Testing/03-Geometry/019-lattice_geometry_tester.py' --mode quick --seed 1
 python3 '96-Local Testing/03-Geometry/019-lattice_geometry_tester.py' --mode full --seed 20260927
 CXX=g++-14 python3 '96-Local Testing/03-Geometry/019-lattice_geometry_tester.py' --mode full --seed 20260927
 python3 '96-Local Testing/03-Geometry/019-lattice_geometry_tester.py' --mode stress --seed 42 --configuration optimized
@@ -171,10 +170,7 @@ The implementation was written independently. Sources of the completeness sweep 
 
 ## Limits and Handoffs
 
-- The generic oracle walk over any convex region (`latticeInConvexRegion`), the lattice hull under a line, and polynomial lattice sums belong to Mathematics row 55 (`convexLatticeHull`, `convexFloorSum`, `floorSumPolynomial`); see 00-notes.
-- A bounded halfplane intersection must lie within `|coordinate| <= 10^18` (128-bit floor sums); widening was declined on 2026-10-19.
-- Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
-- `latticeInDiskHull` keeps `O(r^(2/3) * log(r))` as its proven bound although the measured tests per edge are flat; see the hull walk above.
+- The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
 
 ## Aliases
 
@@ -184,9 +180,10 @@ Search aliases (SUP24, grab --find): 格点计数, 整点计数, 直线下整点
 
 ## History
 
-- 2026-10-18: first implementation (GE27). Independent review: `isqrt` of a negative value looped under `NDEBUG` (now 0); the line-constant bound became `8 * 10^36`; `latticeInDiskFast` has its own complexity line; large-denominator cases were added; the comment share was reduced. Full suite passed on g++ and g++-14, stress passed.
-- 2026-10-19: GE27 re-audit widened rational polygons to `V * D <= 4 * 10^18` (primitive directions, floored constants, 256-bit products, `floorSumWide`) with a Python `Fraction` oracle. Independent review: the edge sum overflowed `lll` on spirals (now modulo `2^128`, with a spiral regression), complexity comments fixed. Full suite passed on g++ and g++-14, stress passed.
-- 2026-10-19 (round 3): unbounded halfplane sets return 0 or `-1` (Meyer's dichotomy, window-scan oracle); the hull-walk stack became `O(log(r))` runs with identical counts and fewer tests (at most 8 runs where the former stack reached 44,721 entries); Core `u256` replaced the private 256-bit helpers (+2–9% measured); the unbounded probe became an out-of-domain bounded probe. Full suite passed on g++ and g++-14, stress passed, Mathematics row 20 full passed. Independent review: counts refreshed; strips with redundant parallel planes added to the unbounded tests. Final full suite passed on g++ and g++-14, stress passed.
+- 2026-10-18: first implementation (GE27); independent review, its findings fixed; full suite passed on g++ and g++-14, stress passed.
+- 2026-10-19: GE27 re-audit widened rational polygons to `V * D <= 4 * 10^18` with a Python `Fraction` oracle; independent review, its findings fixed, among them an `lll` overflow of the edge sum on spirals; full suite passed on g++ and g++-14, stress passed.
+- 2026-10-19 (round 3): unbounded halfplane sets return 0 or `-1`; the hull-walk stack became `O(log(r))` runs with identical counts; Core `u256` replaced the private 256-bit helpers; independent review, its findings fixed; final full suite passed on g++ and g++-14, stress passed, and the full mode of Mathematics row 20 passed.
 - 2026-11-07: SUP24 follow-up added common Chinese names of the row's operations to the search aliases (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; `[[maybe_unused]]` on names only an `assert` uses, no logic change; library-wide full, quick and stress passed.
+- 2026-11-10: SUP25 test speed: builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; `[[maybe_unused]]` on names only an `assert` uses, no logic change; library-wide full, quick and stress passed.
 - 2026-11-10: SUP27 rename (`latticeInDiskFast` → `latticeInDiskHull`); full on g++ and g++-14, stress and extraction passed.
+- 2026-12-25: C01, library-wide quick run passed on g++.

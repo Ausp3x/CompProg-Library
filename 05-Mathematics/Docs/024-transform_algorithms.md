@@ -27,8 +27,6 @@ Each is `O(N log(N))` additions, done per bit with a block loop. With the assert
 - For integral `T` (including `__int128`) it uses exact integer division in the signed type `make_signed_t<T>`. This is valid when the input is a Walsh–Hadamard image of integers, because every such entry is `N` times an integer. Unsigned words are read as two's complement, so a wrapped negative value such as `2^64 - 1` comes back as -1. The result is exact when `N` times every result entry fits the signed range.
 - Otherwise it multiplies by the one inverse `T(1) / T(N)`. For a modint this needs `N` to be a unit, so the modulus must be odd.
 
-This fixes the legacy `fctXor`, which multiplied by `T(1) / T(n)`. That is 0 for integral `T`, so its integer inverse returned all zeros.
-
 ### kroneckerPowerTransform
 
 `a` has size `D^k` and `K` is a `D x D` kernel; both are asserted, with `D >= 1`. The function applies `K` tensored `k` times, where digit `t` of an index in base `D` is acted on by `K` at stride `D^t`.
@@ -54,7 +52,7 @@ They take one pass per prime `p <= n`, an Euler-product factorization of the div
 
 ### gcdConvolution, lcmConvolution
 
-Indices start at 1, index 0 is ignored, and `res[0] = 0`.
+Indices start at 1, index 0 is ignored, and `res[0] = 0`. Callers needing `gcd(0, x) = x` handle 0 separately.
 
 - `gcdConvolution` returns size `min(|a|, |b|)` with `res[k] = sum over gcd(i, j) = k of a[i] b[j]`. Both operands are multiple-zeta'd at their own lengths and then truncated, because a long operand still contributes through common divisors below the short length.
 - `lcmConvolution` returns size `max(|a|, |b|)` with `res[k] = sum over lcm(i, j) = k of a[i] b[j]`. Pairs whose lcm is `max(|a|, |b|)` or more are dropped (truncation).
@@ -80,7 +78,7 @@ The rank product overwrites `f[k] = sum over i of f[i] g[k - i]` in descending `
 
 The legacy static in-place methods, with their original signatures:
 
-- `fctGcd`/`fctLcm` are the multiple/divisor transforms using the primes of a caller's `LinearSieve`, asserted to cover `a.size() - 1` (the legacy forms had no such assertion, and a smaller sieve silently gave wrong answers);
+- `fctGcd`/`fctLcm` are the multiple/divisor transforms using the primes of a caller's `LinearSieve`, asserted to cover `a.size() - 1`;
 - `fctGcdSimple`/`fctLcmSimple` are the sieve-free harmonic loops in `O(n log(n))`.
 
 ### Legacy Mapping
@@ -89,7 +87,7 @@ The legacy static in-place methods, with their original signatures:
 |---|---|
 | `FastConv<T>::fctOr(a, inv)` | `subsetZeta(a)`, or `subsetMobius(a)` when `inv` |
 | `FastConv<T>::fctAnd(a, inv)` | `supersetZeta(a)`, or `supersetMobius(a)` when `inv` |
-| `FastConv<T>::fctXor(a, inv)` | `walshHadamard(a, inv)` |
+| `FastConv<T>::fctXor(a, inv)` | `walshHadamard(a, inv)`; the legacy integer inverse multiplied by `T(1) / T(n) = 0` and returned zeros |
 | `fctGcdSlow` (SUP27 rename, 2026-11-10) | `fctGcdSimple` |
 | `fctLcmSlow` (SUP27 rename, 2026-11-10) | `fctLcmSimple` |
 
@@ -125,17 +123,17 @@ The types are `lng` (values ±30), 998244353 and 1e9+7, plus double, `__int128` 
 
 Machine: Intel Core i9-11900H, Linux x86-64, GNU++20, GCC 16.2.1 (`g++`) and GCC 14.4.1 (`CXX=g++-14`). Every command passed; times are compile + run.
 
-- 2026-11-10, SUP27 rename: the tester's full mode on g++ and g++-14, stress mode and extraction passed (counts not recorded).
+- 2026-12-25, `024-transform_algorithms_tester.py --mode quick --seed 1` (library-wide, C01): PASS, 2 configurations, 4,122 checks, 14 assertion probes; MEMORY peak 76 MB (2 of the 2 main runs taken from the result cache).
+- 2026-11-10, SUP27 rename: extraction passed (counts not recorded).
 - 2026-11-10, SUP25 library-wide runs on the shared contest runner's optimized, checked and ASan-UBSan builds, seed 42, beside the other suites, build cache emptied before each cold run:
 
   | Command | Optimized | Checked | ASan-UBSan | MEMORY peak | Pre-flight quick peak |
   |---|---|---|---|---|---|
   | `python3 '96-Local Testing/01-run.py' --mode full` | 0.2 + 1.5 s | 23.7 + 2.6 s | 26.0 + 5.1 s | 1031 MB | 880 MB |
   | `CXX=g++-14 python3 '96-Local Testing/01-run.py' --mode full` | 0.2 + 1.8 s | 30.1 + 2.8 s | 34.1 + 4.3 s | 1040 MB | 951 MB |
-  | `python3 '96-Local Testing/01-run.py' --mode quick` | 37.1 + 0.0 s | 27.4 + 0.6 s | — | 881 MB | — |
   | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | 0.1 + 6.2 s | 9.4 + 11.9 s | 10.4 + 17.6 s | 565 MB | 881 MB |
 
-- 2026-10-13, MA06 prune, the latest run with check counts (GCC 16.2.1 20260810, GCC 14.4.1 20260915, Python 3.14.7; configurations as in [013-convolution.md](013-convolution.md#commands-and-results)):
+- 2026-10-13, MA06 prune, the latest full runs with check counts (GCC 16.2.1 20260810, GCC 14.4.1 20260915, Python 3.14.7; configurations as in [013-convolution.md](013-convolution.md#commands-and-results)):
 
   ```bash
   python3 '96-Local Testing/05-Mathematics/024-transform_algorithms_tester.py' --mode full --seed 20261013
@@ -166,15 +164,11 @@ From [00-sources.md](00-sources.md), MA12 sweep: Library Checker set-power-serie
 
 The MA12 sweep widened `kroneckerPowerTransform` from a 2 x 2 to any D x D kernel and defined `disjointUnionConvolution` as the q-operand ranked product.
 
-Legacy: `OLD/algorithms.cpp:3823-3933` (`FastConv`); its local excerpt was removed once this row was verified. The four gcd/lcm names keep their signatures; `fctOr`, `fctAnd` and `fctXor` map to the transforms in Legacy Mapping.
+Legacy: `OLD/algorithms.cpp:3823-3933` (`FastConv`).
 
 ## Limits and Handoffs
 
 - The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
-- Index transforms ignore index 0. Callers needing `gcd(0, x) = x` handle 0 separately.
-- Möbius transforms and inverses need additive inverses. Max/min (semigroup) zeta is a call-site loop or a Kronecker kernel over a semiring type; see the rejected candidates in [00-notes.md](00-notes.md).
-- Set power series (exp, log, composition, power projection) are row 66. Online subset transforms were handed off there or to row 52.
-- Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 
 ## Aliases
 
@@ -190,3 +184,4 @@ Search aliases (SUP24, grab --find): FWT (fast Walsh transform), FWHT (fast Wals
 - 2026-11-07: SUP24 follow-up added Chinese search aliases (OI Wiki page titles and common names, Simplified plus Taiwan or Hong Kong terms where they differ); no code or test change.
 - 2026-11-10: SUP25 moved the builds to the shared contest runner with `-Werror` and the 10 s quick bound; full and stress inputs unchanged; every library-wide run passed.
 - 2026-11-10: SUP27 rename (`fctGcdSlow`, `fctLcmSlow` → `fctGcdSimple`, `fctLcmSimple`); full on g++ and g++-14, stress and extraction passed.
+- 2026-12-25: C01, library-wide quick run passed on g++.

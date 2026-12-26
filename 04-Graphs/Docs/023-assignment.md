@@ -66,20 +66,18 @@ Machine: Intel Core i9-11900H, GNU++20, Python 3.14.7, GCC 16.2.1 and GCC 14.4.1
 
 | Date | Command | Result |
 |---|---|---|
+| 2026-12-25 | `023-assignment_tester.py --mode quick --seed 1` (library-wide, C01) | PASS, 2 configurations, 81,364 / 73,821 checks, 4 assertion probes; MEMORY peak 68 MB (2 of the 2 main runs taken from the result cache) |
 | 2026-11-10 | `01-run.py --mode full` (SUP25, library-wide) | PASS (counts not recorded): pre-flight quick peak 992 MB; optimized 0.4 s compile + 1.3 s run, checked 33.1 + 5.3 s, ASan-UBSan 38.8 + 13.6 s; MEMORY peak 1355 MB |
 | 2026-11-10 | `CXX=g++-14 01-run.py --mode full` (SUP25) | PASS (counts not recorded): pre-flight quick peak 1002 MB; optimized 0.4 + 1.6 s, checked 54.9 + 8.8 s, ASan-UBSan 63.2 + 21.3 s; MEMORY peak 1321 MB |
-| 2026-11-10 | `01-run.py --mode quick` (SUP25) | PASS (counts not recorded): optimized 37.3 + 0.2 s, checked 32.4 + 16.8 s; MEMORY peak 991 MB |
 | 2026-11-10 | `01-run.py --mode stress --rounds 1` (SUP25) | PASS (counts not recorded): pre-flight quick peak 57 MB; optimized 0.1 + 6.4 s, checked 15.4 + 6.4 s, ASan-UBSan 17.7 + 66.2 s; MEMORY peak 779 MB |
-| 2026-10-13 | `023-assignment_tester.py --mode quick` | PASS 2 configurations, 2,731 cases, 73,692 checks, 4 probes |
 | 2026-10-13 | `023-assignment_tester.py --mode full --seed 20261013` | PASS 3 configurations, 14,881 cases, 539,865 checks (optimized and ASan/UBSan; 480,309 checked), 4 probes; 55 s; MEMORY peak 671 MB |
 | 2026-10-13 | `CXX=g++-14 023-assignment_tester.py --mode full --seed 20261013` | PASS 3 configurations, 14,881 cases, 539,865 checks (optimized and ASan/UBSan; 480,309 checked), 4 probes; 55 s; MEMORY peak 633 MB |
 | 2026-10-13 | `023-assignment_tester.py --mode stress --seed 3` | PASS 3 configurations, 91,381 cases, 3,467,840 checks (optimized and ASan/UBSan; 3,035,615 checked), 4 probes; 113 s; MEMORY peak 842 MB |
 | 2026-10-13 | `02-integration.py` | PASS 135 standalone and aggregate headers, scalar and available AVX2 multi-TU, workspace; MEMORY peak 650 MB |
-| 2026-10-13 | `03-consistency.py` | No errors |
-| 2026-10-13 | `03-consistency.py --braces` on the three GR10 headers and testers | No closing-brace, comment-cap or free-function violations |
+| 2026-10-13 | `03-consistency.py`, with `--braces` on the three GR10 headers and testers | No errors |
 
 ```bash
-python3 '96-Local Testing/04-Graphs/023-assignment_tester.py' --mode quick
+python3 '96-Local Testing/04-Graphs/023-assignment_tester.py' --mode quick --seed 1
 python3 '96-Local Testing/04-Graphs/023-assignment_tester.py' --mode full --seed 20261013
 CXX=g++-14 python3 '96-Local Testing/04-Graphs/023-assignment_tester.py' --mode full --seed 20261013
 python3 '96-Local Testing/04-Graphs/023-assignment_tester.py' --mode stress --seed 3
@@ -110,10 +108,7 @@ Legacy: `OLD/algorithms.cpp:4797-4862` and `OLD/Team Notebook/src/algsbetter.cpp
 
 ## Limits and Handoffs
 
-- The row is `partial`: `auctionAssignment` (added by SUP38) is missing. SUP38 (restructure R3, 2026-12-15) moved `bottleneckAssignment` to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>): no contest source asks for exactly it.
-- Min-cost flow is row 20 and general weighted matching row 64.
-- Incremental row addition and dynamic cost updates stay out, with reasons in [00-notes.md](00-notes.md#gr07-gr10-and-gr11-2026-10-09). The auction algorithm joined the row as `auctionAssignment` in the 2026-11-27 omission sweep, kept only on a measured crossover against `hungarian` (user decision 2026-11-27).
-- Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
+- The row is `partial`: `auctionAssignment` is missing; the 2026-11-27 omission sweep added it, kept only on a measured crossover against `hungarian` (user decision 2026-11-27).
 
 ## Aliases
 
@@ -122,7 +117,9 @@ Search aliases (SUP24, grab --find): Hungarian algorithm, KM (Kuhn-Munkres), bip
 ## History
 
 - 2026-10-09: verified (GR10); quick, full and stress passed on g++, full on g++-14; independent review: no wrong answers (own Bellman–Ford min-cost-flow oracle, overflow probes at the stated domain bounds).
-- 2026-10-13: prune removed the `Hungarian` adapter (Legacy Mapping); its hand-checked matrices moved to `hungarian` with the enumeration oracle and the `legacy-range` probe was deleted. The review found that the default-result check could not fail on value-initialized vector elements; it now default-initializes over volatile-poisoned storage. Full passed on g++ and g++-14, stress on g++.
+- 2026-10-13: prune removed the `Hungarian` adapter (Legacy Mapping); its hand-checked matrices moved to `hungarian` with the enumeration oracle and the `legacy-range` probe was deleted. Review: 1 finding fixed (a default-result check that could not fail). Full passed on g++ and g++-14, stress on g++.
 - 2026-11-07: SUP24 added the search aliases (`grab --find`); no code or test change.
 - 2026-11-07: SUP24 follow-up added common Chinese names of the row's operations to the search aliases (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-11-10: SUP25 test speed: builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-12-15: SUP38 (restructure R3) moved `bottleneckAssignment` to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>): no contest source asks for exactly it.
+- 2026-12-25: C01, library-wide quick run passed on g++.

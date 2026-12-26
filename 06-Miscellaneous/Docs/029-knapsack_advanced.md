@@ -4,7 +4,7 @@
 
 ## Contracts
 
-Items are `13`'s `KnapsackItem{weight, value, count}`, with an `lng` weight (since 2026-10-23) and `count = -1` for unlimited, otherwise `0 <= count <= INT_MAX`. Capacities are `0 <= W < INT_MAX` unless stated. Optimization tables hold **exact-weight** maxima in `lll`, with `KNAPSACK_UNREACHABLE = -2^126` where no selection reaches a weight. Finite entries stay above `KNAPSACK_UNREACHABLE / 2`: at most `INT_MAX` copies of each of `n < 2^31` signed 64-bit values give `|sum| <= n * 2^94 < 2^125`. An unlimited zero-weight item with a positive value is rejected, and one with a nonpositive value is never worth taking. A finite zero-weight item with a positive value adds `value * count` to every reachable entry. `kthBestKnapsack` and `countOptimalSelections` instead use **at-most** semantics: `res[w]` ranges over selections of weight at most `w`.
+Items are `13`'s `KnapsackItem{weight, value, count}`, with an `lng` weight (since 2026-10-23) and `count = -1` for unlimited, otherwise `0 <= count <= INT_MAX`. Capacities are `0 <= W < INT_MAX` unless stated. Optimization tables hold **exact-weight** maxima in `lll`, with `KNAPSACK_UNREACHABLE = -2^126` where no selection reaches a weight. Finite entries stay above `KNAPSACK_UNREACHABLE / 2`: at most `INT_MAX` copies of each of `n < 2^31` signed 64-bit values give `|sum| <= n * 2^94 < 2^125`. An unlimited zero-weight item with a positive value is rejected, and one with a nonpositive value is never worth taking. A finite zero-weight item with a positive value adds `value * count` to every reachable entry. `kthBestKnapsack` and `countOptimalSelections` instead use **at-most** semantics: `res[w]` ranges over selections of weight at most `w`. Under `NDEBUG`, a violated precondition may read or write out of bounds, but the call still ends (`03-cpp.md`, Toolchain and Judges; user decisions 2026-10-23 and 2026-10-24).
 
 ### KNAPSACK_UNREACHABLE, KnapsackItem2D
 
@@ -112,21 +112,19 @@ Proof, with items sorted by ratio:
 | Weights above `INT_MAX` | 50/300/1000 rounds: adding items of weight `2^32 + 1` or more (every count kind) to the monotone-queue, small-weight, group, two-resource, tree, k-best, optimal-count, removable and FPS tables leaves them unchanged. |
 | Preconditions | 59 probes: both sides of every capacity bound, every size bound, the Pisinger weight bound, negative or zero weights where an assert forbids them, counts below -1, unlimited zero-weight positive items, 0/1 counts, tree size/parent/cycle, the FPS modulus, the Pisinger and branch-and-bound domains, the unbounded width and the `V' < INT_MAX` axis. |
 
-Seeded rounds for quick/full/stress are 300/3000/20000 per family, except group, two-resource and tree at 200/2000/12000 each, counting at 60/500/3000 and Pisinger at 500/5000/30000. The `-O0` debug-container build shrinks the large fixtures and runs stress as full.
+Seeded rounds for quick/full/stress are 300/3000/20000 per family, except group, two-resource and tree at 200/2000/12000 each, counting at 60/500/3000 and Pisinger at 500/5000/30000. The checked build shrinks the large fixtures and runs stress as full.
 
 ## Commands and Results
 
-Conditions: Linux x86-64, Intel Core i9-11900H, GCC 16.2.1 and GCC 14.4.1 (`CXX=g++-14`), GNU++20, CPython 3.14; optimized (`-O2 -DNDEBUG`), checked (`-O0 -g -D_GLIBCXX_DEBUG`) and ASan/UBSan builds made by [`_00_contest_runner.py`](<../../96-Local Testing/_00_contest_runner.py>). The 2026-11-10 library-wide runs used seed 42, ran beside the other suites and emptied the build cache before each cold run; their times are this tester's. Memory peaks include the compiler.
+Conditions: Linux x86-64, Intel Core i9-11900H, GCC 16.2.1 and GCC 14.4.1 (`CXX=g++-14`), GNU++20, CPython 3.14; optimized (`-O2 -DNDEBUG`), checked (`-g -D_GLIBCXX_DEBUG`, `-O0` in quick and `-O1` in full and stress; `-O0` in every mode before 2026-11-10) and ASan/UBSan builds made by [`_00_contest_runner.py`](<../../96-Local Testing/_00_contest_runner.py>). The 2026-11-10 library-wide runs used seed 42, ran beside the other suites and emptied the build cache before each cold run; their times are this tester's. Memory peaks include the compiler.
 
 | Date | Command | Result |
 |---|---|---|
+| 2026-12-25 | `python3 '96-Local Testing/06-Miscellaneous/029-knapsack_advanced_tester.py' --mode quick --seed 1` (library-wide, C01) | PASS, 2 configurations, 2,613,974 checks, 59 assertion probes; MEMORY peak 83 MB (2 of the 2 main runs taken from the result cache) |
 | 2026-11-10 (SUP25) | `python3 '96-Local Testing/01-run.py' --mode full` (GCC 16.2.1) | PASS; quick preflight peak 1335 MB; optimized 0.1 s compile + 15.9 s run, checked 47.5 s + 15.9 s, ASan-UBSan 53.7 s + 141.4 s; peak 1970 MB |
 | 2026-11-10 (SUP25) | `CXX=g++-14 python3 '96-Local Testing/01-run.py' --mode full` (GCC 14.4.1) | PASS; quick preflight peak 1365 MB; optimized 0.2 s + 24.9 s, checked 75.3 s + 21.5 s, ASan-UBSan 91.1 s + 182.8 s; peak 1880 MB |
-| 2026-11-10 (SUP25) | `python3 '96-Local Testing/01-run.py' --mode quick` | PASS; optimized 58.1 s + 2.3 s, checked 49.6 s + 29.4 s; peak 1359 MB |
 | 2026-11-10 (SUP25) | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | PASS; quick preflight peak 83 MB; optimized 0.1 s + 17.8 s, checked 27.9 s + 7.0 s, ASan-UBSan 28.5 s + 60.9 s; peak 1211 MB |
-| 2026-10-24 | `python3 '96-Local Testing/06-Miscellaneous/029-knapsack_advanced_tester.py' --mode quick --seed 1` | PASS, 2 configurations, 59 probes, peak 836 MB |
 | 2026-10-24 | `python3 '96-Local Testing/06-Miscellaneous/029-knapsack_advanced_tester.py' --mode full --seed 1` | PASS, 3 configurations, 122,042 cases / 21.2 million checks per configuration (checked build 121,961 / 21.1 million), peak 1092 MB |
-| 2026-10-24 | `CXX=g++-14 python3 '96-Local Testing/06-Miscellaneous/029-knapsack_advanced_tester.py' --mode full --seed 2` | PASS, 3 configurations, peak 1097 MB |
 | 2026-10-24 | `python3 '96-Local Testing/06-Miscellaneous/029-knapsack_advanced_tester.py' --mode stress --seed 3` | PASS, 3 configurations, optimized 494,833 cases / 129.8 million checks (debug-container and ASan builds run stress as full), peak 1091 MB |
 | 2026-10-24 | `python3 '96-Local Testing/02-integration.py'` | PASS, 174 standalone/aggregate headers, multi-TU, workspace, peak 704 MB |
 | 2026-10-24 | `python3 '96-Local Testing/03-consistency.py'` | no errors |
@@ -147,12 +145,9 @@ Machine code (2026-12-25, header blob `fe7e2d430d8f`, base blob `775f5956d2b9`):
 
 ## Limits and Handoffs
 
-- Row 29 is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
-- `smallWeightKnapsack` runs its own SMAWK; the package implementing Mathematics `53` concave max-plus convolution (MA36/MA37) switches it to that (user decision 2026-10-23, recorded in MA36/MA37's plan note).
-- Under `NDEBUG`, a violated asserted precondition may read or write out of bounds; `03-cpp.md` requires only termination without a hang or unbounded allocation (user decisions 2026-10-23 and 2026-10-24).
-- Meet in the middle and subset-sum counts by cardinality (maspypy `subset_sum_count_by_size`) belong to row `30`; Boolean bitset subset sum is row `22`.
-- Items not adopted in the 2026-10-23 sweep and their reasons: [00-notes.md](00-notes.md), MI18 and MI34 (2026-10-23).
-- Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
+- The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
+- `smallWeightKnapsack` runs its own SMAWK; the package implementing Mathematics `53` concave max-plus convolution (MA37) switches it to that (user decision 2026-10-23, recorded in MA37's plan note).
+- The ASan build runs stress as full, because the runner's limit was 180 s when the tester was written (720 s today): follow-up on MI18.
 
 ## Aliases
 
@@ -160,7 +155,8 @@ Search aliases (SUP24, grab --find): 背包 DP 基础, 背包 DP 进阶, 单调�
 
 ## History
 
-- 2026-10-23: MI18 implemented, independently reviewed (tree memory, branch-and-bound copies and depth, complexity symbols, probes, round counts; 5 findings fixed) and verified.
-- 2026-10-24: `/finish` audit, five review rounds: bounded multiplicities and unlimited zero-weight items in `kthBestKnapsack` and `countOptimalSelections`, the chain monotone queue in `twoDimensionalKnapsack`, `NDEBUG` limits, renames, 14 probes (user decisions 2026-10-23 and 2026-10-24); ASan stress runs as full; `[[maybe_unused]]` on the assert-only `check` parameters; full suite passed on g++ and g++-14.
+- 2026-10-23: MI18 implemented and verified; the independent review's 5 findings fixed.
+- 2026-10-24: `/finish` audit: bounded multiplicities and unlimited zero-weight items in `kthBestKnapsack` and `countOptimalSelections`, the chain monotone queue in `twoDimensionalKnapsack`, and 14 probes (user decisions 2026-10-23 and 2026-10-24); full suite passed on g++ and g++-14, stress on g++.
 - 2026-11-07: SUP24 added Chinese search aliases (`grab --find`); no code or test change.
 - 2026-11-10: SUP25 moved builds to the shared runner `_00_contest_runner.py` with its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; inputs and checks unchanged; the library-wide runs passed.
+- 2026-12-25: C01, library-wide quick run passed on g++.

@@ -64,17 +64,16 @@ Library-wide runs of 2026-11-10 (SUP25; seed 42, beside the other suites, build 
 |---|---|---|---|---|---|
 | `python3 '96-Local Testing/01-run.py' --mode full` (GCC 16.2.1) | 806 MB | 0.2 + 1.3 | 20.8 + 0.9 | 39.9 + 10.0 | 1001 MB |
 | `CXX=g++-14 python3 '96-Local Testing/01-run.py' --mode full` (GCC 14.4.1) | 804 MB | 0.3 + 1.2 | 31.2 + 1.3 | 53.9 + 8.5 | 998 MB |
-| `python3 '96-Local Testing/01-run.py' --mode quick` | | 31.7 + 0.1 | 21.9 + 0.4 | | 812 MB |
 | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | 807 MB | 0.1 + 2.9 | 8.8 + 3.1 | 17.2 + 25.3 | 727 MB |
 
-Package runs of 2026-10-12 (after the `countRange` assert fix):
+Package runs of 2026-10-12 (after the `countRange` assert fix), unless a row gives another date:
 
 | Command | Result |
 |---|---|
-| `python3 '96-Local Testing/02-Data Structures/016-mergesorttree_tester.py' --mode quick --seed 1` | PASS, 2 configurations, 55,529 checks, 18 assertion probes |
+| 2026-12-25: `python3 '96-Local Testing/02-Data Structures/016-mergesorttree_tester.py' --mode quick --seed 1` (library-wide, C01) | PASS, 2 configurations, 55,529 checks, 18 assertion probes; MEMORY peak 61 MB (2 of the 2 main runs taken from the result cache) |
 | `python3 '96-Local Testing/02-Data Structures/016-mergesorttree_tester.py' --mode full --seed 1` (GCC 16.2) | PASS, 960,253 checks per configuration, 18 assertion probes, MEMORY peak 632 MB |
 | `CXX=g++-14 python3 '96-Local Testing/02-Data Structures/016-mergesorttree_tester.py' --mode full --seed 1` (GCC 14.4.1) | PASS, 960,253 checks per configuration, 18 assertion probes, MEMORY peak 596 MB |
-| `python3 '96-Local Testing/01-run.py' --mode stress --seed 3 --rounds 1 --filter '02-Data Structures/16' --no-integration` | PASS, 4,683,876 checks per configuration, MEMORY peak 645 MB |
+| `python3 '96-Local Testing/01-run.py' --mode stress --seed 3 --rounds 1 --filter '02-Data Structures/016-'` | PASS, 4,683,876 checks per configuration, MEMORY peak 645 MB |
 | `python3 '96-Local Testing/02-integration.py' --sanitizers` | PASS: 136 standalone and aggregate headers, scalar and AVX2 multi-TU, workspace, sanitizer self-tests; MEMORY peak 2677 MB |
 | `python3 '96-Local Testing/03-consistency.py' --braces '02-Data Structures/016-mergesorttree.hpp' '96-Local Testing/02-Data Structures/016-mergesorttree_tester.cpp'`; `python3 '96-Local Testing/03-consistency.py'` | no errors |
 
@@ -90,10 +89,7 @@ Fetched 2026-10-10 by the completeness sweep ([00-sources.md](00-sources.md)); t
 
 ## Limits and Handoffs
 
-- Row 16 is partial: `FenwickValueTrees`, `MergeSortTree::countGreater`, `MergeSortTree::countLeq` and `PointSetRangeMajority` are listed under `missing:` in the inventory row. SUP38 (restructure R3, 2026-12-15) moved `MergeSortTree::countGeq` to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>): no contest source asks for exactly it.
-- Left out, with reasons in [00-notes.md](00-notes.md#ds07-ds08-and-ds26-2026-10-10): `sumLeq`/`countSumLeq` (row 17 `sumLess`) and online `lng` x coordinates in `DynamicMergeSortTree` (compress x to slots).
-- `MergeSortTree::countRange` on the points `(i, a_i)` overlaps row 43's `RangeTree.count`; this row covers arrays, row 43 general point sets.
-- Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
+- Row 16 is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
 
 ## Aliases
 
@@ -102,8 +98,9 @@ Search aliases (SUP24, grab --find): 划分树, 线段树套平衡树, 树状数
 ## History
 
 - 2026-10-10: DS08 first verification; `DynMergeSortTree` split into `MergeSortTree` (static) and `DynamicMergeSortTree`, `PointSetRangeFrequency` added, `97-Legacy/05-mergesorttree_older.cpp` retired.
-- 2026-10-10: independent review (DS08): no wrong answers; guarded `set` on an empty slot under `NDEBUG` and corrected the memory term of the complexity line.
+- 2026-10-10: independent review (DS08), 2 findings fixed, no wrong answers.
 - 2026-10-12: re-audit fix: `countRange` asserts its index range before the `lo < hi` shortcut in both trees (2 new probes); full suite passed on g++ and g++-14.
 - 2026-11-07: SUP24 follow-up added Chinese names to the search aliases (`grab --find`): OI Wiki's page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change; `划分树`, `线段树套平衡树` and `树状数组套权值线段树` name related structures answering the same queries, kept as search synonyms (user decision 2026-11-07).
-- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-11-10: SUP25 test speed: builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
 - 2026-12-22: SUP24 added English names to the search aliases (`grab --find`); no code or test change; `balanced tree in segment tree`, `segment tree in Fenwick tree` and `segment tree in BIT` name related structures answering the same queries, as their Chinese names do (user decision 2026-11-07).
+- 2026-12-25: C01, library-wide quick run passed on g++.

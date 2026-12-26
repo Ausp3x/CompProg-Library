@@ -83,16 +83,16 @@ Entry: [`067-lattice_paths_tester.py`](<../../96-Local Testing/05-Mathematics/06
 
 Machine: Intel Core i9-11900H, Linux x86-64, GNU++20, GCC 16.2.1 (`g++`) and GCC 14.4.1 (`CXX=g++-14`), CPython 3.14. Every command passed; times are compile + run.
 
+- 2026-12-25, `067-lattice_paths_tester.py --mode quick --seed 1` (library-wide, C01): PASS, 2 configurations, 44,912 checks, 13 assertion probes; MEMORY peak 110 MB (2 of the 2 main runs taken from the result cache).
 - 2026-11-10, SUP25 library-wide runs on the shared contest runner's optimized, checked and ASan-UBSan builds, seed 42, beside the other suites, build cache emptied before each cold run:
 
   | Command | Optimized | Checked | ASan-UBSan | MEMORY peak | Pre-flight quick peak |
   |---|---|---|---|---|---|
   | `python3 '96-Local Testing/01-run.py' --mode full` | 0.3 + 37.1 s | 52.1 + 61.1 s | 55.1 + 63.3 s | 1635 MB | 1207 MB |
   | `CXX=g++-14 python3 '96-Local Testing/01-run.py' --mode full` | 0.3 + 34.7 s | 48.1 + 71.3 s | 56.2 + 73.4 s | 1620 MB | 1204 MB |
-  | `python3 '96-Local Testing/01-run.py' --mode quick` | 61.4 + 5.9 s | 43.9 + 12.4 s | — | 1188 MB | — |
   | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | 0.0 + 63.1 s | 20.2 + 66.1 s | 21.2 + 71.3 s | 909 MB | 1191 MB |
 
-- 2026-10-19, MA52, the latest run with check counts. The runner built optimized `-O2 -DNDEBUG`, checked `-O0 -g -D_GLIBCXX_DEBUG` and, in full and stress, ASan/UBSan configurations. The header compiled without warnings under `-Wall -Wextra -Wconversion` on both compilers.
+- 2026-10-19, MA52, the latest full and stress runs with check counts. The runner built optimized `-O2 -DNDEBUG`, checked `-O0 -g -D_GLIBCXX_DEBUG` and, in full and stress, ASan/UBSan configurations. The header compiled without warnings under `-Wall -Wextra -Wconversion` on both compilers.
 
   | Command | Result |
   |---|---|
@@ -128,13 +128,11 @@ Fetched 2026-10-19 by `@researcher` and the package session ([00-sources.md](00-
 - hitonanode `north_east_lattice_paths.hpp` and maspypy `count_grid_path.hpp`: the rectangle transfer and the divide and conquer contracts.
 - cp-algorithms Catalan numbers and inclusion-exclusion (obstacle DP); OEIS A006318, A001003, A001850.
 
+Rejected candidates are in [00-notes.md](00-notes.md).
+
 ## Limits and Handoffs
 
-- Path families on general DAGs and LGV beyond grid paths are Graphs row 53; general step sets are bounded-height DP or row 15 recurrences.
-- The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left. SUP38 (restructure R3, 2026-12-15) moved `bizleyPrimitivePaths` to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>): no contest source asks for exactly it.
-- Sato's matrix formula and Schroeder paths between heights stay out ([00-notes.md](00-notes.md), MA26, MA41, and MA52 (2026-10-19)).
-- No `97-Legacy` excerpt existed for this row.
-- Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
+- The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
 
 ## Aliases
 
@@ -145,7 +143,8 @@ Search aliases (SUP24, grab --find): 卡特兰数, LGV 引理, 格路计数, 反
 
 ## History
 
-- 2026-10-19: MA52 implementation; `@reviewer` found a misplaced detail namespace, the Bizley cost statement and do-while braces in the tester, all fixed; full passed on g++ and g++-14, stress seed 7 passed.
+- 2026-10-19: MA52 implementation; `@reviewer` found 3 issues, all fixed; full passed on g++ and g++-14, stress seed 7 passed.
 - 2026-10-19: MA52 follow-up added 64-bit prime coverage through row 13's generalized convolution; full and stress passed on g++, full on g++-14.
 - 2026-11-07: SUP24 added Chinese search aliases (OI Wiki page titles and common names, Simplified plus Taiwan or Hong Kong terms where they differ); no code or test change.
 - 2026-11-10: SUP25 moved the builds to the shared contest runner with `-Werror` and the 10 s quick bound; full and stress inputs unchanged; every library-wide run passed.
+- 2026-12-25: C01, library-wide quick run passed on g++.

@@ -1,13 +1,13 @@
 # 035-subgraph_enumeration.hpp — Evidence
 
-Owned by package GR32; omissions are in [00-notes.md](00-notes.md#gr32-2026-10-29). Contest profile: degeneracy-ordered enumeration and counting of triangles, 4-cycles, 4-cliques and short paths, the clustering coefficients built on them, and the directed triad census. `countTriangles` and `countK4` use `std::popcount` over 64-bit words; there is no handwritten SIMD and no Barrett or Montgomery reduction, so the header has no `Compact` twins. No legacy code covers the row.
+Owned by package GR32; omissions are in [00-notes.md](00-notes.md#gr32-2026-10-29). Contest profile: degeneracy-ordered enumeration and counting of triangles, 4-cycles, 4-cliques and short paths, the clustering coefficients built on them, and the directed triad census. `countTriangles` and `countK4` use `std::popcount` over 64-bit words; there is no handwritten SIMD and no Barrett or Montgomery reduction. No legacy code covers the row.
 
 ## Contracts
 
 ### Common Domain
 
 - `G` is `Graph` or `CsrGraph` (only `n`, `directed`, `edges` and `arcs` are read). `triadicCensus`, `directedClustering` and `directedClusteringWeighted` assert a directed graph, `averageClustering` takes either, and every other operation asserts an undirected one. Loops are ignored everywhere. `n = 0`, isolated vertices and disconnected graphs are allowed.
-- Each operation has one of two fixed semantics:
+- Each operation has one of two fixed semantics (user decision 2026-10-29):
   - **Simple graph** (every operation not listed below): parallel edges collapse, so a subgraph is a set of vertices with the required adjacencies. A triangle is 3 pairwise adjacent vertices, a 4-cycle is 4 distinct vertices with a cyclic order of 4 adjacencies (K4 contains 3), and a 4-clique is 4 pairwise adjacent vertices.
   - **Multigraph** (`enumerateTriangleEdges`, `countTrianglesPerEdge`, `countC4PerEdge`): a subgraph is a set of edges of g. Parallel copies are distinct, so a triangle through edge `e = {u, v}` is a choice of one edge for each of the pairs `{v, w}` and `{w, u}`. Each copy of a pair gets the same count, and loops get 0. On simple graphs both semantics agree.
 - Counts are exact in `lng`. An undirected `m` is at most 2^30 because `arcs.size() <= INT_MAX`. `Ranked` lists a directed arc at both ends, so it asserts `arcs.size() <= INT_MAX / 2` for directed graphs, a bound (about 32 GB of arcs) out of reach in practice.
@@ -42,7 +42,7 @@ A triangle with ranks `u < v < w` is reported only from `u`: `v ∈ out(u)`, and
 
 ### countTriangles
 
-`countTriangles(g)` is the simple-graph count, kept beside the enumeration and the per-vertex and per-edge sums for its dense kernel and single pass (user decisions 2026-10-29). `subgraph_enumeration_detail::triangleCount` counts the triangles whose lowest rank is below `r0` with the sparse loop and the rest with `bitsetTriangles(h, r0)`, which works on the rank suffix `[r0, n)`. That split is exact, because a triangle whose lowest rank is at least `r0` lies inside the suffix.
+`countTriangles(g)` is the simple-graph count, kept beside the enumeration and the per-vertex and per-edge sums for its dense kernel and single pass (user decisions 2026-10-29; `00-Guidelines/23-Sweep Ledgers/duplicates.md`). `subgraph_enumeration_detail::triangleCount` counts the triangles whose lowest rank is below `r0` with the sparse loop and the rest with `bitsetTriangles(h, r0)`, which works on the rank suffix `[r0, n)`. That split is exact, because a triangle whose lowest rank is at least `r0` lies inside the suffix.
 
 `denseStart(h)` picks `r0` in O(n + m). It minimizes `probes(u < r0) + DENSE_RATIO · (Σ_{u ≥ r0, u→v} ((n − v) / 64 + 1) + k · ceil(k / 64))` with `k = n − r0`, among the suffixes with `k · ceil(k / 64) <= DENSE_WORDS`. It returns `n` when no suffix beats the all-sparse cost. The degeneracy order puts the dense cores last, so the suffix holds them. The kernel sets one row of `out(u)` bits per suffix vertex and adds `popcount(row[u] & row[v])` for every arc `u → v`, from the word of `v` onward, counting every common later neighbour once.
 
@@ -58,7 +58,7 @@ The rule picks the bitset only when the model says it is cheaper than the sparse
 
 ### countC4
 
-`countC4(g)` returns the number of simple-graph 4-cycles. For each `u` it counts the wedges `u − v − w` with `v, w` earlier than `u` in `cnt[w]` and adds `C(cnt[w], 2)` incrementally. Each 4-cycle is counted once, from its latest vertex `u`, with `w` the vertex opposite `u` and the two middles as the pair. The sorted lists stop each scan at `u`; a pair `(v, u)` with `u ∈ out(v)` scans at most `deg(v)` entries, so the work is `Σ_v deg(v) · |out(v)| <= 2 m · d`. It is kept beside `countC4PerEdge` for its single pass (user decision 2026-10-29). Time O(n + m · d), memory O(n + m).
+`countC4(g)` returns the number of simple-graph 4-cycles. For each `u` it counts the wedges `u − v − w` with `v, w` earlier than `u` in `cnt[w]` and adds `C(cnt[w], 2)` incrementally. Each 4-cycle is counted once, from its latest vertex `u`, with `w` the vertex opposite `u` and the two middles as the pair. The sorted lists stop each scan at `u`; a pair `(v, u)` with `u ∈ out(v)` scans at most `deg(v)` entries, so the work is `Σ_v deg(v) · |out(v)| <= 2 m · d`. It is kept beside `countC4PerEdge` and `countC3C4PerVertex` for its single pass (user decision 2026-10-29; `duplicates.md`). Time O(n + m · d), memory O(n + m).
 
 ### countC4PerEdge
 
@@ -205,7 +205,7 @@ The checked build (about 50× slower) and the ASan/UBSan build (about 10×) run 
 
 Inclusion through `999-all.hpp` and two translation units are covered by `02-integration.py`.
 
-Moved from quick to full and stress by the 10 s quick bound (SUP25), in the optimized build: K_n at n = 40, 63..66 and 127..130, the bipartite shape 40 × 60, and the domain edge at unscaled weights (`w^3` past 2^63); quick checks the same edge at weights scaled by 1000, as the checked build always has.
+Because of the 10 s quick bound, the optimized build runs these only in full and stress: K_n at n = 40, 63..66 and 127..130, the bipartite shape 40 × 60, and the domain edge at unscaled weights (`w^3` past 2^63); quick checks the same edge at weights scaled by 1000, as the checked build always has.
 
 ## Commands and Results
 
@@ -213,27 +213,26 @@ Machine: Intel Core i9-11900H, GCC 16.2 (`g++`) and GCC 14.4.1 (`g++-14`). The 2
 
 | Date | Command | Result |
 |---|---|---|
+| 2026-12-25 | `035-subgraph_enumeration_tester.py --mode quick --seed 1` (library-wide, C01) | PASS, 2 configurations, 5,151,873 / 430,293 checks, 32 assertion probes; MEMORY peak 241 MB |
 | 2026-11-10 | `01-run.py --mode full` (SUP25, library-wide) | PASS (counts not recorded): pre-flight quick peak 670 MB; optimized 0.1 s compile + 179.6 s run, checked 31.2 + 62.7 s, ASan-UBSan 61.2 + 449.3 s; MEMORY peak 1726 MB |
 | 2026-11-10 | `CXX=g++-14 01-run.py --mode full` (SUP25) | PASS (counts not recorded): pre-flight quick peak 685 MB; optimized 0.2 + 201.0 s, checked 52.0 + 137.4 s, ASan-UBSan 91.0 + 537.0 s; MEMORY peak 1692 MB |
-| 2026-11-10 | `01-run.py --mode quick` (SUP25) | PASS (counts not recorded): optimized 51.3 + 20.2 s, checked 34.1 + 28.0 s; MEMORY peak 668 MB |
 | 2026-11-10 | `01-run.py --mode stress --rounds 1` (SUP25) | PASS (counts not recorded): pre-flight quick peak 237 MB; optimized 0.1 + 169.9 s, checked 18.8 + 35.5 s, ASan-UBSan 29.6 + 183.6 s; MEMORY peak 1798 MB |
-| 2026-11-10 | SUP27 rename: tester full on g++ and g++-14, stress, `05-extraction.py` | PASS (counts not recorded) |
-| 2026-11-06 | SUP22: `01-run.py --filter 04-Graphs` quick, full and `CXX=g++-14` full; `02-integration.py` | PASS (counts not recorded) |
-| 2026-10-29 | `035-subgraph_enumeration_tester.py --mode quick` | PASS, 2 configurations, 32 probes; optimized 3720 cases, 138,721,251 checks; checked 3686 cases; memory peak 1048 MB |
+| 2026-11-10 | SUP27 rename: `05-extraction.py` | PASS (counts not recorded) |
+| 2026-11-06 | SUP22: `02-integration.py` | PASS (counts not recorded) |
 | 2026-10-29 | `035-subgraph_enumeration_tester.py --mode full --seed 371` | PASS, 3 configurations, 32 probes; optimized 82,992 cases, 161,880,851 checks; checked 17,414; ASan/UBSan 17,443; memory peak 1795 MB |
-| 2026-10-29 | `CXX=g++-14 035-subgraph_enumeration_tester.py --mode full --seed 372` | PASS, 3 configurations, 32 probes; memory peak 1727 MB |
 | 2026-10-29 | `035-subgraph_enumeration_tester.py --mode stress --seed 373` | PASS, 3 configurations, 32 probes; optimized 140,794 cases, 169,935,464 checks; memory peak 1710 MB |
 | 2026-10-29 | `035-subgraph_enumeration_benchmark.py` | PASS, every count checked, 3 variants (Benchmarks); memory peak 2162 MB |
-| 2026-10-29 | `02-integration.py` | PASS, 183 standalone and aggregate headers, multi-TU, workspace; memory peak 1311 MB |
 
 The m = 6 · 10^6 domain-edge multigraphs set the tester peak.
 
 ```bash
-python3 '96-Local Testing/04-Graphs/035-subgraph_enumeration_tester.py' --mode quick
+python3 '96-Local Testing/04-Graphs/035-subgraph_enumeration_tester.py' --mode quick --seed 1
 python3 '96-Local Testing/04-Graphs/035-subgraph_enumeration_tester.py' --mode full --seed 371
-CXX=g++-14 python3 '96-Local Testing/04-Graphs/035-subgraph_enumeration_tester.py' --mode full --seed 372
+CXX=g++-14 python3 '96-Local Testing/01-run.py' --mode full
 python3 '96-Local Testing/04-Graphs/035-subgraph_enumeration_tester.py' --mode stress --seed 373
 python3 '96-Local Testing/04-Graphs/035-subgraph_enumeration_benchmark.py'
+python3 '96-Local Testing/05-extraction.py' ops --filter 04-Graphs/035-subgraph_enumeration.hpp
+python3 '96-Local Testing/05-extraction.py' testers --filter 035-subgraph_enumeration
 python3 '96-Local Testing/02-integration.py'
 ```
 
@@ -297,18 +296,16 @@ On graphs where the sparse loop runs alone (`r0 = n`), `denseStart` costs 0.2–
 
 ## Limits and Handoffs
 
-- The row is `partial`: `forEachSpanningTree` is missing. SUP38 (restructure R3, 2026-12-15) moved `averageClusteringWeighted` to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>): no contest source asks for exactly it.
-- The per-edge operations use multigraph semantics; everything else counts the simple graph (user decision 2026-10-29).
-- Recorded keeps in `00-Guidelines/23-Sweep Ledgers/duplicates.md`: `countTriangles` beside `enumerateTriangles` and the sums of the per-vertex and per-edge counts, and `countC4` beside the sums of `countC4PerEdge` and `countC3C4PerVertex`.
-- `Ranked` contains its own Batagelj–Zaversnik core order. It migrates to planned row 42 (`degeneracyOrdering`, `coreNumbers`) once that row is verified, provided the shared order still yields sorted rank lists without an extra pass.
-- Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
+- The row is `partial`: `forEachSpanningTree` is missing.
+- `Ranked` contains its own Batagelj–Zaversnik core order. It migrates to planned row 42 (`degeneracyOrdering`, `coreNumbers`) once that row is verified, provided the shared order still yields sorted rank lists without an extra pass (user decision 2026-10-29).
 
 ## History
 
-- 2026-10-29: new row (GR32); review: 2 medium and 9 low findings fixed (payload-free `Ranked` for seven operations, undefined `d`, shared wedge scan, provenance row, extended keeps, row 42 handoff, signed-`T` contract, bounded `NDEBUG` read, domain-edge tests at m = 6 · 10^6, bound wording, `swap`); full suite passed on g++ and g++-14, stress passed, benchmark rerun.
-- 2026-10-29 (`/finish GR32`): dense kernel moved to a rank suffix chosen by an array-free `denseStart`; `countC4PerEdge` accumulates in `ulng` (user decision); directed `Ranked` bound asserted; 11 operations added (user decisions): `enumerateTriangleEdges`, `enumerateC4`, `enumerateK4`, `generalizedDegree`, the six clusterings and `transitivity`; tester extended to them (32 probes); benchmark rerun.
+- 2026-10-29: new row (GR32); review: 11 findings fixed; full suite passed on g++ and g++-14, stress passed, benchmark rerun.
+- 2026-10-29: `/finish GR32`: dense kernel moved to a rank suffix chosen by an array-free `denseStart`; `countC4PerEdge` accumulates in `ulng` (user decision); directed `Ranked` bound asserted; 11 operations added (user decisions): `enumerateTriangleEdges`, `enumerateC4`, `enumerateK4`, `generalizedDegree`, the six clusterings and `transitivity`; tester extended to them (32 probes); benchmark rerun.
 - 2026-11-06: SUP22 /finish (user decision 2026-11-06, `03-cpp.md`, Headers): template parameters taking a library type default to it (`template<class G = Graph>`), so `grab` of a function brings that type; quick, full, `CXX=g++-14` full and integration passed.
 - 2026-11-07: SUP24 added the search aliases (`grab --find`); no code or test change.
 - 2026-11-07: SUP24 follow-up added common Chinese names of the row's operations to the search aliases (`grab --find`; Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound, a raised limit (Commands and Results); full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-11-10: SUP25 test speed: builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound, a raised limit (Commands and Results); full and stress inputs and checks unchanged; the library-wide runs above passed.
 - 2026-11-10: SUP27 rename (`weightedClustering`, `weightedDirectedClustering` → `localClusteringWeighted`, `directedClusteringWeighted`); full on g++ and g++-14, stress and extraction passed.
+- 2026-12-25: C01, library-wide quick run passed on g++.

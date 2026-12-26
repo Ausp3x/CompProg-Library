@@ -10,7 +10,7 @@ A sorted multiset stored as a vector of nonempty sorted buckets. `C` is a strict
 
 - Construction `SortedList(v, cmp)` and `rebuild(v)` take O(n) when `v` is already sorted (checked with `is_sorted`) and O(n log(n + 1)) otherwise. `rebuild()` re-chunks the current contents in O(n); `clear()` empties.
 - Bucket policy: the field `load`, written `B` here, is `max(BMIN, floor(sqrt(RATIO * built)))` with `BMIN = 32`, `RATIO = 4` and `built` the size at the last rebuild. A bucket above `2B` splits in halves. After removals, a bucket below `B / 2` merges with a neighbour, splitting again if the merge exceeds `2B`, and an emptied bucket is dropped. A rebuild runs when `n > 2 * built + BMIN` or `2 * n < built`. Invariant, checked by the tester after every operation: every bucket holds `[B / 2, 2B]` elements unless there is only one, and `built / 2 <= n <= 2 * built + BMIN`.
-- Costs for current size `n`: the invariant gives O(n / B + 1) = O(sqrt(n)) buckets of O(B) = O(sqrt(n)) elements. `lowerBound`, `upperBound`, `prev` and `contains` are O(log(n)) (binary search over bucket maxima, then in the bucket). `rank`, `upperRank`, `count` and `kth` are O(sqrt(n)) (a scan of bucket sizes). `insert`, `eraseOne`, `eraseKth`, `popFront` and `popBack` are O(sqrt(n)) amortized, covering rebuilds, each O(n) and at least `built / 2` operations apart. `erase(x)` removes all `k` equivalents in O(sqrt(n) + k) amortized. `front`, `back`, `size` and `empty` are O(1). Memory is O(n).
+- Costs for current size `n`: the invariant gives O(n / B + 1) = O(sqrt(n)) buckets of O(B) = O(sqrt(n)) elements. `lowerBound`, `upperBound`, `prev` and `contains` are O(log(n)) (binary search over bucket maxima, then in the bucket). `rank`, `upperRank`, `count` and `kth` are O(sqrt(n)) (a scan of bucket sizes). `insert`, `eraseOne`, `eraseKth`, `popFront` and `popBack` are O(sqrt(n)) amortized, covering rebuilds, each O(n) and at least `built / 2` operations apart. `erase(x)` removes all `k` equivalents in O(sqrt(n) + k) amortized. `front`, `back`, `size` and `empty` are O(1). Memory is O(n). For O(log(n)) worst-case updates use `OrderedMultiSet` (row 07).
 - `insert(x)` adds; `erase(x)` returns the number removed; `eraseOne(x)` returns whether one was removed; `eraseKth(k)`, `popFront()` and `popBack()` return the removed element.
 - `rank(x)` counts elements `< x`, `upperRank(x)` elements `<= x`, and `count(x)` equivalents; `contains(x)` tests membership; `position(it)` is an iterator's index (`n` for `end()`), O(sqrt(n)).
 - Aliasing: arguments may refer to elements of the list. `erase` takes its value by copy, because it keeps comparing after destroying a run that ends at a bucket boundary; `insert` relies on `vector::insert`, which handles an aliased value; `eraseOne` does not read its argument after erasing.
@@ -49,19 +49,20 @@ Library-wide runs of 2026-11-10 (SUP25) on an Intel Core i9-11900H, GNU++20, see
 |---|---|
 | `01-run.py --mode full` (GCC 16.2.1) | Pre-flight quick peak 1079 MB; optimized 0.1 + 8.3 s, checked 36.4 + 58.5 s, ASan-UBSan 35.8 + 106.5 s; MEMORY peak 1540 MB |
 | `CXX=g++-14 01-run.py --mode full` (GCC 14.4.1) | Pre-flight quick peak 1142 MB; optimized 0.3 + 13.8 s, checked 65.8 + 85.6 s, ASan-UBSan 57.2 + 125.3 s; MEMORY peak 1498 MB |
-| `01-run.py --mode quick` | Optimized 40.1 + 1.8 s, checked 32.4 + 27.0 s; MEMORY peak 1090 MB |
 | `01-run.py --mode stress --rounds 1` | Pre-flight quick peak 58 MB; optimized 0.1 + 8.5 s, checked 21.9 + 52.2 s, ASan-UBSan 19.5 + 113.8 s; MEMORY peak 892 MB |
 
 Latest per-header run 2026-10-13 (DS49 prune) on the same machine with GCC 16.2.1 20260810, GCC 14.4.1 20260915 and Python 3.14.7, in the optimized, checked and ASan/UBSan builds; MEMORY peaks are dominated by the compiler.
 
-| Command (2026-10-13) | Result |
+| Command (2026-10-13 unless dated) | Result |
 |---|---|
+| 2026-12-25: `064-sortedlist_tester.py --mode quick --seed 1` (library-wide, C01) | PASS, 2 configurations, 1,525,759 checks, 7 assertion probes; MEMORY peak 69 MB (2 of the 2 main runs taken from the result cache) |
 | `064-sortedlist_tester.py --mode full --seed 20261013` (GCC 16.2.1) | PASS, 13,028,822 checks per configuration, 7 assertion probes, MEMORY peak 778 MB |
 | `CXX=g++-14 064-sortedlist_tester.py --mode full --seed 20261013` (GCC 14.4.1) | PASS, 13,028,822 checks per configuration, 7 assertion probes, MEMORY peak 781 MB |
 | `02-integration.py` | PASS: 135 standalone and aggregate headers, scalar and available AVX2 multiple-translation-unit builds, workspace |
 | `03-consistency.py`, `03-consistency.py --braces` | No errors; no closing-brace, comment-cap or free-function violations |
 
 ```bash
+python3 '96-Local Testing/02-Data Structures/064-sortedlist_tester.py' --mode quick --seed 1
 python3 '96-Local Testing/02-Data Structures/064-sortedlist_tester.py' --mode full --seed 20261013
 CXX=g++-14 python3 '96-Local Testing/02-Data Structures/064-sortedlist_tester.py' --mode full --seed 20261013
 python3 '96-Local Testing/02-integration.py'
@@ -100,10 +101,7 @@ References inspected 2026-10-09 by the completeness sweep ([00-sources.md](00-so
 
 ## Limits and Handoffs
 
-- Row 64 is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left. SUP38 (restructure R3, 2026-12-15) moved `SortedList::eraseRange` and `SortedList::insertAll` to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>): no contest source asks for exactly them.
-- Left out with reasons in [00-notes.md](00-notes.md#ds49-2026-10-09): `countRange`, slices, negative indices, bucket-size Fenwick.
-- For O(log(n)) worst-case updates use `OrderedMultiSet` (row 07); the benchmark shows SortedList 1.8–3.2 times faster on the mixed workload up to 1e6 elements.
-- The Python mirror is planned as `08-Python/031-ordered_multiset.py` (row status `planned`).
+- Row 64 is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
 
 ## Aliases
 
@@ -114,4 +112,5 @@ Search aliases (SUP24, grab --find): 有序列表, 有序容器, 有序多重集
 - 2026-10-09: DS49 first verification; full on g++ and g++-14, stress (seed 7) on g++ and integration on both passed; `BMIN`/`RATIO` benchmark sweep; the review's 5 findings fixed.
 - 2026-10-13: prune removed `next(x)` and `operator[](k)`, whose checks already ran on `lowerBound` and `kth` against the same oracle; full passed on g++ and g++-14.
 - 2026-11-07: SUP24 follow-up added the Chinese search aliases (`grab --find`); no code or test change.
-- 2026-11-10: SUP25 test speed (SUP25): builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-11-10: SUP25 test speed: builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-12-25: C01, library-wide quick run passed on g++.

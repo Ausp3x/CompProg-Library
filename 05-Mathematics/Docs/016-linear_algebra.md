@@ -41,7 +41,7 @@ Common conventions:
 
 ### inverse, adjugate, lowRankUpdateInverse
 
-- **`inverse(a)`** is Gauss–Jordan on `[A | I]`; `false` iff `A` is singular.
+- **`inverse(a)`** is Gauss–Jordan on `[A | I]`; `false` iff `A` is singular. Like `inverseMod`, it eliminates on the full width, about 1.5 n^3 multiply-adds instead of the n^3 of an in-place inversion.
 - **`adjugate(a)`** works for every rank. Rank n: `det(A) A^-1` from one elimination. Rank `<= n - 2`: zero. Rank `n - 1`: `adj(A) = c x y^T` with `A x = 0` (kernel of the reduced matrix) and `y^T A = 0` (the last row of the elimination transform, since `E A = R` has a zero last row); one cofactor `adj[j][i] = (-1)^(i+j) det(A without row i, column j)` with `x_j y_i != 0` fixes `c`. Two eliminations in all, `O(n^3)`.
 - **`lowRankUpdateInverse(ainv, u, v)`** (u is n x k, v is k x n, asserted) turns `ainv = A^-1` into `(A + U V)^-1` by Sherman–Morrison–Woodbury: `A^-1 - A^-1 U (I + V A^-1 U)^-1 V A^-1`, `O(n^2 k + k^3)`. `false`, `ainv` untouched, iff the k x k capacitance matrix is singular, which by the matrix determinant lemma means `A + U V` is singular. `k = 0` and `n = 0` return `true` unchanged. Exact field.
 
@@ -54,7 +54,7 @@ Common conventions:
 
 ### determinantInteger
 
-- **`determinantInteger<T>(a)`** is Bareiss's fraction-free elimination with row swaps for zero pivots: every intermediate entry is a minor of the input, so each division is exact. `T` is an integer type with exact `/` (`lng`, `lll`, a big integer); the product of any two minors must fit `T` (`lll`: every minor below 2^63 in magnitude). The row named "fraction-free Euclid" before MA08; Euclidean reduction over Z has no polynomial bound on entry growth, so Bareiss replaced it.
+- **`determinantInteger<T>(a)`** is Bareiss's fraction-free elimination with row swaps for zero pivots: every intermediate entry is a minor of the input, so each division is exact. `T` is an integer type with exact `/` (`lng`, `lll`, a big integer); the product of any two minors must fit `T` (`lll`: every minor below 2^63 in magnitude). Euclidean reduction over Z has no polynomial bound on entry growth ([00-notes.md](00-notes.md), Row Notes).
 
 ### luDecompose, luSolve
 
@@ -68,7 +68,7 @@ Common conventions:
 
 ### tridiagonalSolve, cyclicTridiagonalSolve, bandedSolve
 
-- **`tridiagonalSolve(a, b, c, d)`** solves `a[i] x[i-1] + b[i] x[i] + c[i] x[i+1] = d[i]` (`a[0]`, `c[n-1]` ignored) by the Thomas algorithm; `d` becomes `x`. No pivoting: `false` iff some leading principal minor of order 1 .. n is zero (the k-th pivot is `D_k / D_{k-1}`). Stable over floats for diagonally dominant or symmetric positive definite matrices; floating pivots are compared with exact zero.
+- **`tridiagonalSolve(a, b, c, d)`** solves `a[i] x[i-1] + b[i] x[i] + c[i] x[i+1] = d[i]` (`a[0]`, `c[n-1]` ignored) by the Thomas algorithm; `d` becomes `x`. No pivoting: `false` iff some leading principal minor of order 1 .. n is zero (the k-th pivot is `D_k / D_{k-1}`). Stable over floats for diagonally dominant or symmetric positive definite matrices; floating pivots are compared with exact zero. When this function or one of the next two returns `false` on a nonsingular matrix (a zero leading minor), the caller uses `solveLinear` instead.
 - **`cyclicTridiagonalSolve(a, b, c, d)`** adds `a[0]` at column n-1 of row 0 and `c[n-1]` at column 0 of row n-1. For n >= 3 it eliminates with the last column carried as a fill vector and the last row's fill walking along the diagonal, about twice Thomas. `false` iff a leading principal minor of order 1 .. n-1 or the determinant is zero. n = 1 folds to `(a0 + b0 + c0) x0 = d0` and n = 2 to `[[b0, a0 + c0], [a1 + c1, b1]]`. This matches Thomas's condition, unlike Sherman–Morrison, whose modified diagonal can break down on a matrix Thomas solves.
 - **`bandedSolve(band, p, q, d)`** takes `band[i][j - i + p] = A[i][j]` for `-p <= j - i <= q` (rows of p + q + 1, entries outside the matrix ignored) and eliminates without pivoting, so the fill stays inside the band: `O(n p q)`. Same breakdown condition as Thomas.
 
@@ -140,20 +140,19 @@ Oracles:
 
 Machine: Intel Core i9-11900H, GNU++20, GCC 16.2.1 (`g++`) and GCC 14.4.1 (`CXX=g++-14`). Every command passed; times are compile + run.
 
-- 2026-11-10, SUP27 rename: the tester's full mode on g++ and g++-14, stress mode and extraction passed (counts not recorded).
+- 2026-12-25, `016-linear_algebra_tester.py --mode quick --seed 1` (library-wide, C01): PASS, 2 configurations, 9,363 checks, 35 assertion probes; MEMORY peak 548 MB (2 of the 2 main runs taken from the result cache).
+- 2026-11-10, SUP27 rename: extraction passed (counts not recorded).
 - 2026-11-10, SUP25 library-wide runs on the shared contest runner's optimized, checked and ASan-UBSan builds, seed 42, beside the other suites, build cache emptied before each cold run:
 
   | Command | Optimized | Checked | ASan-UBSan | MEMORY peak | Pre-flight quick peak |
   |---|---|---|---|---|---|
   | `python3 '96-Local Testing/01-run.py' --mode full` | 0.1 + 0.5 s | 58.7 + 2.8 s | 61.2 + 5.0 s | 2579 MB | 1593 MB |
   | `CXX=g++-14 python3 '96-Local Testing/01-run.py' --mode full` | 0.2 + 1.2 s | 90.0 + 4.9 s | 99.3 + 9.4 s | 2416 MB | 1481 MB |
-  | `python3 '96-Local Testing/01-run.py' --mode quick` | 144.2 + 0.2 s | 79.5 + 3.8 s | — | 1597 MB | — |
   | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | 0.1 + 1.4 s | 42.5 + 8.1 s | 44.9 + 16.4 s | 1598 MB | 1609 MB |
 
-- 2026-10-28, MA08, the latest run with check counts (optimized `-O2 -DNDEBUG`, checked `-O0 -g -D_GLIBCXX_DEBUG`, ASan+UBSan). The test programs took about 1 s optimized and 8.5 s checked in full mode; the reported peaks are the compiler.
+- 2026-10-28, MA08, the latest full and stress runs with check counts (optimized `-O2 -DNDEBUG`, checked `-O0 -g -D_GLIBCXX_DEBUG`, ASan+UBSan). The test programs took about 1 s optimized and 8.5 s checked in full mode; the reported peaks are the compiler.
 
   ```bash
-  python3 '96-Local Testing/05-Mathematics/016-linear_algebra_tester.py' --mode quick                                # PASS (pre-flight of each run below); MEMORY peak=966MB
   python3 '96-Local Testing/05-Mathematics/016-linear_algebra_tester.py' --mode full --seed 20261028                 # PASS, 3 configurations, 35 probes, builds, 148,112 checks each; MEMORY peak=1113MB
   CXX=g++-14 python3 '96-Local Testing/05-Mathematics/016-linear_algebra_tester.py' --mode full --seed 20261028      # PASS, 3 configurations, 35 probes, builds, 148,112 checks each; MEMORY peak=1133MB
   python3 '96-Local Testing/05-Mathematics/016-linear_algebra_tester.py' --mode stress --seed 7                      # PASS, 584,947 checks each; MEMORY peak=1115MB
@@ -183,16 +182,11 @@ Core `13-matrix.hpp` is the fast path for large products.
 
 ## Sources
 
-From [00-sources.md](00-sources.md), MA08 sweep: Library Checker `linear_algebra` problems, KACTL numerical (`SolveLinear`, `Tridiagonal`, `IntDeterminant`, `MatrixInverse`), maspypy `linalg/solve_linear_lower`, `linalg/basis`, OI Wiki linear algebra (basis, matrix), cp-algorithms (Gauss, determinant, Crout LU). Bareiss: E. H. Bareiss, "Sylvester's identity and multistep integer-preserving Gaussian elimination", Math. Comp. 22 (1968). The code was written independently.
+From [00-sources.md](00-sources.md), MA08 sweep: Library Checker `linear_algebra` problems, KACTL numerical (`SolveLinear`, `Tridiagonal`, `IntDeterminant`, `MatrixInverse`), maspypy `linalg/solve_linear_lower`, `linalg/basis`, OI Wiki linear algebra (basis, matrix), cp-algorithms (Gauss, determinant, Crout LU). Bareiss: E. H. Bareiss, "Sylvester's identity and multistep integer-preserving Gaussian elimination", Math. Comp. 22 (1968). The code was written independently. Rejected candidates are in [00-notes.md](00-notes.md).
 
 ## Limits and Handoffs
 
 - The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
-- Hessenberg reduction, characteristic and minimal polynomials, black-box methods and `det(A + x B)` are row 44; permanents, Pfaffians, hafnians row 48; Hermite/Smith forms, integer kernels and `modularSolve` row 49; GF(2) matrices are missing operations of this row.
-- `inverse` and `inverseMod` eliminate on the full `[A | I]` width, about 1.5 n^3 multiply-adds instead of the n^3 of an in-place inversion.
-- `tridiagonalSolve`, `cyclicTridiagonalSolve` and `bandedSolve` do not pivot; a nonsingular matrix with a zero leading minor returns `false`, and the caller uses `solveLinear` instead.
-- Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
-- Rejected candidates are in [00-notes.md](00-notes.md), MA08 (2026-10-28).
 
 ## Aliases
 
@@ -202,8 +196,9 @@ Search aliases (SUP24, grab --find): Gaussian elimination, Gauss-Jordan, system 
 
 ## History
 
-- 2026-10-28: MA08 implementation and verification. The tester found 2 header defects (`-DNDEBUG` unused variables, `lowRankUpdateInverse` with n = 0 < k) and `@reviewer` 8 findings (unbounded `rollback`, unchecked ragged rows, output terms in complexity lines, the `FieldBasis` floating guard, aliasing, `determinantInteger` limit tests, 3 keeps recorded), all fixed; quick, full and stress passed on g++, full on g++-14, integration passed.
+- 2026-10-28: MA08 implementation and verification; the tester found 2 header defects and `@reviewer` 8 findings, all fixed, with 3 keeps recorded; quick, full, and stress passed on g++, full on g++-14, integration passed.
 - 2026-11-07: SUP24 added the search aliases; no code or test change.
 - 2026-11-07: SUP24 follow-up added Chinese search aliases (OI Wiki page titles and common names, Simplified plus Taiwan or Hong Kong terms where they differ); no code or test change.
 - 2026-11-10: SUP25 moved the builds to the shared contest runner with `-Werror` and the 10 s quick bound; full and stress inputs unchanged; every library-wide run passed.
 - 2026-11-10: SUP27 rename (`…Real` → `…Approx`); full on g++ and g++-14, stress and extraction passed.
+- 2026-12-25: C01, library-wide quick run passed on g++.

@@ -101,23 +101,22 @@ Entry: [`018-floorsum_tester.py`](<../../96-Local Testing/05-Mathematics/018-flo
 
 Machine: Intel Core i9-11900H, Linux x86-64, GNU++20, GCC 16.2.1 (`g++`) and GCC 14.4.1 (`CXX=g++-14`), CPython 3.14. Every command passed; times are compile + run.
 
+- 2026-12-25, `018-floorsum_tester.py --mode quick --seed 1` (library-wide, C01): PASS, 2 configurations, 7,657,517 checks, 11 assertion probes; MEMORY peak 56 MB (2 of the 2 main runs taken from the result cache).
 - 2026-11-10, SUP25 library-wide runs on the shared contest runner's optimized, checked and ASan-UBSan builds, seed 42, beside the other suites, build cache emptied before each cold run:
 
   | Command | Optimized | Checked | ASan-UBSan | MEMORY peak | Pre-flight quick peak |
   |---|---|---|---|---|---|
   | `python3 '96-Local Testing/01-run.py' --mode full` | 0.2 + 21.4 s | 12.7 + 30.3 s | 13.3 + 47.0 s | 853 MB | 724 MB |
   | `CXX=g++-14 python3 '96-Local Testing/01-run.py' --mode full` | 0.2 + 27.6 s | 18.8 + 40.3 s | 17.9 + 54.2 s | 912 MB | 776 MB |
-  | `python3 '96-Local Testing/01-run.py' --mode quick` | 19.6 + 19.6 s | 16.4 + 31.7 s | — | 731 MB | — |
   | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | 0.1 + 28.2 s | 5.3 + 46.2 s | 5.1 + 68.3 s | 868 MB | 62 MB |
 
-- 2026-10-19, GE05/GE27/GE44 round 3, the latest run with check counts. The runner built optimized `-O2 -DNDEBUG`, checked `-O0 -g -D_GLIBCXX_DEBUG` and, in full and stress, ASan/UBSan configurations; counts are per configuration. The header and tester compiled without warnings under `-Wall -Wextra -Wconversion` on both compilers.
+- 2026-10-19, GE05/GE27/GE44 round 3, the latest full and stress runs with check counts. The runner built optimized `-O2 -DNDEBUG`, checked `-O0 -g -D_GLIBCXX_DEBUG` and, in full and stress, ASan/UBSan configurations; counts are per configuration. The header and tester compiled without warnings under `-Wall -Wextra -Wconversion` on both compilers.
 
   | Command | Result |
   |---|---|
   | `018-floorsum_tester.py --mode full --seed 1` | PASS, 32,095,166 C++ checks (400,160 of them on `divStep`), 3000 Python rows and 3000 `floorSumWide` Python rows per configuration, 11 assertion probes, `MEMORY peak=773MB` |
   | same with `CXX=g++-14` | PASS, same counts, `MEMORY peak=773MB` |
   | `018-floorsum_tester.py --mode stress --seed 7` | PASS, 160,479,218 C++ checks (2,000,160 on `divStep`), 20,000 Python rows and 20,000 `floorSumWide` Python rows per configuration, 11 assertion probes, `MEMORY peak=902MB` |
-  | `020-continued_fraction_tester.py --mode full --seed 1` (includes this header), `g++` and `g++-14` | PASS, 3,805,206 checks and 3000 Python rows per configuration, 17 probes, `MEMORY peak=818MB` and `817MB` |
   | `018-floorsum_benchmark.py 5` | PASS; table below |
   | `02-integration.py` | PASS, 168 standalone and aggregate headers, two translation units, workspace, `MEMORY peak=652MB` |
   | `02-integration.py --sanitizers` | PASS, 168 headers, sanitizer self-tests, `MEMORY peak=1833MB` |
@@ -159,10 +158,6 @@ Fetched 2026-10-18 by `@researcher` ([00-sources.md](00-sources.md), MA10 sweep)
 ## Limits and Handoffs
 
 - The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
-- Polynomial-weighted floor sums `sum i^a floor^b` for general `a`, `b`, the universal Euclidean monoid product and convex floor sums are row 55.
-- Recursion depth is at most `log2(m) + 1` for the extrema, `2 log2(m) + 2` for the first hit and `O(log(m))` for `floorSumMoments`.
-- `OLD/5-Mathematics/14-miscellaneous.hpp` stays in `OLD`; there was no `97-Legacy` excerpt.
-- Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 
 ## Aliases
 
@@ -174,8 +169,9 @@ Search aliases (SUP24, grab --find): Euclidean-like algorithm (类欧几里得),
 ## History
 
 - 2026-10-18: MA10 implementation; `@reviewer` found 8 package issues, all fixed; full passed on g++ and g++-14, stress seed 7 and integration passed.
-- 2026-10-19: GE05/GE27/GE44 added `floorSumWide` for geometry row 19, with review fixes (coefficient reduction modulo `2^128`, direct division when the numerator fits 128 bits) and a tester overflow the stress run caught; full passed on g++ and g++-14, stress seed 7 passed.
-- 2026-10-19: GE05/GE27/GE44 round 3 made `divStep` one Knuth D word step with at most one correction; the review found a 128-bit shift reachable by a negative modulus under `NDEBUG` (split, UB-free) and pinned shift-62 moduli; full passed on g++ and g++-14, stress seed 7 and row 20 full passed.
+- 2026-10-19: GE05/GE27/GE44 added `floorSumWide` for geometry row 19; the review findings and a tester overflow the stress run caught fixed; full passed on g++ and g++-14, stress seed 7 passed.
+- 2026-10-19: GE05/GE27/GE44 round 3 made `divStep` one Knuth D word step with at most one correction; 1 review defect (a 128-bit shift under `NDEBUG`) fixed; full passed on g++ and g++-14, stress seed 7 and row 20 full passed.
 - 2026-11-07: SUP24 added the search aliases; no code or test change.
 - 2026-11-07: SUP24 follow-up added Chinese search aliases (OI Wiki page titles and common names, Simplified plus Taiwan or Hong Kong terms where they differ); no code or test change.
 - 2026-11-10: SUP25 moved the builds to the shared contest runner with `-Werror` and the 10 s quick bound; full and stress inputs unchanged; every library-wide run passed.
+- 2026-12-25: C01, library-wide quick run passed on g++.

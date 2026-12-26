@@ -157,7 +157,7 @@ The implementation is derived independently and was compared with KACTL `Point::
 
 ## Limits and Handoffs
 
-None.
+- The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left (follow-up on GE02).
 
 ## Aliases
 

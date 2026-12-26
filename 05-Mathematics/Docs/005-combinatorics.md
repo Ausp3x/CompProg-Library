@@ -15,7 +15,7 @@
 | `factorial(k)`, `inverseFactorial(k)`, `derangement(k)` | `O(1)` queries for `0 <= k <= n`; `D_0 = 1`, `D_1 = 0`. |
 | `doubleFactorial(k)` | `k!! = k (k - 2) ...` for `0 <= k <= n`, with `0!! = 1!! = 1`: `2^j * j!` for `k = 2j` and `k! / (2^j * j!)` for `k = 2j + 1`. `O(log(2 + k))` for the power: of 2 for even `k`, of `(p + 1) / 2 = 1/2` for odd `k`, so no query inverts (modulus 2 only reaches `j = 0`, where `(p + 1) / 2 = 1` is the empty power). |
 | `combiNR(a,b)`, `permuNR(a,b)` | Choose or order `b` distinct objects from `a >= 0`. Negative or excessive selections return 0; otherwise they require `a <= n`. |
-| `circularPermutation(a,b)` | Arrangements of `b` of `a >= 0` distinct objects around a circle, rotations identified: `P(a, b) / b`, computed as `permuNR(a, b) * fac[b-1] * inv_fac[b]` for `1 <= b <= a`. It has `permuNR`'s zero rules and bound: negative or excessive `b` gives 0, and `b = 0` gives the one empty arrangement but, like `permuNR(a, 0)`, asserts `a <= n` (user decision 2026-11-14; before, `b = 0` returned 1 for any `a`). |
+| `circularPermutation(a,b)` | Arrangements of `b` of `a >= 0` distinct objects around a circle, rotations identified: `P(a, b) / b`, computed as `permuNR(a, b) * fac[b-1] * inv_fac[b]` for `1 <= b <= a`. It has `permuNR`'s zero rules and bound: negative or excessive `b` gives 0, and `b = 0` gives the one empty arrangement but, like `permuNR(a, 0)`, asserts `a <= n` (user decision 2026-11-14). |
 | `combiNonAdjacent(a,b)` | Subsets of `b` pairwise non-adjacent positions among `a >= 0` in a row (OI Wiki, 不相邻的排列): `C(a - b + 1, b)` by `combiNR`. Negative `b`, or `b > a - b + 1`, gives 0; otherwise `combiNR` asserts `a - b + 1 <= n` (so `b = 0` needs `a + 1 <= n`; at `a = INT_MAX`, `b = 0` the converted index wraps negative and `combiNR` asserts `a >= 0` instead). The bijection removes one gap after each chosen position but the last. |
 | `combiNegative(a,b)` | The generalized binomial `C(-a, b) = (-1)^b * C(a + b - 1, b)` (GMP `mpz_bin_ui` convention) for `a >= 0`: `combiWR(a, b)` with the sign of `b`, so its zero rules and bound are those of `combiWR`. |
 | `combiInverse(a,b)` | `1 / C(a, b) = inv_fac[a] * fac[b] * fac[a-b]` for `0 <= b <= a <= n` (asserted; outside that range `C` is 0 and has no inverse). |
@@ -61,7 +61,7 @@ Correctness: as `PrimeCombinatorics`; every `F(i)` with `1 <= i <= n` is a unit,
 
 ### fibonacciPair, lucas
 
-`fibonacciPair<T>(n)` returns `(F_n, F_(n+1))`; `lucas<T>(n)` returns `L_n`, with `L_0 = 2` and `L_1 = 1`. They use iterative fast doubling: `O(log(2 + n))` ring operations, `O(1)` storage, and the full unsigned 64-bit index range. `T` only has to be a commutative ring (no division), so composite modular rings and the zero ring work as well as prime fields. Unsigned builtins of width at least 32 compute in their natural wraparound ring. Narrower builtin types are rejected by `static_assert`, because integer promotion could cause signed overflow. Signed builtin types require every intermediate to fit. Use the exact APIs for checked unsigned 64-bit results.
+`fibonacciPair<T>(n)` returns `(F_n, F_(n+1))`; `lucas<T>(n)` returns `L_n`, with `L_0 = 2` and `L_1 = 1` (the Lucas sequence, not Lucas's binomial theorem, which is row 12 `binomialLucas`). They use iterative fast doubling: `O(log(2 + n))` ring operations, `O(1)` storage, and the full unsigned 64-bit index range. `T` only has to be a commutative ring (no division), so composite modular rings and the zero ring work as well as prime fields. Unsigned builtins of width at least 32 compute in their natural wraparound ring. Narrower builtin types are rejected by `static_assert`, because integer promotion could cause signed overflow. Signed builtin types require every intermediate to fit. Use the exact APIs for checked unsigned 64-bit results.
 
 Correctness: Fast doubling maintains `(F_k,F_(k+1))` and applies `F_(2k)=F_k*(2*F_(k+1)-F_k)` and `F_(2k+1)=F_k^2+F_(k+1)^2`. Lucas follows from `L_k=2*F_(k+1)-F_k`. These are polynomial identities and need no inverses. Exact wrappers use unsigned 128-bit intermediates within their explicitly checked fitting-index range; independent matrix exponentiation verifies the full-width modular index domain.
 
@@ -101,6 +101,8 @@ Negative population or part counts, invalid table bounds, a composite factorial 
 |---|---|
 | `fibonacci<T>(n)` | `fibonacciPair<T>(n).first` |
 
+The legacy `combiWR(0, 0) = 0` is corrected to 1, the one empty multiset.
+
 ## Feature-to-Test Map
 
 Runner: [`005-combinatorics_tester.py`](<../../96-Local Testing/05-Mathematics/005-combinatorics_tester.py>) driving [`005-combinatorics_tester.cpp`](<../../96-Local Testing/05-Mathematics/005-combinatorics_tester.cpp>). Oracles: exact Python integers, enumeration, inclusion-exclusion and matrix powers.
@@ -120,14 +122,12 @@ Runner: [`005-combinatorics_tester.py`](<../../96-Local Testing/05-Mathematics/0
 | `primorial` | Op `pr` (n in {0, 1, 2, 3, 4, 5, 10, 30, 100, 1000} per prime setup, and 200 under every ring modulus) prints `InfIntMini` and `InfInt` hex, the modular value and wrapping `ulng`; op `pb` the `InfInt` value at 20,000 and 1e5/1e6/3e6, against a Python bytearray sieve's product. `lng` and empty products in the smoke test; probe `primorial-negative`. |
 | `combiLarge` | Op `ml` against `math.comb(a, b) % p` for `a` in {0, 1, 2, n, p-1, p, p+1, 2p+3, 2^63, 2^64-1, random words} and `b` in {-1, 0, 1, 2, n/2, n, random}, restricted to `b <= n`, for every prime setup (2, 3, 7, 97, 998244353 and a prime near `2^64`). Probe `large-bound`. |
 | `derangementTable`, `binomialTable` | Ops `rd` (n = 30) and `rb` (n = 12) over `DynModInt64` ring moduli 1, 2, 8, 1000, `2^63` and `2^64-1`, and op `ud` (wrapping `ulng`, n = 40), against Python exact values reduced mod the ring. Probes `table-negative` and `derangement-table-negative`. |
-| `fibonacciPair`, `lucas`, `fibonacciPairExact`, `fibonacciExact`, `lucasExact` | Modular matrix powers, arbitrary 64-bit indices, static and dynamic prime, composite and modulus-one rings, unsigned 32/64-bit rings, exact 92/93/94 boundaries; a safe signed 32-bit regression and narrow-type compile rejection. |
+| `fibonacciPair`, `lucas`, `fibonacciPairExact`, `fibonacciExact`, `lucasExact` | Modular matrix powers, arbitrary 64-bit indices, static and dynamic prime, composite and modulus-one rings, unsigned 32/64-bit rings, exact 92/93/94 boundaries; a safe signed 32-bit regression; a compile-fail fixture that checks on every run, apart from the assertion probes, that narrow unsigned types are rejected. |
 | `PrimeCombinatorics` (`reset`, `check`), `ModFac`, types, state, preconditions | Static and dynamic 32/64-bit Core types, modulus 2 and a prime near `2^64`, copy/move/reset, same-modulus rebuild, changed-modulus assertions (a smaller and a larger new prime, and a `stale-<operation>` probe for every operation that calls `check`, at its early returns), the `ballot`/`starsBars` and exact defaults, `combiWR(0, b)` past the table, preserved aliased outputs, and 88 assertion probes. |
-
-A compile-fail fixture checks, on every run, that narrow unsigned Fibonacci types are rejected. This is separate from the assertion probes.
 
 ## Commands and Results
 
-Latest runs on 2026-11-14 (MA02, experiment `none`): GCC 16.2.1 and GCC 14.4.1 (`CXX=g++-14`), GNU++20, CPython 3.14, Linux x86-64, Intel Core i9-11900H. Every suite runs the shared runner's optimized `-O2 -DNDEBUG`, checked and ASan/UBSan configurations. Every command passed.
+Latest runs, on 2026-11-14 unless a row names its date (MA02, experiment `none`): GCC 16.2.1 and GCC 14.4.1 (`CXX=g++-14`), GNU++20, CPython 3.14, Linux x86-64, Intel Core i9-11900H. Every suite runs the shared runner's optimized `-O2 -DNDEBUG`, checked and ASan/UBSan configurations. Every command passed.
 
 | Command | Result |
 |---|---|
@@ -137,6 +137,7 @@ Latest runs on 2026-11-14 (MA02, experiment `none`): GCC 16.2.1 and GCC 14.4.1 (
 | `python3 '96-Local Testing/05-extraction.py' ops --filter 05-Mathematics/005-combinatorics.hpp` | PASS, 55 operations in 55 extractions on g++ and g++-14 (32 instantiating their default form), 0 failures; 20 mini-first findings listed as PENDING (the `M = mint` default, C20/MA54) |
 | `python3 '96-Local Testing/05-extraction.py' testers --filter 005-combinatorics_tester` | PASS, 36 names |
 | `python3 '96-Local Testing/02-integration.py'` | PASS, 190 standalone and aggregate headers, scalar and AVX2 multi-TU builds, workspace; `MEMORY peak=2718MB` |
+| 2026-12-25: `005-combinatorics_tester.py --mode quick --seed 1` (library-wide, C01) | PASS, 2 configurations, 88 assertion probes; MEMORY peak 728 MB (2 of the 2 main runs taken from the result cache) |
 
 ## Benchmarks
 
@@ -181,10 +182,8 @@ All pages below were retrieved and their cited sections read on 2026-09-27. Code
 
 ## Limits and Handoffs
 
-- `OLD/5-Mathematics/12-combinatorics.hpp` and the `ModFac` block in `OLD/[1] algorithms.cpp` are preserved unchanged. The legacy factorial, inverse-factorial and four counting operations are accounted for; `ModFac` and its exposed `n`, `fac` and `inv_fac` remain available. The old `combiWR(0,0)=0` is corrected to one empty multiset, construction rejects invalid prime-factorial domains, and wide index checks avoid signed overflow before indexing. Legacy method-based modular inverse/power syntax remains only in its archive.
-- Factorial inversion at `n >= p` is invalid and rejected. Lucas-theorem (small prime, large index), prime-power and CRT composite-modulus binomials belong to `012-combinatorics_advanced.hpp`, together with general rising/falling factorials, Stirling/Bell/partition numbers, bounded partitions, q-binomials and combinatorial transforms. Fibonacci's companion **Lucas sequence** here is distinct from **Lucas's binomial theorem**.
+- The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left (follow-up on MA02).
 - `PrimeCombinatorics` defaults to the full `mint` and asserts the full types' `is_prime` flag; the mini-first default belongs to C20 and MA54, and `05-extraction.py ops` lists the row as pending until then.
-- Inverse tables, CRT and primality/factorization are rows 09, 10 and 07.
 
 ## Aliases
 
@@ -198,5 +197,6 @@ Search aliases (SUP24, grab --find): binomial coefficient, nCr, derangement (Mon
 - 2026-10-12: prune removed `fibonacci<T>` (`fibonacciExact` and the tests use `fibonacciPair<T>(n).first`); full suite passed on g++ and g++-14.
 - 2026-11-07: SUP24 added the search aliases, then Chinese names from OI Wiki's page titles and common names of the row's operations (Simplified, plus Taiwan or Hong Kong terms where they differ); no code or test change.
 - 2026-11-10: SUP25 moved the builds to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; library-wide full (g++ and g++-14), quick and stress runs passed.
-- 2026-11-14: MA02 added `LogCombinatorics`, `combiNegative`, `combiInverse`, `primorial` and, from the sweep, `doubleFactorial`, `doubleFactorialExact`, `circularPermutation`, with 35 probes; independent review fixed 10 findings (45-digit references for the log accuracy oracle, early returns past the table, identity checks on every Core type); full on g++ and g++-14, stress, extraction and integration passed.
-- 2026-11-14: MA02 `/finish` (user decisions) added `combiNonAdjacent`, `multiFactorial`, `multiFactorialExact` (`doubleFactorialExact` now wraps it), `logFactorialLarge`, `logBinomialLarge`, `logPermutationLarge` and `FieldCombinatorics`; `LogCombinatorics` builds by a compensated sum (45% of the `lgammal` table's cycles); `circularPermutation` composes `permuNR` and asserts its bound at `b = 0`; review fixes: `doubleFactorial` without an inverse, the signed `primorial` contract, a benchmark replacing unrecorded timings, a redundant assert removed, the multifactorial step stopping at `m = 0` under `NDEBUG`, `FieldCombinatorics::multinomial` using `*` only; 88 probes; full on g++ and g++-14, stress, extraction and integration passed.
+- 2026-11-14: MA02 added `LogCombinatorics`, `combiNegative`, `combiInverse`, `primorial` and, from the sweep, `doubleFactorial`, `doubleFactorialExact`, `circularPermutation`, with 35 probes; independent review, 10 findings fixed; full on g++ and g++-14, stress, extraction and integration passed.
+- 2026-11-14: MA02 `/finish` (user decisions) added `combiNonAdjacent`, `multiFactorial`, `multiFactorialExact` (`doubleFactorialExact` now wraps it), `logFactorialLarge`, `logBinomialLarge`, `logPermutationLarge` and `FieldCombinatorics`; `LogCombinatorics` builds by a compensated sum (45% of the `lgammal` table's cycles); `circularPermutation` composes `permuNR` and asserts its bound at `b = 0`; 6 review findings fixed; 88 probes; full on g++ and g++-14, stress, extraction and integration passed.
+- 2026-12-25: C01, library-wide quick run passed on g++.

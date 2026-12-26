@@ -12,9 +12,16 @@ Owned by package GR70 (level ancestor); omissions are in [00-notes.md](00-notes.
 
 Layout: every vertex lies on one long path, following the deep child (the first child of greatest height). For the path with top `t`, bottom leaf `b` and `len` vertices, `ladder` holds `b, parent(b), ...` for `len + min(len, dep[t])` entries. `pos[x]` is the absolute `ladder` index of `x` inside its own path's segment, and `bottom[x]` is its path's leaf. Each leaf `b` stores, for every `2^h <= dep[b]`, the `pos` of its `2^h`-th ancestor at `jumps[jump_start[b] + h]`, which saves a dependent load per query. `ladder.size() <= 2 * n` and `jumps.size()` is the sum over leaves of `bit_width(dep[b])`, so build time and memory are O(n + l log n) with l leaves: O(n) for a path, O(n log n) in the worst case (caterpillar).
 
+Depths are `int`. `n <= INT_MAX / 2` keeps `ladder` indexable and `jumps.size() <= INT_MAX` keeps `jump_start` exact; a caterpillar reaches the second bound near n = 1.7e8, about 9 GB of tables. Neither is asserted.
+
 ### levelAncestorOffline
 
 `levelAncestorOffline(g, queries, root=-1)` answers `(u, k)` pairs with the contract of `LevelAncestor::query`, in query order, after one forest traversal. Queries are bucketed by vertex (stable counting sort) and answered in preorder from the current root path. It asserts `queries.size() <= INT_MAX`, every `u` in range and `k >= 0`. Time and memory are O(n + q), with no logarithmic table.
+
+### Violated Preconditions
+
+- Under `NDEBUG` an out-of-range `u` reads (`query`) or writes (`levelAncestorOffline`) out of bounds, as row 07's `LCA` and `lcaOffline` do; no guard branch is added to the O(1) query (user decision 2026-11-09).
+- `query` and `levelAncestorOffline` keep their `k < 0` checks so that a negative `k` stays bounded under `NDEBUG` (`03-cpp.md`, user decision 2026-11-09). It is outside the domain, so no test reaches them.
 
 ### Correctness
 
@@ -43,34 +50,30 @@ Tester: [085-levelancestor_tester.cpp](<../../96-Local Testing/04-Graphs/085-lev
 
 ## Commands and Results
 
-Call sites (SUP35, 2026-12-22): the conversion of `007-lca.hpp` moved its helpers under `protected:`, so `query` and `levelAncestorOffline` assert the vertex range themselves instead of calling `lca_detail::Forest::check`; no contract and no result changed. `07-checks.py` (logs `~/.cache/cp-checks/headers-f7b72b55`) passed its full stages on g++ and g++-14 (3 configurations, 50,076,758 checks per configuration), stress, coverage and extraction `ops` and `testers`, all with seed 1. The stress run first passed its 720 s limit in the sanitized build while other sessions held the load near 30; the rerun on a quieter machine passed. Its `migration` and `lite` stages fail: the row is partial, and its package converts the header and writes its Lite forms.
+The 2026-12-22 rows are stages of a `07-checks.py` run (SUP35; logs `~/.cache/cp-checks/headers-f7b72b55`), all with seed 1. Its `migration` and `lite` stages fail, since the header is not converted yet and has no Lite forms.
 
 Coverage run (2026-12-22, header blob `7eddfdac522e`; `05-testing.md`, Coverage), the stage `085-levelancestor coverage` of that run: `python3 '96-Local Testing/07-checks.py' --coverage 04-Graphs/085-levelancestor.hpp`. 37 lines with a counter in 2 builds, none never executed; 24 branches, 5 with an outcome never taken: the failure paths of the assertions on lines 31, 42 and 45; and `k < 0` at line 32 and `0 <= k` false at line 52, reached only past a violated assertion with assertions off.
 
-Machines: the 2026-11-10 runs on Intel Core i9-11900H, GCC 16.2.1 and GCC 14.4.1 (`CXX=g++-14`), GNU++20, seed 42, beside the other suites with the build cache emptied before each cold run; the 2026-11-04 runs on AMD Ryzen AI 9 HX 370, GCC 16.0.1 20260322 and GCC 14.3.0, CPython 3.14. Both used the runner's optimized, checked and ASan/UBSan builds with `-Werror`.
+The runs use the runner's optimized, checked and ASan/UBSan builds with `-Werror`. The 2026-12 rows ran on an Intel Core i9-11900H with GNU++20, GCC 16.2.1 (`g++`), and GCC 14.4.1 (`g++-14`). The 2026-11-04 rows ran on AMD Ryzen AI 9 HX 370, GCC 16.0.1 20260322 and GCC 14.3.0, CPython 3.14.
 
 | Date | Command | Result |
 |---|---|---|
-| 2026-11-10 | `01-run.py --mode full` (SUP25, library-wide) | PASS (counts not recorded): pre-flight quick peak 832 MB; optimized 0.1 s compile + 9.4 s run, checked 16.5 + 25.6 s, ASan-UBSan 19.8 + 105.1 s; MEMORY peak 1032 MB |
-| 2026-11-10 | `CXX=g++-14 01-run.py --mode full` (SUP25) | PASS (counts not recorded): pre-flight quick peak 907 MB; optimized 0.2 + 12.8 s, checked 19.8 + 49.5 s, ASan-UBSan 22.1 + 199.8 s; MEMORY peak 1119 MB |
-| 2026-11-10 | `01-run.py --mode quick` (SUP25) | PASS (counts not recorded): optimized 28.6 + 0.8 s, checked 22.7 + 15.5 s; MEMORY peak 845 MB |
-| 2026-11-10 | `01-run.py --mode stress --rounds 1` (SUP25) | PASS (counts not recorded): pre-flight quick peak 849 MB; optimized 0.1 + 20.4 s, checked 8.0 + 59.1 s, ASan-UBSan 9.1 + 275.7 s; MEMORY peak 1316 MB |
-| 2026-11-09 | `05-extraction.py ops --filter 04-Graphs/085-levelancestor.hpp` | PASS: 4 operations, 0 failures on `g++` and `g++-14` |
-| 2026-11-09 | `05-extraction.py testers --filter 085-levelancestor` | PASS: 1 quick run on an extracted build, 0 failures |
-| 2026-11-04 | `085-levelancestor_tester.py --mode quick` | PASS, 3,946,174 checks optimized, 3,842,520 checked, 16 assertion probes, MEMORY peak 492 MB |
-| 2026-11-04 | `085-levelancestor_tester.py --mode full --seed 1` | PASS, 3 configurations: 50,713,350 checks optimized, 50,076,758 checked and ASan/UBSan, 16 probes, MEMORY peak 894 MB |
-| 2026-11-04 | `CXX=g++-14 085-levelancestor_tester.py --mode full --seed 1` (floor) | PASS, the same counts, MEMORY peak 894 MB |
-| 2026-11-04 | `085-levelancestor_tester.py --mode stress --seed 2` | PASS, 3 configurations: 177,477,537 checks optimized, 172,226,815 checked and ASan/UBSan, MEMORY peak 1470 MB |
+| 2026-12-25 | `085-levelancestor_tester.py --mode quick --seed 1` (library-wide, C01) | PASS, 2 configurations, 3,869,723 checks, 16 assertion probes; MEMORY peak 61 MB (2 of the 2 main runs taken from the result cache) |
+| 2026-12-22 | `085-levelancestor_tester.py --mode full --seed 1` | PASS, 3 configurations, 50,076,758 checks per configuration, 16 probes; MEMORY peak 1045 MB |
+| 2026-12-22 | `CXX=g++-14 085-levelancestor_tester.py --mode full --seed 1` | PASS, same counts; MEMORY peak 1126 MB |
+| 2026-12-22 | `085-levelancestor_tester.py --mode stress --seed 1` | PASS, 3 configurations, 170,824,747 checks per configuration, 16 probes; MEMORY peak 1325 MB |
+| 2026-12-22 | `05-extraction.py ops --filter 04-Graphs/085-levelancestor.hpp` | PASS, 3 operations, 0 failures on `g++` and `g++-14` |
+| 2026-12-22 | `05-extraction.py testers --filter 085-levelancestor` | PASS, 1 quick run on an extracted build, 0 failures |
 | 2026-11-04 | `02-integration.py` | PASS: 190 standalone and aggregate headers, scalar and available AVX2 multi-TU, workspace, MEMORY peak 1715 MB |
 | 2026-11-04 | `03-consistency.py` (linked worktree) | No errors |
 
 The 500,000-vertex stress round runs the path, caterpillar and recursive shapes only: the ASan/UBSan stress binary took about 140 s alone against the runner's former 180 s limit.
 
 ```bash
-python3 '96-Local Testing/04-Graphs/085-levelancestor_tester.py' --mode quick
+python3 '96-Local Testing/04-Graphs/085-levelancestor_tester.py' --mode quick --seed 1
 python3 '96-Local Testing/04-Graphs/085-levelancestor_tester.py' --mode full --seed 1
 CXX=g++-14 python3 '96-Local Testing/04-Graphs/085-levelancestor_tester.py' --mode full --seed 1
-python3 '96-Local Testing/04-Graphs/085-levelancestor_tester.py' --mode stress --seed 2
+python3 '96-Local Testing/04-Graphs/085-levelancestor_tester.py' --mode stress --seed 1
 python3 '96-Local Testing/05-extraction.py' ops --filter 04-Graphs/085-levelancestor.hpp
 python3 '96-Local Testing/05-extraction.py' testers --filter 085-levelancestor
 python3 '96-Local Testing/02-integration.py'
@@ -95,11 +98,7 @@ None is required (Contest profile, no reduction, no threshold). A scratch timing
 
 ## Limits and Handoffs
 
-- Depths are `int`. `n <= INT_MAX / 2` keeps `ladder` indexable and `jumps.size() <= INT_MAX` keeps `jump_start` exact; a caterpillar reaches the second bound near n = 1.7e8, about 9 GB of tables. Neither is asserted.
-- Under `NDEBUG` an out-of-range `u` reads (`query`) or writes (`levelAncestorOffline`) out of bounds, as row 07's `LCA` and `lcaOffline` do; no guard branch is added to the O(1) query (user decision 2026-11-09).
-- `query` and `levelAncestorOffline` keep their `k < 0` checks so that a negative `k` stays bounded under `NDEBUG` (`03-cpp.md`, user decision 2026-11-09). It is outside the domain, so no test reaches them.
-- Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
-- The row is `partial`: `jump`, `PreorderLevelAncestor` and `TreeWeightedAncestor` are missing. The O(n)-preprocessing macro-micro variant is planned row 94 (package GR80); online leaf addition stays out ([00-notes.md](00-notes.md#gr70-2026-11-04)).
+- The row is `partial`: `LevelAncestor::jump` and `PreorderLevelAncestor` are missing.
 
 ## Aliases
 
@@ -111,6 +110,7 @@ Search aliases (SUP24, grab --find): level ancestor, k-th ancestor, ladder decom
 - 2026-11-08: `/merge-pr 4` rebase on master: row set to `partial`, since the SUP23 omission sweep of 2026-11-08 added operations (`missing:` in the row); no code or test change.
 - 2026-11-08: `/merge-pr 4` review fixes: `G = Graph` defaults, `levelAncestorOffline` name restored, out-of-domain `NDEBUG` tests removed.
 - 2026-11-09: /merge-pr 4 second review round: extraction ops and testers passed.
-- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
-- 2026-12-22: SUP35, call sites of the `007-lca.hpp` helpers; full suite passed on g++ and g++-14, stress passed, with a coverage run.
+- 2026-11-10: SUP25 test speed: builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-12-22: SUP35, call sites of the `007-lca.hpp` helpers: `query` and `levelAncestorOffline` assert the vertex range themselves instead of calling `lca_detail::Forest::check`, no contract or result changed; full suite passed on g++ and g++-14, stress passed, with a coverage run.
 - 2026-12-22: SUP24 added the search aliases (`grab --find`); no code or test change; the row lists its missing operations as `Type::member`, or a missing type whole.
+- 2026-12-25: C01, library-wide quick run passed on g++.

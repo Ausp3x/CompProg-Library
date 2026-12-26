@@ -22,7 +22,7 @@ Events are recorded in time order and answered by `solve()`; an update reaches e
   - With no rectangle query (dual form), updates become the four corners of their 2D difference array, and a point query is one corner `(x + 1, y + 1)` with one coefficient.
   - With rectangle queries and no rectangle update, a point update is one corner and a query has four corners, `F(x2, y2) - F(x1, y2) - F(x2, y1) + F(x1, y1)`, with one coefficient.
   - With both, a rectangle update corner `(x, y, v)` contributes `v (X - x)(Y - y)`, which is stored as four coefficients `(v, -v y, -v x, v x y)` and evaluated as `c0 X Y + c1 X + c2 Y + c3`; a point update is the constant coefficient.
-- Time order: the events form `r` maximal runs of updates or of queries. A divide and conquer over runs, split at the middle run index, sweeps at each node the update corners of the left runs against the query corners of the right runs, in x order with queries first at equal x, over a Fenwick tree on the compressed y of all update corners; each event looks its one or two y values up once. The node then clears the cells it touched and, unless both halves hold a single run, stably partitions its slice of the x-sorted corners by run in place. When every update precedes every query, `r <= 2` and one sweep remains.
+- Time order: the events form `r` maximal runs of updates or of queries. A divide and conquer over runs, split at the middle run index, sweeps at each node the update corners of the left runs against the query corners of the right runs, in x order with queries first at equal x, over a Fenwick tree on the compressed y of all update corners; each event looks its one or two y values up once. The node then clears the cells it touched and, unless both halves hold a single run, stably partitions its slice of the x-sorted corners by run in place. When every update precedes every query, `r <= 2` and one sweep remains. The header keeps this run-based recursion instead of Miscellaneous `021-cdq.hpp`, because its sweep shares the corner list and the Fenwick tree across levels.
 - Bounds: `k <= 4 * events` corners, one O(k log k) sort, depth `ceil(log2(r))`, and O(k log k) Fenwick work per depth level. Total O(k log(k) log(r + 1)) and O(k) memory. Static input costs O(k log k).
 - Bounds for comparison: row 11 `CompressedFenwick2D` answers time-ordered point add and rectangle sum online on registered points in O(log^2) per operation with O(n log n) memory; row 17 `RectangleWaveletMatrix` answers static weighted counts online in O(log n). This engine is the offline sweep family with O(k) memory.
 
@@ -64,13 +64,13 @@ Library-wide runs of 2026-11-10 (SUP25) on an Intel Core i9-11900H, GNU++20, see
 |---|---|
 | `01-run.py --mode full` (GCC 16.2.1) | Pre-flight quick peak 830 MB; optimized 0.2 + 3.9 s, checked 22.3 + 5.4 s, ASan-UBSan 40.1 + 25.4 s; MEMORY peak 995 MB |
 | `CXX=g++-14 01-run.py --mode full` (GCC 14.4.1) | Pre-flight quick peak 846 MB; optimized 0.2 + 5.8 s, checked 33.5 + 7.8 s, ASan-UBSan 57.7 + 44.5 s; MEMORY peak 1003 MB |
-| `01-run.py --mode quick` | Optimized 36.9 + 0.1 s, checked 24.5 + 0.8 s; MEMORY peak 833 MB |
 | `01-run.py --mode stress --rounds 1` | Pre-flight quick peak 834 MB; optimized 0.1 + 11.3 s, checked 8.6 + 12.3 s, ASan-UBSan 16.2 + 59.4 s; MEMORY peak 699 MB |
 
-Latest per-header run 2026-10-14, after the review fixes, on the same machine with CPython 3.14, in the optimized, checked (`_GLIBCXX_ASSERTIONS`) and ASan/UBSan builds. MEMORY peaks are dominated by compilation.
+Latest per-header run 2026-10-14 on the same machine with CPython 3.14, in the optimized, checked (`_GLIBCXX_ASSERTIONS`) and ASan/UBSan builds. MEMORY peaks are dominated by compilation.
 
-| Command (2026-10-14) | Result |
+| Command (2026-10-14 unless dated) | Result |
 |---|---|
+| 2026-12-25: `033-offline_rectangle_queries_tester.py --mode quick --seed 1` (library-wide, C01) | PASS, 2 configurations, 23,544 checks, 8 assertion probes; MEMORY peak 58 MB (2 of the 2 main runs taken from the result cache) |
 | `033-offline_rectangle_queries_tester.py --mode full --seed 20261014` (GCC 16.2.1) | PASS, 1,145,792 checks per configuration, 8 assertion probes, MEMORY peak 628 MB |
 | `CXX=g++-14 033-offline_rectangle_queries_tester.py --mode full --seed 20261014` (GCC 14.4.1) | PASS, 1,145,792 checks per configuration, 8 assertion probes, MEMORY peak 619 MB |
 | `01-run.py --mode stress --seed 7 --rounds 1` | PASS, 3 configurations, 6,699,211 checks per configuration, MEMORY peak 649 MB |
@@ -80,13 +80,13 @@ Latest per-header run 2026-10-14, after the review fixes, on the same machine wi
 Informal timing on 2026-10-14 (ad-hoc driver, not a benchmark driver; best of 5, `-O2 -DNDEBUG`, GCC 16.2.1, random coordinates below 10^9, N = Q = 2 * 10^5, add calls included): static rectangle sum 219 ms, interleaved point add and rectangle sum 519 ms, static rectangle add and rectangle sum (mod 998244353) 592 ms, interleaved rectangle add and point get 300 ms.
 
 ```bash
+python3 '96-Local Testing/02-Data Structures/033-offline_rectangle_queries_tester.py' --mode quick --seed 1
 python3 '96-Local Testing/02-Data Structures/033-offline_rectangle_queries_tester.py' --mode full --seed 20261014
 CXX=g++-14 python3 '96-Local Testing/02-Data Structures/033-offline_rectangle_queries_tester.py' --mode full --seed 20261014
-python3 '96-Local Testing/01-run.py' --mode stress --seed 7 --rounds 1 --filter '02-Data Structures/33' --no-integration
+python3 '96-Local Testing/01-run.py' --mode stress --seed 7 --rounds 1 --filter '02-Data Structures/033-' --no-integration
 python3 '96-Local Testing/02-integration.py' --sanitizers
 python3 '96-Local Testing/03-consistency.py'
 ```
-
 
 ## Sources
 
@@ -100,9 +100,7 @@ Fetched 2026-10-14 by the completeness sweep ([00-sources.md](00-sources.md#fetc
 
 ## Limits and Handoffs
 
-- Row 33 is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left. Online rectangle add on registered points and the dynamic 2D Fenwick are row 11 (`DualCompressedFenwick2D`, `CompressedFenwick2DRangeAdd`, `DynamicFenwick2D`), and the k-dimensional compressed structure is row 43 `RangeTreeK`.
-- Left out with reasons in [00-notes.md](00-notes.md#ds13-and-ds29-2026-10-14): block-decomposed Fenwick trees.
-- Miscellaneous `021-cdq.hpp` (planned) owns the generic time divide and conquer and 3D dominance; this header keeps its own run-based recursion because its sweep shares the corner list and the Fenwick tree across levels. Geometry `013-segment_union.hpp` owns rectangle-union area and Geometry `29` triangle counting.
+- Row 33 is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
 
 ## Aliases
 
@@ -110,6 +108,7 @@ Search aliases (SUP24, grab --find): 二维数点, 单点加矩形求和, 矩形
 
 ## History
 
-- 2026-10-14: DS29 first implementation and verification; the review found no defects, 3 assertion probes and the `std::midpoint` split were added; full (seed 20261014) on g++ and g++-14 and stress (seed 7) passed.
+- 2026-10-14: DS29 first implementation and verification; the review found no defects, and 3 assertion probes were added; full (seed 20261014) on g++ and g++-14 and stress (seed 7) passed.
 - 2026-11-07: SUP24 follow-up added the Chinese search aliases (`grab --find`); no code or test change.
-- 2026-11-10: SUP25 test speed (SUP25): builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-11-10: SUP25 test speed: builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-12-25: C01, library-wide quick run passed on g++.

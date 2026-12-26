@@ -14,7 +14,7 @@ Package DS04. The header replaces the unchanged extractions `FenTreeRangeAdd1D` 
 
 ### FenwickRangeArithmeticAdd<T>
 
-`addProgression(l, r, a, d)` adds `a + d * (i - l)` to `a[i]` for `i` in `[l, r)`; `add(l, r, x)` is the constant case. `update(i, a, b, c)` adds `a + b * r + c * r(r-1)/2` to `prefixSum(r)` for every `r > i`; it asserts `0 <= i <= n`, and `i == n` is a no-op that `addProgression(l, n, a, d)` relies on. Three coefficient arrays `(A, B, C)` make `prefixSum(r) = A(r) + B(r) * r + C(r) * r(r-1)/2`, where the triangular number is computed exactly in `lng` before conversion to `T`, so `mint` works. Integral domain: `2 * n^2 * max(|a_i|, |a|, |d|)` over the history fits `T` (the coefficient sums carry `n * a` and `n^2 * d / 2` terms). `sum`, `prefixSum`, `get`; size and vector constructors.
+`addProgression(l, r, a, d)` adds `a + d * (i - l)` to `a[i]` for `i` in `[l, r)`; `add(l, r, x)` is the constant case. `update(i, a, b, c)` adds `a + b * r + c * r(r-1)/2` to `prefixSum(r)` for every `r > i`; it asserts `0 <= i <= n`, and `i == n` is a no-op that `addProgression(l, n, a, d)` relies on. Three coefficient arrays `(A, B, C)` make `prefixSum(r) = A(r) + B(r) * r + C(r) * r(r-1)/2`, where the triangular number is computed exactly in `lng` before conversion to `T`, so `mint` works. Integral domain: `2 * n^2 * max(|a_i|, |a|, |d|)` over the history fits `T` (the coefficient sums carry `n * a` and `n^2 * d / 2` terms). `sum`, `prefixSum`, `get`; size and vector constructors. With floating `T`, results are exact only up to rounding of the three coefficient sums.
 
 ### Fenwick2D<T>, Fenwick3D<T>
 
@@ -34,7 +34,7 @@ Construction takes the point universe `vector<pair<lng, lng>>` (duplicates allow
 
 ### Fenwick01 (Alias FenwickSet)
 
-A set of integers in `[0, n)`: one bit per element in 64-bit words plus a Fenwick array over word popcounts. `get`, `size`, `add(i, ±1)` (asserts the bit changes), and `insert`/`erase` returning whether the set changed. `rank(r)` counts elements below `r` for `r` in `[0, n]`; `sum(l, r)` counts `[l, r)`; `kth(k)` is the k-th smallest (0-based), or `n` when `k >= size()`; `next(i)` is the smallest element `>= i` or `n` (`i` in `[0, n]`); `prev(i)` is the largest element `<= i` or `-1` (`i` in `[-1, n)`). The in-word select is a 6-step popcount binary search, so `kth` is `O(log(n / 64) + log 64)`. The `vector<bool>` constructor builds in `O(n)` (bit packing) with its own complexity comment.
+A set of integers in `[0, n)`: one bit per element in 64-bit words plus a Fenwick array over word popcounts. `get`, `size`, `add(i, ±1)` (asserts the bit changes), and `insert`/`erase` returning whether the set changed. `rank(r)` counts elements below `r` for `r` in `[0, n]`; `sum(l, r)` counts `[l, r)`; `kth(k)` is the k-th smallest (0-based), or `n` when `k >= size()`; `next(i)` is the smallest element `>= i` or `n` (`i` in `[0, n]`); `prev(i)` is the largest element `<= i` or `-1` (`i` in `[-1, n)`). The in-word select is a 6-step popcount binary search, so `kth` is `O(log(n / 64) + log 64)`. The `vector<bool>` constructor builds in `O(n)` (bit packing).
 
 ### Legacy Mapping
 
@@ -64,7 +64,7 @@ Tester `96-Local Testing/02-Data Structures/011-fenwick_tree_advanced_tester.cpp
 | Fenwick01 `get`, `size`, `add`, `insert`, `erase`, `rank`, `sum`, `kth`, `next`, `prev`, vector<bool> build; alias `FenwickSet` | `bitset01` | A sorted element vector with `lower_bound`/`upper_bound`; `n` in {0, 1, 2, 63, 64, 65, 127, 128, 129, 200, 1000, 4096, 20000 (stress)}; densities empty, sparse, half and full |
 | Preconditions | `invalid` probes | 37 probes: negative sizes, `update` at `-1` and `n + 1` on `FenwickRangeAdd`, `DualFenwick` and `FenwickRangeArithmeticAdd`, oversize grid and box, reversed or out-of-range ranges, ragged matrix rows, unregistered compressed points, double insert or remove, `kth(-1)` |
 
-Quick mode runs 6 sizes and 150 steps without the sanitizer build; full runs 14 sizes and 1500 steps in three builds; stress runs sizes up to 513/20000 and 4000 steps, sized so the `-O0` debug-iterator build stays inside the runner's 180 s limit.
+Quick mode runs 6 sizes and 150 steps without the sanitizer build; full runs 14 sizes and 1500 steps in three builds; stress runs sizes up to 513/20000 and 4000 steps, sized so the checked debug-iterator build stays inside the runner's time limit.
 
 ## Commands and Results
 
@@ -76,13 +76,13 @@ Library-wide runs of 2026-11-10 (SUP25; seed 42, beside the other suites, build 
 |---|---|---|---|---|---|
 | `python3 '96-Local Testing/01-run.py' --mode full` (GCC 16.2.1) | 887 MB | 0.2 + 1.2 | 23.2 + 8.4 | 25.4 + 14.9 | 1091 MB |
 | `CXX=g++-14 python3 '96-Local Testing/01-run.py' --mode full` (GCC 14.4.1) | 955 MB | 0.3 + 2.1 | 33.9 + 11.1 | 38.8 + 11.4 | 1057 MB |
-| `python3 '96-Local Testing/01-run.py' --mode quick` | | 36.2 + 0.1 | 27.2 + 1.4 | | 872 MB |
 | `python3 '96-Local Testing/01-run.py' --mode stress --rounds 1` | 894 MB | 0.1 + 1.5 | 9.8 + 43.4 | 10.4 + 18.2 | 574 MB |
 
-Package runs of 2026-10-17 (DS04 monoid pass):
+Package runs of 2026-10-17 (DS04 monoid pass), unless a row gives another date:
 
 | Command | Result |
 |---|---|
+| 2026-12-25: `python3 '96-Local Testing/02-Data Structures/011-fenwick_tree_advanced_tester.py' --mode quick --seed 1` (library-wide, C01) | PASS, 2 configurations, 112,605 checks, 37 assertion probes; MEMORY peak 63 MB (2 of the 2 main runs taken from the result cache) |
 | `python3 '96-Local Testing/02-Data Structures/011-fenwick_tree_advanced_tester.py' --mode full --seed 20261017` (GCC 16.2.1) | PASS, 3 configurations, 2,044,911 checks per configuration, 37 assertion probes, MEMORY peak 551 MB |
 | `CXX=g++-14 python3 '96-Local Testing/02-Data Structures/011-fenwick_tree_advanced_tester.py' --mode full --seed 20261017` (GCC 14.4.1, floor) | PASS, 2,044,911 checks per configuration, MEMORY peak 551 MB |
 | `python3 '96-Local Testing/02-Data Structures/011-fenwick_tree_advanced_tester.py' --mode stress --seed 7` | PASS, 6,553,341 checks per configuration, MEMORY peak 551 MB |
@@ -104,10 +104,7 @@ References inspected 2026-10-08 by the completeness sweep ([00-sources.md](00-so
 
 ## Limits and Handoffs
 
-- Row 11 is partial: `DualCompressedFenwick2D`, `DynamicFenwick`, `DynamicFenwick2D`, `PersistentFenwick`, `FenwickRangeMax` and `DualFenwick2D` are listed under `missing:` in the inventory row. SUP38 (restructure R3, 2026-12-15) moved `CompressedFenwick2DRangeAdd` to the [backlog](<../../00-Guidelines/23-Sweep Ledgers/backlog.md>): no contest source asks for exactly it.
-- `FenwickRangeArithmeticAdd` with floating `T` is exact only up to rounding of the three coefficient sums.
-- Fenwick01 uses a single-word select only; a `pdep`-based select is an ISA kernel and stays out of the contest profile.
-- Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
+- Row 11 is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
 
 ## Aliases
 
@@ -116,10 +113,11 @@ Search aliases (SUP24, grab --find): 树状数组, 树状数组区间修改, 区
 ## History
 
 - 2026-10-08: DS04 first verification; legacy `FenTreeRangeAdd1D`/`FenTree` replaced.
-- 2026-10-08: independent review (DS04): fixed the overflowing 3D size check (finding 3, new `box-oversize` probe), restated the integral domains with their constant factors (finding 4) and added zero and negative inputs to the range-add suites (finding 6); the formulas, builds and compressed node lists were confirmed.
-- 2026-10-08: DS04 re-audit (second session): formulas and builds reconfirmed; the `CompressedFenwick2D::add` registration assert moved out of the per-level loop and the `Fenwick01` `vector<bool>` constructor got its own `O(n)` comment (style findings only).
+- 2026-10-08: independent review (DS04), 3 findings fixed; the formulas, builds, and compressed node lists were confirmed.
+- 2026-10-08: DS04 re-audit (second session), 2 style findings fixed; formulas and builds reconfirmed.
 - 2026-10-12: re-audit fix: `update` on `FenwickRangeAdd`, `DualFenwick` and `FenwickRangeArithmeticAdd` asserts `0 <= i <= n`, with direct oracle tests and 6 new probes; full passed on g++ and g++-14.
 - 2026-10-13: prune removed `Fenwick01::contains` (its checks were the `get` checks on the same inputs); full passed on g++ and g++-14.
 - 2026-10-17: DS04 monoid pass (stored-object monoid contract for `FenwickPrefixMonoid`, stateful-monoid test); full (seed 20261017) on g++ and g++-14 and stress (seed 7) passed, MEMORY peak 551/551/551 MB.
 - 2026-11-07: SUP24 added Chinese names to the search aliases (`grab --find`): OI Wiki's page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-11-10: SUP25 test speed: builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-12-25: C01, library-wide quick run passed on g++.

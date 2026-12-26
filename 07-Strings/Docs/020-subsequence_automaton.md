@@ -1,6 +1,6 @@
 # 020-subsequence_automaton.hpp — Evidence
 
-`020-subsequence_automaton.hpp` (batch ST20, package ST20) implements the subsequence (sequence) automaton of a text in two storage variants of one template: `SubsequenceAutomaton` (sparse per-symbol position lists) and `SubsequenceAutomatonDense` (next/prev tables). Beyond transitions it answers subsequence membership on ranges, online matching, per-state distinct-subsequence counts, the k-th distinct subsequence, the lexicographically smallest shortest absent subsequence and the number of occurrences of a pattern as a subsequence. Contest profile, GNU C++20, no ISA code.
+`020-subsequence_automaton.hpp` (package ST20) implements the subsequence (sequence) automaton of a text in two storage variants of one template: `SubsequenceAutomaton` (sparse per-symbol position lists) and `SubsequenceAutomatonDense` (next/prev tables). Beyond transitions it answers subsequence membership on ranges, online matching, per-state distinct-subsequence counts, the k-th distinct subsequence, the lexicographically smallest shortest absent subsequence, and the number of occurrences of a pattern as a subsequence. Contest profile, GNU C++20, no ISA code.
 
 ## Contracts
 
@@ -16,7 +16,7 @@ States are positions `0..n`: state `i` means `text[0, i)` has been consumed. `ne
 
 ### countDistinctSubsequences<T = lng>()
 
-Returns `n + 1` values: `res[i]` is the number of distinct subsequences of `text[i, n)`, the empty one included, so `res[n] = 1` and `res[0]` counts the whole text. Unlike `19` `countDistinctSubsequences(s)`, which returns only the whole-text count, the per-state counts drive `kthDistinctSubsequence` and lexicographic ranking. Recurrence: `res[i] = 2 * res[i + 1] - res[same[i] + 1]` with `res[n + 1] = 0`; the subsequences of `text[i, n)` are those of `text[i + 1, n)` plus `text[i]` followed by one of them, and the duplicates are exactly `text[i]` followed by a subsequence of `text[same[i] + 1, n)`.
+Returns `n + 1` values: `res[i]` is the number of distinct subsequences of `text[i, n)`, the empty one included, so `res[n] = 1` and `res[0]` counts the whole text. Subtract one for the nonempty convention of Nyaan, suisen, and Library Checker `number_of_subsequences`. Unlike `19` `countDistinctSubsequences(s)`, which returns only the whole-text count, the per-state counts drive `kthDistinctSubsequence` and lexicographic ranking. Recurrence: `res[i] = 2 * res[i + 1] - res[same[i] + 1]` with `res[n + 1] = 0`; the subsequences of `text[i, n)` are those of `text[i + 1, n)` plus `text[i]` followed by one of them, and the duplicates are exactly `text[i]` followed by a subsequence of `text[same[i] + 1, n)`.
 
 For integral `T` (including `__int128` and unsigned types) the arithmetic saturates at `numeric_limits<T>::max()`. Values below the cap are exact: `res` is nonincreasing in `i`, so a saturated `res[i + 1]` forces a saturated `res[i]`, and otherwise `res[i] = x + (x - y)` with `0 <= x - y <= x` is formed by an overflow-checked addition without a wider type. Any other `T` (a modular integer) runs the recurrence in the ring `T`, which needs `T(0)`, `T(1)`, `+` and `-`. O(n) time and memory.
 
@@ -52,24 +52,22 @@ Inputs: exhaustive strings over alphabets 1..3 through length 6/7/8 (ternary one
 
 Configurations: optimized, checked (`-D_GLIBCXX_DEBUG`; it runs stress at full sizes) and ASan-UBSan, as built by [`_00_contest_runner.py`](<../../96-Local Testing/_00_contest_runner.py>), on an Intel Core i9-11900H with GNU++20.
 
-Library-wide runs 2026-11-10 (SUP25; seed 42, beside the other suites, build cache emptied before each cold run), this suite's results:
+Library-wide runs, of 2026-11-10 unless a row names another date (SUP25; seed 42, beside the other suites, build cache emptied before each cold run), this suite's results:
 
 | Command | Result |
 |---|---|
 | `python3 '96-Local Testing/01-run.py' --mode full` (GCC 16.2.1) | PASS. Compile + run: optimized 0.3 + 3.1 s, checked 16.4 + 8.5 s, ASan-UBSan 18.2 + 63.8 s. Peak 969 MB, pre-flight quick 781 MB. |
 | `CXX=g++-14 python3 '96-Local Testing/01-run.py' --mode full` (GCC 14.4.1) | PASS. Optimized 0.2 + 3.9 s, checked 22.9 + 11.6 s, ASan-UBSan 25.2 + 68.4 s. Peak 1047 MB, pre-flight quick 847 MB. |
-| `python3 '96-Local Testing/01-run.py' --mode quick` | PASS. Optimized 26.9 + 0.7 s, checked 21.8 + 15.1 s. Peak 782 MB. |
+| 2026-12-25: `python3 '96-Local Testing/07-Strings/020-subsequence_automaton_tester.py' --mode quick --seed 1` (library-wide, C01) | PASS, 2 configurations, 4,608,931 checks, 6 assertion probes; MEMORY peak 54 MB (2 of the 2 main runs taken from the result cache) |
 | `python3 '96-Local Testing/07-Strings/020-subsequence_automaton_tester.py' --mode stress --seed 42` (three suites at a time) | PASS. Optimized 0.1 + 3.3 s, checked 6.6 + 3.1 s, ASan-UBSan 6.7 + 61.8 s. Peak 681 MB, pre-flight quick 785 MB. |
 
-Tester runs 2026-10-11 on the final code, the latest with check counts:
+Tester runs 2026-10-11 on the final code, the latest full and stress runs with check counts:
 
 ```bash
-python3 '96-Local Testing/01-run.py' --mode quick --filter 07-Strings --seed 1 --no-integration  # PASS, 20 suites (this one: 2 configurations, 6 assertion probes)
 python3 '96-Local Testing/07-Strings/020-subsequence_automaton_tester.py' --mode full --seed 1  # PASS, 3 configurations, 23,430,539 checks each, MEMORY peak 642 MB
 CXX=g++-14 python3 '96-Local Testing/07-Strings/020-subsequence_automaton_tester.py' --mode full --seed 2  # PASS, 3 configurations, 19,839,839 checks each, MEMORY peak 669 MB
 python3 '96-Local Testing/07-Strings/020-subsequence_automaton_tester.py' --mode stress --seed 3  # PASS, 3 configurations, 54,944,793 checks (optimized, ASan/UBSan), 23,734,911 (checked), MEMORY peak 660 MB
 python3 '96-Local Testing/02-integration.py'  # PASS, 129 standalone/aggregate headers, scalar/AVX2 multi-TU, workspace
-python3 '96-Local Testing/02-integration.py' --sanitizers  # FAIL outside this package: the Core 19-poly_tester.cpp self-test is linked alone and misses its second translation unit (otherUnitConvolution); all earlier stages passed
 python3 '96-Local Testing/03-consistency.py'  # PASS, errors: []
 ```
 
@@ -92,9 +90,7 @@ Code is independently implemented from the cited descriptions.
 
 ## Limits and Handoffs
 
-- Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
-- Not adopted (reasons in [00-notes.md](00-notes.md)): lexicographic rank of a subsequence, a persistent-segment-tree transition table.
-- The whole-text distinct count is `countDistinctSubsequences()[0]`; subtract one for the nonempty convention of Nyaan, suisen and Library Checker `number_of_subsequences`.
+- The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
 
 ## Aliases
 
@@ -102,6 +98,7 @@ Search aliases (SUP24, grab --find): 序列自动机, 子序列自动机, 判断
 
 ## History
 
-- 2026-10-11: implemented and verified (ST20), independent review found 3 issues, fixed.
+- 2026-10-11: implemented and verified (ST20), independent review found 3 issues, fixed; integration passed, but its `--sanitizers` stage failed on a Core self-test outside this package.
 - 2026-11-07: SUP24 added Chinese search aliases (`grab --find`): OI Wiki page titles and common names of the row's operations, Simplified plus Taiwan or Hong Kong terms where they differ; no code or test change.
-- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; every library-wide run above passed.
+- 2026-11-10: SUP25 test speed: builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; every library-wide run above passed.
+- 2026-12-25: C01, library-wide quick run passed on g++.

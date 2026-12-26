@@ -1,6 +1,6 @@
 # 019-max_flow.hpp — Evidence
 
-Owned by package GR08. The header replaces the legacy `EdmondsKarp` extraction with one residual network, `MaxFlow<Cap>`, carrying four engines (Dinic, Edmonds–Karp, capacity-scaling Dinic, highest-label push-relabel), single augmenting paths, dynamic capacity changes, cut witnesses and flow decomposition. Contest profile: no SIMD and no Barrett or Montgomery reduction, so no `Compact` twins.
+Owned by package GR08. The header replaces the legacy `EdmondsKarp` extraction with one residual network, `MaxFlow<Cap>`, carrying four engines (Dinic, Edmonds–Karp, capacity-scaling Dinic, highest-label push-relabel), single augmenting paths, dynamic capacity changes, cut witnesses and flow decomposition. Contest profile: no SIMD and no Barrett or Montgomery reduction.
 
 ## Contracts
 
@@ -19,7 +19,7 @@ Owned by package GR08. The header replaces the legacy `EdmondsKarp` extraction w
 - `pushRelabel(s, t)` adds a maximum flow to the current flow and returns the added value. Precondition, asserted with `__builtin_add_overflow`: the residual capacities of the non-loop arcs leaving `s` sum to at most `MAX`, which bounds every excess. Under `NDEBUG` a violated supply bound or `s == t` returns 0 before touching the network, so no signed overflow and no out-of-range label occur. Phase two returns stranded excess to `s`, so afterwards `edge`, `minCut` and `pathDecomposition` see a valid maximum flow.
 - `changeCapacity(i, cap, s, t)` sets edge `i`'s forward capacity to `cap` (`rev_cap` unchanged), leaves a maximum flow and returns the signed change of the flow value. It requires the current flow to come from the zero flow through this struct's `flow`, `edmondsKarp`, `capacityScalingDinic`, `pushRelabel` (with or without `limit`), `augmentPath`, `addEdge` and earlier `changeCapacity` calls with the same `s`, `t`; more generally, a valid flow that decomposes into s→t paths and cycles only. An arbitrary conserving flow set by `changeEdge` that carries a t→s path is outside the domain, since the cancel step assumes the excess at `u` came from `s` (reviewer counterexample: `3->1->2->0` with `s = 0`, `t = 3`, value −1). A decrease below the edge's flow first reroutes the excess `u -> v` through the residual network, then cancels the remainder along `u -> s` and `t -> v`, then re-augments `s -> t`.
 - `minCut(s)` returns the vertices reachable from `s` in the residual network; after a maximum flow (not a `limit`-truncated one) this is the source side of a minimum cut. `minCutEdges(s)` lists, in ID order, the edges whose forward arc (`cap > 0`) or reverse capacity (`rev_cap > 0`) crosses from that side to the other; their capacities sum to the cut value.
-- `pathDecomposition(s, t)` requires a valid flow (conservation outside `s` and `t`; any value, any flow through `t` or into `s`) and does not mutate the network. It returns `(amount, edge IDs)` pairs, each a simple s→t path following each edge in its flow direction, with each edge used at most its |flow|. The amounts sum to `max(value, 0)`. Flow cycles, including cycles through `s` or `t`, are cancelled and dropped. Under `NDEBUG`, `s == t` returns no paths.
+- `pathDecomposition(s, t)` requires a valid flow (conservation outside `s` and `t`; any value, any flow through `t` or into `s`) and does not mutate the network. It returns `(amount, edge IDs)` pairs, each a simple s→t path following each edge in its flow direction, with each edge used at most its |flow|. The amounts sum to `max(value, 0)`. Flow cycles, including cycles through `s` or `t`, are cancelled and dropped. With unit capacities the paths are edge-disjoint. Under `NDEBUG`, `s == t` returns no paths.
 - The workspace vectors `level`, `it` and `que` are members reused by every engine call. The struct is single-threaded.
 
 ### Engines and Correctness
@@ -73,11 +73,11 @@ Machine: Intel Core i9-11900H, GNU++20, CPython 3.14, GCC 16.2.1 and GCC 14.4.1 
 
 | Date | Command | Result |
 |---|---|---|
+| 2026-12-25 | `019-max_flow_tester.py --mode quick --seed 1` (library-wide, C01) | PASS, 2 configurations, 990,924 checks, 23 assertion probes; MEMORY peak 66 MB (2 of the 2 main runs taken from the result cache) |
 | 2026-11-10 | `01-run.py --mode full` (SUP25, library-wide) | PASS (counts not recorded): pre-flight quick peak 947 MB; optimized 0.1 s compile + 5.7 s run, checked 23.9 + 21.0 s, ASan-UBSan 27.9 + 77.3 s; MEMORY peak 1162 MB |
 | 2026-11-10 | `CXX=g++-14 01-run.py --mode full` (SUP25) | PASS (counts not recorded): pre-flight quick peak 934 MB; optimized 0.4 + 9.3 s, checked 38.9 + 30.4 s, ASan-UBSan 47.4 + 125.3 s; MEMORY peak 1109 MB |
-| 2026-11-10 | `01-run.py --mode quick` (SUP25) | PASS (counts not recorded): optimized 34.3 + 0.2 s, checked 28.0 + 3.6 s; MEMORY peak 928 MB |
 | 2026-11-10 | `01-run.py --mode stress --rounds 1` (SUP25) | PASS (counts not recorded): pre-flight quick peak 938 MB; optimized 0.1 + 8.7 s, checked 12.0 + 30.2 s, ASan-UBSan 13.9 + 113.8 s; MEMORY peak 1064 MB |
-| 2026-11-10 | SUP27 rename: tester full on g++ and g++-14, stress, `05-extraction.py` | PASS (counts not recorded) |
+| 2026-11-10 | SUP27 rename: `05-extraction.py` | PASS (counts not recorded) |
 | 2026-10-12 | `019-max_flow_tester.py --mode full --seed 20261012` | PASS 3 configurations, 27,983 cases, 31,488,369 checks, 23 probes; MEMORY peak 883 MB (pre-flight quick 527 MB) |
 | 2026-10-12 | `CXX=g++-14 019-max_flow_tester.py --mode full --seed 20261012` | PASS, same counts; MEMORY peak 909 MB (pre-flight quick 552 MB) |
 | 2026-10-12 | `019-max_flow_tester.py --mode stress --seed 7` | PASS 3 configurations, 61,183 cases, 95,354,695 checks, 23 probes; MEMORY peak 1135 MB |
@@ -85,13 +85,15 @@ Machine: Intel Core i9-11900H, GNU++20, CPython 3.14, GCC 16.2.1 and GCC 14.4.1 
 | 2026-10-12 | `02-integration.py` | PASS: 136 standalone and aggregate headers (including `019-max_flow.hpp` alone and `999-all.hpp`), scalar and available-AVX2 multi-TU, workspace; MEMORY peak 648 MB |
 | 2026-10-12 | `03-consistency.py`, with `--braces` on the header and tester | No errors |
 | 2026-10-12 | `NDEBUG` boundedness probe (ad hoc, `-O1 -DNDEBUG -fsanitize=address,undefined`, 512 MB cap): `edmondsKarp(1, 1, 7)`, `edmondsKarp(1, 1)`, `augmentPath(1, 1)`, `flow(1, 1, 7)`, `edmondsKarp(0, 1, -1)`, `capacityScalingDinic(1, 1, 7)`, `pushRelabel(1, 1)`, `pathDecomposition(1, 1)`, `augmentPath` to an unreachable `t`, two `LLONG_MAX` source edges into `pushRelabel` | Return 7, `MAX`, `MAX`, 7, 0, 7, 0, no paths, 0 and 0, with every edge flow unchanged; no sanitizer report; peak 23 MB |
-| 2026-10-12 | `@reviewer` (independent; own exact-BFS-path oracle, 40,000 rounds each in `int`, `lng`, `lll` under ASan/UBSan, 3,065,970 checks; reran quick, full and integration) | No code defect |
 
 ```bash
+python3 '96-Local Testing/04-Graphs/019-max_flow_tester.py' --mode quick --seed 1
 python3 '96-Local Testing/04-Graphs/019-max_flow_tester.py' --mode full --seed 20261012
 CXX=g++-14 python3 '96-Local Testing/04-Graphs/019-max_flow_tester.py' --mode full --seed 20261012
 python3 '96-Local Testing/04-Graphs/019-max_flow_tester.py' --mode stress --seed 7
 python3 '96-Local Testing/04-Graphs/019-max_flow_benchmark.py'
+python3 '96-Local Testing/05-extraction.py' ops --filter 04-Graphs/019-max_flow.hpp
+python3 '96-Local Testing/05-extraction.py' testers --filter 019-max_flow
 python3 '96-Local Testing/02-integration.py'
 python3 '96-Local Testing/03-consistency.py'
 ```
@@ -134,9 +136,6 @@ Legacy material inspected:
 ## Limits and Handoffs
 
 - The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
-- Floating-point capacities, push-relabel with `limit` and residual export are documented reductions or omissions in the notes.
-- Lower bounds and circulations: row 30. Min-cost flow: row 20. Matching wrappers: rows 21 and 82. Gomory–Hu: row 46. Global min cut: row 47. Edge- and vertex-disjoint path extraction: row 45, which can use `pathDecomposition` with unit capacities.
-- Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
 
 ## Aliases
 
@@ -147,8 +146,9 @@ Search aliases (SUP24, grab --find): maximum flow, max flow, Dinic, Edmonds-Karp
 ## History
 
 - 2026-10-10: original GR08; full suites (seed 20260927, 23,926,841 checks, 22 probes) passed on g++ and g++-14, stress (seed 1), benchmark and integration with sanitizers passed; independent review, 6 findings fixed.
-- 2026-10-12: prune removed the `EdmondsKarp` legacy adapter (cases moved to `MaxFlow` on `Graph::fromMatrix` and to `augmentPath`, four legacy probes replaced) and added `edmondsKarp` and `augmentPath`; full passed on g++ and g++-14, stress passed; independent review: no code defect, 4 evidence findings fixed.
+- 2026-10-12: prune removed the `EdmondsKarp` legacy adapter (cases moved to `MaxFlow` on `Graph::fromMatrix` and to `augmentPath`, four legacy probes replaced) and added `edmondsKarp` and `augmentPath`; full passed on g++ and g++-14, stress passed; independent review: no code defect (own exact-BFS-path oracle), 4 evidence findings fixed.
 - 2026-11-07: SUP24 added the search aliases (`grab --find`); no code or test change.
 - 2026-11-07: SUP24 follow-up added Chinese names to the search aliases: OI Wiki page titles and common names of the row's operations (Simplified, and Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-11-10: SUP25 test speed: builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
 - 2026-11-10: SUP27 rename (`getEdge` → `edge`); full on g++ and g++-14, stress and extraction passed.
+- 2026-12-25: C01, library-wide quick run passed on g++.

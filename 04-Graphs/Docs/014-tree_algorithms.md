@@ -10,7 +10,7 @@ Every function takes `Graph` or `CsrGraph`. "Tree" means undirected, connected, 
 
 "Forest" means an undirected simple forest, as `lca_detail::Forest` asserts (no loops, no parallel edges). `root = -1` roots every component at its minimum vertex; an explicit root roots its own component first and the rest at their minimum. Weights span the full signed `lng` range, and every weighted total is exact in `lll`: a path weighs less than n · 2^63 and a distance sum less than n^2 · 2^63 < 2^125.
 
-Tree-only inputs for `Rerooting`, `subtreeDp` and `subtreeMergeDp`, the commutative `op` of `Rerooting` and vertex-only centers in `treeEccentricities` are accepted contracts (user decision 2026-11-09).
+Tree-only inputs for `Rerooting`, `subtreeDp` and `subtreeMergeDp`, the commutative `op` of `Rerooting` and vertex-only centers in `treeEccentricities` are accepted contracts (user decision 2026-11-09). For a forest, run `Rerooting` and `subtreeMergeDp` per component (`connectedComponents` and `inducedSubgraph`).
 
 ### treeDiameter
 
@@ -107,35 +107,29 @@ Tester: [`014-tree_algorithms_tester.cpp`](../../96-Local%20Testing/04-Graphs/01
 
 ## Commands and Results
 
-Call sites (SUP35, 2026-12-22): the conversion of `007-lca.hpp` moved its helpers under `protected:`, so `VirtualTree::build` asserts the vertex range itself instead of calling `LCA::check`; no contract and no result changed. `07-checks.py` (logs `~/.cache/cp-checks/headers-f7b72b55`) passed its full stages on g++ and g++-14 (3 configurations, 21,922,690 to 68,488,707 checks per configuration), stress, coverage and extraction `ops` and `testers`, all with seed 1. Its `migration` and `lite` stages fail: the row is partial, and its package converts the header and writes its Lite forms.
+The 2026-12-22 rows are stages of a `07-checks.py` run (SUP35; logs `~/.cache/cp-checks/headers-f7b72b55`), all with seed 1. Its `migration` and `lite` stages fail, since the header is not converted yet and has no Lite forms.
 
 Coverage run (2026-12-22, header blob `a76d7c44fc06`; `05-testing.md`, Coverage), the stage `014-tree_algorithms coverage` of that run: `python3 '96-Local Testing/07-checks.py' --coverage 04-Graphs/014-tree_algorithms.hpp`. 202 lines with a counter in 2 builds, none never executed; 94 branches, 23 with an outcome never taken: the failure paths of the assertions on lines 11, 13, 33, 63, 86, 123, 146, 152, 194, 196, 198, 216, 249, 266, 281 and 283; and the `g.n == 0` returns at lines 34, 64 and 87, reached only past a violated assertion with assertions off; `f.parent[...] == u` false at line 137, since the edge that is the parent edge of a vertex leads there only from its parent; and `ptr < n - 1` false at lines 271, 275 and 291, since a tree of two or more vertices always keeps a leaf below `n - 1`.
 
-Each run builds optimized (`-O2 -DNDEBUG`) and checked (`-O0 -g -D_GLIBCXX_DEBUG`, plus the assertion probes); full and stress add ASan+UBSan, all with `-Wall -Wextra -Wconversion -Werror`. The 2026-11-10 library-wide rows (SUP25; Intel Core i9-11900H, GNU++20, seed 42, beside the other suites, build cache emptied before each cold run) give this tester's stage times as compile + run. The 2026-11-05 to 2026-11-03 rows ran on GCC 16.0.1 20260322 (`g++`) and GCC 14.3.0 (`g++-14`); the 2026-11-05 rows follow the `/finish GR70` tests.
+Each run builds optimized (`-O2 -DNDEBUG`) and checked (`-g -D_GLIBCXX_DEBUG`, `-O0` in quick and `-O1` in full and stress, plus the assertion probes); full and stress add ASan+UBSan, all with `-Wall -Wextra -Wconversion -Werror`. The 2026-12 rows ran on an Intel Core i9-11900H with GNU++20, GCC 16.2.1 (`g++`), and GCC 14.4.1 (`g++-14`). The 2026-11-04 row ran on GCC 16.0.1 20260322 (`g++`) and GCC 14.3.0 (`g++-14`).
 
 | Date | Command | Result |
 |---|---|---|
-| 2026-11-10 | SUP27: full on `g++` and `g++-14`, stress, extraction | PASS (counts not recorded) |
-| 2026-11-10 | `01-run.py --mode full` (GCC 16.2.1) | PASS, counts not recorded: pre-flight quick peak 1000 MB; optimized 0.1 s + 39.7 s, checked 32.8 s + 48.6 s, ASan-UBSan 36.7 s + 145.1 s; peak 1538 MB |
-| 2026-11-10 | `CXX=g++-14 01-run.py --mode full` (GCC 14.4.1) | PASS, counts not recorded: pre-flight quick peak 1010 MB; 0.3 s + 49.7 s, 37.5 s + 87.9 s, 46.5 s + 216.2 s; peak 1497 MB |
-| 2026-11-10 | `01-run.py --mode quick` | PASS: optimized 38.4 s + 1.1 s, checked 27.4 s + 31.5 s; peak 989 MB |
-| 2026-11-10 | `01-run.py --mode stress --rounds 1` | PASS, counts not recorded: pre-flight quick peak 57 MB; 0.1 s + 74.1 s, 16.3 s + 49.9 s, 19.9 s + 126.7 s; peak 1137 MB |
-| 2026-11-09 | `05-extraction.py ops --filter 04-Graphs/014-tree_algorithms.hpp` | PASS, 23 operations, 0 failures on `g++` and `g++-14` |
-| 2026-11-09 | `05-extraction.py testers --filter 014-tree_algorithms` | PASS, 1 quick run on an extracted build, 0 failures |
-| 2026-11-05 | `014-tree_algorithms_tester.py --mode quick --seed 5` | PASS, 2 configurations, 607 cases, 6,666,691 checks; peak 563 MB |
-| 2026-11-05 | `… --mode full --seed 1` | PASS, 3 configurations, 35,616,569 checks, 30 probes; peak 1183 MB |
-| 2026-11-05 | `CXX=g++-14 … --mode full --seed 1` | PASS, same counts; peak 1030 MB |
+| 2026-12-25 | `014-tree_algorithms_tester.py --mode quick --seed 1` (library-wide, C01) | PASS, 2 configurations, 1,637,938 checks, 32 assertion probes; MEMORY peak 67 MB (2 of the 2 main runs taken from the result cache) |
+| 2026-12-22 | `014-tree_algorithms_tester.py --mode full --seed 1` | PASS, 3 configurations, 68,488,707 checks optimized, 21,922,690 checked, 35,616,569 ASan/UBSan, 32 probes; MEMORY peak 1418 MB |
+| 2026-12-22 | `CXX=g++-14 014-tree_algorithms_tester.py --mode full --seed 1` | PASS, same counts; MEMORY peak 1575 MB |
+| 2026-12-22 | `014-tree_algorithms_tester.py --mode stress --seed 1` | PASS, 3 configurations, 227,723,996 checks optimized, 37,374,180 checked, 44,104,818 ASan/UBSan, 32 probes; MEMORY peak 1009 MB |
+| 2026-12-22 | `05-extraction.py ops --filter 04-Graphs/014-tree_algorithms.hpp` | PASS, 25 operations, 0 failures on `g++` and `g++-14` |
+| 2026-12-22 | `05-extraction.py testers --filter 014-tree_algorithms` | PASS, 1 quick run on an extracted build, 0 failures |
 | 2026-11-04 | `02-integration.py` | PASS: 187 standalone and aggregate headers, multi-TU scalar and AVX2, workspace; peak 2669 MB |
-| 2026-11-03 | `… --mode stress --seed 2` | PASS, 3 configurations; peak 1177 MB |
 
 ```bash
-python3 '96-Local Testing/04-Graphs/014-tree_algorithms_tester.py' --mode quick --seed 5
+python3 '96-Local Testing/04-Graphs/014-tree_algorithms_tester.py' --mode quick --seed 1
 python3 '96-Local Testing/04-Graphs/014-tree_algorithms_tester.py' --mode full --seed 1
 CXX=g++-14 python3 '96-Local Testing/04-Graphs/014-tree_algorithms_tester.py' --mode full --seed 1
-python3 '96-Local Testing/04-Graphs/014-tree_algorithms_tester.py' --mode stress --seed 2
+python3 '96-Local Testing/04-Graphs/014-tree_algorithms_tester.py' --mode stress --seed 1
 python3 '96-Local Testing/05-extraction.py' ops --filter 04-Graphs/014-tree_algorithms.hpp
 python3 '96-Local Testing/05-extraction.py' testers --filter 014-tree_algorithms
-python3 '96-Local Testing/01-run.py' --mode full
 python3 '96-Local Testing/02-integration.py'
 ```
 
@@ -147,8 +141,7 @@ See [the 2026-11-03 ledger](00-sources.md#fetched-2026-11-03-gr05): maspypy (rer
 
 ## Limits and Handoffs
 
-- `Rerooting` and `subtreeMergeDp` take trees only; for a forest, run them per component (`connectedComponents` and `inducedSubgraph`).
-- Invertible-merge rerooting is a recorded omission ([notes](00-notes.md#gr05-2026-11-03)).
+- The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
 
 ## Aliases
 
@@ -156,13 +149,14 @@ Search aliases (SUP24, grab --find): tree diameter, tree center, tree centroid, 
 
 ## History
 
-- 2026-11-03: GR05 first implementation (planned row); full suite passed on g++ and g++-14, stress seed 2; testing fixed two `INT_MAX` overflows (`levelRange`, `subtreeMergeDp`); review fixed loops bounded by the BFS order under `NDEBUG`, an exclusive `BfsNumbering::tout` and the `closeVertex` hook name; the row 07 `Forest` now skips revisits under `NDEBUG` (ratified by the maintainer at `/merge-pr 4`, 2026-11-08).
-- 2026-11-04: `/finish GR05` audit: `subtreeMergeDp` empty hook output, `pruferEncode` pointer bound under `NDEBUG`, dead `diskRanges` branch, complexity lines and evidence wording fixed; full passed on g++ and g++-14.
+- 2026-11-03: GR05 first implementation (planned row); full suite passed on g++ and g++-14, stress seed 2; testing found 2 defects and review 3, all fixed; the row 07 `Forest` now skips revisits under `NDEBUG` (ratified by the maintainer at `/merge-pr 4`, 2026-11-08).
+- 2026-11-04: `/finish GR05` audit: 5 findings fixed; full passed on g++ and g++-14.
 - 2026-11-05: `/finish GR70`: six range probes added.
 - 2026-11-08: `/merge-pr 4` rebase on master: row set to `partial`, since the SUP23 omission sweep of 2026-11-08 added operations after this work (`missing:` in the inventory row); no code or test change.
-- 2026-11-08: `/merge-pr 4` review fixes: `G = Graph` defaults, `n = 0` guards in `treeDiameter` and `treeCentroid`, `rootTree` and `pathVertices` back as planned.
-- 2026-11-09: `/merge-pr 4` second review round: `n = 0` guard in `treeEccentricities` with the probe `eccentricity-empty`, probe `centroid-empty`; extraction ops and testers passed; `/merge-pr` gates passed on d4c47fc.
-- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; library-wide quick, full (g++ and g++-14) and stress runs passed.
+- 2026-11-08: `/merge-pr 4` review fixes: `G = Graph` defaults, 2 `n = 0` guards, `rootTree` and `pathVertices` back as planned.
+- 2026-11-09: `/merge-pr 4` second review round: an `n = 0` guard and 2 probes added; extraction ops and testers and the `/merge-pr` gates passed.
+- 2026-11-10: SUP25 test speed: builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; library-wide quick, full (g++ and g++-14) and stress runs passed.
 - 2026-11-10: SUP27 rename (call sites of `lca`): full on g++ and g++-14, stress and extraction passed.
-- 2026-12-22: SUP35, call sites of the `007-lca.hpp` helpers; full suite passed on g++ and g++-14, stress passed, with a coverage run.
+- 2026-12-22: SUP35, call sites of the `007-lca.hpp` helpers: `VirtualTree::build` asserts the vertex range itself instead of calling `LCA::check`, no contract or result changed; full suite passed on g++ and g++-14, stress passed, with a coverage run.
 - 2026-12-22: SUP24 added the search aliases (`grab --find`); no code or test change; the row lists the missing types `LongPathDecomposition` and `OnlineVirtualTree` whole.
+- 2026-12-25: C01, library-wide quick run passed on g++.

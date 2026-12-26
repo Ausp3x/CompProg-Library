@@ -1,6 +1,6 @@
 # 004-sieve_algorithms.hpp — Evidence
 
-`004-sieve_algorithms.hpp` covers full-prefix sieves: Eratosthenes (byte flags, odd-only bits and an SPF table), the linear sieve, smallest and largest prime-factor tables, positive factor enumeration, and four multiplicative-function tables. Interval sieving belongs to `006-segmentedsieve.hpp`, and general multiplicative transforms to `008-multiplicative_functions.hpp`.
+`004-sieve_algorithms.hpp` covers full-prefix sieves: Eratosthenes (byte flags, odd-only bits and an SPF table), the linear sieve, smallest and largest prime-factor tables, positive factor enumeration, and four multiplicative-function tables. Interval sieving belongs to `006-segmentedsieve.hpp`, general multiplicative transforms to `008-multiplicative_functions.hpp`, and sublinear prime counting to row 31.
 
 ## Contracts
 
@@ -71,7 +71,7 @@ Entry: [`004-sieve_algorithms_tester.py`](<../../96-Local Testing/05-Mathematics
 
 ## Commands and Results
 
-Latest runs on 2026-11-14 (MA02, experiment `none`): GCC 16.2.1 and GCC 14.4.1 (`CXX=g++-14`), GNU++20, CPython 3.14, Linux x86-64, Intel Core i9-11900H. Every suite runs the shared runner's optimized `-O2 -DNDEBUG`, checked and ASan/UBSan configurations. Every command passed.
+Latest runs, on 2026-11-14 unless a row names its date (MA02, experiment `none`): GCC 16.2.1 and GCC 14.4.1 (`CXX=g++-14`), GNU++20, CPython 3.14, Linux x86-64, Intel Core i9-11900H. Every suite runs the shared runner's optimized `-O2 -DNDEBUG`, checked and ASan/UBSan configurations. Every command passed.
 
 | Command | Result |
 |---|---|
@@ -81,6 +81,7 @@ Latest runs on 2026-11-14 (MA02, experiment `none`): GCC 16.2.1 and GCC 14.4.1 (
 | `python3 '96-Local Testing/05-extraction.py' ops --filter 05-Mathematics/004-sieve_algorithms.hpp` | PASS, 21 operations in 15 extractions on g++ and g++-14 |
 | `python3 '96-Local Testing/05-extraction.py' testers --filter 004-sieve_algorithms_tester` | PASS, 4 names |
 | `python3 '96-Local Testing/02-integration.py'` | PASS, 190 standalone and aggregate headers, scalar and AVX2 multi-TU builds, workspace; `MEMORY peak=2718MB` |
+| 2026-12-25: `004-sieve_algorithms_tester.py --mode quick --seed 1` (library-wide, C01) | PASS, 2 configurations, 533,488 checks, 28 assertion probes; MEMORY peak 58 MB (2 of the 2 main runs taken from the result cache) |
 
 ## Benchmarks
 
@@ -138,9 +139,7 @@ Inspected on 2026-09-27; written independently with no code copied.
 
 ## Limits and Handoffs
 
-- `OLD/5-Mathematics/04-sieves.hpp` is unchanged, and every ordinary-sieve legacy operation is kept.
-- Bit-packed storage is `OddBitSieve`, beside the byte `SieveOfErath`, whose public `is_prime` field stays (user decision 2026-11-14); wheel storage is left out ([00-notes.md](00-notes.md), MA02). Sublinear prime counting is row 31.
-- The 2026-10-07 completeness sweep left out three candidates (reasons in [00-notes.md](00-notes.md)): factoring values above `n` is owned by `07` `factorize`; the completely multiplicative `i^K` table is handed to `08` `multiplicativeTable`; an lcm of a list is caller-side work on top of `factorize`.
+- The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left (follow-up on MA02).
 
 ## Aliases
 
@@ -158,4 +157,5 @@ Search aliases (SUP24, grab --find): sieve of Eratosthenes, linear sieve; bit si
 - 2026-11-10: SUP25 moved the builds to the shared contest runner `_00_contest_runner.py` and its ccache `Builder` with `-Wall -Wextra -Wconversion -Werror` and the 10 s quick bound; full and stress inputs and checks unchanged; library-wide full (g++ and g++-14), quick and stress runs passed.
 - 2026-11-10: SUP27 renamed the `LinearSieve` `get…` builders to `…Table` and `getPrimeFac`/`getAllFac` to `factorize`/`divisors`; full on g++ and g++-14, stress and extraction passed.
 - 2026-11-14: MA02 added `SieveOfErath::primeCount` and `LinearSieve::primeCount` with tests and 2 probes; full on g++ and g++-14, stress, extraction and integration passed; independent review found no correctness defect; a blank line added before `primeCount`.
-- 2026-11-14: MA02 `/finish` (user decisions) added `OddBitSieve` and `SieveOfErathSpf`; `SieveOfErath` strikes per cache segment after sieving its own prefix, fixing an optimality defect the `/finish` benchmark found (up to 70% fewer cycles); 28 probes and a small-table variant oracle; the final review added `OddBitSieve` storage checks and stated the `SieveOfErathSpf` segment-visit bound; the `SieveOfErathSpf` speed claim corrected to its measured ranges; full on g++ and g++-14, stress, extraction and integration passed.
+- 2026-11-14: MA02 `/finish` (user decisions) added `OddBitSieve` and `SieveOfErathSpf`, and `SieveOfErath` strikes per cache segment (up to 70% fewer cycles); the review findings fixed; full on g++ and g++-14, stress, extraction, and integration passed.
+- 2026-12-25: C01, library-wide quick run passed on g++.

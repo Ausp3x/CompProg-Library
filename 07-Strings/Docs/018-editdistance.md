@@ -63,32 +63,29 @@ Runnable entry: [018-editdistance_tester.py](<../../96-Local Testing/07-Strings/
 | `needlemanWunsch`, `semiGlobalAlignment`, `gotoh` | Enumerated alignments scored by the definitions (free end gaps per row, affine runs per gap type) with fixed and random score tables, gaps and affine parameters, positive values included (non-positive for semi-global). |
 | `smithWaterman` | Maximum over all substring pairs of the prefix-table NW; first row-major end; the returned region's NW score equals the score; empty result. |
 | Preconditions | Five checked subprocesses require an assertion `SIGABRT`: negative band, negative threshold, negative weighted cost, positive semi-global gap, positive local gap. |
-| Large and adversarial | Random 4-letter, near-equal 26-letter (20 substitutions), unary versus half-unary plus a symbol, unbalanced (`50n` versus 5 symbols) and skewed disjoint (`n/16` versus `10n`, the review's Hirschberg memory case) pairs at `n` = 600/3,000/5,000. |
+| Large and adversarial | Random 4-letter, near-equal 26-letter (20 substitutions), unary versus half-unary plus a symbol, unbalanced (`50n` versus 5 symbols) and skewed disjoint (`n/16` versus `10n`, the Hirschberg memory case) pairs at `n` = 600/3,000/5,000. |
 
 ## Commands and Results
 
-Configurations: optimized, checked (`-D_GLIBCXX_DEBUG`) and ASan-UBSan, as built by [`_00_contest_runner.py`](<../../96-Local Testing/_00_contest_runner.py>), on an Intel Core i9-11900H with GNU++20.
+Configurations: optimized, checked (`-D_GLIBCXX_DEBUG`), and ASan-UBSan, as built by [`_00_contest_runner.py`](<../../96-Local Testing/_00_contest_runner.py>), on an Intel Core i9-11900H with GNU++20. The tester gives each command 1200 s ([00-parallel.md](../../96-Local%20Testing/Docs/00-parallel.md)).
 
-Library-wide runs 2026-11-10 (SUP25; seed 42, beside the other suites, build cache emptied before each cold run), this suite's results:
+Library-wide runs, of 2026-11-10 unless a row names another date (SUP25; seed 42, beside the other suites, build cache emptied before each cold run), this suite's results:
 
 | Command | Result |
 |---|---|
 | `python3 '96-Local Testing/01-run.py' --mode full` (GCC 16.2.1) | PASS. Compile + run: optimized 0.1 + 13.8 s, checked 22.2 + 35.9 s, ASan-UBSan 28.3 + 273.5 s. Peak 1090 MB, pre-flight quick 870 MB. |
 | `CXX=g++-14 python3 '96-Local Testing/01-run.py' --mode full` (GCC 14.4.1) | PASS. Optimized 0.1 + 14.6 s, checked 24.1 + 42.6 s, ASan-UBSan 29.5 + 171.5 s. Peak 1072 MB, pre-flight quick 928 MB. |
-| `python3 '96-Local Testing/01-run.py' --mode quick` | PASS. Optimized 28.0 + 1.6 s, checked 16.3 + 31.5 s. Peak 868 MB. |
+| 2026-12-25: `python3 '96-Local Testing/07-Strings/018-editdistance_tester.py' --mode quick --seed 1` (library-wide, C01) | PASS, 2 configurations, 127,966 checks, 5 assertion probes; MEMORY peak 62 MB (2 of the 2 main runs taken from the result cache) |
 | `python3 '96-Local Testing/07-Strings/018-editdistance_tester.py' --mode stress --seed 42` (three suites at a time) | PASS. Optimized 0.1 + 8.8 s, checked 9.5 + 22.3 s, ASan-UBSan 11.8 + 176.4 s. Peak 935 MB, pre-flight quick 53 MB. |
 
-Tester runs 2026-10-09 and 2026-10-25, the latest with case and check counts, on GCC 16.2.1 (`g++`) and the floor compiler GCC 14.4.1 (`CXX=g++-14`):
+The latest full and stress runs with case and check counts, on GCC 16.2.1 (`g++`) and the floor compiler GCC 14.4.1 (`CXX=g++-14`):
 
 ```bash
-python3 '96-Local Testing/07-Strings/018-editdistance_tester.py' --mode quick --seed 20261009  # PASS, 2 configurations, 1,795 cases and 127,926 checks each, 5 assertion probes
 python3 '96-Local Testing/07-Strings/018-editdistance_tester.py' --mode full  # 2026-10-25, 360 s per-command limit: PASS, 3 configurations, 16,446 cases and 1,209,915 checks each, 229 s, MEMORY peak=862MB
 CXX=g++-14 python3 '96-Local Testing/07-Strings/018-editdistance_tester.py' --mode full  # 2026-10-25: PASS, 3 configurations, same counts, 320 s, MEMORY peak=771MB
-python3 '96-Local Testing/07-Strings/018-editdistance_tester.py' --mode full --configuration ASan-UBSan  # 2026-10-25: PASS alone, 195 s including pre-flight and build
 python3 '96-Local Testing/07-Strings/018-editdistance_tester.py' --mode stress --seed 20261010  # PASS, 3 configurations, 17,096 cases and 1,248,763 checks each, MEMORY peak=953MB
 python3 '96-Local Testing/02-integration.py' --sanitizers  # PASS, 114 standalone/aggregate headers, scalar/AVX2 multi-TU, workspace, sanitizer self-tests, MEMORY peak=2737MB
-python3 '96-Local Testing/01-run.py' --mode quick --filter 07-Strings --seed 20261009 --no-integration  # PASS, 12 suites
-python3 '96-Local Testing/03-consistency.py'  # only a pre-existing error outside this package ('Renamed/new verified suites missing from quick discovery', 19-poly_tester.py, from SUP06)
+python3 '96-Local Testing/03-consistency.py'  # no errors from this package
 ```
 
 Machine code (2026-12-25, header blob `f54b822f5b05`, base blob `03e564e22adb`): identical against ed5217f1f54a, 3 builds, 914 functions identical, 0 printing functions differ, g++-15 15.3.0
@@ -107,13 +104,11 @@ No benchmark is required: there is no dispatch threshold and no Barrett or Montg
 | G. Myers, “A fast bit-vector algorithm for approximate string matching based on dynamic programming”, J. ACM 1999 (as summarized in [curiouscoding.nl](https://curiouscoding.nl/posts/approximate-string-matching/) and the bitap page; the paper was not re-read) | Bit-vector recurrence and the block hand-off of horizontal deltas. |
 | maspypy `edit_distance.hpp`, ei1333 `dp/edit-distance.hpp` | API survey only (plain `O(nm)` DP). |
 
-The code was written independently; no source code was copied. The Python subset in `08-Python` (`012-dp.py`) keeps its own documented reduction.
+The code was written independently; no source code was copied.
 
 ## Limits and Handoffs
 
-- Probe passes predate the 2026-11-12 runner fix; the package's next run rechecks them.
-- The tester gives each command 1200 s, not the runner default of 720 s (SUP25, 2026-11-10; first raised to 360 s by user decision 2026-10-25): its ASan-UBSan full run took 586 s in a cold full run beside the other suites ([00-parallel.md](../../96-Local%20Testing/Docs/00-parallel.md)). Alone it takes 108 s with the reused DP table.
-- LCS, indel distance and shortest edit scripts are row `19`; approximate occurrence search (bitap, Landau–Vishkin `O(n + d^2)` with LCE) is `17`/`38`; cyclic and semi-local edit distance is `48`.
+- The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
 
 ## Aliases
 
@@ -122,6 +117,7 @@ Search aliases (SUP24, grab --find): 编辑距离, 莱文斯坦距离, 序列比
 ## History
 
 - 2026-10-09: implemented and verified (ST33), independent review found 1 defect and 1 naming issue, fixed.
-- 2026-10-25: SUP16 `/finish` (user decision 2026-10-25): the tester passes `timeout=360` to `07-Strings/_00_runner.py`'s new `timeout` parameter (default 180 s), since its ASan-UBSan full run, which passes alone, exceeded 180 s beside 15 other suites in the parallel full run; `--mode full --configuration ASan-UBSan` passed alone in 195 s, including the pre-flight and the build.
+- 2026-10-25: SUP16 `/finish`, the tester's command limit raised from 180 s to 360 s (user decision 2026-10-25), since the ASan-UBSan full run exceeded 180 s beside 15 other suites; it passed alone in 195 s, and full passed on g++ and g++-14.
 - 2026-11-07: SUP24 added common Chinese names of the row's operations to the search aliases (`grab --find`; Simplified, plus Taiwan or Hong Kong terms where they differ); no code or test change.
-- 2026-11-10: SUP25 test speed (SUP25): builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound, the command limit raised to 1200 s; full and stress inputs and checks unchanged; every library-wide run above passed.
+- 2026-11-10: SUP25 test speed: builds moved to the shared contest runner `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, the 10 s quick bound, the command limit raised to 1200 s; full and stress inputs and checks unchanged; every library-wide run above passed.
+- 2026-12-25: C01, library-wide quick run passed on g++.

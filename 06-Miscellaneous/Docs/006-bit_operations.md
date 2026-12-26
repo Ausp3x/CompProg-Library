@@ -13,7 +13,7 @@ Every operation is `constexpr` with O(1) time and auxiliary memory at these fixe
 | Operation | Contract |
 |---|---|
 | `first(x)`, `last(x)` | Lowest/highest set-bit position, or -1 at x=0. |
-| `lowBit(x)` | Lowest set-bit mask; zero at x=0. |
+| `lowBit(x)` | Lowest set-bit mask; zero at x=0. maspypy's `lowbit` is a position, here `first`. |
 | `ceil(x,out)` | Smallest power of two ≥x, treating x=0 as 1. False when it exceeds the word, leaving out unchanged. Input and output may alias. |
 | `lowMask(k)` | Lowest k bits set; require 0≤k≤W, including the full word. |
 | `test(x,i)`, `set(x,i,on=true)`, `flip(x,i)` | Read/set/clear/flip bit i; require 0≤i<W. Mutation helpers return a word and do not change their input. |
@@ -107,6 +107,7 @@ MI02 `/finish` runs on 2026-11-17: Intel Core i9-11900H, Linux x86-64, GCC 16.2.
 
 | Date | Command | Result |
 |---|---|---|
+| 2026-12-25 | `python3 '96-Local Testing/06-Miscellaneous/006-bit_operations_tester.py' --mode quick --seed 1` (library-wide, C01) | PASS, 2 configurations, 8,549,239 checks, 47 assertion probes; MEMORY peak 296 MB (2 of the 2 main runs taken from the result cache) |
 | 2026-11-17 | `python3 '96-Local Testing/06-Miscellaneous/006-bit_operations_tester.py' --mode full --seed 1` | PASS, 3 configurations, 158,712,797 C++ checks and 15,764 exact Python cases per configuration, 47 assertion probes, seven compile rejections; run optimized 3.4 s, checked 6.7 s, ASan-UBSan 16.5 s; `MEMORY peak=1590MB` (pre-flight quick 1081 MB, cold compiler cache) |
 | 2026-11-17 | same with `CXX=g++-14` | PASS, same counts, `MEMORY peak=1584MB` (pre-flight quick 287 MB) |
 | 2026-11-17 | `python3 '96-Local Testing/06-Miscellaneous/006-bit_operations_tester.py' --mode stress --seed 2` | PASS, 217,740,703 C++ checks and 150,764 Python cases per configuration, 47 probes; ASan-UBSan 75.5 s; `MEMORY peak=1179MB` |
@@ -131,8 +132,7 @@ The implementation is independent; no external code was copied.
 
 ## Limits and Handoffs
 
-- Not adopted (user decisions 2026-11-17 in `omissions.md`): BMI2 `pdep`/`pext` and a `pdep`-based select are ISA-specific, outside the Contest profile, and no catalog names a portable compress/expand of bits. General combination generation, Gray sequences (`012-enumeration.hpp` `forEachGrayMask`), rank/select bit vectors (Data Structures `SuccinctBitVector`) and dynamic bitsets have separate owners; signed bit tricks are covered by `std::<bit>` on the unsigned word.
-- Name clash: maspypy `lowbit` is a position (here `first`), while `lowBit` here is a mask.
+- The row is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
 
 ## Aliases
 
@@ -148,3 +148,4 @@ Search aliases (SUP24, grab --find): 格雷码, 位操作, 二进制集合操作
 - 2026-11-16: MI02 added `select`, `rank`, `xorRangeBlocks`, `xorSubmaskLowerBound`, `bitReverse`, `clearLowBit`, `clearTrailingOnes`, `setLowestZero`, `mergeBits`, `signExtend`, `swapBitRanges`, `mortonEncode`/`mortonDecode`, five byte tests, `nextSubmask`, `prevSupermask` and `prevCombination` (user decisions 2026-11-16) and trimmed redundant assertions; full and stress passed on g++ and g++-14.
 - 2026-11-17: MI02 `/finish` added `countOnesUpTo` and `countLeadingSignBits` (user decisions 2026-11-17) and rewrote the omission reasons; full and stress passed on g++ and g++-14.
 - 2026-11-17: tests added: four probes, and three redundant assertions removed.
+- 2026-12-25: C01, library-wide quick run passed on g++.

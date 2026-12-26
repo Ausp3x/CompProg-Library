@@ -54,21 +54,22 @@ Library-wide runs of 2026-11-10 (SUP25) on an Intel Core i9-11900H, GNU++20, see
 |---|---|
 | `01-run.py --mode full` (GCC 16.2.1) | Pre-flight quick peak 743 MB; optimized 0.1 + 22.3 s, checked 10.6 + 32.4 s, ASan-UBSan 12.3 + 136.6 s; MEMORY peak 888 MB |
 | `CXX=g++-14 01-run.py --mode full` (GCC 14.4.1) | Pre-flight quick peak 810 MB; optimized 0.2 + 36.5 s, checked 20.5 + 62.2 s, ASan-UBSan 19.3 + 180.9 s; MEMORY peak 965 MB |
-| `01-run.py --mode quick` | Optimized 21.1 + 4.1 s, checked 10.9 + 21.5 s; MEMORY peak 727 MB |
 | `01-run.py --mode stress --rounds 1` | Pre-flight quick peak 48 MB; optimized 0.1 + 29.9 s, checked 6.0 + 41.9 s, ASan-UBSan 7.0 + 126.5 s; MEMORY peak 884 MB |
 
 Latest per-header run 2026-10-23 on the same machine with CPython 3.14.7, in the optimized, checked and ASan/UBSan builds:
 
-| Command (2026-10-23) | Result |
+| Command (2026-10-23 unless dated) | Result |
 |---|---|
+| 2026-12-25: `036-fastset_tester.py --mode quick --seed 1` (library-wide, C01) | PASS, 2 configurations, 5,919,735 checks, 11 assertion probes; MEMORY peak 57 MB (2 of the 2 main runs taken from the result cache) |
 | `036-fastset_tester.py --mode full --seed 20261023` (GCC 16.2.1) | PASS, 3 configurations, 52,109,369 checks per configuration, 11 assertion probes, MEMORY peak 676 MB |
 | `CXX=g++-14 036-fastset_tester.py --mode full --seed 20261023` (GCC 14.4.1, floor) | PASS, 52,109,369 checks per configuration, MEMORY peak 780 MB |
 | `036-fastset_tester.py --mode stress --seed 7` | PASS, 70,322,996 checks per configuration, MEMORY peak 922 MB |
-| `036-fastset_tester.py --mode quick` (2026-10-24, after the `enumerate` bound fix) | PASS, 2 configurations, 5,919,788 checks, 11 assertion probes; an ad-hoc `-DNDEBUG` probe of `enumerate(0, n + 1)` on both structures terminates |
+| 2026-10-24: ad-hoc `-DNDEBUG` probe of `enumerate(0, n + 1)` on both structures, after the `enumerate` bound fix | Terminates |
 | `02-integration.py` | PASS, 174 standalone and aggregate headers, multi-TU, workspace; MEMORY peak 714 MB |
 | `03-consistency.py`, `plan.py check` | No errors |
 
 ```bash
+python3 '96-Local Testing/02-Data Structures/036-fastset_tester.py' --mode quick --seed 1
 python3 '96-Local Testing/02-Data Structures/036-fastset_tester.py' --mode full --seed 20261023
 CXX=g++-14 python3 '96-Local Testing/02-Data Structures/036-fastset_tester.py' --mode full --seed 20261023
 python3 '96-Local Testing/02-Data Structures/036-fastset_tester.py' --mode stress --seed 7
@@ -89,8 +90,6 @@ Fetched 2026-10-23 by the completeness sweep ([00-sources.md](00-sources.md#fetc
 ## Limits and Handoffs
 
 - Row 36 is `partial`: its `missing:` list in [00-index.md](../00-index.md) names the operations left.
-- Left out with reasons in [00-notes.md](00-notes.md#ds25-ds32-and-ds52-2026-10-23): `clear`/`reset`, `fillOne`, `toString`, counting and k-th.
-- Planned row 42 (van Emde Boas) lists `WAryTreeSet` as another name for this row's `FastSet` (`duplicates.md`, DS17/DS18/DS21).
 
 ## Aliases
 
@@ -98,9 +97,10 @@ Search aliases (SUP24, grab --find): 64-ary bitset tree, word-level van Emde Boa
 
 ## History
 
-- 2026-10-23: DS32 first implementation; the review's 7 findings were fixed across the package (here the negative-size `NDEBUG` note, a reversed `DecrementalSet::enumerate` probe, predicate-order and insert-ahead tests); full (seed 20261023) on g++ and g++-14 and stress (seed 7) passed.
-- 2026-10-24: `/finish` review, 4 findings fixed (here `enumerate` loops to `min(r, n)`, so `r > n` under `NDEBUG` terminates, identically on the asserted domain); quick passed.
+- 2026-10-23: DS32 first implementation; the review's 7 findings fixed across the package; full (seed 20261023) on g++ and g++-14 and stress (seed 7) passed.
+- 2026-10-24: `/finish` review, 4 findings fixed; quick passed.
 - 2026-11-06: SUP22 `/finish` (user decision 2026-11-06): the inventory's `build` became `ctor` (the predicate constructor), so `96-Local Testing/05-extraction.py ops` resolves it; no code changed.
 - 2026-11-07: SUP24 added the search aliases (`grab --find`); no code or test change.
 - 2026-11-07: SUP24 follow-up added the Chinese search aliases (`grab --find`); no code or test change.
-- 2026-11-10: SUP25 test speed (SUP25): builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-11-10: SUP25 test speed: builds moved to `_00_contest_runner.py` and its ccache `Builder`, warnings `-Wall -Wextra -Wconversion -Werror`, 10 s quick bound; full and stress inputs and checks unchanged; the library-wide runs above passed.
+- 2026-12-25: C01, library-wide quick run passed on g++.
