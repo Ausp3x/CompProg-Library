@@ -53,7 +53,7 @@ This document covers [`05-dependencies.py`](../05-dependencies.py), the prerequi
 
 ### Plan
 
-- **Rule:** when a header of one package includes a header of another, the second package must be a direct prerequisite of the first (user decision 2026-10-24). The rules are in the [plan index](../../00-Guidelines/13-Plan/00-index.md) and the reasons in the decision log.
+- **Rule:** when a header of one package includes a header of another, the second package must be a direct prerequisite of the first (user decision 2026-10-24). The rules are in [00-plan.md](../../00-Guidelines/13-Plan/Docs/00-plan.md) and the reasons in the decision log.
 - **`include_edges`:** it lists (package, prerequisite, header, include) for owned headers in different packages. Before restructure R2 (2026-12-14) it did so for batches.
 - **`check` and `doctor --fix`:** `check` requires each such prerequisite directly. `doctor --fix` appends the missing ones to `packages.json`.
 - **Order of the Plan:** a prerequisite may stand after its package only while one of the two is verified (`Prerequisite after its package`).

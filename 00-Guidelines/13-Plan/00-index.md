@@ -1,12 +1,12 @@
 # Work Plan
 
-This folder holds the plan of all work on this library. The work is cut into packages, and each package has an id such as `C03`. To see what comes next, open [01-prompts.md](../../01-prompts.md), which starts with the first entries of the plan. To take part, read [CONTRIBUTING.md](../../CONTRIBUTING.md) first. This page explains the files here and the commands that read and change the plan.
+This folder holds the plan of all work on this library. The work is cut into packages, and each package has an id such as `C03`. To see what comes next, open [01-prompts.md](../../01-prompts.md), which starts with the next work of each track. To take part, read [CONTRIBUTING.md](../../CONTRIBUTING.md) first. This page explains the files here and the commands that read and change the plan.
 
 **Words on This Page:**
 
 - **Entry:** one item of the plan, either a package or a step.
 - **Package:** a unit of planned work. Claude Code, the AI assistant that works on this library, runs it with `/package <id>`.
-- **Step:** work that runs a command of its own instead. Examples are a comparison of speed, a search for missing functions, or the sources sent to a judge.
+- **Step:** work that runs a command of its own instead of `/package`. Examples are a speed comparison, a check of possible optimizations, or a search for missing functions. Others are solutions prepared for an online judge, and the regular review of the rules, called a process batch.
 - **Prerequisite:** an entry that must be finished before another one starts.
 - **Follow-up:** open work noted on a package. A finished package can have some too.
 - **Evidence:** the documents that show how a package was tested.
@@ -14,47 +14,47 @@ This folder holds the plan of all work on this library. The work is cut into pac
 - **Claim:** an open pull request, a request on GitHub to add someone's work. It shows that a contributor has taken the package.
 - **Worktree:** a second folder with files of the same repository, on a branch of its own. Several sessions can then work side by side.
 
-An id is the prefix of its folder and a number, as in `C03`, `DS27`, `SUP37`, or `RE01`. Older notes may name ids of another form, such as `P001`. [This table](../History/2026-12-14-package-ids.md) translates them.
+An id is a few letters for the kind of work and a number. `C03` belongs to `01-Core` and `DS27` to `02-Data Structures`, while `SUP37` is support and `RE01` research. The [guide on names](../02-structure.md) lists all letters under Package Ids. Older notes may name ids of another form, such as `P001`. [This table](../History/2026-12-14-package-ids.md) translates them.
 
 ## What Is Here
 
 | File | What It Holds |
 |---|---|
-| [packages.json](packages.json) | The plan itself: every entry in order, with its size, AI model, status, prerequisites, and open follow-ups. Change it with `plan.py`, not by hand |
+| [packages.json](packages.json) | The plan itself: every entry in order, with its size, AI model, status, prerequisites, and open follow-ups. |
 | [plan.py](plan.py) | The script that reads and changes the plan |
 | [worktree.py](worktree.py) | The script for worktrees: it reports on one, brings it up to date, adds its work to `master`, and removes it |
-| [finish-log.tsv](finish-log.tsv) | One line for each piece of finished work, with the columns that step 7 of `/finish` defines. Git keeps the lines of both sides when two versions meet (`.gitattributes`) |
+| [finish-log.tsv](finish-log.tsv) | One line for each piece of finished work, with the columns that `/finish`, the command that closes a package, defines in its step 7. Git keeps the lines of both sides when two versions meet (`.gitattributes`) |
 | [context_usage.py](context_usage.py) | A script that measures how much text past sessions of Claude Code have read and written |
 | [Docs](Docs/00-plan.md) | The documents of these tools, listed under [Details](#details) |
 
 ## Commands
 
-Every command starts with `python3 '00-Guidelines/13-Plan/plan.py'` and runs from any folder.
+Every command starts with `python3 '00-Guidelines/13-Plan/plan.py'`, as you type it in the main folder of the library.
 
 | Command | What It Does |
 |---|---|
 | `show <id>` or `show next` | Shows an entry: the command that starts it, who has claimed it, its prerequisites and task, and its files |
 | `status [track]` | Counts the entries of each track by status and names the next one. With a track, it lists all open work of that track |
 | `next` | Prints only the id of the next entry |
-| `ready [--max K]` | Lists every entry that can start now, and up to K of them from different folders for sessions side by side |
+| `ready [--max K]` | Lists every entry that can start now, and up to K of them (3 if you leave it out) from different folders for sessions side by side |
 | `waiting` | Lists what waits for you and for others, such as commits to push, pull requests, and open questions |
 | `set <id> STATUS [--evidence PATH ...] [--note TEXT]` | Changes the status, evidence, or note of an entry. A status is `planned`, `in-progress`, or `verified` |
 | `follow-up <id> TEXT` | Notes open work on a package. Its status stays |
 | `follow-up <id> --done N ...` | Closes the follow-ups with these numbers |
-| `add FOLDER LABEL --size S` | Adds an entry. Its options are `--model`, `--targets`, `--support-targets`, `--prerequisites`, `--focus`, `--command`, and `--after` |
+| `add FOLDER LABEL --size S` | Adds an entry with this title and a size of S, M, L, or XL. Options give its AI model (`--model`), the headers it writes (`--targets`), other files it owns (`--support-targets`), its prerequisites (`--prerequisites`), its task (`--focus`), and its place (`--after`). `--command` makes it a step |
 | `move <id> --before ID` or `--after ID` | Moves an entry to another place in the plan |
-| `render` | Writes the first entries of the plan into `01-prompts.md` and the table of topics into the root `00-index.md` |
+| `render` | Writes the next command and the first open entries of each track into `01-prompts.md` and the table of topics into the root `00-index.md` |
 | `check` | Checks the plan for errors. The check of the whole library, `03-consistency.py`, runs it too |
-| `doctor [--fix]` | Compares the plan with the files of the library and names the command that repairs each difference. `--fix` adds missing prerequisites and runs `render` |
+| `doctor [--fix]` | Compares the plan with the files of the library grouped by package, and says at the end how to resolve the differences. `--fix` adds missing prerequisites and runs `render` |
 | `impact TERM ...` | Finds every file, and all unfinished work, that a change of these words touches |
 
-The script for worktrees is `python3 '00-Guidelines/13-Plan/worktree.py' <folder>`. All commands but the report run from the main checkout, the folder that is no worktree.
+The script for worktrees is `python3 '00-Guidelines/13-Plan/worktree.py' <folder>`. Without an option it only reports. Every other command runs from the main checkout, the folder that is no worktree.
 
 | Command | What It Does |
 |---|---|
 | without an option | Reports whether the worktree has unsaved work and whether its work is in `master` |
-| `--sync` | Puts the branch on top of the newest `master`. It settles conflicts in `packages.json` (entry by entry, follow-ups as sets), in `95-Resources/99-sources.json` (file by file), and in the rendered plan. `--integration` also runs the integration build |
-| `--finish` | Does the same, moves `master` forward to the branch, and removes the worktree. Unfinished changes of other sessions to the plan files are kept, and it prints a `notify` line for each of those sessions |
+| `--sync` | Puts the branch on top of the newest `master`. It settles conflicts in `packages.json` (entry by entry, with the follow-ups of both sides), in `95-Resources/99-sources.json` (file by file), and in the lists that `render` writes. `--integration` also runs the build that uses many headers at once |
+| `--finish` | Does the same, moves `master` forward to the branch, and removes the worktree. After the first step it stops if the branch had to move, or if its landing run, the slowest tests, is missing. It keeps unfinished changes of other sessions to the plan files. For every other session that is open in the main checkout, it prints a `notify` line with a message to pass on |
 | `--remove` | Removes a worktree whose work is done |
 
 `--sync` and `--finish` refuse the worktree of a contributor whose work is not in `master` yet.

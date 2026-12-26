@@ -15,7 +15,7 @@ The work on this library is cut into packages, and one file holds the plan of al
 - **Prerequisite:** an entry that must be finished before another one starts.
 - **Follow-up:** open work noted on a package.
 - **Evidence:** the documents that show how a package was tested.
-- **Track:** a group of entries that belong to the same kind of folder.
+- **Track:** one of four groups of entries: core, contest, support, and research.
 - **Worktree:** a second folder with files of the same repository, on a branch of its own.
 - **Queue:** the list of the next entries at the top of [01-prompts.md](../../../01-prompts.md).
 
@@ -45,7 +45,7 @@ This document covers the manifest [packages.json](../packages.json) and [plan.py
 - **Fields of the File:** `packages.json` holds exactly `statuses`, `models`, `retired` (the ids of deleted entries, never reused), and `packages`, the entries in plan order.
 - **Fields of an Entry:** each entry has exactly the fields id, label, folder, size, model, status, prerequisites, tiers, targets, support_targets, focus, evidence, and note, plus `command` for a step and `followups` while any is open (a non-empty list of distinct one-line texts). The folder is `01-Core` … `08-Python`, `support`, or `research`, and prerequisites are entry ids.
 - **Statuses:** planned, in-progress, and verified. `verified` follows `01-principles.md`, Evidence.
-- **Packages and Steps:** a step owns no targets, a package only rows of its own folder.
+- **Packages and Steps:** a package runs with `/package <id>`. A step is an entry with a `command` that runs instead (a speed sweep, an optimization check, judge sources, a sweep, a process batch). A step owns no targets, a package only rows of its own folder.
 - **Steps of the User:** a step whose command is no slash command (C32, a judge submission) is the user's. It takes no Next slot, its brief names no launch preset, and the maintainer's `waiting` lists it once its prerequisites are verified.
 - **Target Paths:** a target or support target is `<folder>/<NN-name>` (two or three digits: `96-Local Testing/07-checks.py`) or an importable helper's `<folder>/_NN_name.py` (`OWNED`), the shape from which `docs_for` and `tests_for` read the prefix. A package names any other file, such as `.claude/hooks/shell.py`, in its focus.
 - **Ids:** an id is the folder's prefix and a number of at least two digits (`PREFIX`, `ID`; `02-structure.md`, Names). `add` assigns it as one more than the highest number of that folder among live and `retired` ids, so it is never reused. Deleting an entry appends its id to `retired` (MI30, PY11, and SUP31 were deleted before R2).
@@ -72,13 +72,13 @@ This document covers the manifest [packages.json](../packages.json) and [plan.py
 
 It lists what waits on this clone's user, then on others, derived from git, `gh`, and the skills' ledgers.
 
-- **For Everyone:** unpushed commits, open pull requests (by role: `/merge-pr`, `gh pr ready`, requested changes), and `ask` and `unseen` rows of `/finish` ledgers in every checkout.
+- **For Everyone:** unpushed commits, open pull requests (by role: `/merge-pr`, `gh pr ready`, requested changes), `ask` and `unseen` rows of `/finish` ledgers in every checkout, and `/merge-pr` checkouts.
 - **For the Maintainer:**
   - steps to run by hand;
   - verified Core full headers whose optimization sweep is pending;
   - each Core full type with neither a mini (a row, or a Core entry whose label names it, such as `01-Core — rationalmini`) nor a `No mini (user decision <date>)` line in its evidence (`without_mini`; `03-cpp.md`, Headers);
   - each Optimization Candidates row marked `judge-unverified`, a gain awaiting a submission (`unconfirmed`; `05-testing.md`, Benchmarks);
-  - a due process batch and `/merge-pr` checkouts.
+  - a due process batch.
 
 ### `set` and `follow-up`
 
@@ -86,7 +86,7 @@ It lists what waits on this clone's user, then on others, derived from git, `gh`
 - **Refusal of `verified`:** it is refused while a target row is not verified. It is also refused while an evidence document holds an undecided limit (`02-structure.md`, Limits and Handoffs), unless the package is verified with open follow-ups, which cover it.
 - **Steps:** a step is set `verified` once its command has run.
 - **`follow-up`:** `follow-up <id> TEXT` files one line of work on a package without changing its status (user decision 2026-11-26). `move` places a verified package whose follow-ups should run earlier or later.
-- **Closing:** `follow-up <id> --done N ...` closes those numbers, except a verified package's last one while it has an undecided limit.
+- **Closing:** `follow-up <id> --done N ...` closes those numbers. It refuses a verified package's last one while the package has an undecided limit, and any package's last one while a limit without a user decision cites `follow-up on <id>`.
 - **Hand-offs:** a limit citing `follow-up on <id>` names one package.
 
 ### `add` and `move`
@@ -116,7 +116,7 @@ It lists what waits on this clone's user, then on others, derived from git, `gh`
   - the rendered blocks are current.
 - **Refused Values:** `check` refuses a field of another type, a label or command that is no non-empty line, a size outside S, M, L, and XL, a text twice in a list, an evidence path that is not repo-relative or names no file or folder in the checkout, and a support target that does not exist or that two packages hold.
 - **Errors in the Shape:** those in the shape itself (`shape`: fields, ids, target paths) end `check`, `doctor`, and the validator there, since nothing else can read such a manifest. The validator then prints `stopped`, which `.claude/hooks/consistency.py` reports as an unfinished run, so the commit hook excuses none of its errors. `doctor` exits 2, so the `/merge-pr` gate excuses none of its lines.
-- **`doctor`:** it cross-checks the plan, the inventory rows (a `partial` row in a verified package only while it has an open follow-up), files on disk, testers, and evidence, grouped by package with the command that resolves each item. `--fix` adds the missing prerequisites derived from includes and re-renders the queue.
+- **`doctor`:** it cross-checks the plan, the inventory rows (a `partial` row in a verified package only while it has an open follow-up), files on disk, testers, and evidence, grouped by package, and says at the end how to resolve the items. `--fix` adds the missing prerequisites derived from includes and re-renders the queue.
 
 ### `ready`
 
@@ -130,7 +130,7 @@ It lists what waits on this clone's user, then on others, derived from git, `gh`
 - **Search:** `impact TERM ...` is the whole-tree search of the impact table (`01-principles.md`, Scope Discipline, Impact). It runs ripgrep over the files git does not ignore, tracked or untracked, for any of the regular expressions (ripgrep syntax). It files each match under one area, the first whose pattern matches its path (`AREAS`).
 - **Work in Flight:** then come matching `/finish` ledgers and `/pause` handoffs of every checkout, the files each other checkout changed since it left `master`, and open pull requests of which an added or removed line, read without its sign, matches.
 - **Refusals:** without ripgrep, or with an expression ripgrep rejects, it refuses.
-- **What Was Not Searched:** it is named in the same row:
+- **What Was Not Searched:** it is named in the row of the work in flight:
   - a worktree whose folder or `.git` file is gone;
   - a checkout whose changes git cannot list, or that has no fork point from `master`;
   - each file ripgrep could not read;
@@ -140,7 +140,7 @@ It lists what waits on this clone's user, then on others, derived from git, `gh`
 ### Saving, Checkouts, and Pull Requests
 
 - **Plan Journal:** every save of `packages.json` by `plan.py` appends the ids of the entries it changed to the plan journal that `land.py` reads (`journal()`; [00-landing.md](00-landing.md), Contracts, Plan Journal).
-- **Refused Saves:** a command that saves refuses while a landing by `worktree.py --finish` keeps plan copies in its folder (Stopped Landing there), or when another session edits the plan while the command runs (Whole Files there).
+- **Refused Saves:** a command that saves refuses while a landing by `worktree.py --finish` keeps plan copies in its folder ([00-landing.md](00-landing.md), Stopped Landing), or when another session edits the plan while the command runs (Whole Files in the same document).
 - **Checkouts:** `checkouts()` lists the clone's checkouts, the main one first. `waiting` reads the ledgers and `/merge-pr` records of all of them and names the checkout of each ledger that is not its own. Another checkout is only read: no git call there takes a lock or refreshes its index.
 - **Pull Requests:** `claims`, `waiting`, and `impact` read them through `pull_requests()`, by number. Output from `gh` that is not JSON, or in which a requested field is missing or of another type (`PR_FIELDS`), makes the pull requests a SKIP with its reason, never a crash.
 - **Targets of a Session:** `gaps.py`'s `target()` takes the first whole-token id of the typed argument, else of the branch and worktree names. Claim branches are `<id>-<user>` and `<id>-FU<yymmdd>-<user>`, the id and the follow-up part in any case (`CLAIM`, `claim_of`).
@@ -180,7 +180,7 @@ The testers stand in `96-Local Testing/00-Tools` and run with `--mode quick`, `f
 
 ## Commands and Results
 
-The testers ran in full mode with seed 1 on 2026-12-26, side by side, each capping its own memory. A row with another date ran on that day.
+The testers ran in full mode with their default seed 42 on 2026-12-26, side by side, each capping its own memory. A row with another date ran on that day, with seed 1.
 
 | Run | Result |
 |---|---|
@@ -196,7 +196,7 @@ The testers ran in full mode with seed 1 on 2026-12-26, side by side, each cappi
 | `03-consistency.py` | no errors |
 
 ```bash
-python3 '96-Local Testing/00-Tools/<NN-name>_tester.py' --mode full --seed 1
+python3 '96-Local Testing/00-Tools/<NN-name>_tester.py' --mode full
 python3 '96-Local Testing/00-Tools/08-plan_tester.py' --mode stress --seed 1
 python3 '96-Local Testing/00-Tools/10-merge_tester.py' --mode stress --seed 1
 python3 '00-Guidelines/13-Plan/plan.py' check

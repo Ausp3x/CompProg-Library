@@ -1470,8 +1470,8 @@ for n, rows in sorted(name_rows.items()):
     elif len(rows) > 1:
         name_collisions.append(f'{n}: ' + ', '.join(sorted(rows)))
 
-# An operation whose default form extracts a Core full header records `full-only until` (03-cpp.md, Core type
-# parameters); checked from the cached grab index only, since building it takes minutes (05-extraction.py builds it), and
+# An operation whose default form extracts a Core full header records `full-only until` (03-cpp.md, Core Type
+# Parameters); checked from the cached grab index only, since building it takes minutes (05-extraction.py builds it), and
 # its result reused while its inputs are unchanged (git-ignored .extraction-cache.json; half the validator's run, SUP33).
 try:
     ix, late = extraction.grab.Index(ROOT, quiet=True, build=False), 'no libclang'

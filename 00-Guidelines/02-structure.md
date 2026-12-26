@@ -84,7 +84,7 @@ Algorithm folders are `01-Core` … `07-Strings` and `08-Python`; `09-Contest Te
 - **What Does Not:** a property inherent in the algorithm or the contract goes under `## Contracts` and needs no decision.
 - **Decision:** each item names its `user decision <date>`, which `/merge-pr` (DECISIONS) confirms for a contributor.
 - **Handed Over:** an item that a rule hands to another package (`01-principles.md`, Scope Discipline) names instead the follow-up filed there (`follow-up on <id>`), which counts only while that package has an open follow-up. `plan.py follow-up <id> --done` lists the items citing `follow-up on <id>`, which are then deleted or updated.
-- **Check:** `plan.py` enforces the decision or follow-up of each item in `set`, `check`, and `follow-up --done` (`13-Plan/00-index.md`; user decisions 2026-11-26, 2026-11-27).
+- **Check:** `plan.py` enforces the decision or follow-up of each item in `set`, `check`, and `follow-up --done` (`13-Plan/Docs/00-plan.md`; user decisions 2026-11-26, 2026-11-27).
 
 ## Header Documents
 
